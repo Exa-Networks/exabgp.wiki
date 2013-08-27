@@ -1,4 +1,4 @@
-Where can I ask for help ??
+**Where can I ask for help ??**
 
 The best place to start is our [google group](http://groups.google.com/group/exabgp-users/) (email exabgp-users@googlegroups.com) and private [Google + community](https://plus.google.com/u/0/communities/108249711110699351497) (prevents spam and co)
 
@@ -8,33 +8,33 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 ---
 
-When can I ask for help ??
+**When can I ask for help ??**
 
 	I normally answer as soon as I see the mails. My timezone is BST (United Kingdom).
 
 ---
 
-Where is the documentation ?
+**Where is the documentation ?**
 
 	Here and in the code .. really do you need more ??
 	If so please feel free to contribute some, I am a terrible author and my english despicable.
 
 ---
 
-Is this code supported ?
+**Is this code supported ?**
 
 	Yes - Should you find any bugs, please report it, and I will fix them
 
 ---
 
-Quagga is not happy with ExaBGP
+**Quagga is not happy with ExaBGP**
 
 	ExaBGP will refuse BGP OPEN message with a router-id of 0.0.0.0 in accordance with RFC6286.
 	This is quagga's default router-id, quagga users need to setup their router-id to a non zero value when connecting to ExaBGP.
 
 ---
 
-Does it work on Linux, MAC OS X, Windows ?
+**Does it work on Linux, MAC OS X, Windows ?**
 
 	Linux: yes, it is our deployment environment
 	MACOS: yes, it is developed on MAC OSX 10.7
@@ -42,14 +42,14 @@ Does it work on Linux, MAC OS X, Windows ?
 
 ---
 
-How can I make exabgp reload its conifguration ?
+**How can I make exabgp reload its configuration ?**
 
 	Send it a SIGHUP (for example, kill -SIGHUP {{{<pid>}}} on linux or kill -s SIGHUP {{{<pid>}}} on BSD like systems)
-	This is force ExaBGP to compare the previous and new configuration, tear down and setup new peers, tear down sessions for unconfigured ones, and announce/withdraw the routes which changed. 
+	This is force ExaBGP to compare the previous and new configuration, tear down and setup new peers, tear down sessions for un-configured ones, and announce/withdraw the routes which changed. 
 
 ---
 
-I keep seeing "could not connect to peer (if you use MD5, check your passwords): timed out" in the logs
+**I keep seeing "could not connect to peer (if you use MD5, check your passwords): timed out" in the logs**
 
 	OR your machine can not contact the router (firewall, routing issue, ...)
 	OR your MD5 passwords are not the same on both machines
@@ -58,19 +58,19 @@ I keep seeing "could not connect to peer (if you use MD5, check your passwords):
 
 ---
 
-I keep seeing "FreeBSD requires that you set your MD5 key via ipsec.conf." in the logs
+**I keep seeing "FreeBSD requires that you set your MD5 key via ipsec.conf." in the logs**
 
 	You are attempting to configure a TCP MD5 Signature password from within the exabgp config file.  You must add 'md5 kernel;' to your configuration and follow the rest of the instructions on the [examples] page.
 
 ---
 
-I keep seeing "FreeBSD requires that you rebuild your kernel to enable TCP MD5 Signatures.  Please review the documentation" in the logs
+**I keep seeing "FreeBSD requires that you rebuild your kernel to enable TCP MD5 Signatures.  Please review the documentation" in the logs**
 
 	You are using FreeBSD, however, you have not recompiled your kernel based on the instructions.
 
 ---
 
-I keep seeing "The client took over `<number>` seconds to send the OPEN, closing" 
+**I keep seeing "The client took over `<number>` seconds to send the OPEN, closing"**
 
 	There is likely a problem with BGP Connection Collision Detection
 	Make sure that either ExaBPG router-id is BIGGER than your router configured router-id (default to one of the IP) or your router is in passive mode (does not try to establish outgoing connection)
@@ -83,7 +83,7 @@ I keep seeing "The client took over `<number>` seconds to send the OPEN, closing
 
 ---
 
-I keep seeing "This OS does not support TCP_MD5SIG, you can not use MD5 : Errno 42 Protocol not available" in the logs
+**I keep seeing "This OS does not support TCP_MD5SIG, you can not use MD5 : Errno 42 Protocol not available" in the logs**
 
 	You are most likely using a MAC and trying to use MD5 password
 	It does not work, if you need MD5 please use another OS
@@ -91,7 +91,7 @@ I keep seeing "This OS does not support TCP_MD5SIG, you can not use MD5 : Errno 
 
 ---
 
-I keep seeing "Received Notification (3,10) from peer UPDATE message error: Invalid Network Field." in the logs
+**I keep seeing "Received Notification (3,10) from peer UPDATE message error: Invalid Network Field." in the logs**
 
 	You are most likely trying to send IPv6 route(s) to a router which is not ready to accept them (look at the OPEN)
 	Or you are trying to send an IPv4 address on a session which only negotiated IPv6
@@ -100,7 +100,7 @@ I keep seeing "Received Notification (3,10) from peer UPDATE message error: Inva
 
 ---
 
-I am trying to send some IPv6 routes to my router but the connection never stays up
+**I am trying to send some IPv6 routes to my router but the connection never stays up**
 
 	You may need to enable family inet6 for this peer.
 	juniper: 
@@ -113,7 +113,7 @@ I am trying to send some IPv6 routes to my router but the connection never stays
 
 ---
 
-All seems fine but my route is not added to the routing table
+**All seems fine but my route is not added to the routing table**
 
 	You may need to allow for non-directly connected next-hop
 	juniper:
@@ -122,7 +122,7 @@ All seems fine but my route is not added to the routing table
 
 ---
 
-Juniper does accept connection when I specify an HoldTime inferior to 20 seconds
+**Juniper does accept connection when I specify an HoldTime inferior to 20 seconds**
 
 	Junipers will not accept a holdtime < 20 seconds unless you enable a hidden command that lets you get it down to 6.
 	You can set it in the BGP protcols, group or neighbor level to set the configuration:
@@ -133,28 +133,27 @@ Juniper does accept connection when I specify an HoldTime inferior to 20 seconds
 
 ---
 
-I see I can specify the as-path (as-sequence) sent to the peer. Do you prepend the router ASN to peers ?
+**I see I can specify the as-path (as-sequence) sent to the peer. Do you prepend the router ASN to peers ?**
 
 	EBGP: we will add the router ASN automatically, to prevent BGP loops.
 	IBGP: it is used "as it".
 
 ---
 
-Can I connect using a IPv6 connection ?
+**Can I connect using a IPv6 connection ?**
 
 	Yes, IPv6 is a first class citizen here :)
 
-
 ---
 
-Can you maintain more than one BGP session?
+**Can you maintain more than one BGP session ?**
 
 	Yes, you can define more than one neighbor in the configuration file
 	Or have multiple instance running (like one instance per peer)
 
 ---
 
-What is this "split" feature you can use on a route
+**What is this "split" feature you can use on a route ?**
 
 	exabgp allows you to write "route 10.0.0./16 next-hop 1.2.3.4 split /24"
 	This will then result in the announcement of the 256 x /24 routes which makes the /16
@@ -162,7 +161,7 @@ What is this "split" feature you can use on a route
 
 ---
 
-Can I save the program PID to use it with external scripts ?
+**Can I save the program PID to use it with external scripts ?**
 
 	Yes, just set the PID environment value with the location of the file
   examples : 
@@ -173,14 +172,13 @@ Can I save the program PID to use it with external scripts ?
 
 ---
 
-Are you planning to add more features ? (support for vpnv4, etc.)
+** Are you planning to add more features ?**
 
-	I will only really code new features for my own use, but feel free to ask or send me patches.
-	vpnv4 is something I would like to see
+	It has been a long time since I added a feature for my own use, so YES, I do try to help others !
 
 ---
 
-Why did you implement Graceful Restart ?
+**Why did you implement Graceful Restart ?**
 
 	My use case are machines announcing service IPs without lower MED/Local Prefence backup machines ready to take the over in case of problems. The BGP IPs are then still routed during reboots and
 	in case of very high load for example it will not render the service IP unreacheable if some keepalive
@@ -190,14 +188,14 @@ Why did you implement Graceful Restart ?
 
 ---
 
-I would like to inject routes in the network but my server is behind a NATing firewall, will it work ?
+**I would like to inject routes in the network but my server is behind a NATing firewall, will it work ?**
 
 	NAT is not a good idea but: Yes, it will work.
 	Set your local-address as your machine LAN IP and the router-id as the firewall public IP.
 
 ---
 
-As the code is single threaded, can a blocking network IO with one peer cause issues with another ?
+**As the code is single threaded, can a blocking network IO with one peer cause issues with another ?**
 
 	We are using select to only read data when available on the socket but we are not using a dedicated thread
 	for keepalive, Should a peer send us less than the expected data (ie: violate the RFCs), we may be not be
@@ -209,7 +207,7 @@ As the code is single threaded, can a blocking network IO with one peer cause is
 
 ---
 
-As you have no separate thread for keepalives, how many peers do you think one instance can manage comfortably?
+**As you have no separate thread for keepalives, how many peers do you think one instance can manage comfortably?**
 
 	it will really depend on the number of routes exchanged, and many other parameters, but under normal use (even thousand of routes) you should never encounter an issue.
-	If unsure, just drop me a mail. I have heard of deployment with 160 peers ..
+	If unsure, just drop me a mail. I have heard of deployment with 160 peers (low volume of routes update) .. and some others with one peers and insane number of update (over 20/second constant).
