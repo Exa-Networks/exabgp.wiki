@@ -1,10 +1,7 @@
-# RFC Information
-
 ExaBGP MAY violate some of the MUST requirement of some RFC (most likely by mistake).
 I am not aware of any interoperability issues.
 
-## RFC (fully or partially) implemented
-
+# RFC (fully or partially) implemented
 
   * [RFC 1997](http://www.ietf.org/rfc/rfc1997.txt) - BGP Communities Attribute
   * [RFC 2385](http://www.ietf.org/rfc/rfc2385.txt) - Protection of BGP Sessions via the TCP MD5 Signature (for OSes supporting TCP_MD5SIG)
@@ -31,13 +28,13 @@ I am not aware of any interoperability issues.
   * [draft-ietf-idr-bgp-multisession-07](http://tools.ietf.org/html/draft-ietf-idr-bgp-multisession-07) - Multisession BGP
   * [draft-ietf-idr-flowspec-redirect-ip-00](http://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-00.txt) - BGP Flow-Spec Extended Community for Traffic Redirect to IP Next Hop
 
-## Planned development
+# Planned development
 
   * [draft-ietf-grow-bmp-07](http://tools.ietf.org/html/draft-ietf-grow-bmp-07) - BGP Monitoring Protocol
   * [draft-frs-bgp-operational-message-00](http://tools.ietf.org/html/draft-frs-bgp-operational-message-00) - BGP OPERATIONAL Message
   * RFC 2918 Route Refresh Capability for BGP-4
 
-### The following BG4 RFC look like reading material
+## The following BG4 RFC look like reading material
 
 
   * MRT helper programs
@@ -54,6 +51,6 @@ I am not aware of any interoperability issues.
   * RFC 3065 Autonomous System Confederations for BGP
   * RFC 5549 Advertising IPv4 Network Layer Reachability Information with an IPv6 Next Hop
 
-### All current BGP RFC and drafts
+## All current BGP RFC and drafts
 
   * [https://datatracker.ietf.org/wg/idr/]
