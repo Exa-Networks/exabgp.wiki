@@ -1,5 +1,3 @@
-Hello,
-
 Please feel free to help us all by improving this wiki.
 
 The following documents are available :
