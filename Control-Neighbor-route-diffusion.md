@@ -1,6 +1,6 @@
-This feature requires ExaBGP 3.1.14 or higher. 
+**This feature requires ExaBGP 3.1.14 or higher.**
 
-# How to control which neighbor receive which route update ?
+## How to control which neighbor receive which route update ?
 
 The neighbor options you can filter on are:
 
