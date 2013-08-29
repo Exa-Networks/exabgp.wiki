@@ -33,6 +33,7 @@ I am not aware of any interoperability issues.
   * [draft-ietf-grow-bmp-07](http://tools.ietf.org/html/draft-ietf-grow-bmp-07) - BGP Monitoring Protocol
   * [draft-frs-bgp-operational-message-00](http://tools.ietf.org/html/draft-frs-bgp-operational-message-00) - BGP OPERATIONAL Message
   * RFC 2918 Route Refresh Capability for BGP-4
+  * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03)
 
 ## The following BG4 RFC look like reading material
 
