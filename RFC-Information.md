@@ -6,6 +6,7 @@ I am not aware of any interoperability issues.
   * [RFC 1997](http://www.ietf.org/rfc/rfc1997.txt) - BGP Communities Attribute
   * [RFC 2385](http://www.ietf.org/rfc/rfc2385.txt) - Protection of BGP Sessions via the TCP MD5 Signature (for OSes supporting TCP_MD5SIG)
   * [RFC 2545](http://www.ietf.org/rfc/rfc2545.txt) - Use of BGP-4 Multiprotocol Extensions for IPv6 Inter-Domain Routing
+  * [RFC 2918](http://www.ietf.org/rfc/rfc2918.txt) - Route Refresh Capability for BGP-4
   * [RFC 3107](http://www.ietf.org/rfc/rfc3107.txt) - Carrying Label Information in BGP-4
   * [RFC 3765](http://www.ietf.org/rfc/rfc3765.txt) - NOPEER Community for Border Gateway Protocol (BGP) Route Scope Control
   * [RFC 4271](http://www.ietf.org/rfc/rfc4271.txt) - A Border Gateway Protocol 4 (BGP-4), Obsoletes: 1771
