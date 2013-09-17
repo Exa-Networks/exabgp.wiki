@@ -2,6 +2,10 @@ More information can be found on the [pages](https://github.com/Thomas-Mangin/ex
 
 ### Talks and articles related to ExaBGP
 
+ * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html) Vincent Bernat, September 2013
+ * [FlowSpec with ExaBGP](http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
+ * [The benefits of BGP for every service provider](http://thomas.mangin.com/data/pdf/UKUUG%20Spring%202011%20-%20Mangin%20-%20BGP.pdf) Thomas Mangin, March 2011
+
 #### Talks
 
 RIPE  
@@ -14,8 +18,18 @@ LINX
  * [BGP Route Injection](http://thomas.mangin.com/data/pdf/Linx%2068%20-%20Davidson-Mangin%20-%20FlowSpec.pdf) and on [Andy's site](http://www.andyd.net/media/talks/BGPRouteInjection.pdf) Andy Davidson, Febuary 2010
  * [Control BGP from your application](http://thomas.mangin.com/data/pdf/Linx%2074%20-%20Mangin%20-%20BGP.pdf) Thomas Mangin, May 2011 
 
-UKUUG  
+UKUUG
  * [The benefits of BGP for every service provider](http://thomas.mangin.com/data/pdf/UKUUG%20Spring%202011%20-%20Mangin%20-%20BGP.pdf) Thomas Mangin, March 2011
+
+FRnOG  
+ * [FlowSpec](http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
+
+SWINOG  
+ * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](http://www.swinog.ch/meetings/swinog25/p/04_ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25.pdf) (PDF) Matthias Cramer, November 2012
+ * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](http://prezi.com/sjh_o2izbtvg/ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25/) (Prezi) Matthias Cramer, November 2012
+
+AFP
+ * [FlowSpec](http://www.slideshare.net/TomPaseka/flowspec-apf-2013) Tom Paseka, AFP 2013
 
 #### Articles
 
@@ -27,20 +41,12 @@ RIPE
  * [RIPE first article](http://readonly.labs.ripe.net/Members/thomas_mangin/content-exabgp-new-tool-interact-bgp)
  * [RIPE second article](https://labs.ripe.net/Members/thomas_mangin/exabgp-from-bgp-route-injector-to-bgp-engine)
 
-###By users  
-
-FRnOG  
- * [FlowSpec](http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
-
-SWINOG  
- * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](http://www.swinog.ch/meetings/swinog25/p/04_ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25.pdf) Matthias Cramer, November 2012
- * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25) - prezi](http://prezi.com/sjh_o2izbtvg/ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25/)
-
 Others
  * [FlowSpec with ExaBPG](http://telecoms-gr.blogspot.com/2011/04/junos-bgp-flowspec-with-exabgp.html)
  * [Firewall-On-Demand GRNET (FlowSpec)](http://www.terena.org/activities/tf-noc/meeting5/slides/20120216-firewall.pdf)
  * [Using BGP to Serve High-Availability DNS](http://blog.iweb-hosting.co.uk/blog/2012/01/27/using-bgp-to-serve-high-availability-dns/)
  * [Simple script to reload the configuration](http://www.m00nie.com/2013/01/simple-script-to-reload-exabgp-config/)
+ * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html)
 
 In Japense  
  * [exabgpでフルルートを注入してみた](http://aimless.jp/blog/archives/713) (trying to send a full routing table with exabgp)
