@@ -2,6 +2,8 @@ More information can be found on the [pages](https://github.com/Thomas-Mangin/ex
 
 ### Talks and articles related to ExaBGP
 
+### short list
+
  * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html) Vincent Bernat, September 2013
  * [FlowSpec with ExaBGP](http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
  * [The benefits of BGP for every service provider](http://thomas.mangin.com/data/pdf/UKUUG%20Spring%202011%20-%20Mangin%20-%20BGP.pdf) Thomas Mangin, March 2011
