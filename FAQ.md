@@ -187,7 +187,7 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 ---
 
-** Are you planning to add more features ?**
+**Are you planning to add more features ?**
 
 	It has been a long time since I added a feature for my own use, so YES, I do try to help others !
 
