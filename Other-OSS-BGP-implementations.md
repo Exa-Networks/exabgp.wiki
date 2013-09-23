@@ -36,6 +36,13 @@
 	It does not support many RFC, but has IPv4 and VPNv4/MPLS
 	I really like twisted and use it a lot but did not want a dependency on it for a BGP daemon.
 
+**Better, but I want something for my website resilience**
+
+	You should really look at hearbeat.py in ExaBGP but as you insist, The wikimedia foundation
+	wrote something cool too and named it pybal :
+	
+	git.wikimedia.org/tree/operations/debs/pybal.git 
+
 ---
 
 **You are sure you listed them all ?**
