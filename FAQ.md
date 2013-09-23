@@ -44,7 +44,7 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 **How can I make exabgp reload its configuration ?**
 
-	Send it a SIGHUP (for example, kill -SIGHUP {{{<pid>}}} on linux or kill -s SIGHUP {{{<pid>}}} on BSD like systems)
+	Send it a SIGUSR1 (for example, kill -SIGUSR1 {{{<pid>}}} on linux or kill -s SIGUSR1 {{{<pid>}}} on BSD like systems)
 	This is force ExaBGP to compare the previous and new configuration, tear down and setup new peers, tear down sessions for un-configured ones, and announce/withdraw the routes which changed. 
 
 ---
