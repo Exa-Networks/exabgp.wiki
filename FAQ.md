@@ -30,7 +30,8 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 **Quagga is not happy with ExaBGP**
 
 	ExaBGP will refuse BGP OPEN message with a router-id of 0.0.0.0 in accordance with RFC6286.
-	This is quagga's default router-id, quagga users need to setup their router-id to a non zero value when connecting to ExaBGP.
+	This is quagga's default router-id.
+	Quagga users need to setup their router-id to a non zero value when connecting to ExaBGP.
 
 ---
 
@@ -44,9 +45,16 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 **How can I make exabgp reload its configuration ?**
 
-	Send it a SIGUSR1 (for example, kill -SIGUSR1 {{{<pid>}}} on linux or kill -s SIGUSR1 {{{<pid>}}} on BSD like systems)
-	This is force ExaBGP to compare the previous and new configuration, tear down and setup new peers, tear down sessions for un-configured ones, and announce/withdraw the routes which changed. 
-
+	From 3.2 stable, send it a SIGUSR1, for example:
+	linux > kill -SIGUSR1 <pid>
+	BSD   > kill -s SIGUSR1 <pid>
+	
+	It forces ExaBGP to compare the previous and new configuration,
+	tear down and setup new peers, tear down sessions for un-configured ones,
+	and announce/withdraw the routes which changed. 
+		
+	Previous versions were using SIGHUP, it was changed to accommodate processes run within "screen".
+	"screen" sends SIGHUP to the program run when it terminates.
 ---
 
 **I keep seeing "could not connect to peer (if you use MD5, check your passwords): timed out" in the logs**
@@ -60,7 +68,9 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 **I keep seeing "FreeBSD requires that you set your MD5 key via ipsec.conf." in the logs**
 
-	You are attempting to configure a TCP MD5 Signature password from within the exabgp config file.  You must add 'md5 kernel;' to your configuration and follow the rest of the instructions on the [examples] page.
+	You are attempting to configure a TCP MD5 Signature password from within the exabgp config file.
+	You must add 'md5 kernel;' to your configuration and follow the rest of the instructions on the
+	[examples] page.
 
 ---
 
@@ -73,7 +83,8 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 **I keep seeing "The client took over `<number>` seconds to send the OPEN, closing"**
 
 	There is likely a problem with BGP Connection Collision Detection
-	Make sure that either ExaBPG router-id is BIGGER than your router configured router-id (default to one of the IP) or your router is in passive mode (does not try to establish outgoing connection)
+	Make sure that either ExaBPG router-id is BIGGER than your router configured router-id
+	or your router is in passive mode (does not try to establish outgoing connection).
 
 	For cisco 12.4 and later it is : 
 	neighbor X.X.X.X transport connection-mode passive
@@ -93,7 +104,9 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 **I keep seeing "Received Notification (3,10) from peer UPDATE message error: Invalid Network Field." in the logs**
 
-	You are most likely trying to send IPv6 route(s) to a router which is not ready to accept them (look at the OPEN)
+	You are most likely trying to send IPv6 route(s) to a router which is not ready to accept them
+	You can check this by looking at the printed OPEN in the logs.
+	
 	Or you are trying to send an IPv4 address on a session which only negotiated IPv6
 	This is caused as we send the route(s) even if the router did not announce the protocol
 	To fix it under junos type "set family inet6 unicast" under your bgp group or peer 
@@ -124,11 +137,13 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 **Juniper does accept connection when I specify an HoldTime inferior to 20 seconds**
 
-	Junipers will not accept a holdtime < 20 seconds unless you enable a hidden command that lets you get it down to 6.
+	Junipers will not accept a holdtime < 20 seconds ..
+	unless you enable a hidden command that lets you get it down to 6.
+	
 	You can set it in the BGP protcols, group or neighbor level to set the configuration:
 
 	set minimum-hold-time 1
-							  ^
+	                      ^
 	value 1 is not within range (6..65535) at '1'
 
 ---
@@ -180,11 +195,14 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 **Why did you implement Graceful Restart ?**
 
-	My use case are machines announcing service IPs without lower MED/Local Prefence backup machines ready to take the over in case of problems. The BGP IPs are then still routed during reboots and
-	in case of very high load for example it will not render the service IP unreacheable if some keepalive
-	are missed.
+	My use case are machines announcing service IPs without lower MED/Local Prefence backup machines
+	ready to take the over in case of problems. The BGP IPs are then still routed during reboots and
+	in case of very high load for example it will not render the service IP unreacheable if some
+	keepalive are missed.
 
-	If no graceful-restart time is set, the waiting time is set to be the same as the hold-time. As servers often take much longer than the default 180 seconds to reboots, we recommend that you set the graceful-restart timer to a much higher value.
+	If no graceful-restart time is set, the waiting time is set to be the same as the hold-time.
+	As servers often take much longer than the default 180 seconds to reboots, we recommend that
+	you set the graceful-restart timer to a much higher value.
 
 ---
 
@@ -197,17 +215,20 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 **As the code is single threaded, can a blocking network IO with one peer cause issues with another ?**
 
-	We are using select to only read data when available on the socket but we are not using a dedicated thread
-	for keepalive, Should a peer send us less than the expected data (ie: violate the RFCs), we may be not be
-	able to send KEEPALIVES in time.
+	We are using select to read data when available on the socket but we are not using a dedicated thread
+	for keepalive.
 
 	If it be a concern, run one instance of the program per peer.
 
-	High Disk IO (causing a long pause on configuration reload) may have the same effect, that is why the default run script renice positively the program.
+	High Disk IO (causing a long pause on configuration reload) may have the same effect,
+	that is why the default run script renice positively the program.
 
 ---
 
 **As you have no separate thread for keepalives, how many peers do you think one instance can manage comfortably?**
 
-	it will really depend on the number of routes exchanged, and many other parameters, but under normal use (even thousand of routes) you should never encounter an issue.
-	If unsure, just drop me a mail. I have heard of deployment with 160 peers (low volume of routes update) .. and some others with one peers and insane number of update (over 20/second constant).
+	it will really depend on the number of routes exchanged, and many other parameters,
+	but under normal use (even thousand of routes) you should never encounter an issue.
+	If unsure, just drop me a mail. I have heard of deployment with 160 peers
+	(low volume of routes update) .. and some others with one peers and insane number of update
+	(over 20/second constant).
