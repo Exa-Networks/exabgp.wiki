@@ -28,6 +28,8 @@ I am not aware of any interoperability issues.
   * [draft-raszuk-idr-flow-spec-v6-03](http://tools.ietf.org/html/draft-raszuk-idr-flow-spec-v6-03) - Dissemination of Flow Specification Rules for IPv6
   * [draft-ietf-idr-bgp-multisession-07](http://tools.ietf.org/html/draft-ietf-idr-bgp-multisession-07) - Multisession BGP
   * [draft-ietf-idr-flowspec-redirect-ip-00](http://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-00.txt) - BGP Flow-Spec Extended Community for Traffic Redirect to IP Next Hop
+  * [draft-keyur-bgp-enhanced-route-refresh-00](http://tools.ietf.org/html/draft-keyur-bgp-enhanced-route-refresh-00) - Enhanced Route Refresh Capability for BGP-4 
+  * [draft-ietf-idr-aigp-10](http://tools.ietf.org/html/draft-ietf-idr-aigp-10) - The Accumulated IGP Metric Attribute for BGP
 
 # Planned development
 
