@@ -1,7 +1,7 @@
 ExaBGP MAY violate some of the MUST requirement of some RFC (most likely by mistake).
 I am not aware of any interoperability issues.
 
-# RFC (fully or partially) implemented
+# RFC (fully or mostly fully) implemented
 
   * [RFC 1997](http://www.ietf.org/rfc/rfc1997.txt) - BGP Communities Attribute
   * [RFC 2385](http://www.ietf.org/rfc/rfc2385.txt) - Protection of BGP Sessions via the TCP MD5 Signature (for OSes supporting TCP_MD5SIG)
@@ -31,9 +31,12 @@ I am not aware of any interoperability issues.
   * [draft-keyur-bgp-enhanced-route-refresh-00](http://tools.ietf.org/html/draft-keyur-bgp-enhanced-route-refresh-00) - Enhanced Route Refresh Capability for BGP-4 
   * [draft-ietf-idr-aigp-10](http://tools.ietf.org/html/draft-ietf-idr-aigp-10) - The Accumulated IGP Metric Attribute for BGP
 
-# Planned development
+# RFC partially implemented
 
   * [draft-ietf-grow-bmp-07](http://tools.ietf.org/html/draft-ietf-grow-bmp-07) - BGP Monitoring Protocol
+
+# Planned development
+
   * [draft-frs-bgp-operational-message-00](http://tools.ietf.org/html/draft-frs-bgp-operational-message-00) - BGP OPERATIONAL Message
   * RFC 2918 Route Refresh Capability for BGP-4
   * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03)
