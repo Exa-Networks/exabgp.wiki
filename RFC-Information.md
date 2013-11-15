@@ -38,7 +38,9 @@ I am not aware of any interoperability issues.
 # Planned development
 
   * [draft-ietf-grow-bmp-07](http://tools.ietf.org/html/draft-ietf-grow-bmp-07) - BGP Monitoring Protocol
+  * [draft-ietf-idr-sla-exchange-02](http://tools.ietf.org/html/draft-ietf-idr-sla-exchange-02) - Inter-domain SLA Exchange
   * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03)
+  * Make ExaBGP a Route Server ..
 
 ## The following BG4 RFC look like reading material
 
