@@ -13,7 +13,7 @@ The neighbor options you can filter on are:
 
 The filtering is optional.
 
-## What do a control line looks like ? =
+## What do a control line looks like ?
 
 The following are valid way to limit a route announcement to only some peers
 
