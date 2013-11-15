@@ -4,6 +4,7 @@ The best place to start is our [google group](http://groups.google.com/group/exa
 
 But feel free to contact me privately if you want  via mail and/or jabber at 
 
+	> echo 'print ".".join(["exabgp@exa-networks","co","uk"])' | python
 	> echo 'print ".".join(["thomas","mangin@exa-networks","co","uk"])' | python
 
 ---
