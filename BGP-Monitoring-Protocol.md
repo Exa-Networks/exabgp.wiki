@@ -13,7 +13,7 @@ The issue with draft one, is that no information about the negotiated OPEN for e
 This issue was resolved in the latest draft, but this is not what is implemented by JunOS ... I will invest more time in the development of this deamon once JunOS implement the latest draft, which is _way_ better (like making sure it can fork helper process, like ExaBGP).
 
 For information other projects exists (I would not use them more than ExaBMP).
- * [bmp](https://github.com/forhadahmed/bmp) (no longer online)
+ * [bmp](https://github.com/forhadahmed/bmp) (back online)
  * [bmpreceiver](https://code.google.com/p/bmpreceiver)
  * [bmpd](https://github.com/garberg/bmpd bmpd)
 
