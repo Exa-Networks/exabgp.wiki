@@ -1,4 +1,3 @@
-
 Sebastien Gross on [Google issue 28](https://code.google.com/p/exabgp/issues/detail?id=28) shares with us ways to control ExaBGP using pipes with a little bit of shell scripting.
 
 His helper program looks like :
