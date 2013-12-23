@@ -1,8 +1,8 @@
 ### Overview 
 
 The following options are valid under the process subsection :
- * run [program name];
- * encoder [valid encoder] (do **not** rely on the default)
+ * run program-name;
+ * encoder valid-encoder **( PLEASE - do NOT rely on the default encoder)**
  * neighbor-changes
  * receive-routes
  * receive-packets
@@ -52,7 +52,9 @@ This option provides the program with neighbor events ( TCP connection establish
 
 ### receive-routes
 
-The will send the UPDATE received by ExaBGP as decoded by the specified encoder. In most case, the string can be used to resent the same update back to the peer. There is a one case where it is not possible : FlowSpec routes with Next-Hop rewrite where the syntax can differ (NOTE : check if the printed syntax is accepted by the parser as input or not - doubt here).
+The will send the UPDATE received by ExaBGP as decoded by the specified encoder. In most case, the string can be used to resent the same update back to the peer.
+
+There is a one case where it is not possible : FlowSpec routes with Next-Hop rewrite where the syntax can differ (NOTE : check if the printed syntax is accepted by the parser as input or not - doubt here).
 
 	process {
 		run ./my-program;
@@ -62,6 +64,7 @@ The will send the UPDATE received by ExaBGP as decoded by the specified encoder.
 ### receive-packets
 
 This indicate to ExaBGP that we want to be informed of received of the raw data received by ExaBGP from its peers, it is useful if you do not want to use the BGP parser included by ExaBGP or need the unparsed data (like for writing an MRT dumper).
+
 Please keep in mind that the encoding is specific to the negotiated capabilities with the peer and therefore in most case it is preferable to use the decoded representation.
 
 ### send-packets
