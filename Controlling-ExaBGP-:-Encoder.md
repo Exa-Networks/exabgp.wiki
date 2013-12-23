@@ -7,6 +7,7 @@ Please update this page if you find that the latest version format differ.
 
 	neighbor 192.168.0.1 connected
 
+
 	{
 	   "exabgp": "2.0",
 	   "time": 1363100691,
@@ -19,6 +20,7 @@ Please update this page if you find that the latest version format differ.
 ### tcp connection closed
 
 	neighbor 192.168.0.1 down
+
 
 	{
 	   "exabgp": "2.0",
@@ -33,6 +35,7 @@ Please update this page if you find that the latest version format differ.
 ### BGP negociation succesful (openconfirm state)
 
 	neighbor 192.168.0.1 up
+
 
 	{
 	   "exabgp": "2.0",
@@ -74,6 +77,8 @@ TEXT WITHDRAW EXAMPLE MISSING
 	   }
 	}
 
+
+
 	{
 	   "exabgp": "2.0",
 	   "time": 1363100816,
@@ -92,11 +97,13 @@ TEXT WITHDRAW EXAMPLE MISSING
 	neighbor 192.168.0.1 update start
 	neighbor 192.168.0.1 update end
 
+
 JSON MISSING
 
 ### Sent Packets
 
 TEXT MISSING
+
 
 	{
 	   "exabgp": "2.0",
@@ -116,6 +123,7 @@ TEXT MISSING
 
 TEXT MISSING
 
+
 	{
 	   "exabgp": "2.0",
 	   "time": 1363100691,
@@ -131,6 +139,8 @@ TEXT MISSING
 
 
 ### Closing
+
+TEXT MISSING
 
 	{
 	   "exabgp": "2.0",
