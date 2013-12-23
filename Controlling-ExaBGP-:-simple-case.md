@@ -1,4 +1,4 @@
-# Overview
+## Overview
 
 ExaBGP was designed to be controlled from third party applications. Your application will be launched by ExaBGP which will then interact with it.
 
@@ -6,13 +6,13 @@ Two API are currently available to do so, the text API (more exhaustive) and its
 
 The way for a program to use the API is by reading from STDIN ( like if the command were entered using the keyboard ) and writing to STDOUT, like printing on the screen.
 
-# Example availables
+## Example availables
 
 Many examples are available in the example folder of ExaBGP, or the dev folder where the feature is use extensively for performing tests.
 
 I will demonstrate how to use the feature using one of the test defined by the files exabgp/dev/runtest/api-add-remove.conf and exabgp/dev/runtest/api-add-remove.run
 
-# Configuring ExaBGP to use your program.
+## Configuring ExaBGP to use your program.
 
 
 	neighbor 127.0.0.1 {
@@ -30,7 +30,7 @@ I will demonstrate how to use the feature using one of the test defined by the f
 
 The section "process" defined the program which is going to be run by ExaBGP. The path can be absolute or relative to the configuration file location.
 
-# The controlling application
+## The controlling application
 
 	#!/usr/bin/env python
 
