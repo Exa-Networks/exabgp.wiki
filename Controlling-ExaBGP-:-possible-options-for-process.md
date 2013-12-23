@@ -3,39 +3,37 @@
 The following options are valid under the process subsection :
  * run [program name];
  * encoder [valid encoder]
- * receive-routes
  * neighbor-changes
+ * receive-routes
  * receive-packets
  * send-packets
  * experiemental : receive-operational
-
-The options can be cumulated (it is possible to enable more than one type of notification).
 
 ### run
 
 The only mandatory option for the process section is the "run" option which indicate which program to execute.
 
-   process {
-      run ./my-program;
-   }
+	process {
+		run ./my-program;
+	}
 
 The program can be quoted or unquoted, quotes are required if your path contains spaces
 
-   process {
-      run "./my folder/my-program";
-   }
+	process {
+		run "./my folder/my-program";
+	}
 
 ### encoder
 
 The encoder indicate how you want the data to be serialised before being sent to ExaBGP, the default encoder is 'text'.
 
-   process {
-      encoder text;
-   }
+	process {
+		encoder text;
+	}
 
-   process {
-      encoder json;
-   }
+	process {
+		encoder json;
+	}
 
 The data format depend on the encoder used and will be defined in the wiki page related to that encoder.
 
@@ -43,15 +41,19 @@ The data format depend on the encoder used and will be defined in the wiki page 
 
 This option provides the program with neighbor events ( TCP connection established, successful OPEN negotiation, disconnection / error messages received ).
 
-   process {
-      run ./my-program;
-      neighbor-changes;
-   }
-
+	process {
+		run ./my-program;
+		neighbor-changes;
+	}
 
 ### receive-routes
 
 The will send the UPDATE received by ExaBGP as decoded by the specified encoder. In most case, the string can be used to resent the same update back to the peer. There is a one case where it is not possible : FlowSpec routes with Next-Hop rewrite where the syntax can differ (NOTE : check if the printed syntax is accepted by the parser as input or not - doubt here).
+
+	process {
+		run ./my-program;
+		receive-routes;
+	}
 
 ### receive-packets
 
@@ -65,6 +67,16 @@ This will send to your application the packets which were sent by ExaBGP to its 
 ### receive-operational
 
 As ExaBGP is the only implementation of operational, feel free to play with it to see what it does :-)
+
+### Multiple options
+
+The options can be cumulated (it is possible to enable more than one type of notification).
+
+	process {
+		run ./my-program;
+		neighbor-changes;
+		receive-routes;
+	}
 
 ### Deprecation
 
