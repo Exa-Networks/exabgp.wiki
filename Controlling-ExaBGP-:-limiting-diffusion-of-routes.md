@@ -13,7 +13,7 @@ The neighbor options you can filter on are:
 
 The filtering is optional.
 
-## What do a control line looks like ?
+### What do a control line looks like ?
 
 The following are valid way to limit a route announcement to only some peers
 
@@ -36,7 +36,7 @@ For example:
  * family-allowed inet4-unicast
  * family-allowed inet6-unicast
 
-## Can I sent to multiple peers at once ?
+### Can I sent to multiple peers at once ?
 
 Yes, sending to multiple peers is possible, the following are example of way to do it. Please note that a space *before* AND *after* the coma is required.
 
