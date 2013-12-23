@@ -28,6 +28,8 @@ I will demonstrate how to use the feature using one of the test defined by the f
 	}
 
 
+The name "announce-routes" is just an informational string (which must not contain any spaces or tabulations).
+
 The section "process" defined the program which is going to be run by ExaBGP. The path can be absolute or relative to the configuration file location.
 
 ### The controlling application
