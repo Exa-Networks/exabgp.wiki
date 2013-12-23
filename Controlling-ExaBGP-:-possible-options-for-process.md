@@ -2,12 +2,31 @@
 
 The following options are valid under the process subsection :
  * run [program name];
- * encoder [valid encoder]
+ * encoder [valid encoder], do **not** rely on the default
+ * neighbor-changes, default disabled
+ * receive-routes, default disabled
+ * receive-packets, default disabled
+ * send-packets, default disabled
+ * experiemental : receive-operational, default disabled
+
+To allow the api/helper programs to close gracefully, shutdown messages are always sent when the process is going to be killed (ie, on exabgp shutdown)
+
+### What are the API messages sent
+
+The following message are sent for each option :
  * neighbor-changes
+  * tcp connection established
+  * tcp connection closed
+  * BGP negociation succesful (openconfirm state)
  * receive-routes
- * receive-packets
+  * textual or json representation of routes received from peers
+  * End of Rib received from peers (currently but will change)
  * send-packets
- * experiemental : receive-operational
+  * every packet sent to the peer
+ * received-packets
+  * every packet receveivd from the peer
+ * always
+  * closing the program (json only)
 
 ### run
 
