@@ -28,6 +28,14 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 ---
 
+**I can not connect to ExaBGP**
+
+	ExaBGP does not listen for incoming connection by default. You must specify the IP to listen to (default port is 179).
+
+	> env exabgp.tcp.bind="127.0.0.1" exabgp.tcp.port=1790 ../../../sbin/exabgp first.conf
+
+---
+
 **Quagga is not happy with ExaBGP**
 
 	ExaBGP will refuse BGP OPEN message with a router-id of 0.0.0.0 in accordance with RFC6286.
