@@ -2,31 +2,16 @@
 
 The following options are valid under the process subsection :
  * run [program name];
- * encoder [valid encoder], do **not** rely on the default
- * neighbor-changes, default disabled
- * receive-routes, default disabled
- * receive-packets, default disabled
- * send-packets, default disabled
- * experiemental : receive-operational, default disabled
+ * encoder [valid encoder] (do **not** rely on the default)
+ * neighbor-changes
+ * receive-routes
+ * receive-packets
+ * send-packets
+ * experiemental : receive-operational
+
+Every option is disabled unless explicitly enabled.
 
 To allow the api/helper programs to close gracefully, shutdown messages are always sent when the process is going to be killed (ie, on exabgp shutdown)
-
-### What are the API messages sent
-
-The following message are sent for each option :
- * neighbor-changes
-  * tcp connection established
-  * tcp connection closed
-  * BGP negociation succesful (openconfirm state)
- * receive-routes
-  * textual or json representation of routes received from peers
-  * End of Rib received from peers (currently but will change)
- * send-packets
-  * every packet sent to the peer
- * received-packets
-  * every packet receveivd from the peer
- * always
-  * closing the program (json only)
 
 ### run
 
@@ -58,7 +43,7 @@ The data format depend on the encoder used and will be defined in the wiki page 
 
 ### neighbor-changes
 
-This option provides the program with neighbor events ( TCP connection established, successful OPEN negotiation, disconnection / error messages received ).
+This option provides the program with neighbor events ( TCP connection established/closed, successful OPEN negotiation - ie: OPENCONFIRM ).
 
 	process {
 		run ./my-program;
@@ -100,3 +85,31 @@ The options can be cumulated (it is possible to enable more than one type of not
 ### Deprecation
 
 The commands "parse-routes" and "peer-updates" are now deprecated and are legacy alias for neighbor-changes and receive-routes (due to a initial bad implementation).
+
+### Summary, Event to message relation
+
+The following message are sent for each option :
+
+**neighbor-changes**
+
+	tcp connection established
+	tcp connection closed
+	BGP negotiation successful (OPENCONFIRM state)
+
+**receive-routes**
+
+	textual or JSON representation of routes received from peers
+	End of Rib received from peers (currently but will change)
+
+**send-packets**
+
+	every packet sent to the peer
+
+**received-packets**
+
+	every packet received from the peer
+
+**always**
+
+	closing the program (JSON only)
+
