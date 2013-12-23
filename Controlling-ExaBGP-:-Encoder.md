@@ -7,6 +7,7 @@ Please update this page if you find that the latest version format differ.
 
 	neighbor 192.168.0.1 connected
 
+***
 
 	{
 	   "exabgp": "2.0",
@@ -21,6 +22,7 @@ Please update this page if you find that the latest version format differ.
 
 	neighbor 192.168.0.1 down
 
+***
 
 	{
 	   "exabgp": "2.0",
@@ -36,6 +38,7 @@ Please update this page if you find that the latest version format differ.
 
 	neighbor 192.168.0.1 up
 
+***
 
 	{
 	   "exabgp": "2.0",
@@ -46,14 +49,14 @@ Please update this page if you find that the latest version format differ.
 	   }
 	}
 
-### receive-routes
+### receive-routes (announcement)
 
 	neighbor 192.168.0.1 update start
 	neighbor 192.168.0.1 announced route 1.1.0.0/16 next-hop 192.168.0.1 origin igp as-path [ 1 2 ]
 	neighbor 192.168.0.1 announced route 1.2.0.0/16 next-hop 192.168.0.1 origin igp as-path [ 1 2 ]
 	neighbor 192.168.0.1 update end
 
-TEXT WITHDRAW EXAMPLE MISSING
+***
 
 	{
 	   "exabgp": "2.0",
@@ -77,7 +80,11 @@ TEXT WITHDRAW EXAMPLE MISSING
 	   }
 	}
 
+### receive-routes (withdrawal)
 
+TEXT MISSING
+
+***
 
 	{
 	   "exabgp": "2.0",
@@ -97,13 +104,15 @@ TEXT WITHDRAW EXAMPLE MISSING
 	neighbor 192.168.0.1 update start
 	neighbor 192.168.0.1 update end
 
+***
 
-JSON MISSING
+	JSON MISSING
 
 ### Sent Packets
 
-TEXT MISSING
+	TEXT MISSING
 
+***
 
 	{
 	   "exabgp": "2.0",
@@ -123,6 +132,7 @@ TEXT MISSING
 
 TEXT MISSING
 
+***
 
 	{
 	   "exabgp": "2.0",
@@ -142,10 +152,11 @@ TEXT MISSING
 
 TEXT MISSING
 
+***
+
 	{
 	   "exabgp": "2.0",
 	   "time": 1363100832,
 	   "notification": "shutdown"
 	}
-
 
