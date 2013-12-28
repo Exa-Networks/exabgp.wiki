@@ -65,15 +65,18 @@ Please update this page if you find that the latest version format differ.
 	      "ip": "192.168.0.1",
 	      "update": {
 	         "attribute": {
-	            "next-hop": "192.168.0.1",
 	            "origin": "igp",
 	            "as-path": [ 1, 2 ],
 	            "atomic-aggregate": false
 	          },
 	          "announce": {
 	            "ipv4 unicast": {
-	               "1.1.0.0/16": { },
-	               "1.2.0.0/16": { }
+	               "1.1.0.0/16": { 
+	                  "next-hop": "192.168.0.1"
+	               },
+	               "1.2.0.0/16": {
+	                  "next-hop": "192.168.0.1"
+	               }
 	            }
 	         }
 	      }
