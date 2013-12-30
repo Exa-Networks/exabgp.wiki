@@ -3,53 +3,50 @@
 This is the current format of ExaBGP message, this documentation SHOULD valid for exabgp >= 3.0.17.  
 Please update this page if you find that the latest version format differ.
 
-### tcp connection established
+### TCP connection established [neighbor-changes]
 
 	neighbor 192.168.0.1 connected
 
 ***
-
-	{
-	   "exabgp": "2.0",
-	   "time": 1363100691,
-	   "neighbor": {
-	      "ip": "192.168.0.1",
-	      "state": "connected"
-	   }
+	{ 
+		"exabgp": "2.0", 
+		"time": 1388408060, 
+		"neighbor": { 
+			"ip": "10.0.0.1", 
+			"state": "connected" 
+		} 
 	}
 
-### tcp connection closed
+### TCP connection closed [neighbor-changes]
 
 	neighbor 192.168.0.1 down
 
 ***
-
-	{
-	   "exabgp": "2.0",
-	   "time": 1363100831,
-	   "neighbor": {
-	      "ip": "192.168.0.1",
-	      "state": "down",
-	      "reason": ""
-	   }
+	{ 
+		"exabgp": "2.0", 
+		"time": 1388408073, 
+		"neighbor": { 
+			"ip": "10.0.0.3", 
+			"state": "down", 
+			"reason": "" 
+		} 
 	}
 
-### BGP negociation succesful (openconfirm state)
+### BGP negociation succesful (openconfirm state) [neighbor-changes]
 
 	neighbor 192.168.0.1 up
 
 ***
-
-	{
-	   "exabgp": "2.0",
-	   "time": 1363100691,
-	   "neighbor": {
-	      "ip": "192.168.0.1",
-	       "state": "up"
-	   }
+	{ 
+		"exabgp": "2.0", 
+		"time": 1388408061, 
+		"neighbor": { 
+			"ip": "10.0.0.2", 
+			"state": "up" 
+		} 
 	}
 
-### receive-routes (announcement)
+### Update (announcement) [receive-routes]
 
 	neighbor 192.168.0.1 update start
 	neighbor 192.168.0.1 announced route 1.1.0.0/16 next-hop 192.168.0.1 origin igp as-path [ 1 2 ]
@@ -57,33 +54,29 @@ Please update this page if you find that the latest version format differ.
 	neighbor 192.168.0.1 update end
 
 ***
-
-	{
-	   "exabgp": "2.0",
-	   "time": 1363100691,
-	   "neighbor": {
-	      "ip": "192.168.0.1",
-	      "update": {
-	         "attribute": {
-	            "origin": "igp",
-	            "as-path": [ 1, 2 ],
-	            "atomic-aggregate": false
-	          },
-	          "announce": {
-	            "ipv4 unicast": {
-	               "1.1.0.0/16": { 
-	                  "next-hop": "192.168.0.1"
-	               },
-	               "1.2.0.0/16": {
-	                  "next-hop": "192.168.0.1"
-	               }
-	            }
-	         }
-	      }
-	   }
+	{ 
+		"exabgp": "2.0", 
+		"time": 1388408257, 
+		"neighbor": { 
+			"ip": "10.0.0.3", 
+			"update": { 
+				"attribute": { 
+					"origin": "igp", 
+					"as-path": [ [ 65003 ], [ ] ], 
+					"atomic-aggregate": false 
+				}, 
+				"announce": { 
+					"ipv4 unicast": { 
+						"10.3.192.0/24": { 
+							"next-hop": "10.0.0.3" 
+						} 
+					} 
+				} 
+			} 
+		} 
 	}
 
-### receive-routes (withdrawal)
+### Update (withdrawal) [receive-routes]
 
 TEXT MISSING
 
@@ -111,55 +104,50 @@ TEXT MISSING
 
 	JSON MISSING
 
-### Sent Packets
+### Sent Packets [send-packets]
 
 	TEXT MISSING
 
 ***
-
-	{
-	   "exabgp": "2.0",
-	   "time": 1363100691,
-	   "neighbor": {
-	      "ip": "192.168.0.1",
-	      "update": {
-	         "sent": 1,
-	         "header": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF007F01",
-	         "body": "04000300B4C0A86501620220401E80B40001028000028080000104800001858000020180000180800001018002060104000100010206010400010002020601040001000402060104000100800206010400010085020601040002000102060104000200800206410400000003"
-	      }
-	   }
+	{ 
+		"exabgp": "2.0", 
+		"time": 1388407936, 
+		"neighbor": { 
+			"ip": "10.0.0.4", 
+			"update": { 
+				"body": "0603506565722044652D636F6E66696775726564", 
+				"header": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF002703", 
+				"sent": 3  
+			} 
+		} 
 	}
 
 
-### Received Packets
+### Received Packets [receive-packets]
 
 TEXT MISSING
 
 ***
-
-	{
-	   "exabgp": "2.0",
-	   "time": 1363100691,
-	   "neighbor": {
-	      "ip": "192.168.0.1",
-	      "update": {
-	         "received": 2,
-	         "header": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF003202",
-	         "body": "0000001440010100400206020100000001400304C0A8650F18010001100101"
-	      }
-	   }
+	{ 
+		"exabgp": "2.0", 
+		"time": 1388407641, 
+		"neighbor": { 
+			"ip": "10.0.0.3", 
+			"update": { 
+				"body": "000000144001010040020602010000FDEB4003040A000003180A03EF", 
+				"received": 2, 
+				"header": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF002F02"  
+			} 
+		} 
 	}
 
-
-### Closing
+### Closing [sent by default]
 
 TEXT MISSING
 
 ***
-
-	{
-	   "exabgp": "2.0",
-	   "time": 1363100832,
-	   "notification": "shutdown"
+	{ 
+		"exabgp": "2.0", 
+		"time": 1388408343, 
+		"notification": "shutdown" 
 	}
-
