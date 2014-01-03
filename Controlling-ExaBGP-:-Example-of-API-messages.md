@@ -76,6 +76,29 @@ Please update this page if you find that the latest version format differ.
 		} 
 	}
 
+
+	{ 
+	   "exabgp": "3.3.0",
+	   "time": 1388767944,
+	   "neighbor": { 
+	      "ip": "127.0.0.1",
+	      "update": { 
+	         "attribute": { 
+	            "origin": "igp", 
+	            "as-path": [ 1, 2, 3, 4 ], 
+	            "med": 100, 
+	            "atomic-aggregate": false
+	      }, 
+	      "announce": { 
+	         "1.1.1.1" : { 
+	            "10.0.0.0/8": {  } 
+	            "11.0.0.0/8": {  } 
+	            "12.0.0.0/8": {  } 
+	         } 
+	      } 
+	   } 
+	}
+
 ### Update (withdrawal) [receive-routes]
 
 TEXT MISSING
@@ -96,7 +119,7 @@ TEXT MISSING
 	}
 
 
-### End of UPDATE
+### Start / End of UPDATE
 
 	neighbor 192.168.0.1 update start
 	neighbor 192.168.0.1 update end
