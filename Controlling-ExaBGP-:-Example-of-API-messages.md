@@ -204,6 +204,19 @@ TEXT MISSING
 		} 
 	}
 
+	{ 
+		"exabgp": "3.3.0", 
+		"time": 1388407641, 
+		"neighbor": { 
+			"ip": "10.0.0.3", 
+			"message": { 
+				"body": "000000144001010040020602010000FDEB4003040A000003180A03EF", 
+				"received": 2, 
+				"header": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF002F02"  
+			} 
+		} 
+	}
+
 ### Closing [sent by default]
 
 	shutdown
