@@ -46,6 +46,15 @@ Please update this page if you find that the latest version format differ.
 		} 
 	}
 
+### Start / End of UPDATE
+
+	neighbor 192.168.0.1 update start
+	neighbor 192.168.0.1 update end
+
+***
+
+	JSON (not applicable)
+
 ### Update (announcement) [receive-routes]
 
 	neighbor 192.168.0.1 update start
@@ -118,15 +127,6 @@ TEXT MISSING
 	   }
 	}
 
-
-### Start / End of UPDATE
-
-	neighbor 192.168.0.1 update start
-	neighbor 192.168.0.1 update end
-
-***
-
-	JSON (not applicable)
 
 ### EOR
 
