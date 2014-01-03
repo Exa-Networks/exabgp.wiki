@@ -194,7 +194,7 @@ TEXT MISSING
 
 ### Closing [sent by default]
 
-TEXT MISSING
+	shutdown
 
 ***
 	{ 
