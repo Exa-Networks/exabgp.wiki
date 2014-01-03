@@ -6,6 +6,8 @@ Two API are currently available to do so, the text API (more exhaustive) and its
 
 The way for a program to use the API is by reading from STDIN ( like if the command were entered using the keyboard ) and writing to STDOUT, like printing on the screen.
 
+From version 3.3.0, the version reported in the JSON message reflect the last version at which a change was performed. Change must not be expected to always be backward compatible and the CHANGELOG (and this wiki) be looked at to understand the changes performed.
+
 ### Example availables
 
 Many examples are available in the example folder of ExaBGP, or the dev folder where the feature is use extensively for performing tests.
