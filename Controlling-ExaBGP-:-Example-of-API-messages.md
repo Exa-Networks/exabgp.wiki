@@ -173,6 +173,18 @@ TEXT MISSING
 		} 
 	}
 
+	{ 
+		"exabgp": "3.3.0", 
+		"time": 1388407936, 
+		"neighbor": { 
+			"ip": "10.0.0.4", 
+			"message": { 
+				"body": "0603506565722044652D636F6E66696775726564", 
+				"header": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF002703", 
+				"sent": 3  
+			} 
+		} 
+	}
 
 ### Received Packets [receive-packets]
 
