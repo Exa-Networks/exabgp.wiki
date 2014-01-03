@@ -76,8 +76,8 @@ Please update this page if you find that the latest version format differ.
 				}, 
 				"announce": { 
 					"ipv4 unicast": { 
-						"10.3.192.0/24": { 
-							"next-hop": "10.0.0.3" 
+						"10.0.0.0/8": { 
+							"next-hop": "1.2.3.4" 
 						} 
 					} 
 				} 
