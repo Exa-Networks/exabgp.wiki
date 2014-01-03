@@ -95,14 +95,42 @@ TEXT MISSING
 	   }
 	}
 
-### End of Rib
+
+### End of UPDATE
 
 	neighbor 192.168.0.1 update start
 	neighbor 192.168.0.1 update end
 
 ***
 
-	JSON MISSING
+	JSON (not applicable)
+
+### EOR
+
+	version 3.3.30
+	neighbor 10.0.1.2 announced eor 1/2
+
+	version before 3.3.30
+	neighbor 10.0.1.2 announced route eor 1/2
+
+***
+	{
+	   "exabgp": "3.3.0",
+	   "time": 1388767226,
+	   "neighbor": { 
+	      "ip": "127.0.0.1",
+	      "update": {
+	         "announce": { 
+	            "null" : { 
+	               "eor": { 
+	                  "afi" : "ipv4",
+	                  "safi" : "multicast"
+	              }
+	            }
+	         }
+	      } 
+	   } 
+	}
 
 ### Sent Packets [send-packets]
 
