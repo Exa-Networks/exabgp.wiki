@@ -40,6 +40,6 @@ For example:
 
 Yes, sending to multiple peers is possible, the following are example of way to do it. Please note that a space *before* AND *after* the coma is required.
 
-	neighbor 10.0.0.1 , neighbor 10.0.0.2 router-id 1.2.3.4 , neighbor 10.0.0.3 announce route 1.0.0.0/24 next-hop 101.1.101.1
-	neighbor 10.0.0.1 , neighbor 10.0.0.2 announce route 1.0.0.0/24 next-hop 101.1.101.1
-	neighbor 10.0.0.1 , neighbor 10.0.0.2 router-id 1.2.3.4 , neighbor 10.0.0.3 announce route 1.0.0.0/24 next-hop 101.1.101.
+	neighbor 10.0.0.1 , 10.0.0.2 router-id 1.2.3.4 , neighbor 10.0.0.3 announce route 1.0.0.0/24 next-hop 101.1.101.1
+	neighbor 10.0.0.1 , 10.0.0.2 announce route 1.0.0.0/24 next-hop 101.1.101.1
+	neighbor 10.0.0.1 , 10.0.0.2 router-id 1.2.3.4 , neighbor 10.0.0.3 announce route 1.0.0.0/24 next-hop 101.1.101.
