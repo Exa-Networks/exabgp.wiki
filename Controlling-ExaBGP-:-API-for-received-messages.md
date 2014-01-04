@@ -3,6 +3,8 @@
 This is the current format of ExaBGP message, this documentation SHOULD valid for exabgp >= 3.0.17.  
 Please update this page if you find that the latest version format differ.
 
+The UPDATE message presented here are incomplete, another document will fully define them.
+
 ### TCP connection established [neighbor-changes]
 
 	neighbor 192.168.0.1 connected
