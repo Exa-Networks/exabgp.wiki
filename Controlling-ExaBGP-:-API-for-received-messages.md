@@ -167,6 +167,23 @@ TEXT MISSING
 		} 
 	}
 
+	{ 
+		"exabgp": "3.3.0", 
+		"time": 1389168535, 
+		"neighbor": { 
+			"ip": "10.0.0.2", 
+			"update": { 
+				"withdraw": { 
+					"ipv4 flow": { 
+						"flow-1": { 
+							"string": "flow destination 1.2.3.4/32 source 10.0.0.1/32" 
+						} 
+					} 
+				} 
+			} 
+		} 
+	}
+
 ### EOR
 
 	version 3.3.30
@@ -262,7 +279,7 @@ TEXT MISSING
 
 ***
 	{ 
-		"exabgp": "2.0", 
+		"exabgp": "3.3.0", 
 		"time": 1388408343, 
 		"notification": "shutdown" 
 	}
