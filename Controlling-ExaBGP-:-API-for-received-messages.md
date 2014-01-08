@@ -110,6 +110,29 @@ The UPDATE message presented here are incomplete, another document will fully de
 	   } 
 	}
 
+	{ 
+		"exabgp": "3.3.0", 
+		"time": 1389168507, 
+		"neighbor": { 
+			"ip": "10.0.0.2", 
+			"update": { 
+				"attribute": { 
+					"origin": "igp", 
+					"as-path": [ 65002 ], 
+					"atomic-aggregate": false, 
+					"extended-community": [ [ 128, 6, 0, 0, 0, 0, 0, 0 ] ] 
+				}, 
+				"announce": { 
+					"null" : { 
+						"flow-0": { 
+							"string": "flow destination 1.2.3.4/32 source 10.0.0.1/32" 
+						} 
+					} 
+				} 
+			} 
+		} 
+	}
+
 ### Update (withdrawal) [receive-routes]
 
 TEXT MISSING
