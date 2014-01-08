@@ -5,6 +5,8 @@ Please update this page if you find that the latest version format differ.
 
 The UPDATE message presented here are incomplete, another document will fully define them.
 
+Notice that the UPDATE sample messages presented here are for TWO versions of ExaBGP, therefore format differ from one to another.
+
 ### TCP connection established [neighbor-changes]
 
 	neighbor 192.168.0.1 connected
