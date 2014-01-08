@@ -129,6 +129,20 @@ TEXT MISSING
 	   }
 	}
 
+	{ 
+		"exabgp": "3.3.0", 
+		"time": 1389168525, 
+		"neighbor": { 
+			"ip": "10.0.0.2", 
+			"update": { 
+				"withdraw": { 
+					"ipv4 unicast": { 
+						"192.0.2.1/32": {  } 
+					} 
+				} 
+			} 
+		} 
+	}
 
 ### EOR
 
