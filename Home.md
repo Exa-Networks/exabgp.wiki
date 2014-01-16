@@ -49,7 +49,7 @@ Others
  * [Using BGP to Serve High-Availability DNS](http://blog.iweb-hosting.co.uk/blog/2012/01/27/using-bgp-to-serve-high-availability-dns/)
  * [Simple script to reload the configuration](http://www.m00nie.com/2013/01/simple-script-to-reload-exabgp-config/)
  * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html)
- * [https://www.m00nie.com/2014/01/bgp-rtbh-setup-using-exabgp/](RTBH using ExaBGP)
+ * [RTBH using ExaBGP](https://www.m00nie.com/2014/01/bgp-rtbh-setup-using-exabgp/)
 
 In Japense  
  * [exabgpでフルルートを注入してみた](http://aimless.jp/blog/archives/713) (trying to send a full routing table with exabgp)
