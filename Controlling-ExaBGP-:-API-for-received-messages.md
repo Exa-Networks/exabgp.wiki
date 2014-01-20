@@ -101,15 +101,16 @@ Notice that the UPDATE sample messages presented here are for TWO versions of Ex
 	            "as-path": [ 1, 2, 3, 4 ], 
 	            "med": 100, 
 	            "atomic-aggregate": false
-	      }, 
-	      "announce": { 
-	         "1.1.1.1" : { 
-	            "10.0.0.0/8": {  } 
-	            "11.0.0.0/8": {  } 
-	            "12.0.0.0/8": {  } 
-	         } 
-	      } 
-	   } 
+	         }, 
+	         "announce": { 
+	            "1.1.1.1" : { 
+	               "10.0.0.0/8": {  }, 
+	               "11.0.0.0/8": {  }, 
+	               "12.0.0.0/8": {  } 
+	            }
+	         }
+	      }
+	   }
 	}
 
 	{ 
