@@ -1,5 +1,3 @@
-**WARNING** before using flowspec please [**read the following** post](http://mailman.nanog.org/pipermail/nanog/2011-January/030051.html) **WARNING**
-
 An example of FlowSpec setup
 
 	neighbor 82.219.123.221 {
