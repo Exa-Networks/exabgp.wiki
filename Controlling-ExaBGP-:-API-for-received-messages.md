@@ -1,6 +1,6 @@
 ### What does the messages look like
 
-This is the current format of ExaBGP message, this documentation SHOULD valid for exabgp >= 3.0.17.  
+This is the current format of ExaBGP message, this documentation SHOULD be valid for exabgp >= 3.0.17.  
 Please update this page if you find that the latest version format differ.
 
 The UPDATE message presented here are incomplete, another document will fully define them.
@@ -36,7 +36,7 @@ Notice that the UPDATE sample messages presented here are for TWO versions of Ex
 		} 
 	}
 
-### BGP negociation succesful (openconfirm state) [neighbor-changes]
+### BGP negotiation successful (openconfirm state) [neighbor-changes]
 
 	neighbor 192.168.0.1 up
 
