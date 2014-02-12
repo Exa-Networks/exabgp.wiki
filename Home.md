@@ -14,7 +14,7 @@ RIPE
  * [Control BGP from your Applications](http://thomas.mangin.com/data/pdf/RIPE%2063%20-%20Mangin%20-%20BGP.pdf) - Thomas Mangin, November 2011
 
 UKNOF  
- * [BGP on the wire](http://thomas.mangin.com/data/pdf/uknof%2015%20-%20Mangin%20-%20Naked%20BGP.pdf) - Thomas Mangin, January 2010
+ * [BGP on the wire](http://thomas.mangin.com/data/pdf/UKNOF%2015%20-%20Mangin%20-%20Naked%20BGP.pdf) - Thomas Mangin, January 2010
 
 LINX  
  * [BGP Route Injection](http://thomas.mangin.com/data/pdf/Linx%2068%20-%20Davidson-Mangin%20-%20FlowSpec.pdf) and on [Andy's site](http://www.andyd.net/media/talks/BGPRouteInjection.pdf) Andy Davidson, Febuary 2010
