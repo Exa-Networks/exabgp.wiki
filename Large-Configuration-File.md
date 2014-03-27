@@ -6,7 +6,7 @@ The syntax would be something like
 
      announce attribute med 100 next-hop 192.168.0.1 nlri 10.0.0.0/16 192.0.2.0/24
 
-It prevent ExaBGP to have to parse the attribute multiple times and provide an enormous gain on the "normal" internet routing table.
+It prevent ExaBGP to have to parse the attribute multiple times and provide an enormous gain on the "normal" announce syntax for a full internet routing table.
 
 To best use it you should make sure every peer has :
 
