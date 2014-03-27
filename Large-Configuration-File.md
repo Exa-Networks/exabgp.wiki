@@ -4,7 +4,7 @@ Parsing such a file take _ages_, therefore we recommend an alternate approach: t
 
 The syntax would be something like
 
-     announce attribute med 100 next-hop 192.168.0.1 nlri 10.0.0.0/16 192.0.2.0/24
+     announce attribute next-hop 192.168.0.1 med 100 nlri 10.0.0.0/16 192.0.2.0/24
 
 It prevent ExaBGP to have to parse the attribute multiple times and provide an enormous gain on the "normal" announce syntax for a full internet routing table.
 
