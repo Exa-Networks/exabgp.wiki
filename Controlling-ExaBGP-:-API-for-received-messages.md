@@ -3,6 +3,10 @@
 This is the current format of ExaBGP message, this documentation SHOULD be valid for exabgp >= 3.0.17.  
 Please update this page if you find that the latest version format differ.
 
+Some changes were done in ExaBGP 3.4.0 :
+ * some extra fields are available (marked as such)
+ * the time field change from an integer to a float ( ie: there is data after a dot )
+
 The UPDATE message presented here are incomplete, another document will fully define them.
 
 Notice that the UPDATE sample messages presented here are for TWO versions of ExaBGP, therefore format differ from one to another.
