@@ -45,7 +45,7 @@ vpls block size
 
 route-distinguisher
 
-### extended community can be one of :
+### extended community
 
 Each entry can be one of :
 
