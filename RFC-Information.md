@@ -16,6 +16,7 @@ I am not aware of any interoperability issues.
   * [RFC 4659](http://www.ietf.org/rfc/rfc4659.txt) - BGP-MPLS IP Virtual Private Network (VPN) Extension for IPv6 VPN
   * [RFC 4724](http://www.ietf.org/rfc/rfc4724.txt) - Graceful Restart Mechanism for BGP
   * [RFC 4760](http://www.ietf.org/rfc/rfc4760.txt) - Multiprotocol Extensions for BGP-4, Obsoletes: 2858
+  * [RFC 4762](http://tools.ietf.org/rfc/rfc4762.txt) - Virtual Private LAN Service (VPLS) Using Label Distribution Protocol (LDP) Signaling
   * [RFC 4893](http://www.ietf.org/rfc/rfc4893.txt) - BGP Support for Four-octet AS Number Space
   * [RFC 5492](http://www.ietf.org/rfc/rfc5492.txt) - Capabilities Advertisement with BGP-4, Obsoletes 3392,2842
   * [RFC 5396](http://www.ietf.org/rfc/rfc5396.txt) - Textual Representation of Autonomous System (AS) Numbers
@@ -23,13 +24,13 @@ I am not aware of any interoperability issues.
   * [RFC 5575](http://www.ietf.org/rfc/rfc5575.txt) - Dissemination of Flow Specification Rules
   * [RFC 6286](http://www.ietf.org/rfc/rfc6286.txt) - Autonomous-System-Wide Unique BGP Identifier for BGP-4
   * [RFC 6608](http://www.ietf.org/rfc/rfc6608.txt) - Subcodes for BGP Finite State Machine Error
-  * [RFC 4762](http://tools.ietf.org/rfc/rfc4762.txt) - Virtual Private LAN Service (VPLS) Using Label Distribution Protocol (LDP) Signaling
+  * [RFC 7313](http://www.ietf.org/rfc/rfc7313.txt) - Enhanced Route Refresh Capability for BGP-4 
+
   * [draft-scudder-bmp-01](http://tools.ietf.org/html/draft-scudder-bmp-01) - BGP Monitoring Protocol v1
   * [draft-ietf-idr-add-paths-08](http://tools.ietf.org/html/draft-ietf-idr-add-paths-08) - Advertisement of Multiple Paths in BGP
   * [draft-raszuk-idr-flow-spec-v6-03](http://tools.ietf.org/html/draft-raszuk-idr-flow-spec-v6-03) - Dissemination of Flow Specification Rules for IPv6
   * [draft-ietf-idr-bgp-multisession-07](http://tools.ietf.org/html/draft-ietf-idr-bgp-multisession-07) - Multisession BGP
   * [draft-ietf-idr-flowspec-redirect-ip-00](http://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-00.txt) - BGP Flow-Spec Extended Community for Traffic Redirect to IP Next Hop
-  * [draft-keyur-bgp-enhanced-route-refresh-00](http://tools.ietf.org/html/draft-keyur-bgp-enhanced-route-refresh-00) - Enhanced Route Refresh Capability for BGP-4 
   * [draft-ietf-idr-aigp-10](http://tools.ietf.org/html/draft-ietf-idr-aigp-10) - The Accumulated IGP Metric Attribute for BGP
 
 # RFC partially implemented
