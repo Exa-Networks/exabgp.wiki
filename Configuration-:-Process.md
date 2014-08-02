@@ -12,7 +12,7 @@ with every more specific setting overwriting the previous more generic one.
 
 Please keep in mind that for each section a new helper will be forked therefore for performance reason, it may be advisable to have this section defined under the root "BGP" group, unless you definitively want more than one process forked ( to make advantage of multicore for example ).
 
-Syntax
+## Syntax
 
     process <name> {
        run </path/to/command with its args>;  # the command can be quoted
