@@ -2,9 +2,9 @@
 
 *This document present the NEW, not yet complete process API which is due to be used after the 3.4.x releases.*
 
-This statement can be found under the neighbor or bgp group.
+This statement can be found under the "neighbour" or "BGP" group.
 
-Please keep in mind that for each section a new helper will be forked therefore for performance reason, it may be advisable to have this section defined under the root bgp group, unless you definitively want more than one process forked ( to make advantage of multicore for example ).
+Please keep in mind that for each section a new helper will be forked therefore for performance reason, it may be advisable to have this section defined under the root "BGP" group, unless you definitively want more than one process forked ( to make advantage of multicore for example ).
 
 Syntax
 
