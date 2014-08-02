@@ -10,7 +10,7 @@ This statement can be found under the following group:
 
 with every more specific setting overwriting the previous more generic one.
 
-Syntax
+## Syntax
 
     capability {
        asn4 enable|disable;
