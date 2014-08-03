@@ -4,30 +4,28 @@
 
 This statement can be found under the following group: 
  * BGP
- * BGP/group
- * BGP/neighbor
- * BGP/group/neigbor
 
-with every more specific setting overwriting the previous more generic one.
-
-Please keep in mind that for each section a new helper will be forked therefore for performance reason, it may be advisable to have this section defined under the root "BGP" group, unless you definitively want more than one process forked ( to make advantage of multicore for example ).
+Please keep in mind that for each section a new helper will be forked. Unless you definitively want more than one process forked ( to make advantage of multicore for example ), you should re-used already defined process sections.
 
 ## Syntax
 
     process <name> {
-       run </path/to/command with its args>;  # the command can be quoted
-       encoder text|json;
-       receive {
+       run </path/to/command with its args>  # the command can be quoted
+       encoder text|json
+       received {
          # "message" in notification,open,keepalive,update,refresh,operational
          <message> {
-           parsed;       # send parsed BGP data for "message"
-           packets;      # send raw BGP message for "message"
-           consolidate;  # group parsed and raw information in one JSON object
+           parsed          # send parsed BGP data for "message"
+           packets         # send raw BGP message for "message"
+           consolidated    # group parsed and raw information in one JSON object
          }
-         neighbor-changes;  # state of peer change (up/down)
+         neighbor-changes  # state of peer change (up/down)
+         parsed            # send parsed BGP data for all messages
+         packets           # send raw BGP message for all messages
+         consolidated      # group for all messages
        }
-       send {
-         packets;        # send all generated BGP messages
+       sent {
+         packets;          # send all generated BGP messages
        }
     }
 
@@ -57,6 +55,8 @@ For each type of message, you can indicate if you want :
  * parsed, ExaBGP to parse the data and present the representation
  * raw, ExaBGP to present the raw BGP message ( JSON only )
  * consolidate, present both parse and raw information in ONE JSON object (instead of two)
+
+ExaBGP let you define these keyword within the root of "received" if you want to apply the setting to every message type.
 
 ### neighbor-changes
 
