@@ -8,13 +8,13 @@ This statement can be found under the following group:
 ## Syntax
 
     capability <name> {
-       asn4 enable|disable;
-       aigp enable|disable;
-       operational enable|disable;
-       multi-session enable|disable;
-       route-refresh enable|disable;
-       graceful-restart <time in second>;
-       add-path disable|send|receive|send/receive;
+       asn4 enable|disable
+       aigp enable|disable
+       operational enable|disable
+       multi-session enable|disable
+       route-refresh enable|disable
+       graceful-restart <time in second>
+       add-path disable|send|receive|send/receive
     }
 
 ***
