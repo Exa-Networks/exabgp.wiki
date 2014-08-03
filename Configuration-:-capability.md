@@ -4,15 +4,10 @@
 
 This statement can be found under the following group: 
  * BGP
- * BGP/group
- * BGP/neighbor
- * BGP/group/neigbor
-
-with every more specific setting overwriting the previous more generic one.
 
 ## Syntax
 
-    capability {
+    capability <name> {
        asn4 enable|disable;
        aigp enable|disable;
        operational enable|disable;
