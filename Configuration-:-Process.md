@@ -41,7 +41,7 @@ The way to send the data to the helper process. Using text the data with use the
 
 The default is currently text but user should not rely on this default as it will change to JSON in a future release.
 
-### receive
+### received
 
 The type of event the program wants to receive. Valid options for <message> are :
  * notification
@@ -62,6 +62,6 @@ ExaBGP let you define these keyword within the root of "received" if you want to
 
 You want to be informed of adjacency changes ( TCP session going up/down )
 
-### send
+### sent
 
 You should know what you ask ExaBGP to send to its peer, but should you want to know what raw data was generated and sent on the wire, ExaBGP can pass the JSON object with the packet sent on the wire to the helper process.
