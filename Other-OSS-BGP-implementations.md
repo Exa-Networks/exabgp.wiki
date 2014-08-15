@@ -38,10 +38,16 @@
 
 **Better, but I want something for my website resilience**
 
-	You should really look at hearbeat.py in ExaBGP but as you insist, The wikimedia foundation
-	wrote something cool too and named it pybal :
+	You should look at hearbeat.py in ExaBGP but as you insist on not using it, The wikimedia foundation wrote something cool named pybal :
 	
 	git.wikimedia.org/tree/operations/debs/pybal.git 
+
+**I want something which works with OpenStack
+
+	In 2014 Orange released BAGPIPE which use ExaBGP's classes to write their own BGP route injector with a clear focus on OpenStack
+	Some of their code has been ported back in ExaBGP - Thank you for the help.
+
+	https://github.com/Orange-OpenSource/bagpipe-bgp
 
 ---
 
