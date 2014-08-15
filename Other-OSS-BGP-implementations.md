@@ -42,7 +42,7 @@
 	
 	git.wikimedia.org/tree/operations/debs/pybal.git 
 
-**I want something which works with OpenStack
+**I want something which works with OpenStack**
 
 	In 2014 Orange released BAGPIPE which use ExaBGP's classes to write their own BGP route injector with a clear focus on OpenStack
 	Some of their code has been ported back in ExaBGP - Thank you for the help.
