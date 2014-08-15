@@ -48,7 +48,9 @@
 
 	https://github.com/Orange-OpenSource/bagpipe-bgp
 
+**I want something which works with OpenStack but NOT ExaBGP based**
 
+	Ok .. we got it ... no point in getting agitated :-)
 	NTT supports the development of Ruy, which you should have a look at too.
 	
 	https://github.com/osrg/ryu
