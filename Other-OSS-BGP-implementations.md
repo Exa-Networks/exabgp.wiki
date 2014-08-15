@@ -42,10 +42,15 @@
 
 **I want something which works with OpenStack**
 
-	In 2014 Orange released BAGPIPE which use ExaBGP's classes to write their own BGP route injector with a clear focus on OpenStack. Some of their code has been ported back in ExaBGP - Thank you for the help.
+	In 2014, multiple projects started experimenting with BGP for OpenStack
+
+	Orange released BAGPIPE which use ExaBGP's classes to write their own BGP route injector with a clear focus on OpenStack. Some of their code has been ported back in ExaBGP - Thank you for the help.
 
 	https://github.com/Orange-OpenSource/bagpipe-bgp
 
+	NTT supports the development of Ruy, which you should have a look at too.
+	
+	https://github.com/osrg/ryu
 ---
 
 **You are sure you listed them all ?**
