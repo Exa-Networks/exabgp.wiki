@@ -32,20 +32,17 @@
 	Then look here at pybgp https://code.launchpad.net/pybgp
 	bzr branch lp:pybgp
 
-	I am not sure if this project existed when I started or not but I clearly missed it !
-	It does not support many RFC, but has IPv4 and VPNv4/MPLS
-	I really like twisted and use it a lot but did not want a dependency on it for a BGP daemon.
+	I am not sure if this project existed when I started or not but I clearly missed it !	It does not support many RFC, but has IPv4 and VPNv4/MPLS. I really like twisted and use it a lot but did not want a dependency on it for a BGP daemon.
 
 **Better, but I want something for my website resilience**
 
-	You should look at hearbeat.py in ExaBGP but as you insist on not using it, The wikimedia foundation wrote something cool named pybal :
+	You should look at hearbeat.py in ExaBGP but as you insist on not using it, The wikimedia foundation wrote something cool named pybal
 	
 	git.wikimedia.org/tree/operations/debs/pybal.git 
 
 **I want something which works with OpenStack**
 
-	In 2014 Orange released BAGPIPE which use ExaBGP's classes to write their own BGP route injector with a clear focus on OpenStack
-	Some of their code has been ported back in ExaBGP - Thank you for the help.
+	In 2014 Orange released BAGPIPE which use ExaBGP's classes to write their own BGP route injector with a clear focus on OpenStack. Some of their code has been ported back in ExaBGP - Thank you for the help.
 
 	https://github.com/Orange-OpenSource/bagpipe-bgp
 
@@ -54,4 +51,5 @@
 **You are sure you listed them all ?**
 
 	No, and I just found (2012-03-19) another python program from 2005 called announcer
+
 	http://www.dia.uniroma3.it/~compunet/bgp-probing/
