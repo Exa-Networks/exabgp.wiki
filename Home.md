@@ -4,7 +4,7 @@ For years, ISP have been using BGP and custom code to perform BGP route injectio
 
 ExaBGP is a versatile tool which is best suited for :
  * providing cross data centers failover solutions migrating /32 service IP.
- * mitigating network attacks, centrally deploying network level filters (blackhole and/or flospec) 
+ * mitigating network attacks, centrally deploying network level filters (blackhole and/or flowspec) 
  * gathering network information ( using BMP, or BGP with Add-Path)
 
 It is used on our (Exa Networks) own network to make our services resilient to localised problems and to inject Flow routes when we are under DDOS.
