@@ -19,7 +19,7 @@ You should read about the following use cases presented below to see how it coul
  * [FlowSpec with ExaBGP](http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
  * [The benefits of BGP for every service provider](http://thomas.mangin.com/data/pdf/UKUUG%20Spring%202011%20-%20Mangin%20-%20BGP.pdf) Thomas Mangin, March 2011
  * [Stop buying load balancers ...](http://bits.shutterstock.com/2014/05/22/stop-buying-load-balancers-and-start-controlling-your-traffic-flow-with-software/) Allan Feid, May 2014
- * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/)
+ * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
 
 # Documentation
 
