@@ -9,6 +9,7 @@ More information can be found on the [pages](More information can be found on th
  * [The benefits of BGP for every service provider](http://thomas.mangin.com/data/pdf/UKUUG%20Spring%202011%20-%20Mangin%20-%20BGP.pdf) Thomas Mangin, March 2011
  * [Stop buying load balancers ...](http://bits.shutterstock.com/2014/05/22/stop-buying-load-balancers-and-start-controlling-your-traffic-flow-with-software/) Allan Feid, May 2014
  * [Securing SDN WAN](https://meetings.internet2.edu/media/medialibrary/2014/10/26/20141030-nikolich-SDN-Securing_SDN_WAN.pdf) Nikolich, October 2014
+ * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
 
 #### Talks
 
@@ -53,6 +54,7 @@ Others
  * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html)
  * [RTBH using ExaBGP](https://www.m00nie.com/2014/01/bgp-rtbh-setup-using-exabgp/)
  * [Securing SDN WAN](https://meetings.internet2.edu/media/medialibrary/2014/10/26/20141030-nikolich-SDN-Securing_SDN_WAN.pdf) Nikolich, October 2014
+ * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
 
 In Japense  
  * [exabgpでフルルートを注入してみた](http://aimless.jp/blog/archives/713) (trying to send a full routing table with exabgp)
