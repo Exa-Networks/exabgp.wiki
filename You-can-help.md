@@ -2,7 +2,7 @@ Hello,
 
 People may wonder how they could help the project. 
 
-First, let me say that whatever help you provide is welcomed: I appreciate every bug report filled, the time someone may take to let me know that they use an appreciate the application as much as a pull request.
+First, let me say that whatever help you provide is welcomed: I appreciate every bug report filled, the time someone may take to let me know that they use the application, as much as a pull request.
 
 Two areas of ExaBGP are currently very much in dire need of attention: the documentation and unit testing.
 
