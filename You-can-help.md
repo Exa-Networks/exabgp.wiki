@@ -20,7 +20,7 @@ ExaBGP is my brainchild, but I am not a possessive person and should you think s
 
 Once a community take place, a more formal 'TODO' list and roadmap for the application should start to emerge, I am looking forward to your contribution to it.
 
-I am currently developing a new configuration format (using the configuration branch), it can be tested using python lib/exabgp/configuration/\_\_init\_\_.py  
+I am currently developing a new configuration format (using the configuration branch), it can be tested using "python lib/exabgp/configuration/\_\_init\_\_.py"
 I would also appreciate any feedback on the ongoing work. Let it be comment and/or code contribution.
 
 I hope this gave you the will to try to participate to the project.
