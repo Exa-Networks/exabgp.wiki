@@ -10,7 +10,7 @@ More information can be found on the [pages](More information can be found on th
  * [Stop buying load balancers ...](http://bits.shutterstock.com/2014/05/22/stop-buying-load-balancers-and-start-controlling-your-traffic-flow-with-software/) Allan Feid, May 2014
  * [Securing SDN WAN](https://meetings.internet2.edu/media/medialibrary/2014/10/26/20141030-nikolich-SDN-Securing_SDN_WAN.pdf) Nikolich, October 2014
  * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
-
+ * [Turning Off Pacemaker Load](http://sysadvent.blogspot.co.uk/2014/12/day-11-turning-off-pacemaker-load.html) Jan Ivar Beddari and Joseph Kern, December 2014 (ExaBGP with HA Proxy)
 #### Talks
 
 RIPE  
@@ -55,6 +55,9 @@ Others
  * [RTBH using ExaBGP](https://www.m00nie.com/2014/01/bgp-rtbh-setup-using-exabgp/)
  * [Securing SDN WAN](https://meetings.internet2.edu/media/medialibrary/2014/10/26/20141030-nikolich-SDN-Securing_SDN_WAN.pdf) Nikolich, October 2014
  * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
+ * [Turning Off Pacemaker Load](http://sysadvent.blogspot.co.uk/2014/12/day-11-turning-off-pacemaker-load.html) Jan Ivar Beddari and Joseph Kern, December 2014 (ExaBGP with HA Proxy)
+
+#### Talks
 
 In Japense  
  * [exabgpでフルルートを注入してみた](http://aimless.jp/blog/archives/713) (trying to send a full routing table with exabgp)
