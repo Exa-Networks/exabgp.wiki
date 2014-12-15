@@ -24,7 +24,7 @@ I am currently developing a new configuration format (using the configuration br
 
 I would also appreciate any feedback on the ongoing work. Let it be comment and/or code contribution.
 
-I hope this gave you the will to try to participate to the project.
+I hope this gave you the will to try to participate to the project. If you do not know where to start, just have a look at our [TODO list](https://github.com/Exa-Networks/exabgp/issues/200)
 
 Sincerely,
 
