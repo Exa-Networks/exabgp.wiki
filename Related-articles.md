@@ -57,6 +57,7 @@ Others
  * [Securing SDN WAN](https://meetings.internet2.edu/media/medialibrary/2014/10/26/20141030-nikolich-SDN-Securing_SDN_WAN.pdf) Nikolich, October 2014
  * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
  * [Turning Off Pacemaker Load](http://sysadvent.blogspot.co.uk/2014/12/day-11-turning-off-pacemaker-load.html) Jan Ivar Beddari and Joseph Kern, December 2014 (ExaBGP with HA Proxy)
+ * [DDOS Mitigation using Flowspec](http://induacharya.blogspot.co.uk/2015/01/ddos-mitigation-using-flowspec-with.html)
 
 #### Talks
 
