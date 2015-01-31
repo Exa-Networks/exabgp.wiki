@@ -11,6 +11,7 @@ More information can be found on the [pages](More information can be found on th
  * [Securing SDN WAN](https://meetings.internet2.edu/media/medialibrary/2014/10/26/20141030-nikolich-SDN-Securing_SDN_WAN.pdf) Nikolich, October 2014
  * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
  * [Turning Off Pacemaker Load](http://sysadvent.blogspot.co.uk/2014/12/day-11-turning-off-pacemaker-load.html) Jan Ivar Beddari and Joseph Kern, December 2014 (ExaBGP with HA Proxy)
+ * [RPKI Analysis](http://www.sanog.org/resources/sanog25/AnalysingRPKI_SANOG25.pdf) Fakrul Alam, January 2015
 
 #### Talks
 
@@ -33,6 +34,9 @@ FRnOG
 SWINOG  
  * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](http://www.swinog.ch/meetings/swinog25/p/04_ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25.pdf) (PDF) Matthias Cramer, November 2012
  * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](http://prezi.com/sjh_o2izbtvg/ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25/) (Prezi) Matthias Cramer, November 2012
+
+SANOG
+ * [RPKI Analysis](http://www.sanog.org/resources/sanog25/AnalysingRPKI_SANOG25.pdf) Fakrul Alam, January 2015
 
 AFP
  * [FlowSpec](http://www.slideshare.net/TomPaseka/flowspec-apf-2013) Tom Paseka, AFP 2013
