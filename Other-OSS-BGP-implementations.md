@@ -32,6 +32,12 @@
 
 ---
 
+**I am an Go coder and I hate Python**
+
+	Then this is for you !
+	https://github.com/osrg/gobgp
+
+---
 **I love Python but I prefer twisted**
 
 	Then look here at pybgp https://code.launchpad.net/pybgp
