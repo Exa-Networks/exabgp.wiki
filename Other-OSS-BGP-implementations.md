@@ -24,6 +24,9 @@
 
 **I am an erlang coder and I hate Python**
 
+	There is an implementation here
+	https://github.com/ThomasHabets/eggpd
+
 	There is a start of an implementation here
 	https://github.com/brunorijsman/erlang-bgp
 
