@@ -69,7 +69,7 @@
 **Great, I want one from a router vendor, not a network operator**
 
 	Then you can have a look at what Cisco did with openbgp
-	https://pypi.python.org/pypi/openbgp
+	https://github.com/openbgp/openbgp
 
 ---
 
