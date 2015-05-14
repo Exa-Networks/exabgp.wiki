@@ -68,8 +68,8 @@
 
 **Great, I want one from a router vendor, not a network operator**
 
-	Then you can have a look at what Cisco did with openbgp
-	https://github.com/openbgp/openbgp
+	Then you can have a look at what Cisco did with yabgp
+	https://github.com/smartbgp/yabgp
 
 ---
 
