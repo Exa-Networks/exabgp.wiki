@@ -1,7 +1,7 @@
 ExaBGP can be controlled using signal. Configuration changes can be notified to the program using signals:
 
 Supported signals are :
- - SIGLARM : restart ExaBGP
+ - SIGALRM : restart ExaBGP
  - SIGUSR1 : reload the configuration
  - SIGUSR2 : reload the configuration and the forked processes
  - SIGTERM : terminate ExaBGP
