@@ -11,21 +11,21 @@ Please keep in mind that for each section a new helper will be forked. Unless yo
 
     process <name> {
        run </path/to/command with its args>  # the command can be quoted
-       encoder text|json
+       encoder text|json;
        receive {
          # "message" in notification,open,keepalive,update,refresh,operational
          <message> {
-           parsed          # send parsed BGP data for "message"
-           packets         # send raw BGP message for "message"
-           consolidated    # group parsed and raw information in one JSON object
+           parsed;          # send parsed BGP data for "message"
+           packets;         # send raw BGP message for "message"
+           consolidated;    # group parsed and raw information in one JSON object
          }
-         neighbor-changes  # state of peer change (up/down)
-         parsed            # send parsed BGP data for all messages
-         packets           # send raw BGP message for all messages
-         consolidated      # group for all messages
+         neighbor-changes;  # state of peer change (up/down)
+         parsed;            # send parsed BGP data for all messages
+         packets;           # send raw BGP message for all messages
+         consolidated;      # group for all messages
        }
        send {
-         packets;          # send all generated BGP messages
+         packets;           # send all generated BGP messages
        }
     }
 
@@ -41,7 +41,7 @@ The way to send the data to the helper process. Using text the data with use the
 
 The default is currently text but user should not rely on this default as it will change to JSON in a future release.
 
-### received
+### receive
 
 The type of event the program wants to receive. Valid options for <message> are :
  * notification
@@ -62,6 +62,6 @@ ExaBGP let you define these keyword within the root of "received" if you want to
 
 You want to be informed of adjacency changes ( TCP session going up/down )
 
-### sent
+### send
 
 You should know what you ask ExaBGP to send to its peer, but should you want to know what raw data was generated and sent on the wire, ExaBGP can pass the JSON object with the packet sent on the wire to the helper process.
