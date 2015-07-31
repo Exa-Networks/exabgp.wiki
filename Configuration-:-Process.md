@@ -12,7 +12,7 @@ Please keep in mind that for each section a new helper will be forked. Unless yo
     process <name> {
        run </path/to/command with its args>  # the command can be quoted
        encoder text|json
-       received {
+       receive {
          # "message" in notification,open,keepalive,update,refresh,operational
          <message> {
            parsed          # send parsed BGP data for "message"
@@ -24,7 +24,7 @@ Please keep in mind that for each section a new helper will be forked. Unless yo
          packets           # send raw BGP message for all messages
          consolidated      # group for all messages
        }
-       sent {
+       send {
          packets;          # send all generated BGP messages
        }
     }
