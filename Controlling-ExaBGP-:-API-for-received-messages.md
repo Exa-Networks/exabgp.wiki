@@ -40,6 +40,26 @@ Notice that the UPDATE sample messages presented here are for TWO versions of Ex
 		} 
 	}
 
+### Peer connection not established [neighbor-changes]
+
+	TEXT MISSING
+
+***
+	{ 
+		"exabgp": "3.4.0", 
+		"time": 1446681498, 
+		"host" : localhost", 
+		"pid" : "1212", 
+		"ppid" : "1211", 
+		"counter": 1, 
+		"type": "state", 
+		"neighbor": { 
+			"ip": "127.0.0.1", 
+			"state": "down", 
+			"reason": "connection to peer failed"
+		}
+	}
+
 ### BGP negotiation successful (openconfirm state) [neighbor-changes]
 
 	neighbor 192.168.0.1 up
