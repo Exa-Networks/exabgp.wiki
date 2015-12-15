@@ -11,7 +11,7 @@ It prevent ExaBGP to have to parse the attribute multiple times and provide an e
 To best use it you should make sure every peer has :
 
     auto-flush false;
-    group-update true;
+    group-updates true;
 
 It disable automatic update generation: updates will only be sent to the routers when you explicitly request it and make sure NLRI are grouped in the same update when the packet is generated.
 
