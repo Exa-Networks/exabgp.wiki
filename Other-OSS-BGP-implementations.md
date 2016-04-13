@@ -44,7 +44,6 @@
 	bzr branch lp:pybgp
 
 	I am not sure if this project existed when I started or not but I clearly missed it !	It does not support many RFC, but has IPv4 and VPNv4/MPLS. I really like twisted and use it a lot but did not want a dependency on it for a BGP daemon.
-       Another one which used twisted: https://github.com/smartbgp/yabgp  http://yabgp.readthedocs.org/en/latest/
 
 **Better, but I want something for my website resilience**
 
