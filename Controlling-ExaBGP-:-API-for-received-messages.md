@@ -48,7 +48,7 @@ Notice that the UPDATE sample messages presented here are for TWO versions of Ex
 	{ 
 		"exabgp": "3.4.0", 
 		"time": 1446681498, 
-		"host" : localhost", 
+		"host" : "localhost", 
 		"pid" : "1212", 
 		"ppid" : "1211", 
 		"counter": 1, 
