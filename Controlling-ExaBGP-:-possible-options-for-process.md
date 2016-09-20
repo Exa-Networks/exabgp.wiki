@@ -108,7 +108,7 @@ The following message are sent for each option :
 
 	every packet sent to the peer
 
-**received-packets**
+**receive-packets**
 
 	every packet received from the peer
 
