@@ -24,14 +24,14 @@ I am not aware of any interoperability issues.
   * [RFC 5575](http://www.ietf.org/rfc/rfc5575.txt) - Dissemination of Flow Specification Rules
   * [RFC 6286](http://www.ietf.org/rfc/rfc6286.txt) - Autonomous-System-Wide Unique BGP Identifier for BGP-4
   * [RFC 6608](http://www.ietf.org/rfc/rfc6608.txt) - Subcodes for BGP Finite State Machine Error
+  * [RFC 7311](http://www.ietf.org/rfc/rfc7311.txt) - The Accumulated IGP Metric Attribute for BGP
   * [RFC 7313](http://www.ietf.org/rfc/rfc7313.txt) - Enhanced Route Refresh Capability for BGP-4 
-
-  * [draft-scudder-bmp-01](http://tools.ietf.org/html/draft-scudder-bmp-01) - BGP Monitoring Protocol v1
-  * [draft-ietf-idr-add-paths-08](http://tools.ietf.org/html/draft-ietf-idr-add-paths-08) - Advertisement of Multiple Paths in BGP
+  * [RFC 7606](http://www.ietf.org/rfc/rfc7606.txt) - Revised Error Handling for BGP UPDATE Messages
+  * [RFC 7911](http://www.ietf.org/rfc/rfc7911.txt) - Advertisement of Multiple Paths in BGP
+  * [RFC 7999](http://www.ietf.org/rfc/rfc7999.txt) - BLACKHOLE Community
   * [draft-raszuk-idr-flow-spec-v6-03](http://tools.ietf.org/html/draft-raszuk-idr-flow-spec-v6-03) - Dissemination of Flow Specification Rules for IPv6
   * [draft-ietf-idr-bgp-multisession-07](http://tools.ietf.org/html/draft-ietf-idr-bgp-multisession-07) - Multisession BGP
   * [draft-ietf-idr-flowspec-redirect-ip-00](http://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-00.txt) - BGP Flow-Spec Extended Community for Traffic Redirect to IP Next Hop
-  * [draft-ietf-idr-aigp-10](http://tools.ietf.org/html/draft-ietf-idr-aigp-10) - The Accumulated IGP Metric Attribute for BGP
 
 # RFC partially implemented
 
@@ -40,15 +40,12 @@ I am not aware of any interoperability issues.
 # Planned development
 
   * [draft-ietf-grow-bmp-07](http://tools.ietf.org/html/draft-ietf-grow-bmp-07) - BGP Monitoring Protocol
-  * [draft-ietf-idr-sla-exchange-02](http://tools.ietf.org/html/draft-ietf-idr-sla-exchange-02) - Inter-domain SLA Exchange
   * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03) Internet Exchange Route Server <br/> Yes! .. It would make ExaBGP a Route Server ..
 
 ## The following BG4 RFC look like reading material
 
-
   * MRT helper programs
   * [RFC 6396](http://tools.ietf.org/html/rfc6396) - Multi-Threaded Routing Toolkit (MRT) - Routing Information Export Format
-  * [draft-ietf-idr-error-handling-03](http://tools.ietf.org/html/draft-ietf-idr-error-handling-02) - Revised Error Handling for BGP UPDATE Messages
   * [draft-ietf-idr-bgp-extended-messages](http://www.ietf.org/id/draft-ietf-idr-bgp-extended-messages-03.txt) - Extended Message support for BGP
   * [RFC 5701](http://www.ietf.org/rfc/rfc5701.txt) - IPv6 Address Specific BGP Extended Community Attribute
   * [RFC 4684](http://tools.ietf.org/html/rfc4684) - Constrained Route Distribution for BGP/MPLS IP VPNs
