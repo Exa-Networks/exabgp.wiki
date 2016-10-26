@@ -1,5 +1,4 @@
-ExaBGP MAY violate some of the MUST requirement of some RFC (most likely by mistake).
-I am not aware of any interoperability issues.
+ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely by mistake - like most BGP implementations).
 
 # RFC (fully or mostly fully) implemented
 
