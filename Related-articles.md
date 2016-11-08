@@ -15,6 +15,7 @@ Aksola, June 2016
  * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
  * [Turning Off Pacemaker Load](http://sysadvent.blogspot.co.uk/2014/12/day-11-turning-off-pacemaker-load.html) Jan Ivar Beddari and Joseph Kern, December 2014 (ExaBGP with HA Proxy)
  * [RPKI Analysis](http://www.sanog.org/resources/sanog25/AnalysingRPKI_SANOG25.pdf) Fakrul Alam, January 2015
+ * [How to increase availability using ExaBGP](http://www.swinog.ch/meetings/swinog30/p/12_Andre_Keller_Manuel_Schweizer_How_to_increase_availability_using_ExaBGP.pdf) Andre Kelle/Manuel Schweizer, November 2016
 
 #### Talks
 
