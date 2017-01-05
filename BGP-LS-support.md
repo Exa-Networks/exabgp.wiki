@@ -48,10 +48,11 @@ TODO
 
 ### Router configuration
 
-Juniper
+- Juniper
+
 You can check [here](http://www.juniper.net/techpubs/en_US/junos15.1/topics/example/example-bgp-link-state-distribution-configuring.html) for details on how to set up a Juniper device to enable the distribution of link state information.
 
-Cisco
+- Cisco
 
 
 ## Submitting bugs
