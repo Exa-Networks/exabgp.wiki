@@ -52,10 +52,12 @@ Where file.py is just a python script that reads from stdin and dumps the data i
 	"neighbor": {
 		"address": {
 			"local": "10.0.0.2",
-			"peer": "10.0.0.1" },
+			"peer": "10.0.0.1"
+		},
 		"asn": {
 			"local": "65050",
-			"peer": "65000" },
+			"peer": "65000"
+		},
 		"direction": "receive",
 		"message": {
 			"update": {
@@ -67,7 +69,8 @@ Where file.py is just a python script that reads from stdin and dumps the data i
 						"node-name": "R1",
 						"area-id": "490002",
 						"local-te-router-id": "172.16.0.201"
-				} },
+					}
+				},
 				"announce": {
 					"bgpls bgp-ls": {
 						"10.0.0.1": [ { 
