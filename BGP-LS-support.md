@@ -9,31 +9,33 @@ ExaBGP can be used as such northbound entity, receiving and decoding BGP-LS info
 A working ExaBGP configuration could look like the following:
 
 
-`process parsed-route-backend {`
-	`run /home/ruissalo/exabgp/etc/exabgp/processes/file.py;`
-	`encoder json;`
-`}`
+```
+process parsed-route-backend {
+	run /home/ruissalo/exabgp/etc/exabgp/processes/file.py;
+	encoder json;
+}
+```
 
-    `neighbor 10.30.4.3 {`
-        `local-address 10.30.4.2;`
-        `local-as 65050;`
-        `peer-as 65000;`
-        `family { `
-		`bgpls bgp-ls;`
-		`}`
+Be careful, the exact name of the family may change before the next release.
 
+```
+neighbor 10.30.4.3 {
+	local-address 10.30.4.2;
+	local-as 65050;
+	peer-as 65000;
+	family { 
+		bgpls bgp-ls;
+	}
 
-	`api {`
-		`processes [ parsed-route-backend ];`
-		`receive {`
-			`parsed;`
-			`update;`
-		`}`
-	`}  `
-
- 
-    `}`
-
+	api {
+		processes [ parsed-route-backend ];
+		receive {
+			parsed;
+			update;
+		}
+	}  
+}
+```
 
 Where file.py is just a python script that reads from stdin and dumps the data into a file. This file will then contain update information like the following:
 
@@ -80,4 +82,3 @@ Before submitting any bug report make sure link state data is actually being exp
 And that it is also being advertised to the ExaBGP neighbor:
 
 `show route advertising-protocol bgp 10.30.4.3 | match "NODE|LINK|PREFIX" `
-
