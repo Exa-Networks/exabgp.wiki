@@ -19,7 +19,8 @@ This statement can be found under the following group:
           flow-vpn
        }
        ipv6 {
-          unicast;
+          unicast
+          nlri-mpls
           flow
           flow-vpn
        }
