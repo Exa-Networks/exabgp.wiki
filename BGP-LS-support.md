@@ -46,7 +46,13 @@ Where file.py is just a python script that reads from stdin and dumps the data i
 ### Json output format
 TODO
 
+### Router configuration
+
+Juniper
 You can check [here](http://www.juniper.net/techpubs/en_US/junos15.1/topics/example/example-bgp-link-state-distribution-configuring.html) for details on how to set up a Juniper device to enable the distribution of link state information.
+
+Cisco
+
 
 ## Submitting bugs
 
