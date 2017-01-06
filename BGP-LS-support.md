@@ -363,6 +363,7 @@ You can check [here](http://www.juniper.net/techpubs/en_US/junos15.1/topics/exam
 
 - Cisco
 
+Config guide for PCEP and BGP-LS can be found [here](http://www.cisco.com/c/en/us/td/docs/net_mgmt/open_sdn_controller/1-2/install/guide/b_OSC12_Install_Guide/b_OSC12_Install_Guide_appendix_011.pdf)
 
 ## Submitting bugs
 
