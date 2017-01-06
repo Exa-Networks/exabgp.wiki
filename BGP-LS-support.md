@@ -1,8 +1,11 @@
+
+
 ## Overview
 
 BGP Link State, as defined in [RFC 7752](https://tools.ietf.org/html/rfc7752), defines a way in which an IGP node can export and transport its link state database using BGP. In the context of MPLS TE this database contains not only topology information but also the extensions required to perform traffic engineering. Making these bits available to a northbound entity (hence the "North-Bound Distribution" in the RFC title) can be useful in areas like LSP optimization, custom path computation, monitoring, etc.
 
 ExaBGP can be used as such northbound entity, receiving and decoding BGP-LS information from a device and then probably feeding this data to a separate process. With the information received you could then perform offline CSPF computations, link monitoring and many more.
+
 
 ## Configuration
 
@@ -390,3 +393,11 @@ Before submitting any bug report make sure link state data is actually being exp
 And that it is also being advertised to the ExaBGP neighbor:
 
 `show route advertising-protocol bgp 10.30.4.3 | match "NODE|LINK|PREFIX" `
+
+
+If you still think the problem is a bug, please open an issue and include the output from taken from the
+console using the -d flag:
+
+```
+exabgp -d config.ini
+```
