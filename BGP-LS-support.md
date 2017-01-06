@@ -37,8 +37,22 @@ neighbor 10.30.4.3 {
 }
 ```
 
-Where file.py is just a python script that reads from stdin and dumps the data into a file. This file will then contain update information like the following:
 
+### Json output format
+
+There are basically three types of JSON structures in the current implementation, one for each NRLI type: NODE, LINK and PREFIX. They are uniquely identified by the value in "ls-nlri-type" according to the following table:
+
+                                   __________________
+                                  | ID | NLRI Type   |
+                                  | ---|-------------|
+                                  | 1  | Node NLRI   |
+                                  | 2  | Link NLRI   |
+                                  | 3  | Prefix NLRI |
+                                  --------------------
+
+Examples of each of these data types follow below, please note that they do not represent the full set of possible TLVs.
+
+Node JSON:
 
 ```
 
@@ -88,12 +102,258 @@ Where file.py is just a python script that reads from stdin and dumps the data i
 		}
 	}
 }
-
-{ "exabgp": "3.5.0", "time": 1483605300.33, "host" : "ruissalo", "pid" : 10697, "ppid" : 10666, "counter": 13, "type": "update", "neighbor": { "address": { "local": "10.0.0.2", "peer": "10.0.0.1" }, "asn": { "local": "65050", "peer": "65000" }, "direction": "receive", "message": { "update": { "attribute": { "origin": "igp", "as-path": [ 65000 ], "confederation-path": [], "bgp-ls": { "admin-group-mask": [0], "maximum-link-bandwidth": 125000000.0, "maximum-reservable-link-bandwidth": 125000000.0, "unreserved-bandwidth": [125000000.0, 125000000.0, 125000000.0, 125000000.0, 125000000.0, 125000000.0, 125000000.0, 125000000.0], "te-metric": "10", "igp-metric": "10" } }, "announce": { "bgpls bgp-ls": { "10.0.0.1": [ { "ls-nlri-type": 2, "l3-routing-toplogy": "0", "protocol-id": 2, "local-node-descriptors": { "autonomous-system": "65000", "router-id": "172000160002" }, (...)
 ```
 
-### Json output format
-TODO
+Link JSON
+
+```
+{
+  "exabgp": "3.5.0",
+  "time": 1483696956.01,
+  "host": "ruissalo",
+  "pid": 13326,
+  "ppid": 13172,
+  "counter": 14,
+  "type": "update",
+  "neighbor": {
+    "address": {
+      "local": "172.24.248.5",
+      "peer": "172.24.248.52"
+    },
+    "asn": {
+      "local": "65050",
+      "peer": "65000"
+    },
+    "direction": "receive",
+    "message": {
+      "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": [
+            65000
+          ],
+          "confederation-path": [
+            
+          ],
+          "bgp-ls": {
+            "admin-group-mask": [
+              32784
+            ],
+            "maximum-link-bandwidth": 125000000,
+            "maximum-reservable-link-bandwidth": 125000000,
+            "unreserved-bandwidth": [
+              125000000,
+              125000000,
+              125000000,
+              125000000,
+              125000000,
+              125000000,
+              125000000,
+              125000000
+            ],
+            "te-metric": "10",
+            "igp-metric": "10",
+            "shared-risk-link-groups": [
+              10001,
+              100002
+            ]
+          }
+        },
+        "announce": {
+          "bgpls bgp-ls": {
+            "172.24.248.52": [
+              {
+                "ls-nlri-type": 2,
+                "l3-routing-toplogy": "0",
+                "protocol-id": 2,
+                "local-node-descriptors": {
+                  "autonomous-system": "65000",
+                  "router-id": "172000160022"
+                },
+                "remote-node-descriptors": {
+                  "autonomous-system": "65000",
+                  "router-id": "172000160002"
+                },
+                "interface-address": {
+                  "interface-address": "10.0.0.4"
+                },
+                "neighbor-address": {
+                  "neighbor-address": "10.0.0.5"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+
+```
+Prefix JSON
+
+
+```
+{
+  "exabgp": "3.5.0",
+  "time": 1483696640.91,
+  "host": "ruissalo",
+  "pid": 65938,
+  "ppid": 16664,
+  "counter": 1,
+  "type": "update",
+  "neighbor": {
+    "address": {
+      "local": "10.0.0.1",
+      "peer": "10.0.0.2"
+    },
+    "asn": {
+      "local": "65001",
+      "peer": "65000"
+    },
+    "direction": "in",
+    "message": {
+      "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 300,
+          "bgp-ls": {
+            "prefix-metric": "3"
+          }
+        },
+        "announce": {
+          "bgpls bgp-ls": {
+            "10.0.0.2": [
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65300",
+                  "bgp-ls-identifier": "2886795018",
+                  "router-id": "110444002004"
+                },
+                "ip-reachability-tlv": "10.16.254.2",
+                "nexthop": "10.16.255.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65800",
+                  "bgp-ls-identifier": "2886795018",
+                  "router-id": "110019902004"
+                },
+                "ip-reachability-tlv": "10.23.9.0",
+                "nexthop": "10.16.255.10"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65900",
+                  "bgp-ls-identifier": "2886795018",
+                  "router-id": "063340151132"
+                },
+                "ip-reachability-tlv": "10.16.25.2",
+                "nexthop": "10.16.2.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65300",
+                  "bgp-ls-identifier": "2222795018",
+                  "router-id": "0612401544442"
+                },
+                "ip-reachability-tlv": "10.3.0.0",
+                "nexthop": "10.16.25.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65300",
+                  "bgp-ls-identifier": "2886995018",
+                  "router-id": "061240151132"
+                },
+                "ip-reachability-tlv": "10.1.20.10",
+                "nexthop": "10.16.25.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65300",
+                  "bgp-ls-identifier": "2886222018",
+                  "router-id": "010012226004"
+                },
+                "ip-reachability-tlv": "10.16.2.28",
+                "nexthop": "10.16.25.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65600",
+                  "bgp-ls-identifier": "2882225018",
+                  "router-id": "0100133336004"
+                },
+                "ip-reachability-tlv": "10.23.9.0",
+                "nexthop": "10.1.25.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65200",
+                  "bgp-ls-identifier": "2886795018",
+                  "router-id": "010017002005"
+                },
+                "ip-reachability-tlv": "10.16.254.5",
+                "nexthop": "10.16.25.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65200",
+                  "bgp-ls-identifier": "2886795018",
+                  "router-id": "010022222005"
+                },
+                "ip-reachability-tlv": "10.2.9.0",
+                "nexthop": "10.16.25.1"
+              },
+              {
+                "ls-nlri-type": 3,
+                "l3-routing-toplogy": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65200",
+                  "bgp-ls-identifier": "1111111111",
+                  "router-id": "010017992005"
+                },
+                "ip-reachability-tlv": "10.15.50.1",
+                "nexthop": "10.16.25.1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+(Data above doesn't represent any real topology, it was taken from real routers but was anonymized)
 
 ### Router configuration
 
