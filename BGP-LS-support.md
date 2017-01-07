@@ -370,9 +370,9 @@ Config guide for PCEP and BGP-LS can be found [here](http://www.cisco.com/c/en/u
 
 ## Submitting bugs
 
-Before submitting any bug report make sure link state data is actually being exported from the TED:
+Before submitting any bug report make sure link state data is actually being exported from the TED (Junos) or IS-IS database (Cisco):
 
- Junos:
+- Junos:
 
 `show route table lsdist.0 `
 
@@ -394,6 +394,36 @@ And that it is also being advertised to the ExaBGP neighbor:
 
 `show route advertising-protocol bgp 10.30.4.3 | match "NODE|LINK|PREFIX" `
 
+
+- Cisco
+
+```
+RP/0/RP0/CPU0:ios#show bgp link-state link-state
+
+Status codes: s suppressed, d damped, h history, * valid, > best
+              i - internal, r RIB-failure, S stale, N Nexthop-discard
+Origin codes: i - IGP, e - EGP, ? - incomplete
+Prefix codes: E link, V node, T IP reacheable route, u/U unknown
+              I Identifier, N local node, R remote node, L link, P prefix
+              L1/L2 ISIS level-1/level-2, O OSPF, D direct, S static/peer-node
+              a area-ID, l link-ID, t topology-ID, s ISO-ID,
+              c confed-ID/ASN, b bgp-identifier, r router-ID,
+              i if-address, n nbr-address, o OSPF Route-type, p IP-prefix
+              d designated router address
+   Network            Next Hop            Metric LocPrf Weight Path
+*> [V][L2][I0x0][N[c1.119][b172.24.248.230][s1720.0000.0202.00]]/328
+                      0.0.0.0                                0 i
+*> [V][L2][I0x0][N[c1.119][b172.24.248.230][s1720.0016.0001.00]]/328
+                      0.0.0.0                                0 i
+*> [V][L2][I0x0][N[c1.119][b172.24.248.230][s1720.0016.0002.00]]/328
+                      0.0.0.0                                0 i
+*> [V][L2][I0x0][N[c1.119][b172.24.248.230][s1720.0016.0011.00]]/328
+                      0.0.0.0                                0 i
+*> [V][L2][I0x0][N[c1.119][b172.24.248.230][s1720.0016.0013.00]]/328
+                      0.0.0.0                                0 i
+
+(...)
+```
 
 If you still think the problem is a bug, please open an issue and include the output from taken from the
 console using the -d flag:
