@@ -513,8 +513,6 @@ ExaBGP is able to receive and decode the following TLV types:
 
    TLV 1096:  Shared Risk Link Group
 
-   TLV 1097:  Opaque Link attribute  (Not Tested)
-
    TLV 1098:  Link name attribute
 ```
 
@@ -534,8 +532,6 @@ ExaBGP is able to receive and decode the following TLV types:
    TLV 515:  IGP Router ID
 
    TLV 1024:  Node flag bits
-
-   TLV 1025:  Opaque Node properties
 
    TLV 1026:  Node name
 
@@ -563,7 +559,6 @@ ExaBGP is able to receive and decode the following TLV types:
 
    TLV 1156:  OSPF Forwarding Address
 
-   TLV 1157:  Opaque Prefix Attribute
 ```
 
 ### Development roadmap
