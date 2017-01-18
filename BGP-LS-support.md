@@ -425,8 +425,7 @@ Prefix codes: E link, V node, T IP reacheable route, u/U unknown
 (...)
 ```
 
-If you still think the problem is a bug, please open an issue and include the output from taken from the
-console using the -d flag:
+If you still think the problem is a bug, please open an issue and include the console output using the -d flag:
 
 ```
 exabgp -d config.ini
