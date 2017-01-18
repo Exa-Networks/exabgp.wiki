@@ -449,18 +449,22 @@ exabgp -d config.ini
        +--------+---------+--------+
 
 
-   N1:  Node NLRI
-   N2:  Link NLRI
-   N3:  IPv4 Topology Prefix NLRI
-   N4:  IPv6 Topology Prefix NLRI
-   Rcv: Receive and decode capability
-   Org: Encode and Originate Capability 
+*    N1:  Node NLRI
+*    N2:  Link NLRI
+*    N3:  IPv4 Topology Prefix NLRI
+*    N4:  IPv6 Topology Prefix NLRI
+*    Rcv: Receive and decode capability
+*    Org: Encode and Originate Capability 
+
 
 ExaBGP should work with any other BGP-LS implementation, in particular
 the following systems:
 
 - IOS-XR 6.1.1
 - Junos 15.1F6.9 (Currently Junos doesn't originate N3/N4 NLRIs)
+
+
+## Implementation status
 
 ExaBGP is able to receive and decode the following TLV types:
 
@@ -588,7 +592,7 @@ Development roadmap:
     TLV 262:  IPv6 Neighbor address
 ```
   
- Prefix NLRI:
+  PREFIX NLRI:
 ```
     TLV 1157:  Opaque Prefix Attribute
 ```
