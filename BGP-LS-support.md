@@ -431,3 +431,164 @@ console using the -d flag:
 ```
 exabgp -d config.ini
 ```
+
+## InterOp Report
+
+
+       +--------+---------+--------+
+       |        | IOS-XR* | JUNOS* |
+       +--------+---------+--------+
+       | Rcv.N1 |  YES    |  YES   |
+       | Org.N1 |  NO     |   NO   |
+       | Rcv.N2 |  YES    |  YES   |
+       | Org.N2 |  NO     |   NO   |
+       | Rcv.N3 |  YES    |  YES   |
+       | Org.N3 |  NO     |   NO   | 
+       | Rcv.N4 |  NO     |   NO   |
+       | Org.N4 |  NO     |   NO   |
+       +--------+---------+--------+
+
+
+   N1:  Node NLRI
+   N2:  Link NLRI
+   N3:  IPv4 Topology Prefix NLRI
+   N4:  IPv6 Topology Prefix NLRI
+   Rcv: Receive and decode capability
+   Org: Encode and Originate Capability 
+
+ExaBGP should work with any other BGP-LS implementation, in particular
+the following systems:
+
+- IOS-XR 6.1.1
+- Junos 15.1F6.9 (Currently Junos doesn't originate N3/N4 NLRIs)
+
+ExaBGP is able to receive and decode the following TLV types:
+
+- LINK NLRI
+
+```
+   TLV 256:  Local Node Descriptor
+
+   TLV 257:  Remote Node Descriptor
+
+   TLV 258:  Link Local/Remote Identifier
+
+   TLV 259:  IPv4 Interface address
+
+   TLV 260:  IPv4 Neighbor address
+
+   TLV 263:  Multi-Topology IDs
+
+   TLV 512:  Autonomous System
+
+   TLV 513:  BGP-LS Identifier
+
+   TLV 514:  Area ID
+
+   TLV 515:  IGP Router ID
+
+   TLV 1028:  IPv4 router-ID of Local Node
+
+   TLV 1030:  IPv4 router-ID of Remote Node
+
+   TLV 1088:  Administrative group (color)
+
+   TLV 1089:  Maximum link bandwidth
+
+   TLV 1090:  Maximum reservable link bandwidth
+
+   TLV 1091:  Unreserved link bandwidth
+
+   TLV 1092:  TE default Metric
+
+   TLV 1093:  Link Protection Type
+
+   TLV 1094:  MPLS Protocol Mask
+
+   TLV 1095:  IGP Metric
+
+   TLV 1096:  Shared Risk Link Group
+
+   TLV 1097:  Opaque Link attribute  (Not Tested)
+
+   TLV 1098:  Link name attribute
+```
+
+- NODE NLRI
+
+```
+   TLV 256:  Local Node Descriptor
+
+   TLV 263:  Multi-Topology IDs
+
+   TLV 512:  Autonomous System
+
+   TLV 513:  BGP-LS Identifier
+
+   TLV 514:  Area ID
+
+   TLV 515:  IGP Router ID
+
+   TLV 1024:  Node flag bits
+
+   TLV 1025:  Opaque Node properties
+
+   TLV 1026:  Node name
+
+   TLV 1027:  IS-IS Area Identifier
+
+   TLV 1028:  IPv4 router-ID of Local Node
+```
+
+- PREFIX NLRI:
+
+```
+   TLV 263:  Multi-Topology IDs
+
+   TLV 264:  OSPF route type
+
+   TLV 265:  IP Reachability information
+
+   TLV 1152:  IGP Flags
+
+   TLV 1153:  Route Tag
+
+   TLV 1154:  Extended Tag
+
+   TLV 1155:  Prefix Metric
+
+   TLV 1156:  OSPF Forwarding Address
+
+   TLV 1157:  Opaque Prefix Attribute
+```
+
+Development roadmap:
+
+- Encoding and sending capabilities for all NLRIs.
+
+- Decoding for the following TLVs:
+
+  NODE NLRI:
+
+```
+
+    TLV 1029:  IPv6 router-ID of Local Node
+
+    TLV 1025:  Opaque Node properties
+```
+
+  LINK NLRI:
+```
+    TLV 1029:  IPv6 router-ID of Local Node
+
+    TLV 1031:  IPv6 router-ID of Remote Node
+
+    TLV 261:  IPv6 Interface address
+
+    TLV 262:  IPv6 Neighbor address
+```
+  
+ Prefix NLRI:
+```
+    TLV 1157:  Opaque Prefix Attribute
+```
