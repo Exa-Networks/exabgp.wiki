@@ -1,7 +1,7 @@
 There are several commands in order to interact with ExaBGP from the API. 
 Here some of the possibilities are listed. 
 
-**Please notice that you can check all of the possible options in the [schedule function within the reactor](https://github.com/Exa-Networks/exabgp/blob/master/lib/exabgp/reactor/__init__.py)**
+**Please notice that you can check all of the possible options in the [schedule function within the reactor](https://github.com/Exa-Networks/exabgp/blob/master/lib/exabgp/reactor/api/command/text.py#L55)**
 ***
 ###API to handle ExaBGP
 * **_shutdown_** Terminates ExaBGP. > shutdown in progress
