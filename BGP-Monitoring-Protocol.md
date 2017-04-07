@@ -1,3 +1,7 @@
+**BMP support was deprecated and was removed from recent versions of ExaBGP in favour of BGP-LS**
+
+***
+
 A basic daemon, called ExaBMP, was created to parse BMP messages for inet.0 routes. It currently prints parsed route sent using draft-1 is out, which is what the latest JunOS version seems to send.
 
 the daemon is undocumented but the following environment variables can be used :
