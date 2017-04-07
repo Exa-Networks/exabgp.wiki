@@ -58,7 +58,6 @@ RIPE
 Others
  * [FlowSpec with ExaBPG](http://telecoms-gr.blogspot.com/2011/04/junos-bgp-flowspec-with-exabgp.html)
  * [Firewall-On-Demand GRNET (FlowSpec)](http://www.terena.org/activities/tf-noc/meeting5/slides/20120216-firewall.pdf)
- * [Using BGP to Serve High-Availability DNS](http://blog.iweb-hosting.co.uk/blog/2012/01/27/using-bgp-to-serve-high-availability-dns/)
  * [Simple script to reload the configuration](http://www.m00nie.com/2013/01/simple-script-to-reload-exabgp-config/)
  * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html)
  * [RTBH using ExaBGP](https://www.m00nie.com/2014/01/bgp-rtbh-setup-using-exabgp/)
@@ -73,3 +72,7 @@ In Japense
  * [exabgpでフルルートを注入してみた](http://aimless.jp/blog/archives/713) (trying to send a full routing table with exabgp)
  * [BGP route injection tools](http://d.hatena.ne.jp/stereocat/20120311/1331450868)
  * [MTR to ExaBGP configuration](http://okuranagaimo.blogspot.co.uk/2014/11/exabgpbgp.html)
+
+<!--
+ * [Using BGP to Serve High-Availability DNS](http://blog.iweb-hosting.co.uk/blog/2012/01/27/using-bgp-to-serve-high-availability-dns/)
+-->
