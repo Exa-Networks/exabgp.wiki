@@ -75,6 +75,10 @@
 	Then you can have a look at what Cisco did with yabgp
 	https://github.com/smartbgp/yabgp
 
+**I have some PCAP files I need parsing***
+
+	You could surely do something with ExaBGP but otherwise pbgp-parser will help you
+	https://github.com/de-cix/pbgp-parser
 ---
 
 **You are sure you listed them all ?**
