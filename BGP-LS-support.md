@@ -6,6 +6,8 @@ BGP Link State, as defined in [RFC 7752](https://tools.ietf.org/html/rfc7752), d
 
 ExaBGP can be used as such northbound entity, receiving and decoding BGP-LS information from a device and then probably feeding this data to a separate process. With the information received you could then perform offline CSPF computations, link monitoring and many more.
 
+If your device supports segment routing, ExaBGP is also able to parse IS-IS segment routing [extensions](draft-gredler-idr-bgp-ls-segment-routing-ext-03) through BGP-LS. This means that you can effectively receive segment identifiers, both node and adjacency ids, through the same BGP-LS session. With label information available your ExaBGP instance is ready to program those infrastructure LSPs for you via BGP-LU session with the PEs!
+
 
 ## Configuration
 
@@ -58,70 +60,18 @@ Examples of each of these data types follow below, please note that they do not 
 Node JSON:
 
 ```
-
-{
-	"exabgp": "3.5.0",
-	"time": 1483605300.29,	
-	"host" : "ruissalo",
-	"pid" : 10697, "ppid" : 10666,
-	"counter": 12,
-	"type": "update",
-	"neighbor": {
-		"address": {
-			"local": "10.0.0.2",
-			"peer": "10.0.0.1"
-		},
-		"asn": {
-			"local": "65050",
-			"peer": "65000"
-		},
-		"direction": "receive",
-		"message": {
-			"update": {
-				"attribute": {
-					"origin": "igp",
-					"as-path": [ 65000 ],
-					"confederation-path": [],
-					"bgp-ls": {
-						"node-name": "R1",
-						"area-id": "490002",
-						"local-te-router-id": "172.16.0.201"
-					}
-				},
-				"announce": {
-					"bgpls bgp-ls": {
-						"10.0.0.1": [ { 
-							"ls-nlri-type": 1,
-							"l3-routing-toplogy": 0,
-							"protocol-id": 2,
-							"node-descriptors": { 
-								"autonomous-system": "65000",
-								"router-id": "172000160201"
-							},
-							"nexthop": "10.0.0.1" } ] 
-					}
-				}
-			}
-		}
-	}
-}
-```
-
-Link JSON
-
-```
 {
   "exabgp": "3.5.0",
-  "time": 1483696956.01,
+  "time": 1494637186.58,
   "host": "ruissalo",
-  "pid": 13326,
-  "ppid": 13172,
-  "counter": 14,
+  "pid": 6274,
+  "ppid": 5980,
+  "counter": 26,
   "type": "update",
   "neighbor": {
     "address": {
-      "local": "172.24.248.5",
-      "peer": "172.24.248.52"
+      "local": "10.10.10.1",
+      "peer": "10.10.10.5"
     },
     "asn": {
       "local": "65050",
@@ -139,8 +89,73 @@ Link JSON
             
           ],
           "bgp-ls": {
+            "node-name": "PE4",
+            "area-id": "490002",
+            "local-te-router-id": "10.10.20.44",
+            "sr-capability-flags": "{'I': '1', 'RSV': '0', 'V': '1'}",
+            "sids": "[(4096, 800000)]",
+            "sr-algorithms": "[0]"
+          }
+        },
+        "announce": {
+          "bgpls bgp-ls": {
+            "10.10.10.5": [
+              {
+                "ls-nlri-type": 1,
+                "l3-routing-topology": 0,
+                "protocol-id": 2,
+                "node-descriptors": {
+                  "autonomous-system": "65000",
+                  "bgp-ls-identifier": "2886729816",
+                  "router-id": "172000160044"
+                },
+                "nexthop": "10.10.10.5"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+
+```
+
+Link JSON
+```
+{
+  "exabgp": "3.5.0",
+  "time": 1494637186.67,
+  "host": "ruissalo",
+  "pid": 6274,
+  "ppid": 5980,
+  "counter": 40,
+  "type": "update",
+  "neighbor": {
+    "address": {
+      "local": "10.10.10.1",
+      "peer": "10.10.10.5"
+    },
+    "asn": {
+      "local": "65050",
+      "peer": "65000"
+    },
+    "direction": "receive",
+    "message": {
+      "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": [
+            65000
+          ],
+          "confederation-path": [
+            
+          ],
+          "bgp-ls": {
+            "local-te-router-id": "10.10.20.33",
+            "remote-te-router-id": "10.10.20.13",
             "admin-group-mask": [
-              32784
+              0
             ],
             "maximum-link-bandwidth": 125000000,
             "maximum-reservable-link-bandwidth": 125000000,
@@ -156,32 +171,33 @@ Link JSON
             ],
             "te-metric": "10",
             "igp-metric": "10",
-            "shared-risk-link-groups": [
-              10001,
-              100002
-            ]
+            "sr-adj-flags": "{'B': '0', 'F': '0', 'L': '1', 'P': '0', 'S': '0', 'V': '1', 'RSV': '0'}",
+            "sids": "[299779]",
+            "sr-adj-weight": "0"
           }
         },
         "announce": {
           "bgpls bgp-ls": {
-            "172.24.248.52": [
+            "10.10.10.5": [
               {
                 "ls-nlri-type": 2,
-                "l3-routing-toplogy": "0",
+                "l3-routing-topology": "0",
                 "protocol-id": 2,
                 "local-node-descriptors": {
                   "autonomous-system": "65000",
-                  "router-id": "172000160022"
+                  "bgp-ls-identifier": "2886729816",
+                  "router-id": "172000160033"
                 },
                 "remote-node-descriptors": {
                   "autonomous-system": "65000",
-                  "router-id": "172000160002"
+                  "bgp-ls-identifier": "2886729816",
+                  "router-id": "172000160013"
                 },
                 "interface-address": {
-                  "interface-address": "10.0.0.4"
+                  "interface-address": "10.0.0.53"
                 },
                 "neighbor-address": {
-                  "neighbor-address": "10.0.0.5"
+                  "neighbor-address": "10.0.0.52"
                 }
               }
             ]
@@ -191,161 +207,60 @@ Link JSON
     }
   }
 }
-
 ```
-Prefix JSON
 
+Prefix JSON
 
 ```
 {
   "exabgp": "3.5.0",
-  "time": 1483696640.91,
+  "time": 1494637186.57,
   "host": "ruissalo",
-  "pid": 65938,
-  "ppid": 16664,
-  "counter": 1,
+  "pid": 6274,
+  "ppid": 5980,
+  "counter": 24,
   "type": "update",
   "neighbor": {
     "address": {
-      "local": "10.0.0.1",
-      "peer": "10.0.0.2"
+      "local": "10.10.10.1",
+      "peer": "10.10.10.5"
     },
     "asn": {
-      "local": "65001",
+      "local": "65050",
       "peer": "65000"
     },
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
           "origin": "igp",
-          "local-preference": 300,
+          "as-path": [
+            65000
+          ],
+          "confederation-path": [
+            
+          ],
           "bgp-ls": {
-            "prefix-metric": "3"
+            "prefix-metric": "0",
+            "sr-adj-flags": "{'E': '0', 'L': '0', 'N': '1', 'P': '0', 'R': '0', 'V': '0', 'RSV': '0'}",
+            "sids": "[2]",
+            "sr-algorithm": "0"
           }
         },
         "announce": {
           "bgpls bgp-ls": {
-            "10.0.0.2": [
+            "10.10.10.5": [
               {
                 "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
+                "l3-routing-topology": 0,
                 "protocol-id": 2,
                 "node-descriptors": {
-                  "autonomous-system": "65300",
-                  "bgp-ls-identifier": "2886795018",
-                  "router-id": "110444002004"
+                  "autonomous-system": "65000",
+                  "bgp-ls-identifier": "2886729816",
+                  "router-id": "172000160022"
                 },
-                "ip-reachability-tlv": "10.16.254.2",
-                "nexthop": "10.16.255.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65800",
-                  "bgp-ls-identifier": "2886795018",
-                  "router-id": "110019902004"
-                },
-                "ip-reachability-tlv": "10.23.9.0",
-                "nexthop": "10.16.255.10"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65900",
-                  "bgp-ls-identifier": "2886795018",
-                  "router-id": "063340151132"
-                },
-                "ip-reachability-tlv": "10.16.25.2",
-                "nexthop": "10.16.2.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65300",
-                  "bgp-ls-identifier": "2222795018",
-                  "router-id": "0612401544442"
-                },
-                "ip-reachability-tlv": "10.3.0.0",
-                "nexthop": "10.16.25.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65300",
-                  "bgp-ls-identifier": "2886995018",
-                  "router-id": "061240151132"
-                },
-                "ip-reachability-tlv": "10.1.20.10",
-                "nexthop": "10.16.25.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65300",
-                  "bgp-ls-identifier": "2886222018",
-                  "router-id": "010012226004"
-                },
-                "ip-reachability-tlv": "10.16.2.28",
-                "nexthop": "10.16.25.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65600",
-                  "bgp-ls-identifier": "2882225018",
-                  "router-id": "0100133336004"
-                },
-                "ip-reachability-tlv": "10.23.9.0",
-                "nexthop": "10.1.25.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65200",
-                  "bgp-ls-identifier": "2886795018",
-                  "router-id": "010017002005"
-                },
-                "ip-reachability-tlv": "10.16.254.5",
-                "nexthop": "10.16.25.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65200",
-                  "bgp-ls-identifier": "2886795018",
-                  "router-id": "010022222005"
-                },
-                "ip-reachability-tlv": "10.2.9.0",
-                "nexthop": "10.16.25.1"
-              },
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-toplogy": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65200",
-                  "bgp-ls-identifier": "1111111111",
-                  "router-id": "010017992005"
-                },
-                "ip-reachability-tlv": "10.15.50.1",
-                "nexthop": "10.16.25.1"
+                "ip-reachability-tlv": "10.10.20.22",
+                "nexthop": "10.10.10.5"
               }
             ]
           }
@@ -559,6 +474,31 @@ ExaBGP is able to receive and decode the following TLV types:
    TLV 1156:  OSPF Forwarding Address
 
 ```
+
+  Segment routing IS-IS extensions
+  https://datatracker.ietf.org/doc/draft-gredler-idr-bgp-ls-segment-routing-ext/03/
+
+- NODE NLRI:
+```
+   TLV 1034:  SR Capabilities
+   TLV 1035:  SR Algorithm 
+```
+
+- LINK NLRI:
+```
+   TLV 1099:  Adjacency Segment Identifier (Adj-SID) TLV
+   TLV 1100: LAN Adjacency Segment Identifier (Adj-SID) TLV
+
+```
+
+- PREFIX NLRI:
+```
+    TLV 1158:     Prefix SID
+    TLV 1170:     IGP Prefix Attributes
+    TLV 1171:     Source Router-ID
+    TLV 1161:     SID/Label TLV
+```
+
 
 ### Development roadmap
 
