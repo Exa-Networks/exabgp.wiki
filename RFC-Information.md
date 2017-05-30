@@ -41,7 +41,6 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
 
 ## The following BG4 RFC look like reading material
 
-  * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03) Internet Exchange Route Server <br/> Yes! .. It would make ExaBGP a Route Server ..
   * MRT helper programs
   * [RFC 6396](http://tools.ietf.org/html/rfc6396) - Multi-Threaded Routing Toolkit (MRT) - Routing Information Export Format
   * [draft-ietf-idr-bgp-extended-messages](http://www.ietf.org/id/draft-ietf-idr-bgp-extended-messages-03.txt) - Extended Message support for BGP
@@ -51,6 +50,7 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
   * [draft-ietf-grow-bgp-gshut-03](http://tools.ietf.org/html/draft-ietf-grow-bgp-gshut-03) - Graceful BGP session shutdown
   * RFC 3065 Autonomous System Confederations for BGP
   * RFC 5549 Advertising IPv4 Network Layer Reachability Information with an IPv6 Next Hop
+  * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03) Internet Exchange Route Server
 
 ## All current BGP RFC and drafts
 
