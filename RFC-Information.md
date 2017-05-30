@@ -39,13 +39,9 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
 
   * [draft-frs-bgp-operational-message-00](http://tools.ietf.org/html/draft-frs-bgp-operational-message-00) - BGP OPERATIONAL Message
 
-# Planned development
-
-  * [draft-ietf-grow-bmp-07](http://tools.ietf.org/html/draft-ietf-grow-bmp-07) - BGP Monitoring Protocol
-  * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03) Internet Exchange Route Server <br/> Yes! .. It would make ExaBGP a Route Server ..
-
 ## The following BG4 RFC look like reading material
 
+  * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03) Internet Exchange Route Server <br/> Yes! .. It would make ExaBGP a Route Server ..
   * MRT helper programs
   * [RFC 6396](http://tools.ietf.org/html/rfc6396) - Multi-Threaded Routing Toolkit (MRT) - Routing Information Export Format
   * [draft-ietf-idr-bgp-extended-messages](http://www.ietf.org/id/draft-ietf-idr-bgp-extended-messages-03.txt) - Extended Message support for BGP
