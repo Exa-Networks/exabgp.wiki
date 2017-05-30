@@ -29,9 +29,11 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
   * [RFC 7752](http://www.ietf.org/rfc/rfc7752.txt) - North-Bound Distribution of Link-State and Traffic Engineering (TE) Information Using BGP (receive only)
   * [RFC 7911](http://www.ietf.org/rfc/rfc7911.txt) - Advertisement of Multiple Paths in BGP
   * [RFC 7999](http://www.ietf.org/rfc/rfc7999.txt) - BLACKHOLE Community
+  * [RFC 8092](http://www.ietf.org/rfc/rfc8092.txt) - BGP Large Communities Attribute
   * [draft-raszuk-idr-flow-spec-v6-03](http://tools.ietf.org/html/draft-raszuk-idr-flow-spec-v6-03) - Dissemination of Flow Specification Rules for IPv6
   * [draft-ietf-idr-bgp-multisession-07](http://tools.ietf.org/html/draft-ietf-idr-bgp-multisession-07) - Multisession BGP
   * [draft-ietf-idr-flowspec-redirect-ip-00](http://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-00.txt) - BGP Flow-Spec Extended Community for Traffic Redirect to IP Next Hop
+  * [draft-ietf-idr-shutdown-09](https://tools.ietf.org/html/draft-ietf-idr-shutdown-09) - BGP Administrative Shutdown Communication
 
 # RFC partially implemented
 
