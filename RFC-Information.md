@@ -26,6 +26,7 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
   * [RFC 7311](http://www.ietf.org/rfc/rfc7311.txt) - The Accumulated IGP Metric Attribute for BGP
   * [RFC 7313](http://www.ietf.org/rfc/rfc7313.txt) - Enhanced Route Refresh Capability for BGP-4 
   * [RFC 7606](http://www.ietf.org/rfc/rfc7606.txt) - Revised Error Handling for BGP UPDATE Messages
+  * [RFC 7752](http://www.ietf.org/rfc/rfc7752.txt) - North-Bound Distribution of Link-State and Traffic Engineering (TE) Information Using BGP (receive only)
   * [RFC 7911](http://www.ietf.org/rfc/rfc7911.txt) - Advertisement of Multiple Paths in BGP
   * [RFC 7999](http://www.ietf.org/rfc/rfc7999.txt) - BLACKHOLE Community
   * [draft-raszuk-idr-flow-spec-v6-03](http://tools.ietf.org/html/draft-raszuk-idr-flow-spec-v6-03) - Dissemination of Flow Specification Rules for IPv6
