@@ -34,6 +34,7 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
   * [draft-ietf-idr-bgp-multisession-07](http://tools.ietf.org/html/draft-ietf-idr-bgp-multisession-07) - Multisession BGP
   * [draft-ietf-idr-flowspec-redirect-ip-00](http://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-00.txt) - BGP Flow-Spec Extended Community for Traffic Redirect to IP Next Hop
   * [draft-ietf-idr-shutdown-09](https://tools.ietf.org/html/draft-ietf-idr-shutdown-09) - BGP Administrative Shutdown Communication
+  * [draft-ietf-idr-bgp-prefix-sid-05](https://tools.ietf.org/html/draft-ietf-idr-bgp-prefix-sid-05) - Segment Routing Prefix SID extensions for BGP
 
 # RFC partially implemented
 
