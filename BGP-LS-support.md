@@ -60,214 +60,273 @@ Examples of each of these data types follow below, please note that they do not 
 Node JSON:
 
 ```
-{
-  "exabgp": "3.5.0",
-  "time": 1494637186.58,
-  "host": "ruissalo",
-  "pid": 6274,
-  "ppid": 5980,
-  "counter": 26,
-  "type": "update",
-  "neighbor": {
-    "address": {
-      "local": "10.10.10.1",
-      "peer": "10.10.10.5"
-    },
-    "asn": {
-      "local": "65050",
-      "peer": "65000"
-    },
-    "direction": "receive",
-    "message": {
-      "update": {
-        "attribute": {
-          "origin": "igp",
-          "as-path": [
-            65000
-          ],
-          "confederation-path": [
-            
-          ],
-          "bgp-ls": {
-            "node-name": "PE4",
-            "area-id": "490002",
-            "local-te-router-id": "10.10.20.44",
-            "sr-capability-flags": "{'I': '1', 'RSV': '0', 'V': '1'}",
-            "sids": "[(4096, 800000)]",
-            "sr-algorithms": "[0]"
-          }
-        },
-        "announce": {
-          "bgpls bgp-ls": {
-            "10.10.10.5": [
-              {
-                "ls-nlri-type": 1,
-                "l3-routing-topology": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65000",
-                  "bgp-ls-identifier": "2886729816",
-                  "router-id": "172000160044"
-                },
-                "nexthop": "10.10.10.5"
-              }
-            ]
-          }
-        }
+{  
+   "exabgp":"4.0.1",
+   "time":1498264977.29,
+   "host":"ruissalo",
+   "pid":83836,
+   "ppid":60690,
+   "counter":1,
+   "type":"update",
+   "neighbor":{  
+      "address":{  
+         "local":"192.0.2.5",
+         "peer":"192.0.2.79"
+      },
+      "asn":{  
+         "local":"65000",
+         "peer":"65000"
+      },
+      "direction":"in",
+      "message":{  
+         "update":{  
+            "attribute":{  
+               "origin":"igp",
+               "as-path":[  
+                  65000
+               ],
+               "confederation-path":[  
+
+               ],
+               "bgp-ls":{  
+                  "node-flags":{  
+                     "B":0,
+                     "E":0,
+                     "T":0,
+                     "O":0
+                  },
+                  "area-id":"490002",
+                  "local-te-router-id":"192.0.2.88",
+                  "sr-capability-flags":{  
+                     "I":1,
+                     "RSV":0,
+                     "V":0
+                  },
+                  "sids":[  
+                     [  
+                        501,
+                        1000000
+                     ]
+                  ]
+               }
+            },
+            "announce":{  
+               "bgpls bgp-ls":{  
+                  "192.0.2.52":[  
+                     {  
+                        "ls-nlri-type":1,
+                        "l3-routing-topology":0,
+                        "protocol-id":2,
+                        "node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"172000160088"
+                        },
+                        "nexthop":"192.0.2.52"
+                     }
+                  ]
+               }
+            }
+         }
       }
-    }
-  }
+   }
 }
 
 ```
 
 Link JSON
 ```
-{
-  "exabgp": "3.5.0",
-  "time": 1494637186.67,
-  "host": "ruissalo",
-  "pid": 6274,
-  "ppid": 5980,
-  "counter": 40,
-  "type": "update",
-  "neighbor": {
-    "address": {
-      "local": "10.10.10.1",
-      "peer": "10.10.10.5"
-    },
-    "asn": {
-      "local": "65050",
-      "peer": "65000"
-    },
-    "direction": "receive",
-    "message": {
-      "update": {
-        "attribute": {
-          "origin": "igp",
-          "as-path": [
-            65000
-          ],
-          "confederation-path": [
-            
-          ],
-          "bgp-ls": {
-            "local-te-router-id": "10.10.20.33",
-            "remote-te-router-id": "10.10.20.13",
-            "admin-group-mask": [
-              0
-            ],
-            "maximum-link-bandwidth": 125000000,
-            "maximum-reservable-link-bandwidth": 125000000,
-            "unreserved-bandwidth": [
-              125000000,
-              125000000,
-              125000000,
-              125000000,
-              125000000,
-              125000000,
-              125000000,
-              125000000
-            ],
-            "te-metric": "10",
-            "igp-metric": "10",
-            "sr-adj-flags": "{'B': '0', 'F': '0', 'L': '1', 'P': '0', 'S': '0', 'V': '1', 'RSV': '0'}",
-            "sids": "[299779]",
-            "sr-adj-weight": "0"
-          }
-        },
-        "announce": {
-          "bgpls bgp-ls": {
-            "10.10.10.5": [
-              {
-                "ls-nlri-type": 2,
-                "l3-routing-topology": "0",
-                "protocol-id": 2,
-                "local-node-descriptors": {
-                  "autonomous-system": "65000",
-                  "bgp-ls-identifier": "2886729816",
-                  "router-id": "172000160033"
-                },
-                "remote-node-descriptors": {
-                  "autonomous-system": "65000",
-                  "bgp-ls-identifier": "2886729816",
-                  "router-id": "172000160013"
-                },
-                "interface-address": {
-                  "interface-address": "10.0.0.53"
-                },
-                "neighbor-address": {
-                  "neighbor-address": "10.0.0.52"
-                }
-              }
-            ]
-          }
-        }
+{  
+   "exabgp":"4.0.1",
+   "time":1498265291.09,
+   "host":"ruissalo",
+   "pid":84580,
+   "ppid":60690,
+   "counter":1,
+   "type":"update",
+   "neighbor":{  
+      "address":{  
+         "local":"192.0.2.5",
+         "peer":"192.0.2.79"
+      },
+      "asn":{  
+         "local":"65000",
+         "peer":"65000"
+      },
+      "direction":"in",
+      "message":{  
+         "update":{  
+            "attribute":{  
+               "origin":"igp",
+               "as-path":[  
+                  65000
+               ],
+               "confederation-path":[  
+
+               ],
+               "bgp-ls":{  
+                  "admin-group-mask":[  
+                     0
+                  ],
+                  "maximum-link-bandwidth":125000000.0,
+                  "maximum-reservable-link-bandwidth":125000000.0,
+                  "unreserved-bandwidth":[  
+                     125000000.0,
+                     125000000.0,
+                     125000000.0,
+                     125000000.0,
+                     125000000.0,
+                     125000000.0,
+                     125000000.0,
+                     125000000.0
+                  ],
+                  "te-metric":10,
+                  "igp-metric":10,
+                  "sr-adj-flags":{  
+                     "B":0,
+                     "F":0,
+                     "L":1,
+                     "P":0,
+                     "S":0,
+                     "V":1,
+                     "RSV":0
+                  },
+                  "sids":[  
+                     299808
+                  ],
+                  "sr-adj-weight":0
+               }
+            },
+            "announce":{  
+               "bgpls bgp-ls":{  
+                  "192.0.2.52":[  
+                     {  
+                        "ls-nlri-type":2,
+                        "l3-routing-topology":0,
+                        "protocol-id":2,
+                        "local-node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"172000160002"
+                        },
+                        "remote-node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"172000160001"
+                        },
+                        "interface-address":{  
+                           "interface-address":"192.0.2.25"
+                        },
+                        "neighbor-address":{  
+                           "neighbor-address":"192.0.2.24"
+                        }
+                     },
+                     {  
+                        "ls-nlri-type":2,
+                        "l3-routing-topology":0,
+                        "protocol-id":2,
+                        "local-node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"172000160001"
+                        },
+                        "remote-node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"172000160002"
+                        },
+                        "interface-address":{  
+                           "interface-address":"192.0.2.24"
+                        },
+                        "neighbor-address":{  
+                           "neighbor-address":"192.0.2.25"
+                        }
+                     },
+                     {  
+                        "ls-nlri-type":2,
+                        "l3-routing-topology":0,
+                        "protocol-id":2,
+                        "local-node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"172000160033"
+                        },
+                        "remote-node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"172000160001"
+                        },
+                        "interface-address":{  
+                           "interface-address":"192.0.2.9"
+                        },
+                        "neighbor-address":{  
+                           "neighbor-address":"192.0.2.8"
+                        }
+                     }
+                  ]
+               }
+            }
+         }
       }
-    }
-  }
+   }
 }
 ```
 
 Prefix JSON
 
 ```
-{
-  "exabgp": "3.5.0",
-  "time": 1494637186.57,
-  "host": "ruissalo",
-  "pid": 6274,
-  "ppid": 5980,
-  "counter": 24,
-  "type": "update",
-  "neighbor": {
-    "address": {
-      "local": "10.10.10.1",
-      "peer": "10.10.10.5"
-    },
-    "asn": {
-      "local": "65050",
-      "peer": "65000"
-    },
-    "direction": "receive",
-    "message": {
-      "update": {
-        "attribute": {
-          "origin": "igp",
-          "as-path": [
-            65000
-          ],
-          "confederation-path": [
-            
-          ],
-          "bgp-ls": {
-            "prefix-metric": "0",
-            "sr-adj-flags": "{'E': '0', 'L': '0', 'N': '1', 'P': '0', 'R': '0', 'V': '0', 'RSV': '0'}",
-            "sids": "[2]",
-            "sr-algorithm": "0"
-          }
-        },
-        "announce": {
-          "bgpls bgp-ls": {
-            "10.10.10.5": [
-              {
-                "ls-nlri-type": 3,
-                "l3-routing-topology": 0,
-                "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": "65000",
-                  "bgp-ls-identifier": "2886729816",
-                  "router-id": "172000160022"
-                },
-                "ip-reachability-tlv": "10.10.20.22",
-                "nexthop": "10.10.10.5"
-              }
-            ]
-          }
-        }
+{  
+   "exabgp":"4.0.1",
+   "time":1498265704.66,
+   "host":"ruissalo",
+   "pid":84678,
+   "ppid":60690,
+   "counter":1,
+   "type":"update",
+   "neighbor":{  
+      "address":{  
+         "local":"192.0.2.5",
+         "peer":"192.0.2.5"
+      },
+      "asn":{  
+         "local":"65000",
+         "peer":"65000"
+      },
+      "direction":"in",
+      "message":{  
+         "update":{  
+            "attribute":{  
+               "origin":"igp",
+               "local-preference":100,
+               "bgp-ls":{  
+                  "sr-prefix-flags":{  
+                     "E":0,
+                     "L":0,
+                     "N":1,
+                     "P":0,
+                     "R":0,
+                     "V":0,
+                     "RSV":0
+                  },
+                  "sids":[  
+                     200
+                  ],
+                  "sr-algorithm":0
+               }
+            },
+            "announce":{  
+               "bgpls bgp-ls":{  
+                  "192.0.2.1":[  
+                     {  
+                        "ls-nlri-type":3,
+                        "l3-routing-topology":0,
+                        "protocol-id":2,
+                        "node-descriptors":{  
+                           "autonomous-system":65000,
+                           "router-id":"100000000004"
+                        },
+                        "ip-reachability-tlv":"192.0.2.100",
+                        "nexthop":"192.0.2.1"
+                     }
+                  ]
+               }
+            }
+         }
       }
-    }
-  }
+   }
 }
 ```
 
@@ -289,21 +348,24 @@ Before submitting any bug report make sure link state data is actually being exp
 
 - Junos:
 
-`show route table lsdist.0 `
+```
+show route table lsdist.0 
 
-`lsdist.0: 29 destinations, 29 routes (29 active, 0 holddown, 0 hidden)`
-`+ = Active Route, - = Last Active, * = Both`
+lsdist.0: 37 destinations, 37 routes (37 active, 0 holddown, 0 hidden)
++ = Active Route, - = Last Active, * = Both
 
-`NODE { AS:65000 ISO:1720.0000.0202.00 ISIS-L2:0 }/1152              `
-                   `*[IS-IS/18] 4w1d 21:35:17`
-                      `Fictitious`
+NODE { AS:65000 ISO:1720.0000.0202.00 ISIS-L2:0 }/1152              
+                   *[IS-IS/18] 00:27:31
+                      Fictitious  
+LINK { Local { AS:65000 ISO:1720.0016.0088.00 }.{ IPv4:172.24.248.79 } Remote { AS:65000 ISO:1720.0016.0011.00 }.{ IPv4:172.24.248.52 } ISIS-L2:0 }/1152              
+                   *[IS-IS/18] 00:28:29
+                      Fictitious
+PREFIX { Node { AS:65000 ISO:1720.0016.0001.00 } { IPv4:172.16.0.1/32 } ISIS-L2:0 }/1152              
+                   *[IS-IS/18] 00:27:26
+                      Fictitious
+PREFIX { Node { AS:65000 ISO:1720.0016.0002.00 } { IPv4:172.16.0.2/32 } ISIS-L2:0 }/1152     
 
-`NODE { AS:65000 ISO:1720.0016.0001.00 ISIS-L2:0 }/1152              `
-                   `*[IS-IS/18] 4w1d 21:36:43`
-                      `Fictitious`
-
-`LINK { Local { AS:65000 ISO:1720.0016.0001.00 }.{ IPv4:10.0.0.3 } Remote { AS:65000 ISO:1720.0016.0011.00 }.{ IPv4:10.0.0.2 } ISIS-L2:0 }/1152 `
-
+```
 
 And that it is also being advertised to the ExaBGP neighbor:
 
@@ -374,8 +436,9 @@ exabgp -d config.ini
 ExaBGP should work with any other BGP-LS implementation, in particular
 the following systems:
 
-- IOS-XR 6.1.1
-- Junos 15.1F6.9 (Currently Junos doesn't originate N3/N4 NLRIs)
+- IOS-XR 6.1.1   (There is a bug in the TLV 1158 implementation on this version where V and L are not set correctly)
+- Junos 15.1F6.9 (This version doesn't originate N3/N4 NLRIs)
+- Junos 17.2R1.13 (First version that supports Prefix NLRI)
 
 
 ## Implementation status
