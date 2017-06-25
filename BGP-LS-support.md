@@ -541,7 +541,6 @@ ExaBGP is able to receive and decode the following TLV types:
   Segment routing IS-IS extensions
   https://datatracker.ietf.org/doc/draft-gredler-idr-bgp-ls-segment-routing-ext/03/
 
-  (SR extensions are currently only implemented in Cisco XR)
 
 - NODE NLRI:
 ```
