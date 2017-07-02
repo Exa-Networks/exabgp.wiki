@@ -12,6 +12,20 @@ The processes now requires two parts:
  - configuration of the program to run
  - association of the program with particular neighbour with a definition of which BGP message and event to relay
 
+Route announcement should not be done using the `static` section (but it will still work) but `announce`.
+
+```
+  announce {
+    ipv4 {
+      unicast 10.0.4.0/24 next-hop 10.0.255.254 local-preference 200;
+      ...
+    }
+  }
+```
+
+The syntax of the route after the `safi` (here unicast) is the same that for the `route` command in 3.4.
+The same _will_ (as of 4.0.1 - this is not yet done) also be the case for the API.
+
 Examples are available in the etc/exabgp folder of the repository to show you how this should be done.
 
 # API
