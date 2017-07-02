@@ -26,3 +26,7 @@ You should read about the following use cases presented below to see how it coul
 You may find on this [wiki](https://github.com/Exa-Networks/exabgp/wiki/_pages) the information you are looking for, if not, please feel free to report the issue on the [issue tracker](https://github.com/Exa-Networks/exabgp/issues) but feel free to contribute.
 
 A list of all the wiki [pages](https://github.com/Exa-Networks/exabgp/wiki/_pages).
+
+# Migration
+
+The configuration format of ExaBGP changed between 3.4 and 4.0 - more information [here](https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.0)
