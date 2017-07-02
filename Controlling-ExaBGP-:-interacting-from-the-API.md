@@ -12,7 +12,7 @@ Here some of the possibilities are listed.
 * **_show ajd-rib in_ [extensive]** (will be integrated in neighbour)
 * **_show ajd-rib out_ [extensive]** (will be integrated in neighbour)
 * **_announce watchdog_**
-* **_announce route_** (will be deprecated soon)
+* **_announce route_** (will be deprecated when `announce <afi> <safi>` is introduced)
 * **_announce eor_**
 * **_announce flow_**
 * **_announce operational_**
