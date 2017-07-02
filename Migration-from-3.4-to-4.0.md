@@ -1,0 +1,23 @@
+_This documents is a WIP._
+
+# Configuration
+
+Configuration will need changing with 4.0. The largest changes are:
+ - the way templating works.
+ - the way the processes are configured
+
+A new `inherit` keyword is now used to associate block of configuration located in the `template` section of the configuration. 
+
+The processes now requires two parts:
+ - configuration of the program to run
+ - association of the program with particular neighbour with a definition of which BGP message and event to relay
+
+Examples are available in the etc/exabgp folder of the repository to show you how this should be done.
+
+# API
+
+The API now ack message sent with a 'done' or 'error' string back. program written for ExaBGP 3.4 will not expect to have to handle it. 
+
+If enough message are sent without being consumed by the api application, the PIPE can become blocking, resulting in ExaBGP stopping to do anything.
+
+The solution is to make sure the environment value `exabgp.api.ack` is set to false, either using then environment like `env exabgp.api.ack=false exabgp configuration` or adding it the `.env` environment file. 
