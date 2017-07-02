@@ -5,7 +5,7 @@ Here some of the possibilities are listed.
 * **_shutdown_** Terminates ExaBGP. > shutdown in progress
 * **_reload_** Reload ExaBGP's configuration > reload in progress
 * **_restart_** Reloads ExaBGP from scracth > restart in progress
-* **_version_** Answers in the shape: > 'exabgp %s' % version
+* **_version_** Show exabgp's version
 * **_show neighbor [optional neighbor ip] summary_** 
 * **_show neighbor [optional neighbor ip] extensive_** 
 * **_show neighbor [optional neighbor ip]configuration_** 
@@ -21,6 +21,10 @@ Here some of the possibilities are listed.
 * **_teardown__**
 
 every `announce` command has it `withdraw` equivalent.
+
+### Show version
+
+Answers in the shape: 'exabgp <version>` where version can be in the form of the release `3.4.20` or the git version like `exabgp master-2583e388ee833897b15cb6a653d255b718c183fc`
 
 ### API to handle neighbors
 
