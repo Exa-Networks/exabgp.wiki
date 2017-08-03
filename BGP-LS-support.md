@@ -28,8 +28,8 @@ neighbor 10.30.4.3 {
 	local-address 10.30.4.2;
 	local-as 65050;
 	peer-as 65000;
-	family { 
-		bgpls bgp-ls;
+	family bgpls { 
+	           bgp-ls;
 	}
 
 	api {
