@@ -36,6 +36,8 @@ If enough message are sent without being consumed by the api application, the PI
 
 The solution is to make sure the environment value `exabgp.api.ack` is set to false, either using then environment like `env exabgp.api.ack=false exabgp configuration` or adding it the `.env` environment file. 
 
+**If an application written for ExaBGP 3.4 or earlier does not consume the acknowledgement messages sent in response to API command and if ExaBGP is started without the `exabgp.api.ack` option, at some point this will cause ExaBGP to lock.**
+
 # Memory usage
 
 By default, ExaBGP 4.0 enable its ada-rib-in. Therefore memory usage for installation receiving route can dramatically increase (as noticed in [issue #714](https://github.com/Exa-Networks/exabgp/issues/714)). Users can disable the usage of the rib using `adj-rib-in false;` under the relevant neighbour.
