@@ -9,8 +9,8 @@ Here some of the possibilities are listed.
 * **_show neighbor [optional neighbor ip] summary_** 
 * **_show neighbor [optional neighbor ip] extensive_** 
 * **_show neighbor [optional neighbor ip]configuration_** 
-* **_show ajd-rib in_ [extensive]** (will be integrated in neighbour)
-* **_show ajd-rib out_ [extensive]** (will be integrated in neighbour)
+* **_show ajd-rib in_ [extensive]** (will be integrated in neighbor)
+* **_show ajd-rib out_ [extensive]** (will be integrated in neighbor)
 * **_announce watchdog_**
 * **_announce route_** (will be deprecated when `announce <afi> <safi>` is introduced)
 * **_announce eor_**
