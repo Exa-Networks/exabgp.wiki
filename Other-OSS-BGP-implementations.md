@@ -1,4 +1,4 @@
-**I am a java coder and I have Python**
+**I am a java coder and I hate Python**
 
        use freerouter http://freerouter.nop.hu/
 
