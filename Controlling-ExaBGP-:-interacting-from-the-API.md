@@ -4,7 +4,8 @@ Here some of the possibilities are listed.
 ### API to handle ExaBGP
 * **_shutdown_** Terminates ExaBGP. > shutdown in progress
 * **_reload_** Reload ExaBGP's configuration > reload in progress
-* **_restart_** Reloads ExaBGP from scracth > restart in progress
+* **_restart_** Reloads ExaBGP from scratch > restart in progress
+* **_reset_** Reset clears the queue of pending command not yet completed
 * **_version_** Show exabgp's version
 * **_show neighbor [optional neighbor ip] summary_** 
 * **_show neighbor [optional neighbor ip] extensive_** 
