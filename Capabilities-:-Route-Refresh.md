@@ -1,6 +1,6 @@
-In order to use route refresh you must first enable the capability :
+In order to use route refresh you must first enable the capability:
 
-    capabilities {
+    capability {
         route-refresh;
     }
 
