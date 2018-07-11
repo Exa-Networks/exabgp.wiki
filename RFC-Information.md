@@ -27,6 +27,7 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
   * [RFC 7313](http://www.ietf.org/rfc/rfc7313.txt) - Enhanced Route Refresh Capability for BGP-4 
   * [RFC 7606](http://www.ietf.org/rfc/rfc7606.txt) - Revised Error Handling for BGP UPDATE Messages
   * [RFC 7752](http://www.ietf.org/rfc/rfc7752.txt) - North-Bound Distribution of Link-State and Traffic Engineering (TE) Information Using BGP (receive only)
+  * [RFC 7674](http://www.ietf.org/rfc/rfc7674.txt) - Support redirect traffic to a VRF encoded as 4-octet AS
   * [RFC 7911](http://www.ietf.org/rfc/rfc7911.txt) - Advertisement of Multiple Paths in BGP
   * [RFC 7999](http://www.ietf.org/rfc/rfc7999.txt) - BLACKHOLE Community
   * [RFC 8092](http://www.ietf.org/rfc/rfc8092.txt) - BGP Large Communities Attribute
