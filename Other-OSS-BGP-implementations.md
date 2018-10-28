@@ -66,7 +66,7 @@
 **I want something which works with OpenStack but NOT ExaBGP based**
 
 	Ok .. we got it ... no point in getting agitated :-)
-	NTT supports the development of Ruy, which you should have a look at too as it added BGP support in 2014.
+	NTT supports the development of Ryu, which you should have a look at too as it added BGP support in 2014.
 	
 	https://github.com/osrg/ryu
 
