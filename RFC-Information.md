@@ -47,11 +47,6 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
 
   * MRT helper programs
   * [RFC 6396](http://tools.ietf.org/html/rfc6396) - Multi-Threaded Routing Toolkit (MRT) - Routing Information Export Format
-  * [draft-ietf-idr-bgp-extended-messages](http://www.ietf.org/id/draft-ietf-idr-bgp-extended-messages-03.txt) - Extended Message support for BGP
-  * [RFC 5701](http://www.ietf.org/rfc/rfc5701.txt) - IPv6 Address Specific BGP Extended Community Attribute
-  * [RFC 4684](http://tools.ietf.org/html/rfc4684) - Constrained Route Distribution for BGP/MPLS IP VPNs
-  * [draft-ietf-idr-as0-05](http://tools.ietf.org/html/draft-ietf-idr-as0-05) - Codification of AS 0 processing
-  * [draft-ietf-grow-bgp-gshut-03](http://tools.ietf.org/html/draft-ietf-grow-bgp-gshut-03) - Graceful BGP session shutdown
   * RFC 3065 Autonomous System Confederations for BGP
   * RFC 5549 Advertising IPv4 Network Layer Reachability Information with an IPv6 Next Hop
   * [draft-ietf-idr-ix-bgp-route-server-03](http://tools.ietf.org/html/draft-ietf-idr-ix-bgp-route-server-03) Internet Exchange Route Server
