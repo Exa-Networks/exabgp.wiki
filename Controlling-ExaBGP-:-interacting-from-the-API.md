@@ -23,6 +23,13 @@ Here some of the possibilities are listed.
 
 every `announce` command has it `withdraw` equivalent.
 
+### Examples
+
+exabgpcli announce route 10.0.0.1/24 next-hop self community [no-export]
+exabgpcli announce route 10.0.0.1/24 next-hop self community [666:666]
+exabgpcli withdraw route 10.0.0.1/24 next-hop self community [666:666]
+
+
 ### Show version
 
 Answers in the shape: `exabgp <version>` where version can be in the form of the release `3.4.20` or the git version like `exabgp master-2583e388ee833897b15cb6a653d255b718c183fc`
