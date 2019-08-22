@@ -24,10 +24,12 @@ Here some of the possibilities are listed.
 every `announce` command has it `withdraw` equivalent.
 
 ### Examples
-
+##### announce
 * `exabgpcli announce route 10.0.0.1/24 next-hop self community [no-export]`
 * `exabgpcli announce route 10.0.0.1/24 next-hop self community [666:666]`
+##### withdraw
 * `exabgpcli withdraw route 10.0.0.1/24 next-hop self community [666:666]`
+* `exabgpcli neighbor 1.2.3.4 withdraw route 10.0.0.1/24`
 
 
 ### Show version
