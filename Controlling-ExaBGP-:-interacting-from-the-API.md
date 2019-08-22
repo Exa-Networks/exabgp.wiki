@@ -25,9 +25,9 @@ every `announce` command has it `withdraw` equivalent.
 
 ### Examples
 
-exabgpcli announce route 10.0.0.1/24 next-hop self community [no-export]
-exabgpcli announce route 10.0.0.1/24 next-hop self community [666:666]
-exabgpcli withdraw route 10.0.0.1/24 next-hop self community [666:666]
+* exabgpcli announce route 10.0.0.1/24 next-hop self community [no-export]
+* exabgpcli announce route 10.0.0.1/24 next-hop self community [666:666]
+* exabgpcli withdraw route 10.0.0.1/24 next-hop self community [666:666]
 
 
 ### Show version
