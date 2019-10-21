@@ -40,6 +40,7 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
   * [draft-ietf-idr-link-bandwidth-06](https://tools.ietf.org/html/draft-ietf-idr-link-bandwidth-06) - BGP Link Bandwidth Extended Community
   * [draft-ietf-idr-flowspec-redirect-ip-02](https://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-02) - BGP Flow-Spec Redirect to IP Action
   * [draft-ietf-idr-bgp-extended-messages-24](https://tools.ietf.org/html/draft-ietf-idr-bgp-extended-messages-24) - Extended Message support for BGP
+  * [https://tools.ietf.org/html/draft-ietf-idr-link-bandwidth-07](https://tools.ietf.org/html/https://tools.ietf.org/html/draft-ietf-idr-link-bandwidth-07) - BGP Link Bandwidth Extended Community
 
 # RFC partially implemented
 
