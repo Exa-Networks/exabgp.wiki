@@ -39,6 +39,7 @@ ExaBGP MAY violate some of the SHALL/MUST requirement of some RFC (most likely b
   * [draft-ietf-idr-bgp-prefix-sid-05](https://tools.ietf.org/html/draft-ietf-idr-bgp-prefix-sid-05) - Segment Routing Prefix SID extensions for BGP
   * [draft-ietf-idr-link-bandwidth-06](https://tools.ietf.org/html/draft-ietf-idr-link-bandwidth-06) - BGP Link Bandwidth Extended Community
   * [draft-ietf-idr-flowspec-redirect-ip-02](https://tools.ietf.org/html/draft-ietf-idr-flowspec-redirect-ip-02) - BGP Flow-Spec Redirect to IP Action
+  * [draft-ietf-idr-bgp-extended-messages-24](https://tools.ietf.org/html/draft-ietf-idr-bgp-extended-messages-24) - Extended Message support for BGP
 
 # RFC partially implemented
 
