@@ -6,15 +6,18 @@
 	Then this is for you !
 	https://github.com/osrg/gobgp
 ---
-**If you are a rust person**
-
-	use bgpd-rs
-	https://github.com/thepacketgeek/bgpd-rs
----
 **If you are a C person**
 
 	use Bird http://bird.network.cz/
 	or Quagga http://www.quagga.net/
+---
+**If you are a rust person**
+
+	use bgpd-rs
+	https://github.com/thepacketgeek/bgpd-rs
+
+	based on
+	https://github.com/DevQps/bgp-rs
 ---
 **If you are a java person**
 
