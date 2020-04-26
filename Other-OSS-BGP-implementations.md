@@ -1,5 +1,13 @@
 ---
-**I am looking for a bgp deamon in another language than python**
+**I am looking for a BMP deamon in another language than python**
+---
+
+We used to have one but .. not anymore.
+
+The pmbmpd daemon of [pmacct](https://github.com/pmacct/pmacct) cane be used to collect BMP messages, which can then be shipped to Kafka
+
+---
+**I am looking for a BGP deamon in another language than python**
 ---
 **If you are a Go person**
 
@@ -9,7 +17,7 @@
 **If you are a C person**
 
 	use Bird http://bird.network.cz/
-	or Quagga http://www.quagga.net/
+	or FRR https://frrouting.org
 ---
 **If you are a rust person**
 
