@@ -4,7 +4,7 @@ More information can be found on the [pages](More information can be found on th
 
 ### short list
 
- * [Many examples](http://thepacketgeek.com/tag/exabgp/) Mat Wood, 2015
+ * [Many examples](https://thepacketgeek.com/exabgp/) Mat Wood, 2015
  * [AnyCasting HowTo](http://www.trex.fi/2016/exabgp-trex.pdf) Anton 
 Aksola, June 2016 
  * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html) Vincent Bernat, September 2013
