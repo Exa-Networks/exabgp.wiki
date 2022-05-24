@@ -23,7 +23,10 @@ The pmbmpd daemon of [pmacct](https://github.com/pmacct/pmacct) cane be used to 
 ---
 **If you are a rust person**
 
-	use bgpd-rs
+	use rustybgp
+	https://github.com/osrg/rustybgp
+
+	or bgpd-rs
 	https://github.com/thepacketgeek/bgpd-rs
 
 	based on
