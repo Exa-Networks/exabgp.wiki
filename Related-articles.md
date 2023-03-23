@@ -36,8 +36,10 @@ FRnOG
  * [FlowSpec](http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
 
 SWINOG  
- * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](http://www.swinog.ch/meetings/swinog25/p/04_ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25.pdf) (PDF) Matthias Cramer, November 2012
+ * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](
+https://www.swinog.ch/wp-content/uploads/2018/07/04_ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25.pdf) (PDF) Matthias Cramer, November 2012
  * [DDoS Black-holing with ExaBGP in a Provider Network (SwiNOG #25)](http://prezi.com/sjh_o2izbtvg/ddos-black-holing-with-exabgp-in-a-provider-network-swinog-25/) (Prezi) Matthias Cramer, November 2012
+ * [How to increase availability using ExaBGP (SwiNOG #30)](https://www.swinog.ch/wp-content/uploads/2018/07/12_Andre_Keller_Manuel_Schweizer_How_to_increase_availability_using_ExaBGP.pdf) André Keller and Manuel Schweizer, November 2016
 
 SANOG
  * [RPKI Analysis](http://www.sanog.org/resources/sanog25/AnalysingRPKI_SANOG25.pdf) Fakrul Alam, January 2015
