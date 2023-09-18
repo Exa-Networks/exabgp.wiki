@@ -55,4 +55,4 @@ Perhaps ExaBGP is not what you need, in that case, please consider:
 * [BioRouting](https://github.com/bio-routing) (Golang) BGP, IS-IS, OSPF - very robust implementation
 * [Bird](http://bird.network.cz/) (C) trusted around the world, powerful route filtering language
 * [FRR](http://frrouting.org/) (C) was Quagga, Zebra. If you do not already know it, you should
-* [More](https://github.com/Exa-Networks/exabgp/wiki/Other-OSS-BGP-implementations) of known open source BGP implementation
+* [More](https://github.com/Exa-Networks/exabgp/wiki/Other-OSS-BGP-implementations) open source BGP implementation
