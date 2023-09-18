@@ -9,5 +9,6 @@
 
 
 **Self-Promotion**
+- [Related](https://github.com/Exa-Networks/exabgp/wiki/related)
 - [Articles](https://github.com/Exa-Networks/exabgp/wiki/Related-articles)
 - [Users](https://github.com/Exa-Networks/exabgp/wiki/Users)
