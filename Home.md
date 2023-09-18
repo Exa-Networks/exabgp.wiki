@@ -47,3 +47,11 @@ A list of all the wiki [pages](https://github.com/Exa-Networks/exabgp/wiki/_page
 # Migration
 
 The configuration format of ExaBGP changed between 3.4 and 4.0 - more information [here](https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.0)
+
+# Other BGP implementation**
+
+* [RustyBGP](https://github.com/osrg/rustybgp) (Rust) Fantastic BGP implementation 👏!
+* [BioRouting](https://github.com/bio-routing) (Golang) BGP, IS-IS, OSPF - very robust implementation
+* [Bird](http://bird.network.cz/) (C) trusted around the world, powerful route filtering language
+* [FRR](http://frrouting.org/) (C) was Quagga, Zebra. If you do not already know it, you should
+* [More](https://github.com/Exa-Networks/exabgp/wiki/Other-OSS-BGP-implementations) of known open source BGP implementation
