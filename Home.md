@@ -5,7 +5,7 @@
 [![PyPI Wheel](https://img.shields.io/pypi/wheel/exabgp.svg)](https://pypi.python.org/pypi/exabgp)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-# ExaBGP overview
+# Overview
 
 For years, ISPs have used BGP and custom code to perform dynamic network changes. ExaBGP was designed to be an easy to script BGP based SDN application that does not get in the way.
 
@@ -28,9 +28,9 @@ Thanks to modern routers' flow balancing, ExaBGP can also be used to save you mo
 
 Other uses include keeping an eye on network changes done as was done by [RIPE](https://labs.ripe.net/Members/wouter_miltenburg/researching-next-generation-ris-route-collectors) or by other networks with [GIXLG](https://github.com/dpiekacz/gixlg/wiki/GIXLG-wiki).
 
-# Learn more about it
+# Want to learn more?
 
-You should read about the following use cases presented below to see how it could help you:
+You should read the following use cases presented below to see if it could help you:
 
  * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html) Vincent Bernat, September 2013
  * [FlowSpec with ExaBGP](https://web.archive.org/web/20160313030453if_/http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
@@ -48,8 +48,9 @@ A list of all the wiki [pages](https://github.com/Exa-Networks/exabgp/wiki/_page
 
 The configuration format of ExaBGP changed between 3.4 and 4.0 - more information [here](https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.0)
 
-# Other BGP implementation**
+# Other BGP implementation
 
+Perhaps ExaBGP is not what you need, in that case, please consider:
 * [RustyBGP](https://github.com/osrg/rustybgp) (Rust) Fantastic BGP implementation 👏!
 * [BioRouting](https://github.com/bio-routing) (Golang) BGP, IS-IS, OSPF - very robust implementation
 * [Bird](http://bird.network.cz/) (C) trusted around the world, powerful route filtering language
