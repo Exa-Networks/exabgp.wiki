@@ -10,4 +10,4 @@
 
 **Self-Promotion**
 - [Articles](https://github.com/Exa-Networks/exabgp/wiki/Related-articles)
-- [ExaBGP users](https://github.com/Exa-Networks/exabgp/wiki/Users)
+- [Users](https://github.com/Exa-Networks/exabgp/wiki/Users)
