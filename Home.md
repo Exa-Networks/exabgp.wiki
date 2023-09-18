@@ -9,11 +9,6 @@
 
 For years, ISPs have used BGP and custom code to perform dynamic network changes. ExaBGP was designed to be an easy to script BGP based SDN application that does not get in the way.
 
-It has been used to:
- * provide cross data centers failover solutions migrating /32 service IP.
- * mitigate network attacks, centrally deploying network-level filters (blackhole and/or flowspec) 
- * gather network information ( using BGP-LS, or BGP with Add-Path)
-
 Like every application, the software is not without fault but has seen large scale deployment.
 
 # Introduction
