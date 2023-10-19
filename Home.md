@@ -5,6 +5,10 @@
 [![PyPI Wheel](https://img.shields.io/pypi/wheel/exabgp.svg)](https://pypi.python.org/pypi/exabgp)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
+# Important
+
+All users integrating ExaBGP with third-party software they did not author themselves should take a few seconds to read our [3.4 to 4.x migration wiki](<https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.0#api>) to prevent problems.
+
 # Overview
 
 For years, ISPs have used BGP and custom code to perform dynamic network changes. ExaBGP was designed to be an easy to script BGP based SDN application that does not get in the way.
