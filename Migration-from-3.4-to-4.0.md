@@ -36,6 +36,8 @@ If enough message are sent without being consumed by the api application, the PI
 
 The solution is to make sure the environment value `exabgp.api.ack` is set to false, either using then environment like `env exabgp.api.ack=false exabgp configuration` or adding it the `.env` environment file. 
 
+This setting does not affect the pipes created for the CLI, so if you use them (and warning you should not), then this option will have no effect and your code will have to ack messages.
+
 **If an application written for ExaBGP 3.4 or earlier does not consume the acknowledgement messages sent in response to API command and if ExaBGP is started without the `exabgp.api.ack` option, at some point this will cause ExaBGP to lock.**
 
 # Memory usage
