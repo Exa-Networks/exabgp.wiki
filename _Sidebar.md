@@ -1,6 +1,6 @@
 **Get Started**
 - [supported RFC](https://github.com/Exa-Networks/exabgp/wiki/RFC-Information)
-- [From 3.4 to 4.x](https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.0)
+- [From 3.4 to 4.x](https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.x)
 - [The API](https://github.com/Exa-Networks/exabgp/wiki/Controlling-ExaBGP-:-interacting-from-the-API)
 
 
