@@ -52,6 +52,7 @@ The following projects are related to ExaBGP
 * [exazk](https://github.com/ton31337/exazk) a ruby solution to interface ExaBGP & ZooKeeper to achieve service HA
 * [exabgp-healthcheck](https://github.com/shthead/exabgp-healthcheck) A third party healthcheck program in Perl
 * [exa-template](https://github.com/ton31337/exa-template) service discovery by BGP communities. more information on this [blog](http://blog.donatas.net/blog/2017/03/02/exa-template/)
+* [exacheck](https://exacheck.net/) health check services and announce BGP routes based on the availability of those services
 
 **Performance**
 
