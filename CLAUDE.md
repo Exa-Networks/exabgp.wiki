@@ -19,8 +19,10 @@ Creating comprehensive ExaBGP documentation covering all user levels (beginner t
 ```
 /common/
 ├── wiki/                           # All documentation here
-├── exabgp/                        # ExaBGP code to be documented
 │   ├── RFC-SUPPORT.md             # RFC compliance reference
+│   ├── RFC-Information.md         # Detailed RFC implementation list
+│   └── ...                        # Other wiki docs
+├── exabgp/                        # ExaBGP code to be documented
 │   └── src/...                    # Source code
 └── DOCUMENTATION-PLAN.md          # Master plan
 
@@ -93,7 +95,7 @@ Key file: `wiki/Reference/Examples-Index.md` - Comprehensive index of 98 config 
 ## Key References
 
 ### Updated Documents (Read These First)
-- `/common/exabgp/RFC-SUPPORT.md` - Emphasizes no RIB/FIB manipulation
+- `/common/wiki/RFC-SUPPORT.md` - Emphasizes no RIB/FIB manipulation
 - `/common/wiki/RFC-Information.md` - Detailed RFC implementation list
 - `/main/CLAUDE.md` - Development architecture guide
 
