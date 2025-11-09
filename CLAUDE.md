@@ -12,6 +12,8 @@ This file tracks the progress of the comprehensive ExaBGP documentation overhaul
 
 Creating comprehensive ExaBGP documentation covering all user levels (beginner to advanced), organizing 98 configuration examples, and providing clear navigation.
 
+**Master Plan**: See `DOCUMENTATION-PLAN.md` in this directory for complete structure and phasing.
+
 **Key Principle**: ExaBGP does NOT manipulate RIB/FIB - this must be emphasized throughout all documentation.
 
 ## Working Structure
@@ -19,12 +21,13 @@ Creating comprehensive ExaBGP documentation covering all user levels (beginner t
 ```
 /common/
 ├── wiki/                           # All documentation here
+│   ├── DOCUMENTATION-PLAN.md      # Master plan (this is the source of truth)
+│   ├── CLAUDE.md                  # Progress tracker (this file)
 │   ├── RFC-SUPPORT.md             # RFC compliance reference
 │   ├── RFC-Information.md         # Detailed RFC implementation list
 │   └── ...                        # Other wiki docs
-├── exabgp/                        # ExaBGP code to be documented
-│   └── src/...                    # Source code
-└── DOCUMENTATION-PLAN.md          # Master plan
+└── exabgp/                        # ExaBGP code to be documented
+    └── src/...                    # Source code
 
 /main/
 ├── README.md                       # To be updated with wiki links
@@ -167,12 +170,12 @@ Track major milestones:
 ## Resources for Future Sessions
 
 When resuming this work:
-1. Read this file (CLAUDE.md) first
-2. Check DOCUMENTATION-PLAN.md for the overall structure
+1. Read this file (wiki/CLAUDE.md) first for progress tracking
+2. Check wiki/DOCUMENTATION-PLAN.md for the overall structure and phasing
 3. Review completed files in wiki/
 4. Check git log for recent changes
 5. Continue with next pending task in the sequence
 
 ---
 
-**For the next AI/human session**: Start by reading this file and the DOCUMENTATION-PLAN.md, then continue with the next pending task listed above.
+**For the next AI/human session**: Start by reading wiki/CLAUDE.md and wiki/DOCUMENTATION-PLAN.md, then continue with the next pending task listed above.
