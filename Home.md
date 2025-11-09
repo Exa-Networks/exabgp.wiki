@@ -1,57 +1,199 @@
-[![License](https://img.shields.io/pypi/l/exabgp.svg)](https://github.com/Exa-Networks/exabgp/blob/main/LICENCE.txt)
-[![CI](https://github.com/Exa-Networks/exabgp/actions/workflows/ci.yaml/badge.svg)](https://github.com/Exa-Networks/exabgp/actions/workflows/ci.yaml)
-[![PyPI Status](https://img.shields.io/pypi/status/exabgp.svg)](https://pypi.python.org/pypi/exabgp)
-[![PyPI](https://img.shields.io/pypi/v/exabgp.svg)](https://pypi.python.org/pypi/exabgp)
-[![PyPI Wheel](https://img.shields.io/pypi/wheel/exabgp.svg)](https://pypi.python.org/pypi/exabgp)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+# ExaBGP Wiki
 
-# Important
+Welcome to the comprehensive ExaBGP documentation. This wiki covers everything from beginner setup to advanced features and production deployments.
 
-All users integrating ExaBGP with third-party software they did not author themselves should take a few seconds to read our [3.4 to 4.x migration wiki](<https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.0#api>) to prevent problems.
+## Important Notice
 
-# Overview
+**ExaBGP does NOT manipulate the RIB (Routing Information Base) or FIB (Forwarding Information Base).**
 
-For years, ISPs have used BGP and custom code to perform dynamic network changes. ExaBGP was designed to be an easy to script BGP based SDN application that does not get in the way.
+ExaBGP is a pure BGP protocol implementation that:
+- Implements the BGP-4 protocol and modern extensions
+- Provides JSON/text API for external process communication
+- Maintains internal routing information
+- **Does NOT** install routes into the kernel routing table
+- **Does NOT** modify forwarding tables
 
-Like every application, the software is not without fault but has seen large scale deployment.
+If you need FIB manipulation, consider alternatives like [BIRD](http://bird.network.cz/), [FRRouting](https://frrouting.org/), or [Quagga](http://www.quagga.net/).
 
-# Introduction
+## Quick Navigation
 
-[ExaBGP](https://github.com/Exa-Networks/exabgp) provides a convenient way to implement [Software Defined Networking](https://en.wikipedia.org/wiki/Software-defined_networking) by transforming [BGP messages](http://thomas.mangin.com/data/pdf/UKNOF%2015%20-%20Mangin%20-%20Naked%20BGP.pdf) into friendly plain [text or JSON](https://github.com/Exa-Networks/exabgp/wiki/Controlling-ExaBGP-:-API-for-received-messages), which can then be easily handled by simple scripts or your BSS/OSS.
+### New to ExaBGP?
+- **[5-Minute Quick Start](Getting-Started/Quick-Start.md)** - Get your first BGP session running
+- **[Installation Guide](Getting-Started/Installation-Guide.md)** - Detailed installation instructions
+- **[First BGP Session](Getting-Started/First-BGP-Session.md)** - Step-by-step walkthrough
+- **[Architecture Overview](Getting-Started/Architecture-Overview.md)** - ExaBGP design and components
+- **[Common Pitfalls](Getting-Started/Common-Pitfalls.md)** - Avoid frequent mistakes
 
-It is routinely used to improve service resilience and provide protection against network or service failures. For example, thanks to the `healthcheck` backend included, anycasted DNS service failures can be detected and handled [gracefully](http://blog.iweb-hosting.co.uk/blog/2012/01/27/using-bgp-to-serve-high-availability-dns/). To help you get started, [Vincent Bernat](https://github.com/vincentbernat) put forward a full lab [explaining](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)  how to best use this feature.
+### Configuration
+- **[Configuration Syntax](Configuration/Configuration-Syntax.md)** - File format and syntax
+- **[Neighbor Configuration](Configuration/Neighbor-Configuration.md)** - Neighbor settings
+- **[Static Routes](Configuration/Static-Routes.md)** - Route announcements
+- **[Templates & Inheritance](Configuration/Templates-and-Inheritance.md)** - Template system
+- **[Environment Variables](Configuration/Environment-Variables.md)** - All environment variables
+- **[Signal Handling](Configuration/Signal-Handling.md)** - Signal reference
+- **[Directives Reference](Configuration/Directives-Reference.md)** - A-Z directive listing
 
-Also, [alone](http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) or in conjunction with [FastNetMon](https://github.com/pavel-odintsov/fastnetmon) or [WanGuard](https://www.andrisoft.com/software/wanguard), it provides network operators a cost effective DDOS protection solution.
+### API Documentation
+- **[API Overview](API/API-Overview.md)** - API concepts and architecture
+- **[Text API Reference](API/Text-API-Reference.md)** - Text format complete reference
+- **[JSON API Reference](API/JSON-API-Reference.md)** - JSON format complete reference
+- **[API Commands](API/API-Commands.md)** - All commands documented
+- **[Writing API Programs](API/Writing-API-Programs.md)** - Best practices
+- **[Error Handling](API/Error-Handling.md)** - API error handling
+- **[Production Best Practices](API/Production-Best-Practices.md)** - Production deployment
 
-Thanks to modern routers' flow balancing, ExaBGP can also be used to save you money on [load balancers](https://tech.shutterstock.com/2014/05/22/stop-buying-load-balancers), some good information can be found [here](https://vincent.bernat.ch/en/blog/2018-multi-tier-loadbalancer) too.
+### Address Families
 
-Other uses include keeping an eye on network changes done as was done by [RIPE](https://labs.ripe.net/Members/wouter_miltenburg/researching-next-generation-ris-route-collectors) or by other networks with [GIXLG](https://github.com/dpiekacz/gixlg/wiki/GIXLG-wiki).
+#### Basic Address Families
+- **[IPv4 & IPv6 Unicast](Address-Families/IPv4-IPv6-Unicast.md)** - Basic unicast routing
 
-# Want to learn more?
+#### FlowSpec
+- **[FlowSpec Overview](Address-Families/FlowSpec/FlowSpec-Overview.md)** - Introduction to FlowSpec
+- **[Match Conditions](Address-Families/FlowSpec/Match-Conditions.md)** - All match types
+- **[Actions Reference](Address-Families/FlowSpec/Actions-Reference.md)** - All actions
+- **[DDoS Mitigation](Address-Families/FlowSpec/DDoS-Mitigation.md)** - DDoS use case
 
-You should read the following use cases presented below to see if it could help you:
+#### L3VPN
+- **[VPN Overview](Address-Families/L3VPN/VPN-Overview.md)** - L3VPN introduction
+- **[Route Distinguishers](Address-Families/L3VPN/Route-Distinguishers.md)** - RD types explained
+- **[Route Targets](Address-Families/L3VPN/Route-Targets.md)** - RT usage
 
- * [High Availability with ExaBGP](http://vincent.bernat.im/en/blog/2013-exabgp-highavailability.html) Vincent Bernat, September 2013
- * [FlowSpec with ExaBGP](https://web.archive.org/web/20160313030453if_/http://perso.nautile.fr/prez/fgabut-flowspec-frnog-final.pdf) Frédéric Gabut-Deloraine, December 2011
- * [The benefits of BGP for every service provider](http://thomas.mangin.com/data/pdf/UKUUG%20Spring%202011%20-%20Mangin%20-%20BGP.pdf) Thomas Mangin, March 2011
- * [Stop buying load balancers ...](https://tech.shutterstock.com/2014/05/22/stop-buying-load-balancers-and-start-controlling-your-traffic-flow-with-software/) Allan Feid, May 2014
- * [Global Routing with Anycasted DNS. Teardown: NSONE](http://www.scalescale.com/global-routing-with-anycasted-dns-teardown-nsone/) Chris Ueland, November 2014.
+#### EVPN
+- **[EVPN Overview](Address-Families/EVPN/EVPN-Overview.md)** - EVPN introduction
+- **[Route Types](Address-Families/EVPN/Route-Types.md)** - EVPN route types 1-5
+- **[MAC-IP Advertisement](Address-Families/EVPN/MAC-IP-Advertisement.md)** - Practical guide
 
-# Documentation
+#### BGP-LS
+- **[BGP-LS Overview](Address-Families/BGP-LS/BGP-LS-Overview.md)** - Link-State introduction
+- **[Topology Collection](Address-Families/BGP-LS/Topology-Collection.md)** - Receive-only mode
+- **[Attributes Reference](Address-Families/BGP-LS/Attributes-Reference.md)** - BGP-LS attributes
 
-You may find on this [wiki](https://github.com/Exa-Networks/exabgp/wiki/_pages) the information you are looking for, if not, please feel free to report the issue on the [issue tracker](https://github.com/Exa-Networks/exabgp/issues) but feel free to contribute.
+#### Other Address Families
+- **[VPLS](Address-Families/VPLS.md)** - VPLS/L2VPN guide
+- **[MVPN](Address-Families/MVPN.md)** - Multicast VPN guide
+- **[SRv6 and MUP](Address-Families/SRv6-and-MUP.md)** - Segment Routing
 
-A list of all the wiki [pages](https://github.com/Exa-Networks/exabgp/wiki/_pages).
+### Use Cases
+- **[DDoS Mitigation](Use-Cases/DDoS-Mitigation.md)** - Complete DDoS walkthrough
+- **[Anycast Management](Use-Cases/Anycast-Management.md)** - Anycast patterns
+- **[Service High Availability](Use-Cases/Service-High-Availability.md)** - HA with healthcheck
+- **[Cross-DC Failover](Use-Cases/Cross-DC-Failover.md)** - Multi-DC patterns
+- **[BGP-LS Visualization](Use-Cases/BGP-LS-Visualization.md)** - Topology collection
+- **[CDN Route Injection](Use-Cases/CDN-Route-Injection.md)** - CDN use case
+- **[Traffic Engineering](Use-Cases/Traffic-Engineering.md)** - TE patterns
 
-# Migration
+### Features
 
-The configuration format of ExaBGP changed between 3.4 and 4.0 - more information [here](https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.0)
+#### Capabilities
+- **[ADD-PATH](Features/Capabilities/ADD-PATH.md)** - Multi-path advertisement
+- **[Graceful Restart](Features/Capabilities/Graceful-Restart.md)** - GR implementation
+- **[Route Refresh](Features/Capabilities/Route-Refresh.md)** - Route refresh
+- **[Extended Message](Features/Capabilities/Extended-Message.md)** - Large messages
+- **[Four-Byte ASN](Features/Capabilities/Four-Byte-ASN.md)** - 4-byte ASN support
 
-# Other BGP implementation
+#### Communities
+- **[Standard Communities](Features/Communities/Standard-Communities.md)** - RFC 1997
+- **[Extended Communities](Features/Communities/Extended-Communities.md)** - RFC 4360
+- **[Large Communities](Features/Communities/Large-Communities.md)** - RFC 8092
 
-Perhaps ExaBGP is not what you need, in that case, please consider:
-* [RustyBGP](https://github.com/osrg/rustybgp) (Rust) Fantastic BGP implementation 👏!
-* [BioRouting](https://github.com/bio-routing) (Golang) BGP, IS-IS, OSPF - very robust implementation
-* [Bird](http://bird.network.cz/) (C) trusted around the world, powerful route filtering language
-* [FRR](http://frrouting.org/) (C) was Quagga, Zebra. If you do not already know it, you should
-* [More](https://github.com/Exa-Networks/exabgp/wiki/Other-OSS-BGP-implementations) open source BGP implementation
+#### Attributes
+- **[Well-Known Attributes](Features/Attributes/Well-Known-Attributes.md)** - Mandatory attributes
+- **[Optional Attributes](Features/Attributes/Optional-Attributes.md)** - Optional attributes
+- **[Generic Attributes](Features/Attributes/Generic-Attributes.md)** - Generic attribute support
+
+#### Other Features
+- **[Route Reflection](Features/Route-Reflection.md)** - IBGP route reflection
+
+### Tools
+- **[Healthcheck Module](Tools/Healthcheck-Module.md)** - Built-in healthcheck
+- **[ExaBGP CLI](Tools/ExaBGP-CLI.md)** - CLI tool
+- **[Message Decoder](Tools/Message-Decoder.md)** - Decode tool
+- **[Configuration Validator](Tools/Configuration-Validator.md)** - Validation
+
+### Operations
+- **[Deployment Patterns](Operations/Deployment-Patterns.md)** - Production deployment
+- **[Monitoring and Metrics](Operations/Monitoring-and-Metrics.md)** - Monitoring guide
+- **[Performance Tuning](Operations/Performance-Tuning.md)** - Optimization
+- **[Debugging Guide](Operations/Debugging-Guide.md)** - Debug methodology
+- **[Log Analysis](Operations/Log-Analysis.md)** - Log interpretation
+- **[Security Best Practices](Operations/Security-Best-Practices.md)** - Security hardening
+- **[Capacity Planning](Operations/Capacity-Planning.md)** - Scaling guide
+
+### Integration
+- **[Docker Deployment](Integration/Docker-Deployment.md)** - Docker best practices
+- **[Kubernetes](Integration/Kubernetes.md)** - K8s deployment
+- **[FRRouting Integration](Integration/FRRouting-Integration.md)** - FRR integration
+- **[BIRD Integration](Integration/BIRD-Integration.md)** - BIRD integration
+- **[Prometheus & Grafana](Integration/Prometheus-Grafana.md)** - Monitoring setup
+- **[Ansible Automation](Integration/Ansible-Automation.md)** - Automation examples
+
+### Development
+- **[Architecture](Development/Architecture.md)** - ExaBGP architecture
+- **[Contributing](Development/Contributing.md)** - Contribution guide
+- **[Testing](Development/Testing.md)** - Test framework
+- **[Code Structure](Development/Code-Structure.md)** - Codebase layout
+- **[Extending ExaBGP](Development/Extending-ExaBGP.md)** - Plugin development
+
+### Reference
+- **[Configuration A-Z](Reference/Configuration-A-Z.md)** - All directives
+- **[API Commands A-Z](Reference/API-Commands-A-Z.md)** - All API commands
+- **[Environment Variables A-Z](Reference/Environment-Variables-A-Z.md)** - All env vars
+- **[Error Codes](Reference/Error-Codes.md)** - Error reference
+- **[RFC Compliance](Reference/RFC-Compliance.md)** - 55+ RFCs implemented
+- **[Examples Index](Reference/Examples-Index.md)** - Browse 98 configuration examples
+
+### Migration
+- **[From 3.4 to 4.x](Migration/From-3.4-to-4.x.md)** - 3.4 migration guide
+- **[From 4.2 to 5.0](Migration/From-4.2-to-5.0.md)** - 5.0 migration guide
+- **[Breaking Changes](Migration/Breaking-Changes.md)** - All breaking changes
+- **[Version Comparison](Migration/Version-Comparison.md)** - Feature comparison
+
+## External Resources
+
+- **[GitHub Repository](https://github.com/Exa-Networks/exabgp)** - Source code
+- **[Issue Tracker](https://github.com/Exa-Networks/exabgp/issues)** - Report bugs
+- **[Slack Community](https://join.slack.com/t/exabgp/shared_invite/enQtNTM3MTU5NTg5NTcyLTMwNmZlMGMyNTQyNWY3Y2RjYmQxODgyYzY2MGFkZmYwODMxNDZkZjc4YmMyM2QzNzA1YWM0MmZjODhlYThjNTQ)** - Live chat
+- **[Twitter](https://twitter.com/search?q=exabgp)** - Updates and news
+
+## Configuration Examples
+
+Browse **[98 configuration examples](Reference/Examples-Index.md)** organized by:
+- User experience level (Beginner/Intermediate/Advanced)
+- Use case (DDoS/Anycast/VPN/etc)
+- Feature (FlowSpec/EVPN/BGP-LS/etc)
+- Protocol family (IPv4/IPv6/VPN/etc)
+
+## About This Documentation
+
+This documentation is organized to help users at all levels:
+- **Beginners**: Start with Getting Started
+- **Operators**: Focus on Use Cases and Operations
+- **Developers**: Explore API and Development sections
+- **Reference**: Use the A-Z indices for quick lookups
+
+Every document includes:
+- Clear table of contents
+- Practical examples from the 98 configuration files
+- Cross-references to related docs
+- Common errors and solutions
+
+## RFC Compliance
+
+ExaBGP implements **55+ RFCs** including:
+- Core BGP-4 (RFC 4271) - Protocol only, no RIB/FIB manipulation
+- Multiprotocol BGP (RFC 4760) - Multiple address families
+- FlowSpec (RFC 5575) - Traffic filtering
+- EVPN (RFC 7432) - Ethernet VPN
+- BGP-LS (RFC 7752) - Link State distribution
+- SRv6 (RFC 9514) - Segment Routing over IPv6
+- And many more...
+
+See **[RFC Compliance](Reference/RFC-Compliance.md)** for the complete list.
+
+## Contributing to Documentation
+
+Documentation improvements are genuinely welcomed! Even small contributions help. See our **[Contributing Guide](Development/Contributing.md)** to get started.
+
+---
+
+**Need Help?** Join our [Slack community](https://join.slack.com/t/exabgp/shared_invite/enQtNTM3MTU5NTg5NTcyLTMwNmZlMGMyNTQyNWY3Y2RjYmQxODgyYzY2MGFkZmYwODMxNDZkZjc4YmMyM2QzNzA1YWM0MmZjODhlYThjNTQ) or [file an issue](https://github.com/Exa-Networks/exabgp/issues).
