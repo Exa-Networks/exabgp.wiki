@@ -661,7 +661,7 @@ announce flow route {
         protocol =tcp;
     }
     then {
-        rate-limit 5000000;            # 5 Mbps per source
+        rate-limit 5000000;            # 5 MB/sec (bytes/sec, RFC 5575)
     }
 }
 ```

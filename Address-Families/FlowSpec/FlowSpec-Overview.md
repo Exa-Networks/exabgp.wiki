@@ -166,14 +166,14 @@ announce flow route {
 **Limit traffic instead of blocking entirely:**
 
 ```python
-# Rate-limit DNS queries to 1 Mbps per source
+# Rate-limit DNS queries
 announce flow route {
     match {
         destination-port =53;
         protocol =udp;
     }
     then {
-        rate-limit 1000000;  # 1 Mbps in bytes/sec
+        rate-limit 1000000;  # 1 MB/sec (bytes/sec per RFC 5575)
     }
 }
 ```
@@ -427,18 +427,22 @@ Completely drop matching packets. **Most common action for DDoS mitigation.**
 
 ```python
 then {
-    rate-limit 1000000;  # 1 Mbps (bytes per second)
+    rate-limit 1000000;  # 1 MB/sec (bytes per second per RFC 5575)
 }
 ```
 
-**Rate calculation:**
-- 1 Mbps = 1,000,000 bytes/sec
-- 10 Mbps = 10,000,000 bytes/sec
-- 100 Mbps = 100,000,000 bytes/sec
+> ⚠️ **Vendor Implementation Warning**: RFC 5575 specifies rate-limit in **bytes per second**, but routers may interpret differently. Juniper converts to bits/sec (×8), Cisco varies by platform. Always test on your equipment!
+
+**Rate calculation (RFC 5575 - bytes/sec):**
+- 1 MB/sec (8 Mbps) = 1,000,000 bytes/sec
+- 10 MB/sec (80 Mbps) = 10,000,000 bytes/sec
+- 100 MB/sec (800 Mbps) = 100,000,000 bytes/sec
 
 **Use for:**
 - Limiting specific protocols
 - Throttling rather than blocking
+
+See [Actions Reference](Address-Families-FlowSpec-Actions-Reference) for detailed vendor differences.
 
 ---
 

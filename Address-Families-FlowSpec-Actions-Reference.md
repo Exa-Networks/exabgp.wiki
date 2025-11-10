@@ -212,30 +212,50 @@ Matching packets are **rate-limited** to specified bandwidth.
 
 ### Rate Calculation
 
+> ⚠️ **IMPORTANT: Vendor Implementation Differences**
+>
+> **RFC 5575** specifies rate-limit values in **bytes per second**.
+>
+> However, **router vendors implement this differently:**
+> - **Juniper**: Converts bytes/sec to **bits/sec** internally (multiplies by 8)
+> - **Cisco**: May interpret values differently depending on platform
+> - **Other vendors**: Vary in implementation
+>
+> **ExaBGP follows RFC 5575** and sends values as **bytes per second**. Your router interprets these values according to its vendor-specific implementation.
+>
+> **Critical**: Always test rate-limit behavior on your specific router platform. The same ExaBGP value may result in different actual rates on different vendor equipment.
+
+**RFC 5575 Compliant (Bytes per Second):**
+
 ```python
-# 1 Mbps = 1,000,000 bytes/sec
+# 1 MB/sec (8 Mbps) = 1,000,000 bytes/sec
 rate-limit 1000000
 
-# 10 Mbps = 10,000,000 bytes/sec
+# 10 MB/sec (80 Mbps) = 10,000,000 bytes/sec
 rate-limit 10000000
 
-# 100 Mbps = 100,000,000 bytes/sec
+# 100 MB/sec (800 Mbps) = 100,000,000 bytes/sec
 rate-limit 100000000
 
-# 1 Gbps = 1,000,000,000 bytes/sec
+# 1 GB/sec (8 Gbps) = 1,000,000,000 bytes/sec
 rate-limit 1000000000
 ```
 
-**Formula:**
+**Understanding the Values:**
 
 ```
-bytes_per_second = (bits_per_second / 8)
+ExaBGP value (bytes/sec) → Router interprets per vendor implementation
+
+RFC 5575: bytes per second
+Juniper:  converts to bits per second (×8)
+Cisco:    depends on platform
 ```
 
-**Examples:**
-- 1 Mbps = 1,000,000 bits/sec ÷ 8 = **125,000** bytes/sec
-- 10 Mbps = 10,000,000 bits/sec ÷ 8 = **1,250,000** bytes/sec
-- 100 Mbps = 100,000,000 bits/sec ÷ 8 = **12,500,000** bytes/sec
+**Conversion Reference:**
+- 1 Mbps (megabit/sec) = 125,000 bytes/sec
+- 10 Mbps = 1,250,000 bytes/sec
+- 100 Mbps = 12,500,000 bytes/sec
+- 1 Gbps = 125,000,000 bytes/sec
 
 ---
 

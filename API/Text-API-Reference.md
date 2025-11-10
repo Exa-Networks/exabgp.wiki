@@ -505,7 +505,7 @@ print("announce flow route { "
 
 **Rate-limit HTTP traffic:**
 ```python
-# Limit HTTP to 100 Mbps per source
+# Rate-limit HTTP traffic (100 MB/sec = bytes/sec per RFC 5575)
 print("announce flow route { "
       "match { "
         "destination-port =80; "
