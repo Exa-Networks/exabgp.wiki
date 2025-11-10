@@ -288,7 +288,7 @@ read_fastnetmon_commands()
 
 ---
 
-### Option 2: Custom Detection
+### Option 3: Custom Detection
 
 **Build your own detection system:**
 
@@ -438,7 +438,7 @@ while True:
 
 ---
 
-### Option 3: Wanguard Integration
+### Option 2: Wanguard Integration
 
 **Wanguard** by Andrisoft offers turnkey DDoS protection with ExaBGP integration via its BGP Connector component.
 
