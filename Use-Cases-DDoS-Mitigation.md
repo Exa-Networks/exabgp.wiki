@@ -185,9 +185,9 @@ ExaBGP can integrate with various DDoS detection systems:
 
 **Turnkey Commercial DDoS Solutions:**
 - **[FastNetMon Advanced](https://fastnetmon.com/)** - Enterprise DDoS detection and mitigation platform
-- **[Wanguard](https://www.andrisoft.com/products/wanguard)** by Andrisoft - Complete DDoS protection solution with advanced analytics
+- **[Wanguard](https://www.andrisoft.com/products/wanguard)** by Andrisoft - Complete DDoS protection solution with ExaBGP integration via BGP Connector
 
-> 💡 **Note**: While Wanguard has its own BGP implementation, it can work alongside ExaBGP in hybrid deployments. Both turnkey solutions offer comprehensive DDoS protection with management interfaces, reporting, and automated mitigation workflows.
+> 💡 **Note**: Both turnkey solutions offer comprehensive DDoS protection with management interfaces, reporting, and automated mitigation workflows. Wanguard integrates with ExaBGP through its [BGP Connector component](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html), supporting RTBH, FlowSpec, and traffic scrubbing.
 
 **Flow Analysis Tools** (for custom detection):
 - **Akvorado** - Flow collector and visualizer (can feed custom detection logic)
@@ -435,6 +435,112 @@ while True:
 
     time.sleep(5)  # Check every 5 seconds
 ```
+
+---
+
+### Option 3: Wanguard Integration
+
+**Wanguard** by Andrisoft offers turnkey DDoS protection with ExaBGP integration via its BGP Connector component.
+
+#### Architecture
+
+```
+Wanguard Detection → Response System → BGP Connector → ExaBGP → Edge Routers
+```
+
+#### Key Features
+
+**BGP Connector supports:**
+- **Remote Triggered Black Hole (RTBH)** - Null-route attacked destinations
+- **BGP FlowSpec** - Granular traffic filtering at edge routers
+- **Traffic Scrubbing** - Redirect traffic to cleaning servers
+- **Source RTBH** - Block attacking source IPs
+- **Automated & Manual Control** - REST API, console, or anomaly-triggered
+
+#### Configuration
+
+**Step 1: Install ExaBGP**
+
+```bash
+# Ubuntu 22+ / Debian 11+
+apt-get install exabgp
+```
+
+**Step 2: Configure ExaBGP** (`/etc/exabgp/exabgp.conf`)
+
+```ini
+process wanguard {
+    run /usr/bin/tail -F /run/exabgp/exabgp.in;
+    encoder text;
+}
+
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 unicast;
+        ipv4 flowspec;
+        ipv6 unicast;
+        ipv6 flowspec;
+    }
+
+    api {
+        processes [wanguard];
+    }
+}
+```
+
+**Step 3: Configure Wanguard BGP Connector**
+
+In Wanguard console:
+1. Navigate to **Configuration → Components → BGP Connector**
+2. Set **Pipe file path**: `/run/exabgp/exabgp.in`
+3. Ensure `/run/exabgp/exabgp.in` is writable by `andrisoft` user
+4. Select **Connector Role**: Mitigation or Diversion
+5. Enable **BGP Flowspec** if using FlowSpec rules
+6. Configure communities and prefix restrictions
+
+**Step 4: Start Services**
+
+```bash
+# Start ExaBGP
+systemctl start exabgp
+systemctl enable exabgp
+
+# Wanguard will write to ExaBGP pipe
+```
+
+#### Integration with Wanguard Response System
+
+Wanguard's detection engine automatically triggers mitigation:
+
+**Automatic FlowSpec Example:**
+```
+# Wanguard detects SYN flood
+# → Writes to /run/exabgp/exabgp.in:
+announce flow route {
+    match {
+        destination 203.0.113.10/32;
+        protocol =tcp;
+        tcp-flags [ syn ];
+    }
+    then {
+        rate-limit 10000000;
+    }
+}
+```
+
+#### REST API Control
+
+Manually trigger mitigation via Wanguard REST API or console interface for on-demand route announcements.
+
+#### Documentation
+
+- **[Wanguard BGP Connector](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html)** - Complete configuration guide
+- **[Wanguard Product Page](https://www.andrisoft.com/products/wanguard)** - Features and capabilities
 
 ---
 
