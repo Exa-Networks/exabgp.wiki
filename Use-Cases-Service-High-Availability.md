@@ -91,12 +91,14 @@ Availability = 720 / (720 + 0.25) = 99.97%
 ExaBGP enables failover across geographic zones without Layer 2 connectivity:
 - Different racks in same data center
 - Different data centers in same region
-- Different regions
-- Different cloud providers
-- Multi-cloud deployments
+- Different regions (within same autonomous system)
+
+Note: Multi-cloud deployments require public BGP announcements (typically /24 minimum).
+This is not practical for most use cases due to IPv4 scarcity and BGP routing table growth.
+ExaBGP works best within a single network/AS where internal BGP can be used.
 
 Traditional L7 load balancers (HAProxy, NGINX) require Layer 2 connectivity.
-ExaBGP provides Layer 3 routing-based failover across any IP-reachable location.
+ExaBGP provides Layer 3 routing-based failover across any BGP-reachable location.
 ```
 
 **Comparison with other HA mechanisms:**
