@@ -508,6 +508,24 @@ Expected output if valid:
 OK
 ```
 
+### Test Built-in Healthcheck Module
+
+ExaBGP includes a production-ready healthcheck module (zero code required!):
+
+```bash
+exabgp healthcheck --help
+```
+
+You should see available options for health checks, IP management, metrics, and execution hooks.
+
+**Example health check test:**
+```bash
+# Test a simple health check command
+exabgp healthcheck --cmd "curl -sf http://localhost" --ip 10.0.0.1/32 --interval 5
+```
+
+See [Healthcheck Module](Tools-Healthcheck-Module) for complete documentation.
+
 ### Run in Debug Mode
 
 ```bash
@@ -755,6 +773,7 @@ sudo rm -rf /var/log/exabgp
 Now that ExaBGP is installed, continue to:
 
 - **[Quick Start](Getting-Started-Quick-Start)** - Get running in 5 minutes
+- **[Healthcheck Module](Tools-Healthcheck-Module)** - ⭐ Production-ready health checks (zero code!)
 - **[First BGP Session](Getting-Started-First-BGP-Session)** - Detailed BGP fundamentals
 - **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete configuration reference
 - **[API Overview](API-API-Overview)** - Learn the API

@@ -43,7 +43,15 @@ ExaBGP has different major versions with important differences:
 - **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Avoid frequent mistakes
 
 ### ⭐ Most Popular Feature: Health Checks
-- **[Healthcheck Module](Tools-Healthcheck-Module)** - **Production-ready health check patterns**
+
+**Zero-Code Health Checks Built-In!** ExaBGP includes a production-ready `exabgp healthcheck` module - no custom scripting required:
+
+```bash
+# Automatically announce/withdraw routes based on service health
+exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
+```
+
+- **[Healthcheck Module](Tools-Healthcheck-Module)** - **Built-in healthcheck tool (zero code required!)** ⭐
 - **[Service High Availability](Use-Cases-Service-High-Availability)** - HA with automatic failover
 - **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast with health-based route control
 - **[Vincent Bernat's Health Check Guide](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)** - Excellent real-world patterns
@@ -113,7 +121,7 @@ ExaBGP has different major versions with important differences:
 - **[Segment Routing](Features-Segment-Routing)** - SRv6 and SR-MPLS support (RFC 9514)
 
 ### Tools
-- **[Healthcheck Module](Tools-Healthcheck-Module)** - Production health check guide ⭐
+- **[Healthcheck Module](Tools-Healthcheck-Module)** - **Built-in healthcheck tool (zero code!)** ⭐⭐⭐
 - **[Configuration Examples](Reference-Examples-Index#health-checks--high-availability)** - Health check configuration examples
 
 ### Operations

@@ -7,6 +7,7 @@
 - [Installation Guide](Getting-Started-Installation-Guide)
 - [Building From Source](Getting-Started-Building-From-Source)
 - [First BGP Session](Getting-Started-First-BGP-Session)
+- ⭐ **[Healthcheck Tool](Tools-Healthcheck-Module)**
 
 ---
 

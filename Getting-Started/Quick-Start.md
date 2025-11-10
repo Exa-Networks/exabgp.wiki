@@ -239,17 +239,31 @@ exabgp /etc/exabgp/exabgp.conf
 
 **Result:** Automatic high availability! If the service fails, the route is withdrawn and traffic goes elsewhere.
 
-> **💡 Production Health Checks**
+> **⭐ BETTER: Use Built-in Healthcheck Module (Zero Code Required!)**
 >
-> This example shows basic health checking. For production-ready patterns including:
-> - Dampening and flap prevention (rise/fall counters)
-> - Multi-service health checks
-> - Integration with HAProxy, Kubernetes, and more
-> - Advanced patterns and best practices
+> ExaBGP includes a **production-ready healthcheck module** - no custom script needed:
 >
-> See the comprehensive **[Healthcheck Module](Tools-Healthcheck-Module)** guide.
+> ```ini
+> process watch-service {
+>     run python -m exabgp healthcheck \
+>         --cmd "nc -z 100.10.0.100 80" \
+>         --ip 100.10.0.100/32 \
+>         --rise 3 \
+>         --fall 2;
+> }
+> ```
 >
-> Also recommended: **[Vincent Bernat's excellent blog post](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)** on production health check patterns.
+> **Built-in features:**
+> - ✅ Rise/fall dampening (avoid flapping)
+> - ✅ Automatic IP address management
+> - ✅ Syslog integration
+> - ✅ Metric-based failover
+> - ✅ Execution hooks for alerts
+> - ✅ Configuration file support
+>
+> **See:** **[Built-in Healthcheck Module](Tools-Healthcheck-Module#built-in-healthcheck-module)** for complete documentation.
+>
+> **Custom scripts** (like above) are only needed for complex logic. For 90% of use cases, **use the built-in module**!
 
 ---
 

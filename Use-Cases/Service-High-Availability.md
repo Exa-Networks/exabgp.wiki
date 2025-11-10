@@ -275,6 +275,21 @@ If Region B fails → all traffic to Region A
 
 ## Health Check Strategies
 
+> **⭐ RECOMMENDED: Use Built-in Healthcheck Module**
+>
+> ExaBGP includes a production-ready `exabgp healthcheck` tool that handles all health check patterns below - **no custom scripting required!**
+>
+> ```bash
+> # Zero-code health check with rise/fall dampening, metrics, and execution hooks
+> exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32 --rise 3 --fall 2
+> ```
+>
+> See [Healthcheck Module](Tools-Healthcheck-Module) for complete documentation with examples.
+>
+> **Custom scripts** (shown below) are only needed for complex logic (10% of use cases). For most deployments, **use the built-in module**.
+
+---
+
 ### 1. TCP Port Check (Basic)
 
 **Check if port is open:**
