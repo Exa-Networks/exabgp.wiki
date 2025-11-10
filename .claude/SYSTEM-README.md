@@ -21,6 +21,57 @@ This is the ExaBGP documentation project, creating comprehensive wiki documentat
 
 ---
 
+## 🔴 CRITICAL: Factual Accuracy Requirement
+
+**ONLY document factual information that can be verified:**
+
+### Information Sources (in order of priority):
+1. **ExaBGP source code** - `/common/exabgp/` and `/main/src/exabgp/`
+2. **RFC specifications** - Cited in `RFC-SUPPORT.md` and `RFC-Information.md`
+3. **Official vendor documentation** - Cisco, Juniper, Arista docs (with links)
+4. **Verified external sources** - APNIC articles, vendor blogs, academic papers
+5. **Project maintainer input** - Thomas Mangin's guidance
+6. **Configuration examples** - `/main/etc/exabgp/` (98 examples)
+
+### Verification Requirements:
+- ✅ **DO**: Document features that exist in the codebase
+- ✅ **DO**: Cite RFC specifications with RFC numbers
+- ✅ **DO**: Link to vendor documentation for vendor-specific behavior
+- ✅ **DO**: Acknowledge when behavior varies by vendor/platform
+- ✅ **DO**: Warn users to test on their specific equipment
+- ✅ **DO**: Correct errors immediately when discovered (as we did with rate-limit)
+
+- ❌ **DON'T**: Invent features that don't exist
+- ❌ **DON'T**: Claim capabilities without verification
+- ❌ **DON'T**: Document commercial products without clear labeling
+- ❌ **DON'T**: Make absolute statements about vendor behavior without testing
+- ❌ **DON'T**: Assume behavior - verify in code or documentation
+
+### When Uncertain:
+1. **Check the source code** first
+2. **Search external documentation** (vendor docs, RFCs, blog posts)
+3. **Ask the project maintainer** (Thomas)
+4. **Mark as "needs verification"** if documentation must be written before confirmation
+5. **Use qualifying language**: "may", "typically", "on some platforms", "according to RFC X"
+
+### Corrections Process:
+When factual errors are discovered:
+1. **Acknowledge the error** immediately
+2. **Verify the correct information** from authoritative sources
+3. **Update all affected documentation** comprehensively
+4. **Document the correction** in git commit messages
+5. **Update this system file** with the corrected facts
+
+### Recent Corrections (Learn From These):
+- **Rate-limit units**: Corrected "per source" → NOT per-source; RFC 5575 bytes/sec, vendors differ
+- **ElastiFlow**: Removed (commercial product, not freely available)
+- **Wanguard status**: Corrected from "no longer uses ExaBGP" → has BGP Connector integration
+- **Akvorado categorization**: Clarified as flow collector, NOT DDoS detection solution
+
+**Remember**: User trust depends on accuracy. When in doubt, verify or acknowledge uncertainty.
+
+---
+
 ## Project Status
 
 **Documentation Progress**: ✅ COMPLETE (95 wiki files, ~62,000 lines)
