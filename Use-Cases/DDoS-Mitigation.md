@@ -180,8 +180,14 @@ discard         redirect to VRF
 ExaBGP can integrate with various DDoS detection systems:
 
 **Open-Source Options:**
-- **FastNetMon** - High-performance DDoS detection (native ExaBGP support)
+- **FastNetMon Community** - High-performance DDoS detection (native ExaBGP support)
 - **Custom detection** - Build your own using flow analysis tools
+
+**Turnkey Commercial DDoS Solutions:**
+- **[FastNetMon Advanced](https://fastnetmon.com/)** - Enterprise DDoS detection and mitigation platform
+- **[Wanguard](https://www.andrisoft.com/products/wanguard)** by Andrisoft - Complete DDoS protection solution with advanced analytics
+
+> 💡 **Note**: While Wanguard has its own BGP implementation, it can work alongside ExaBGP in hybrid deployments. Both turnkey solutions offer comprehensive DDoS protection with management interfaces, reporting, and automated mitigation workflows.
 
 **Flow Analysis Tools** (for custom detection):
 - **Akvorado** - Flow collector and visualizer (can feed custom detection logic)
@@ -190,9 +196,9 @@ ExaBGP can integrate with various DDoS detection systems:
 
 ---
 
-### Option 1: FastNetMon
+### Option 1: FastNetMon Community
 
-**FastNetMon** is an open-source DDoS detection system with native ExaBGP integration.
+**FastNetMon Community** is an open-source DDoS detection system with native ExaBGP integration.
 
 #### Architecture
 
