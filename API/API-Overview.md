@@ -129,9 +129,16 @@ When ExaBGP starts:
 
 ExaBGP supports two encoding formats: **Text** and **JSON**.
 
+> **⚠️ Important: Commands are ALWAYS text format**
+>
+> - **Commands you send to ExaBGP (STDOUT):** Always text format (`announce route ...`, `withdraw route ...`)
+> - **Messages from ExaBGP (STDIN):** Can be text or JSON based on `encoder` setting
+> - The `encoder` setting controls ONLY what format ExaBGP uses when sending messages to your program
+> - **You CANNOT send JSON commands to ExaBGP** - all commands must be text
+
 ### Text Encoder
 
-**Use case:** Sending commands (announcing/withdrawing routes)
+**Use case:** Sending commands + receiving simple text messages
 
 **Configuration:**
 ```ini
@@ -141,34 +148,30 @@ process my-program {
 }
 ```
 
-**Format:** Human-readable text commands
+**Format:** Human-readable text commands (bidirectional)
 
-**Example commands:**
+**Example commands (your program → ExaBGP via STDOUT):**
 ```python
-# Announce
-print("announce route 100.10.0.0/24 next-hop self")
-
-# Withdraw
+# Commands are ALWAYS text format, regardless of encoder setting
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 print("withdraw route 100.10.0.0/24")
-
-# FlowSpec
 print("announce flow route { match { destination 100.10.0.0/24; } then { discard; } }")
 ```
 
 **Pros:**
-- ✅ Human-readable
+- ✅ Human-readable (both directions)
 - ✅ Easy to test manually
-- ✅ Simple parsing
+- ✅ Simple for both sending and receiving
 
 **Cons:**
-- ❌ Harder to parse programmatically
-- ❌ Limited structured data
+- ❌ Received messages harder to parse programmatically
+- ❌ Limited structured data from ExaBGP
 
 ---
 
 ### JSON Encoder
 
-**Use case:** Receiving BGP updates (routes, session state)
+**Use case:** Receiving BGP updates in structured format (routes, session state)
 
 **Configuration:**
 ```ini
@@ -225,17 +228,21 @@ process my-program {
 
 ### Which Encoder Should You Use?
 
+> **Remember:** The `encoder` setting ONLY affects messages FROM ExaBGP TO your program. Commands from your program to ExaBGP are always text.
+
 **Use `encoder text` when:**
 - Only sending commands (announce/withdraw)
-- Want simple, human-readable format
+- Want simple, human-readable messages from ExaBGP
 - Testing manually
+- Don't need structured parsing of received messages
 
 **Use `encoder json` when:**
 - Receiving BGP updates from router
 - Need structured data parsing
 - Building complex integrations
+- Want easy programmatic parsing of ExaBGP messages
 
-**Can use both:**
+**Can use both (common pattern):**
 ```ini
 # Process 1: Send commands (text)
 process announce {

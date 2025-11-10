@@ -192,12 +192,21 @@ Traffic-rate: <rate-in-bytes-per-second>
 
 Matching packets are **rate-limited** to specified bandwidth.
 
+> **⚠️ Implementation-Specific Behavior**
+>
+> RFC 5575/8955 do NOT specify whether rate-limit applies per-flow or as aggregate across all matching traffic. This is **router implementation-specific**:
+> - Some vendors apply rate-limit **per individual flow** (per source IP)
+> - Some vendors apply rate-limit as **aggregate** across all matching traffic
+> - Consult your router vendor's documentation for exact behavior
+>
+> ExaBGP signals the rate-limit value to the router via BGP - the router enforces it according to its own implementation.
+
 **Characteristics:**
 - ✅ Throttle traffic instead of dropping completely
 - ✅ Allows some legitimate traffic through
 - ✅ Hardware-based policing
 - ⚠️ Excess traffic is dropped
-- ⚠️ Rate applies to **all** matching traffic (not per-source)
+- ⚠️ Behavior (per-flow vs aggregate) depends on router vendor
 
 ---
 
