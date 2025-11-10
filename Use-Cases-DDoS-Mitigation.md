@@ -79,7 +79,7 @@
 
 ```
 ┌─────────────────────┐
-│  DDoS Detection     │  FastNetMon, Akvorado, custom ML
+│  DDoS Detection     │  FastNetMon, Wanguard, custom detection
 │  System             │
 └──────────┬──────────┘
            │ Attack detected
@@ -177,9 +177,25 @@ discard         redirect to VRF
 
 ## Detection Integration
 
+ExaBGP can integrate with various DDoS detection systems:
+
+**Open-Source Options:**
+- **FastNetMon** - High-performance DDoS detection (native ExaBGP support)
+- **Custom detection** - Build your own using flow analysis tools
+
+**Commercial Options:**
+- **Wanguard** by [Andrisoft](https://www.andrisoft.com/) - Enterprise DDoS detection and mitigation platform with FlowSpec support
+
+**Flow Analysis Tools** (for custom detection):
+- **Akvorado** - Flow collector and visualizer (can feed custom detection logic)
+- **pmacct** - Flow accounting and analysis
+- **nfdump/nfsen** - NetFlow analysis toolkit
+
+---
+
 ### Option 1: FastNetMon
 
-**FastNetMon** is a DDoS detection system with native ExaBGP integration.
+**FastNetMon** is an open-source DDoS detection system with native ExaBGP integration.
 
 #### Architecture
 
