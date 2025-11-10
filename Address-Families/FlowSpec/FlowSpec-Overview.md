@@ -94,7 +94,7 @@ The router receives this BGP update and immediately applies the filter in hardwa
 
 ```
 ┌──────────────────┐
-│  DDoS Detection  │  (FastNetMon, ElastiFlow, custom ML)
+│  DDoS Detection  │  (FastNetMon, Akvorado, custom ML)
 │  System          │
 └────────┬─────────┘
          │ Detects attack
@@ -732,19 +732,6 @@ neighbor 192.168.1.1 {
     }
 }
 ```
-
----
-
-### Integration with ElastiFlow
-
-**ElastiFlow** provides flow analytics with ML-based DDoS detection.
-
-**Workflow:**
-1. ElastiFlow analyzes NetFlow/sFlow
-2. ML model detects anomalies
-3. ElastiFlow triggers webhook
-4. Webhook calls ExaBGP API
-5. ExaBGP announces FlowSpec rule
 
 ---
 

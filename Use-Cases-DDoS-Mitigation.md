@@ -79,7 +79,7 @@
 
 ```
 ┌─────────────────────┐
-│  DDoS Detection     │  FastNetMon, ElastiFlow, custom ML
+│  DDoS Detection     │  FastNetMon, Akvorado, custom ML
 │  System             │
 └──────────┬──────────┘
            │ Attack detected
@@ -269,101 +269,7 @@ read_fastnetmon_commands()
 
 ---
 
-### Option 2: ElastiFlow
-
-**ElastiFlow** provides NetFlow/sFlow analytics with ML-based anomaly detection.
-
-#### Architecture
-
-```
-Routers → NetFlow/sFlow → ElastiFlow → Elasticsearch → ML Detection → Webhook → ExaBGP
-```
-
-#### Webhook Handler
-
-**ExaBGP API script** (`/etc/exabgp/api/elastiflow.py`):
-
-```python
-#!/usr/bin/env python3
-"""
-ElastiFlow webhook handler for ExaBGP FlowSpec
-Receives attack notifications via HTTP webhook
-"""
-import sys
-import time
-from http.server import HTTPServer, BaseHTTPRequestHandler
-import json
-import threading
-
-class WebhookHandler(BaseHTTPRequestHandler):
-    def do_POST(self):
-        """Handle webhook from ElastiFlow"""
-        content_length = int(self.headers['Content-Length'])
-        body = self.rfile.read(content_length)
-
-        try:
-            attack = json.loads(body)
-            self.generate_flowspec(attack)
-            self.send_response(200)
-            self.end_headers()
-        except Exception as e:
-            sys.stderr.write(f"[ERROR] {e}\n")
-            self.send_response(500)
-            self.end_headers()
-
-    def generate_flowspec(self, attack):
-        """Generate FlowSpec rule from attack data"""
-        attack_type = attack.get('type')
-        source_ip = attack.get('source_ip')
-        dest_port = attack.get('dest_port')
-        protocol = attack.get('protocol', 'tcp')
-
-        if attack_type == 'syn_flood':
-            rule = (
-                f"announce flow route {{ "
-                f"match {{ source {source_ip}/32; destination-port ={dest_port}; "
-                f"protocol ={protocol}; tcp-flags [ syn ]; }} "
-                f"then {{ rate-limit 10000000; }} "
-                f"}}"
-            )
-        elif attack_type == 'udp_flood':
-            rule = (
-                f"announce flow route {{ "
-                f"match {{ source {source_ip}/32; protocol =udp; }} "
-                f"then {{ rate-limit 5000000; }} "
-                f"}}"
-            )
-        else:
-            rule = (
-                f"announce flow route {{ "
-                f"match {{ source {source_ip}/32; }} "
-                f"then {{ discard; }} "
-                f"}}"
-            )
-
-        sys.stdout.write(rule + "\n")
-        sys.stdout.flush()
-        sys.stderr.write(f"[ELASTIFLOW] Blocked {attack_type} from {source_ip}\n")
-
-def start_webhook_server():
-    """Start webhook HTTP server"""
-    server = HTTPServer(('0.0.0.0', 5000), WebhookHandler)
-    server.serve_forever()
-
-time.sleep(2)
-
-# Start webhook server in background thread
-webhook_thread = threading.Thread(target=start_webhook_server, daemon=True)
-webhook_thread.start()
-
-# Keep process alive
-while True:
-    time.sleep(60)
-```
-
----
-
-### Option 3: Custom Detection
+### Option 2: Custom Detection
 
 **Build your own detection system:**
 
@@ -1352,7 +1258,7 @@ show bgp neighbor 192.168.1.2
 
 **Architecture:**
 - ExaBGP per customer (multi-tenant)
-- ElastiFlow for ML-based detection
+- Custom detection with sFlow/NetFlow analysis
 - Per-customer FlowSpec rules
 
 **Features:**
