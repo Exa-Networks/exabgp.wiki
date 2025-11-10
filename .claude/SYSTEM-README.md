@@ -123,6 +123,42 @@ When factual errors are discovered:
 - Internal links: NO `.md` extension
 - Example: `[FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview)` not `[FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview.md)`
 
+### Emoji Usage Guidelines:
+
+**ONLY use emojis if the user explicitly requests it, OR for specific functional purposes:**
+
+#### Functional Use (Appropriate):
+- **⚠️** - Warnings about vendor differences, implementation issues, critical caveats
+- **✅** - Confirmation of supported features, capabilities, correct approaches
+- **❌** - Things ExaBGP cannot do, incorrect approaches, unsupported features
+- **🔴** - Critical/urgent warnings (e.g., "CRITICAL: Factual Accuracy Requirement")
+- **⭐** - Highlight significant facts (e.g., "ExaBGP was the FIRST open-source FlowSpec")
+- **📚** - References to other documentation sections
+- **🛡️** - Security-related content, DDoS mitigation sections
+- **💡** - Important notes or tips
+- **🎉** - Project milestones in CLAUDE.md (e.g., "PROJECT COMPLETE")
+- **👻** - Claude acknowledgment footer: `**👻 Ghost written by Claude (Anthropic AI)**`
+- **🤖** - Git commit attribution: `🤖 Generated with [Claude Code](...)`
+
+#### Status Tracking (CLAUDE.md only):
+- **✅** - Completed tasks/phases
+- **⏳** - In progress tasks
+- **📊** - Statistics/metrics
+
+#### Inappropriate Use:
+- ❌ Don't use emojis for decoration or emphasis in technical content
+- ❌ Don't add emojis to code examples or configuration snippets
+- ❌ Don't use emojis in section headers unless they serve a functional purpose
+- ❌ Don't use emotional/expressive emojis (😊, 🚀, 🔥, etc.) unless user requests
+
+**Rationale**: Emojis serve as **visual markers** for:
+1. **Critical warnings** that users must not miss
+2. **Clear yes/no distinctions** (supported vs unsupported features)
+3. **Content categorization** (security, references, notes)
+4. **Status tracking** in progress documents
+
+Keep emoji usage **minimal, functional, and consistent**. Technical documentation should be clear without relying on emojis.
+
 ---
 
 ## Key Technical Facts (IMPORTANT!)
