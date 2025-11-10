@@ -94,7 +94,7 @@ The router receives this BGP update and immediately applies the filter in hardwa
 
 ```
 ┌──────────────────┐
-│  DDoS Detection  │  (FastNetMon, Wanguard, custom detection)
+│  DDoS Detection  │  (FastNetMon, custom detection)
 │  System          │
 └────────┬─────────┘
          │ Detects attack
