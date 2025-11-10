@@ -441,7 +441,7 @@ grep "neighbor.*down" /var/log/exabgp.log
 **Log pattern:**
 
 ```
-INFO | routes     | announce route 100.10.0.100/32 next-hop 192.0.2.1
+INFO | routes     | announce route 100.10.0.100/32 next-hop self
 ```
 
 **Search:**

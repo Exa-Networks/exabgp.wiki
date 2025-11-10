@@ -843,7 +843,7 @@ def check_service_health(url):
 
 # Safe usage
 if check_service_health('http://localhost/health'):
-    sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
+    sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
     sys.stdout.flush()
 ```
 
@@ -1132,7 +1132,7 @@ limiter = RateLimiter(max_rate=100, window=1.0)
 def announce_route(prefix):
     """Rate-limited route announcement"""
     if limiter.allow():
-        sys.stdout.write(f"announce route {prefix} next-hop 192.0.2.1\n")
+        sys.stdout.write(f"announce route {prefix} next-hop self\n")
         sys.stdout.flush()
     else:
         sys.stderr.write(f"SECURITY: Rate limit exceeded for {prefix}\n")

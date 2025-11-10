@@ -209,16 +209,18 @@ static {
     }
 
     route 10.0.1.0/24 {
-        next-hop 192.0.2.1;               # Use local address (ExaBGP convenience)
+        next-hop 192.168.1.1;        # Explicit next-hop (recommended)
     }
 }
 ```
+
+> **⚠️ Warning**: `next-hop self` is an EXPERIMENTAL feature. For production use, specify an explicit next-hop IP address instead.
 
 **Text API:**
 
 ```python
 announce route 10.0.0.0/24 next-hop 192.168.1.1
-announce route 10.0.1.0/24 next-hop 192.0.2.1
+announce route 10.0.1.0/24 next-hop 192.168.1.1
 ```
 
 **EBGP Behavior**: Next-hop is changed to advertising router's IP
@@ -231,7 +233,7 @@ For IPv6, next-hop is carried in MP_REACH_NLRI (not NEXT_HOP attribute):
 
 ```python
 announce route 2001:db8::/64 next-hop 2001:db8::1
-announce route 2001:db8::/64 next-hop 192.0.2.1
+announce route 2001:db8:1::/64 next-hop 2001:db8::1
 ```
 
 **See also**: [RFC 4271 Section 5.1.3](https://tools.ietf.org/html/rfc4271#section-5.1.3)

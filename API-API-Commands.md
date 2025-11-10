@@ -29,7 +29,7 @@ All API commands are sent to ExaBGP via **STDOUT** from your process.
 import sys
 
 # Send command
-sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 sys.stdout.flush()  # CRITICAL: Always flush!
 ```
 
@@ -58,20 +58,20 @@ announce route <prefix> next-hop <ip> [attributes]
 
 ```python
 # Basic IPv4
-announce route 100.10.0.100/32 next-hop 192.0.2.1
+announce route 100.10.0.100/32 next-hop self
 
 # IPv6
 announce route 2001:db8::1/128 next-hop 2001:db8::2
 
 # With attributes
-announce route 100.10.0.100/32 next-hop 192.0.2.1 community [65001:100]
-announce route 100.10.0.100/32 next-hop 192.0.2.1 as-path [65001 65002]
-announce route 100.10.0.100/32 next-hop 192.0.2.1 local-preference 200
-announce route 100.10.0.100/32 next-hop 192.0.2.1 med 50
+announce route 100.10.0.100/32 next-hop self community [65001:100]
+announce route 100.10.0.100/32 next-hop self as-path [65001 65002]
+announce route 100.10.0.100/32 next-hop self local-preference 200
+announce route 100.10.0.100/32 next-hop self med 50
 ```
 
 **Attributes:**
-- `next-hop 192.0.2.1` - Use local router IP
+- `next-hop self` - Use local router IP
 - `next-hop <ip>` - Explicit next-hop
 - `community [<asn>:<value>]` - BGP communities
 - `as-path [<asn> ...]` - AS path
@@ -259,7 +259,7 @@ withdraw route <prefix> next-hop <ip>
 
 ```python
 # Withdraw IPv4
-withdraw route 100.10.0.100/32 next-hop 192.0.2.1
+withdraw route 100.10.0.100/32 next-hop self
 
 # Withdraw IPv6
 withdraw route 2001:db8::1/128 next-hop 2001:db8::2
@@ -465,7 +465,7 @@ flush
 ```python
 # Announce multiple routes, then flush
 for prefix in prefixes:
-    sys.stdout.write(f"announce route {prefix} next-hop 192.0.2.1\n")
+    sys.stdout.write(f"announce route {prefix} next-hop self\n")
 
 sys.stdout.write("flush\n")
 sys.stdout.flush()
@@ -479,7 +479,7 @@ sys.stdout.flush()
 
 | Command | Purpose | Example |
 |---------|---------|---------|
-| `announce route` | Announce IPv4/IPv6 route | `announce route 1.1.1.1/32 next-hop 192.0.2.1` |
+| `announce route` | Announce IPv4/IPv6 route | `announce route 1.1.1.1/32 next-hop self` |
 | `announce flow` | Announce FlowSpec rule | `announce flow route { match { ... } then { ... } }` |
 | `announce vpnv4` | Announce L3VPN IPv4 | `announce vpnv4 10.0.0.0/24 ... rd 65001:100` |
 | `announce vpnv6` | Announce L3VPN IPv6 | `announce vpnv6 2001:db8::/32 ... rd 65001:100` |
@@ -546,7 +546,7 @@ def send_command(command):
         return False
 
 # Use it
-send_command("announce route 100.10.0.100/32 next-hop 192.0.2.1")
+send_command("announce route 100.10.0.100/32 next-hop self")
 ```
 
 **Configuration:**
@@ -573,7 +573,7 @@ import sys
 import time
 
 # Send commands (no ACK)
-sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 sys.stdout.flush()
 
 # Add delay to avoid overwhelming ExaBGP
@@ -601,11 +601,11 @@ time.sleep(0.1)
 
 ```python
 # ❌ WRONG
-sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 # Buffer not flushed!
 
 # ✅ CORRECT
-sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 sys.stdout.flush()  # Always flush!
 ```
 
@@ -624,7 +624,7 @@ sys.stdout.flush()  # Always flush!
 announce route 100.10.0.100/32
 
 # ✅ Correct
-announce route 100.10.0.100/32 next-hop 192.0.2.1
+announce route 100.10.0.100/32 next-hop self
 
 # ❌ Invalid FlowSpec syntax
 announce flow route { match { source 10.0.0.0/8 } }  # Missing 'then'
@@ -647,13 +647,13 @@ announce flow route { match { source 10.0.0.0/8; } then { discard; } }
 
 ```python
 # Announce with community
-announce route 100.10.0.100/32 next-hop 192.0.2.1 community [65001:100]
+announce route 100.10.0.100/32 next-hop self community [65001:100]
 
 # ❌ Withdraw without community (doesn't match)
-withdraw route 100.10.0.100/32 next-hop 192.0.2.1
+withdraw route 100.10.0.100/32 next-hop self
 
 # ✅ Withdraw with same attributes
-withdraw route 100.10.0.100/32 next-hop 192.0.2.1 community [65001:100]
+withdraw route 100.10.0.100/32 next-hop self community [65001:100]
 ```
 
 **Fix:** Withdrawal must match all attributes from announcement.
@@ -670,12 +670,12 @@ withdraw route 100.10.0.100/32 next-hop 192.0.2.1 community [65001:100]
 
 ```python
 # ❌ WRONG (blocks forever)
-sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 sys.stdout.flush()
 # ExaBGP waiting to send 'done', but we're not reading!
 
 # ✅ CORRECT
-sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 sys.stdout.flush()
 
 # Read ACK
@@ -695,12 +695,12 @@ response = sys.stdin.readline().strip()  # or use select()
 ```python
 # ❌ WRONG (too fast)
 for prefix in range(1000):
-    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop 192.0.2.1\n")
+    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop self\n")
     sys.stdout.flush()
 
 # ✅ CORRECT (batched)
 for prefix in range(1000):
-    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop 192.0.2.1\n")
+    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop self\n")
 
     if prefix % 100 == 0:
         sys.stdout.flush()
@@ -713,7 +713,7 @@ sys.stdout.flush()
 
 ```python
 for prefix in range(1000):
-    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop 192.0.2.1\n")
+    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop self\n")
 
 sys.stdout.write("flush\n")
 sys.stdout.flush()

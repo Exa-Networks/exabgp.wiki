@@ -593,7 +593,7 @@ SERVICE_IP = "100.10.0.100"
 MED = 100  # Lower is preferred
 
 if is_healthy():
-    print(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med {MED}")
+    print(f"announce route {SERVICE_IP}/32 next-hop self med {MED}")
 ```
 
 ```python
@@ -603,7 +603,7 @@ SERVICE_IP = "100.10.0.100"
 MED = 200  # Higher MED = backup
 
 if is_healthy():
-    print(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med {MED}")
+    print(f"announce route {SERVICE_IP}/32 next-hop self med {MED}")
 ```
 
 ---
@@ -779,7 +779,7 @@ while True:
     healthy = check_health_fast()
 
     if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
+        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
         sys.stdout.flush()
         announced = True
     elif not healthy and announced:
@@ -1252,7 +1252,7 @@ while True:
     healthy = check_dns()
 
     if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
+        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
         sys.stdout.flush()
         announced = True
     elif not healthy and announced:
@@ -1399,7 +1399,7 @@ time.sleep(2)
 
 for i in range(10000):
     prefix = f"100.{i // 256}.{i % 256}.0/24"
-    sys.stdout.write(f"announce route {prefix} next-hop 192.0.2.1\n")
+    sys.stdout.write(f"announce route {prefix} next-hop self\n")
 
     if i % 100 == 0:
         sys.stdout.flush()

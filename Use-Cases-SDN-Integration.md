@@ -922,7 +922,7 @@ def adjust_routing_for_congestion(link_id, utilization):
         # Prepend AS-PATH for routes using this link
         sys.stdout.write(
             f"announce route 203.0.113.0/24 "
-            f"next-hop 192.0.2.1 "
+            f"next-hop self "
             f"as-path [ 65001 65001 65001 ]\n"  # Prepend to make less attractive
         )
         sys.stdout.flush()
@@ -934,7 +934,7 @@ def adjust_routing_for_congestion(link_id, utilization):
     else:
         # Normal announcement
         sys.stdout.write(
-            f"announce route 203.0.113.0/24 next-hop 192.0.2.1\n"
+            f"announce route 203.0.113.0/24 next-hop self\n"
         )
         sys.stdout.flush()
 
@@ -1048,7 +1048,7 @@ def announce_tenant_routes():
             # Announce with route-distinguisher and route-target
             sys.stdout.write(
                 f"announce route {prefix} "
-                f"next-hop 192.0.2.1 "
+                f"next-hop self "
                 f"route-distinguisher {rd} "
                 f"extended-community [ target:{rt_export} ]\n"
             )

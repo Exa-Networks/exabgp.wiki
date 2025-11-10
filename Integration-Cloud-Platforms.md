@@ -128,7 +128,7 @@ neighbor 169.254.255.1 {
 
     # Announce service VIP
     static {
-        route 203.0.113.10/32 next-hop 192.0.2.1 community [65000:100];
+        route 203.0.113.10/32 next-hop self community [65000:100];
     }
 }
 ```
@@ -193,9 +193,9 @@ def check_route53_health():
 # Main loop
 while True:
     if check_route53_health():
-        sys.stdout.write('announce route 203.0.113.10/32 next-hop 192.0.2.1\n')
+        sys.stdout.write('announce route 203.0.113.10/32 next-hop self\n')
     else:
-        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop 192.0.2.1\n')
+        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop self\n')
 
     sys.stdout.flush()
     time.sleep(30)
@@ -317,7 +317,7 @@ Resources:
               peer-as 64512;
 
               static {
-                  route 203.0.113.10/32 next-hop 192.0.2.1;
+                  route 203.0.113.10/32 next-hop self;
               }
           }
           EOF
@@ -435,7 +435,7 @@ neighbor 10.0.1.4 {
     }
 
     static {
-        route 203.0.113.10/32 next-hop 192.0.2.1;
+        route 203.0.113.10/32 next-hop self;
     }
 }
 
@@ -450,7 +450,7 @@ neighbor 10.0.1.5 {
     }
 
     static {
-        route 203.0.113.10/32 next-hop 192.0.2.1;
+        route 203.0.113.10/32 next-hop self;
     }
 }
 ```
@@ -490,9 +490,9 @@ def check_load_balancer_health():
 
 while True:
     if check_load_balancer_health():
-        sys.stdout.write('announce route 203.0.113.10/32 next-hop 192.0.2.1\n')
+        sys.stdout.write('announce route 203.0.113.10/32 next-hop self\n')
     else:
-        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop 192.0.2.1\n')
+        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop self\n')
 
     sys.stdout.flush()
     time.sleep(30)
@@ -515,7 +515,7 @@ neighbor 192.168.0.1 {
 
     # Announce private prefixes
     static {
-        route 10.100.0.0/16 next-hop 192.0.2.1;
+        route 10.100.0.0/16 next-hop self;
     }
 }
 ```
@@ -662,9 +662,9 @@ def check_backend_health():
 
 while True:
     if check_backend_health():
-        sys.stdout.write('announce route 203.0.113.10/32 next-hop 192.0.2.1\n')
+        sys.stdout.write('announce route 203.0.113.10/32 next-hop self\n')
     else:
-        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop 192.0.2.1\n')
+        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop self\n')
 
     sys.stdout.flush()
     time.sleep(30)
@@ -741,7 +741,7 @@ neighbor 203.0.113.1 {
 
     # Announce AWS VPC routes
     static {
-        route 10.0.0.0/16 next-hop 192.0.2.1 community [65100:1];
+        route 10.0.0.0/16 next-hop self community [65100:1];
     }
 }
 ```
@@ -763,7 +763,7 @@ neighbor 203.0.113.1 {
 
     # Announce GCP VPC routes
     static {
-        route 10.1.0.0/16 next-hop 192.0.2.1 community [65200:1];
+        route 10.1.0.0/16 next-hop self community [65200:1];
     }
 }
 ```
@@ -785,7 +785,7 @@ neighbor 203.0.113.1 {
 
     # Announce Azure VNet routes
     static {
-        route 10.2.0.0/16 next-hop 192.0.2.1 community [65300:1];
+        route 10.2.0.0/16 next-hop self community [65300:1];
     }
 }
 ```
@@ -830,11 +830,11 @@ while True:
     if check_local_health():
         metric = get_metric()
         sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med {metric}\n'
+            f'announce route {SERVICE_IP}/32 next-hop self med {metric}\n'
         )
     else:
         sys.stdout.write(
-            f'withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n'
+            f'withdraw route {SERVICE_IP}/32 next-hop self\n'
         )
 
     sys.stdout.flush()
@@ -882,12 +882,12 @@ while True:
     if cpu_usage < CPU_THRESHOLD:
         # Low load - announce with low metric
         sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med 100\n'
+            f'announce route {SERVICE_IP}/32 next-hop self med 100\n'
         )
     else:
         # High load - announce with high metric (cloud takes traffic)
         sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med 200\n'
+            f'announce route {SERVICE_IP}/32 next-hop self med 200\n'
         )
 
     sys.stdout.flush()
@@ -912,7 +912,7 @@ while True:
     if IS_PRIMARY:
         # Primary site - always announce with low metric
         sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med 50\n'
+            f'announce route {SERVICE_IP}/32 next-hop self med 50\n'
         )
     else:
         # Backup site - check if primary is down
@@ -921,17 +921,17 @@ while True:
             if response.status_code == 200:
                 # Primary is up - don't announce (or use high metric)
                 sys.stdout.write(
-                    f'announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med 200\n'
+                    f'announce route {SERVICE_IP}/32 next-hop self med 200\n'
                 )
             else:
                 # Primary is down - take over with low metric
                 sys.stdout.write(
-                    f'announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med 50\n'
+                    f'announce route {SERVICE_IP}/32 next-hop self med 50\n'
                 )
         except:
             # Primary is unreachable - take over
             sys.stdout.write(
-                f'announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med 50\n'
+                f'announce route {SERVICE_IP}/32 next-hop self med 50\n'
             )
 
     sys.stdout.flush()
@@ -966,7 +966,7 @@ while True:
             metric = config['metric'] + 50
 
         sys.stdout.write(
-            f'announce route {config["ip"]}/32 next-hop 192.0.2.1 med {metric}\n'
+            f'announce route {config["ip"]}/32 next-hop self med {metric}\n'
         )
 
     sys.stdout.flush()

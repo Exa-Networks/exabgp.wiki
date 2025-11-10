@@ -44,7 +44,7 @@ ExaBGP is a **BGP protocol implementation**, NOT a router. It does NOT:
 **Example:**
 ```python
 # This announces 100.64.1.1/32 via BGP
-print("announce route 100.64.1.1/32 next-hop 192.0.2.1")
+print("announce route 100.64.1.1/32 next-hop self")
 
 # But you MUST also:
 # 1. Configure 100.64.1.1 on a local interface (e.g., loopback)
@@ -71,7 +71,7 @@ systemctl start myservice
 #!/usr/bin/env python3
 import sys
 
-print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
+print("announce route 100.64.1.0/24 next-hop self")
 # Missing sys.stdout.flush()!
 
 time.sleep(60)
@@ -84,7 +84,7 @@ time.sleep(60)
 #!/usr/bin/env python3
 import sys
 
-print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
+print("announce route 100.64.1.0/24 next-hop self")
 sys.stdout.flush()  # Always flush!
 
 time.sleep(60)
@@ -109,13 +109,13 @@ print("announce route 100.64.1.0/24 next-hop 203.0.113.1")
 **✅ Correct:**
 ```python
 # Use 'self' (ExaBGP substitutes local-address)
-print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
+print("announce route 100.64.1.0/24 next-hop self")
 ```
 
 **Or ensure next-hop is explicitly configured:**
 ```ini
 neighbor 192.0.2.1 {
-    local-address 192.0.2.2;  # This becomes 'next-hop 192.0.2.1'
+    local-address 192.0.2.2;  # This becomes 'next-hop self'
     # ...
 }
 ```
@@ -443,7 +443,7 @@ exabgp -d config.ini
 **❌ Issue:**
 ```python
 # Announced route
-print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
+print("announce route 100.64.1.0/24 next-hop self")
 ```
 
 But peer router has:
@@ -523,7 +523,7 @@ while True:
 ```python
 # Announcing /32 for every IP in /24
 for i in range(1, 255):
-    print(f"announce route 100.64.1.{i}/32 next-hop 192.0.2.1")
+    print(f"announce route 100.64.1.{i}/32 next-hop self")
 ```
 
 **Problem:** Unnecessary churn, large BGP table, slow convergence.
@@ -531,7 +531,7 @@ for i in range(1, 255):
 **✅ Correct:**
 ```python
 # Announce aggregate
-print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
+print("announce route 100.64.1.0/24 next-hop self")
 ```
 
 **Rule:** Aggregate when possible. Only announce /32 for anycast or specific services.
@@ -702,7 +702,7 @@ kill -9 $(pidof exabgp)
 kill -TERM $(pidof exabgp)
 
 # Or withdraw routes first
-echo "withdraw route 100.64.1.0/24 next-hop 192.0.2.1" | \
+echo "withdraw route 100.64.1.0/24 next-hop self" | \
     socat - UNIX-CONNECT:/run/exabgp/exabgp.sock
 
 sleep 30  # Wait for BGP convergence
@@ -734,7 +734,7 @@ print("announce route 100.64.1.0/24 next-hop 192.0.2.2")
 **❌ Wrong (ExaBGP 4.x):**
 ```python
 import select
-print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
+print("announce route 100.64.1.0/24 next-hop self")
 sys.stdout.flush()
 
 # Wait for ACK (not available in 4.x!)
