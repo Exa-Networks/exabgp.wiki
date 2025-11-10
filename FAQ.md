@@ -241,3 +241,7 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 	If unsure, just drop me a mail. I have heard of deployment with 160 peers
 	(low volume of routes update) .. and some others with one peers and insane number of update
 	(over 20/second constant).
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

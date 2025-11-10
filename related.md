@@ -65,3 +65,7 @@ The following projects are related to ExaBGP
 
 * [IOS-XR Solenoid](https://github.com/ios-xr/Solenoid) a FIB for ExaBGP
 * [FBGP](https://github.com/trungdtbk/fbgp2)a FIB (pushing routes to a Faucet SDN controller)
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

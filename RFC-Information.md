@@ -549,3 +549,7 @@ Found an RFC that should be listed or noticed incorrect information? Please open
 - [IETF BGP Working Group](https://datatracker.ietf.org/wg/idr/)
 - [BGP Parameters - IANA Registry](https://www.iana.org/assignments/bgp-parameters/)
 - [ExaBGP Documentation](https://github.com/Exa-Networks/exabgp/wiki)
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

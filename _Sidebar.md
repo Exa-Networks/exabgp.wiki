@@ -1,14 +1,67 @@
-**Get Started**
-- [supported RFC](https://github.com/Exa-Networks/exabgp/wiki/RFC-Information)
-- [From 3.4 to 4.x](https://github.com/Exa-Networks/exabgp/wiki/Migration-from-3.4-to-4.x)
-- [The API](https://github.com/Exa-Networks/exabgp/wiki/Controlling-ExaBGP-:-interacting-from-the-API)
+**🏠 [Home](Home)**
 
+---
 
-**Misc**
-- [OSS BGP ecosystem](https://github.com/Exa-Networks/exabgp/wiki/Other-OSS-BGP-implementations)
+**🚀 Getting Started**
+- [Quick Start](Getting-Started/Quick-Start)
+- [Installation Guide](Getting-Started/Installation-Guide)
+- [First BGP Session](Getting-Started/First-BGP-Session)
 
+---
 
-**Self-Promotion**
-- [Related](https://github.com/Exa-Networks/exabgp/wiki/related)
-- [Articles](https://github.com/Exa-Networks/exabgp/wiki/Related-articles)
-- [Users](https://github.com/Exa-Networks/exabgp/wiki/Users)
+**🔧 API**
+- [API Overview](API/API-Overview)
+- [Text API Reference](API/Text-API-Reference)
+- [JSON API Reference](API/JSON-API-Reference)
+- [Command Reference](API/API-Commands)
+
+---
+
+**🛡️ Use Cases**
+- [DDoS Mitigation](Use-Cases/DDoS-Mitigation)
+- [Anycast Management](Use-Cases/Anycast-Management)
+- [Service HA](Use-Cases/Service-High-Availability)
+
+---
+
+**🌐 Address Families**
+- **[FlowSpec](Address-Families/FlowSpec/FlowSpec-Overview)**
+  - [Match Conditions](Address-Families/FlowSpec/Match-Conditions)
+  - [Actions Reference](Address-Families/FlowSpec/Actions-Reference)
+
+---
+
+**⚙️ Configuration**
+- [Configuration Syntax](Configuration/Configuration-Syntax)
+- [Directives A-Z](Configuration/Directives-Reference)
+
+---
+
+**🔍 Operations**
+- [Debugging](Operations/Debugging)
+- [Monitoring](Operations/Monitoring)
+
+---
+
+**📚 Reference**
+- [RFC Support](RFC-Information)
+- [Migration (3.4→4.x)](Migration-from-3.4-to-4.x)
+
+---
+
+**🌍 Community**
+- [Users](Users)
+- [Related Projects](related)
+- [Articles](Related-articles)
+- [OSS BGP Tools](Other-OSS-BGP-implementations)
+
+---
+
+**🔗 External**
+- [GitHub Repo](https://github.com/Exa-Networks/exabgp) ↗
+- [Slack](https://exabgp.slack.com/) ↗
+- [Issues](https://github.com/Exa-Networks/exabgp/issues) ↗
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

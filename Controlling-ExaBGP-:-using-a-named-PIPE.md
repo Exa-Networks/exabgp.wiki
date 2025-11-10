@@ -37,3 +37,7 @@ Obviously very hacky but may be useful in emergency cases.
 
 	echo "announce ...." > /proc/`cat /var/run/exabgp/exabgp.pid`/fd/$(lsof -p `cat /var/run/exabgp/exabgp.pid` |grep FIFO | sed -n 's/.*\([0-9]\+\)r.*/\1/p' | head -n1)
 
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**
+

@@ -18,3 +18,7 @@ These organisations have spoken of, or are using/have used ExaBGP:
 [RIPE NCC](https://labs.ripe.net/author/wouter_miltenburg/building-the-next-generation-ris-route-collectors/stackpath), ...
 
 Therefore so should [`YOU`](https://en.wikipedia.org/wiki/Bandwagon_effect)! 😀
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

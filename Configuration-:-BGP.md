@@ -7,3 +7,7 @@ Under BGP you can find the following groups :
   * process
   * capability
   * group
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

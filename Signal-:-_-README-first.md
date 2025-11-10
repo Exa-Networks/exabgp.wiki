@@ -10,3 +10,7 @@ Supported signals are :
 **Reloading large configuration using signal is _not_ recommended** as the configuration parsing code is currently blocking (as well as some part of the RIB required for the reload - for simplicity).
 
 Therefore if you have large configuration change, it could cause the peer to miss some keepalive and cause a flap.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

@@ -10,3 +10,7 @@ Then you can use the following API call to ask for the remote peer to resend the
     announce route-refresh ipv6 unicast
 
 The request must include the AFI/SAFI
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

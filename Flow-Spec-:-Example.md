@@ -72,3 +72,7 @@ thomas@router> show route table inetflow.0 extensive
 thomas@router> show firewall filter \_\_flowspec_default_inet\_\_
 
 	shows the flowspec firewall counters
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

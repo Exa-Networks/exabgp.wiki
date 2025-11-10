@@ -8,3 +8,7 @@ This statement can be found under the following group:
 with every more specific setting adding to the previous more generic one.
 
 ## Syntax
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

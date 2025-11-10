@@ -12,4 +12,8 @@ In that scenario, ExaBGP will re-fork and start one instance per configuration f
 
 It should be possible on recent Linux to run multiple ExaBGP binding to the same IP address. See [this article](https://lwn.net/Articles/542629/) for more information.
 
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**
+
 

@@ -20,4 +20,8 @@ So, in my case, I added this configuration snippet to my (DNS) health check conf
 disable = /etc/DNS-IS-DOWN
 ```
 
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**
+
 

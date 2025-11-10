@@ -38,3 +38,7 @@ ExaBGP does not make any attempt to provide sanity regarding the command issued 
 ### all
 
 This is the default setting and will announce to the peer all the families we know. This option can not be used with any other one.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

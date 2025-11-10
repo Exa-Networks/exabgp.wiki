@@ -78,3 +78,7 @@ In Japanese
 <!--
  * [Using BGP to Serve High-Availability DNS](http://blog.iweb-hosting.co.uk/blog/2012/01/27/using-bgp-to-serve-high-availability-dns/)
 -->
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

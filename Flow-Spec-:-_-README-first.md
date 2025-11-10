@@ -7,3 +7,7 @@ Before using flowspec :
    * Alcatel Lucent 7750 SR with SR OS ver 11.0R5 does not support it
    * Cisco : no information
    * Juniper : no information
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

@@ -65,3 +65,7 @@ You want to be informed of adjacency changes ( TCP session going up/down )
 ### send
 
 You should know what you ask ExaBGP to send to its peer, but should you want to know what raw data was generated and sent on the wire, ExaBGP can pass the JSON object with the packet sent on the wire to the helper process.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

@@ -15,3 +15,7 @@ The following SAFI are supported:
 	mpls-vpn
 	flow, SAFI 133 (RFC 5575 and draft-raszuk-idr-flow-spec-v6-01)
 	flow-vpn, SAFI 144 (RFC 5575 and draft-raszuk-idr-flow-spec-v6-01)
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

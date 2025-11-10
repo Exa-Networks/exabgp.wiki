@@ -197,3 +197,7 @@ Documentation improvements are genuinely welcomed! Even small contributions help
 ---
 
 **Need Help?** Join our [Slack community](https://join.slack.com/t/exabgp/shared_invite/enQtNTM3MTU5NTg5NTcyLTMwNmZlMGMyNTQyNWY3Y2RjYmQxODgyYzY2MGFkZmYwODMxNDZkZjc4YmMyM2QzNzA1YWM0MmZjODhlYThjNTQ) or [file an issue](https://github.com/Exa-Networks/exabgp/issues).
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

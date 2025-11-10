@@ -50,3 +50,7 @@ It is enabled by indicating the graceful-restart time required.
 
 The default for this options is disabled.
 You can enable add-path for sending, receiving or both.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

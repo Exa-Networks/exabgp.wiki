@@ -39,3 +39,7 @@ with the first number being 16 bits and the second 32
 `l2info`
 
 untested, and therefore not yet documented
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

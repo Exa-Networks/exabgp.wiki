@@ -29,3 +29,7 @@ I hope this gave you the will to try to participate to the project. If you do no
 Sincerely,
 
 Thomas
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

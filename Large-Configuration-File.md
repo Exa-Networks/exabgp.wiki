@@ -20,3 +20,7 @@ Then once you have announced enough routes you can force route propagation when 
     flush route
 
 This should give you much better performance than a single large configuration file, but should you _need_ to have a single file we advise you to use the latest version of ExaBGP and the single line syntax for the routes.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

@@ -52,3 +52,7 @@ continue anyway? (y/n)
 ```
 
 Answer `y` and wait for the packages to be construced in `..`.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

@@ -116,3 +116,7 @@ The following message are sent for each option :
 
 	closing the program (JSON only)
 
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**
+

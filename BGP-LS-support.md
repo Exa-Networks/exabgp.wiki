@@ -595,3 +595,7 @@ ExaBGP is able to receive and decode the following TLV types:
 ```
     TLV 1157:  Opaque Prefix Attribute
 ```
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

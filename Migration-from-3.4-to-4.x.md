@@ -43,3 +43,7 @@ This setting does not affect the pipes created for the CLI, so if you use them (
 # Memory usage
 
 By default, ExaBGP 4.0 enable its adj-rib-in. Therefore memory usage for installation receiving route can dramatically increase (as noticed in [issue #714](https://github.com/Exa-Networks/exabgp/issues/714)). Users can disable the usage of the rib using `adj-rib-in false;` under the relevant neighbour.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

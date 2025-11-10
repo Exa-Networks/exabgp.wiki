@@ -64,3 +64,7 @@ Each entry can be one of :
 ### withdraw
 
 The route should not be announced when ExaBGP starts
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

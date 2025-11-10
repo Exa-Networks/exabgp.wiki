@@ -120,3 +120,7 @@ The pmbmpd daemon of [pmacct](https://github.com/pmacct/pmacct) cane be used to 
 
 	http://www.dia.uniroma3.it/~compunet/bgp-probing/
 ---
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**

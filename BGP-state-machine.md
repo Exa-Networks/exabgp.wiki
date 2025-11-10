@@ -41,3 +41,7 @@ Periodic KEEPALIVE messages are sent. If transport disconnect is received, trans
 **6. Established**
 
 This is the final stage of neighbor negotiation. BGP exchanges updates with its peers. If a NOTIFICATION is received, the system transitions to Idle. Updates are checked for errors. If an error is found, a NOTIFICATION is sent, and the system goes to Idle. In case of hold time expiration, disconnect by transport, Stop event received, or other such events, the system falls back to Idle.
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**
