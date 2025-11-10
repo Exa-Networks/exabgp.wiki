@@ -33,6 +33,14 @@ ExaBGP has different major versions with important differences:
 - **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step walkthrough with version differences
 - **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Avoid frequent mistakes
 
+### ⭐ Most Popular Feature: Health Checks
+- **[Healthcheck Module](Tools-Healthcheck-Module)** - **Production-ready health check patterns**
+- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA with automatic failover
+- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast with health-based route control
+- **[Vincent Bernat's Health Check Guide](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)** - Excellent real-world patterns
+
+**Why health checks matter:** ExaBGP's killer feature is automatic route announcement/withdrawal based on service health. Your application controls its own BGP routing - announce when healthy, withdraw when failing. No manual intervention, no external monitoring required.
+
 ### Configuration
 - **[Configuration Syntax](Configuration-Configuration-Syntax)** - File format and syntax
 - **[Neighbor Configuration](Configuration-Neighbor-Configuration)** - Neighbor settings

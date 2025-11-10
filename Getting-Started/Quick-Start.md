@@ -27,10 +27,19 @@
 
 ExaBGP is a **pure BGP protocol implementation** that allows you to control BGP route announcements programmatically. It's the BGP swiss army knife of networking.
 
-**Common use cases:**
-- **DDoS Mitigation** via FlowSpec (only open-source implementation)
-- **High Availability** with health-check based route announcements
-- **Load Balancing** using BGP anycast and ECMP
+**🔥 Most Popular Use Case: Health-Check Based Routing**
+
+ExaBGP's killer feature is **automatic route control based on service health**:
+- Your application monitors its own health
+- When healthy → announce route via BGP → receive traffic
+- When failing → withdraw route via BGP → stop receiving traffic
+- **No external monitoring needed** - the application controls its own routing
+- **Automatic failover** - routers redirect traffic to healthy instances (5-15 seconds)
+
+**Other common use cases:**
+- **DDoS Mitigation** via FlowSpec (pioneered open-source FlowSpec)
+- **Anycast Management** with automatic site failover
+- **Load Balancing** using BGP ECMP across healthy instances
 - **Traffic Engineering** and SDN integration
 - **Network Automation** with application-driven routing
 
