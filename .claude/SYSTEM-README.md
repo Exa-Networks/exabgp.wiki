@@ -82,17 +82,20 @@ When factual errors are discovered:
 - Phase 4: Tier 3 Enhancement Documentation ✅
 - Phase 5: Reference & Polish ✅
 
-**Key Tracker**: `CLAUDE.md` in wiki root - comprehensive progress tracking
+**Key Tracker**: `.claude/CLAUDE.md` - comprehensive progress tracking
 
 ---
 
 ## Important Files
 
-### Documentation Trackers
-- `../CLAUDE.md` - Master progress tracker (session info, completed work, next actions)
-- `../DOCUMENTATION-PLAN.md` - Original master plan with all 75 planned files
-- `../RFC-SUPPORT.md` - RFC compliance reference
-- `../RFC-Information.md` - Detailed RFC implementation list
+### Documentation Trackers (in `.claude/`)
+- `CLAUDE.md` - Master progress tracker (session info, completed work, next actions)
+- `DOCUMENTATION-PLAN.md` - Original master plan with all 75 planned files
+- `SYSTEM-README.md` - This file (system reference for Claude Code sessions)
+
+### User Documentation (in wiki root)
+- `RFC-SUPPORT.md` - RFC compliance reference (published to wiki)
+- `RFC-Information.md` - Detailed RFC implementation list (published to wiki)
 
 ### Code Structure
 - `/common/wiki/` - All documentation (where you are now)
@@ -223,11 +226,34 @@ The `.claude/` directory contains 11 research files (188KB, 6,229 lines):
 ## Session Continuity
 
 For continuing work in future sessions:
-1. Read `CLAUDE.md` for latest status and next actions
+1. Read `.claude/CLAUDE.md` for latest status and next actions
 2. Check recent git commits for what was just completed
-3. Reference `DOCUMENTATION-PLAN.md` for overall structure
-4. Review this file (`SYSTEM-README.md`) for key technical facts
-5. Update `CLAUDE.md` with progress when completing major work
+3. Reference `.claude/DOCUMENTATION-PLAN.md` for overall structure
+4. Review this file (`.claude/SYSTEM-README.md`) for key technical facts
+5. Update `.claude/CLAUDE.md` with progress when completing major work
+
+---
+
+## File Organization
+
+**`.claude/` directory** - Claude Code internal files (NOT published to wiki):
+- `CLAUDE.md` - Progress tracker
+- `DOCUMENTATION-PLAN.md` - Master plan
+- `SYSTEM-README.md` - System reference
+- `README.md` - Research index
+- `architecture-overview.md` - Technical research
+- `use-cases-summary.md` - Use case research
+- `resources/` - Research materials (11 files total)
+- `commands/` - Future: slash commands
+- `templates/` - Future: reusable templates
+- `docs/` - Future: system documentation
+
+**Wiki root** - Published documentation only:
+- `Home.md` - Main navigation hub
+- `_Sidebar.md` - Navigation sidebar
+- `RFC-SUPPORT.md` - RFC compliance (user-facing)
+- `RFC-Information.md` - RFC details (user-facing)
+- All other `.md` files and subdirectories - User documentation
 
 ---
 
