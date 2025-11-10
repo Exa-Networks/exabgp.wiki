@@ -20,6 +20,13 @@ Health checks are essential for reliable ExaBGP deployments, ensuring routes are
 ## Table of Contents
 
 - [Overview](#overview)
+- [Built-in Healthcheck Module](#built-in-healthcheck-module) ⭐ **Recommended**
+  - [Quick Start](#quick-start-built-in-healthcheck)
+  - [Configuration Options](#configuration-options)
+  - [Health Check Commands](#health-check-commands)
+  - [Advertising Options](#advertising-options)
+  - [State Change Execution](#state-change-execution)
+  - [Examples](#built-in-healthcheck-examples)
 - [Basic Health Check Pattern](#basic-health-check-pattern)
 - [Health Check Types](#health-check-types)
   - [HTTP/HTTPS Health Checks](#httphttps-health-checks)
@@ -56,6 +63,429 @@ A **health check module** continuously monitors service health and controls BGP 
      ↓                   ↓                      ↓
   Service State    Rise/Fall Counters    ExaBGP Route Control
 ```
+
+---
+
+## Built-in Healthcheck Module
+
+⭐ **ExaBGP includes a production-ready healthcheck module** that you can use without writing custom scripts.
+
+### Quick Start (Built-in Healthcheck)
+
+**Basic usage:**
+```ini
+# /etc/exabgp/exabgp.conf
+neighbor 192.0.2.1 {
+    router-id 192.0.2.2;
+    local-address 192.0.2.2;
+    local-as 65001;
+    peer-as 65000;
+}
+
+process watch-haproxy {
+    run python -m exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --label haproxy;
+}
+
+process watch-mysql {
+    run python -m exabgp healthcheck --cmd "mysql -u check -e 'SELECT 1'" --label mysql;
+}
+```
+
+**What this does:**
+1. Runs health check command periodically (default: every 5 seconds)
+2. Announces IP addresses labeled `lo:haproxy*` when check passes
+3. Withdraws routes when check fails
+4. Handles IP address setup/teardown automatically
+
+---
+
+### Configuration Options
+
+The built-in healthcheck module accepts options via **command-line arguments** or **configuration file**.
+
+#### Command-line Usage
+
+```bash
+exabgp healthcheck --help
+python -m exabgp healthcheck --help
+```
+
+#### Configuration File
+
+Create `/etc/exabgp/healthcheck-haproxy.conf`:
+```ini
+debug
+name = haproxy
+interval = 10
+fast-interval = 1
+command = curl -sf http://127.0.0.1/healthcheck
+```
+
+Use in ExaBGP config:
+```ini
+process watch-haproxy {
+    run python -m exabgp healthcheck --config /etc/exabgp/healthcheck-haproxy.conf;
+}
+```
+
+---
+
+### Health Check Commands
+
+#### `--command`, `--cmd`, `-c CMD`
+**Health check command to execute.**
+
+```bash
+# HTTP check
+--cmd "curl -sf http://127.0.0.1/health"
+
+# TCP port check
+--cmd "nc -z 127.0.0.1 3306"
+
+# Custom script
+--cmd "/usr/local/bin/check-service.sh"
+
+# MySQL check
+--cmd "mysql -u check -e 'SELECT 1'"
+
+# Multi-step check
+--cmd "sh -c 'curl -sf http://127.0.0.1/health && redis-cli ping'"
+```
+
+**Command exit codes:**
+- **0**: Service healthy
+- **Non-zero**: Service unhealthy
+
+#### Timing Options
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--interval N`, `-i N` | 5 | Wait N seconds between health checks |
+| `--fast-interval N`, `-f N` | 1 | Interval when state change is about to occur |
+| `--timeout N`, `-t N` | 5 | Command execution timeout |
+| `--rise N` | 3 | Consecutive passes before considering service UP |
+| `--fall N` | 2 | Consecutive failures before considering service DOWN |
+
+**Example: Faster detection**
+```bash
+--interval 2 --fast-interval 0.5 --timeout 2 --rise 2 --fall 2
+```
+
+#### Disable File
+
+| Option | Description |
+|--------|-------------|
+| `--disable FILE` | If FILE exists, service is considered disabled |
+
+**Use case: Manual service drain**
+```bash
+# In ExaBGP config
+--disable /var/run/exabgp-haproxy.disabled
+
+# To drain service:
+touch /var/run/exabgp-haproxy.disabled
+
+# To re-enable:
+rm /var/run/exabgp-haproxy.disabled
+```
+
+---
+
+### Advertising Options
+
+#### IP Address Selection
+
+| Option | Description |
+|--------|-------------|
+| `--ip IP` | Advertise this IP address or network (CIDR notation) |
+| `--ip-ifname IP%IFNAME` | Bind IP to specific interface (e.g., `192.168.1.1%eth0`) |
+| `--label LABEL` | Announce IPs with labels matching `IFNAME:LABEL*` |
+| `--label-exact-match` | Match label exactly (not as prefix) |
+| `--start-ip N` | Index of first IP in list (default: 0) |
+
+**Examples:**
+
+**Option 1: Explicit IP:**
+```bash
+--ip 100.64.1.1/32
+```
+
+**Option 2: Label matching (recommended):**
+```bash
+# Announce all IPs labeled lo:haproxy*
+--label haproxy
+
+# Matches:
+#   lo:haproxy1 (100.64.1.1/32)
+#   lo:haproxy2 (100.64.1.2/32)
+#   lo:haproxy3 (100.64.1.3/32)
+```
+
+**Option 3: Bind to specific interface:**
+```bash
+--ip-ifname 100.64.1.1%lo
+```
+
+#### IP Address Management
+
+| Option | Description |
+|--------|-------------|
+| `--no-ip-setup` | Don't configure missing IP addresses on interfaces |
+| `--dynamic-ip-setup` | Delete IPs when service DOWN/disabled, restore when UP |
+| `--sudo` | Use sudo for IP address operations |
+
+#### Next-hop and Preference
+
+| Option | Description |
+|--------|-------------|
+| `--next-hop IP`, `-N IP` | Self IP to use as BGP next-hop |
+| `--local-preference P` | LOCAL_PREF value for announced routes |
+
+#### Metrics (MED)
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--up-metric M` | 100 | MED when service is UP |
+| `--down-metric M` | 1000 | MED when service is DOWN |
+| `--disabled-metric M` | 500 | MED when service is disabled |
+| `--increase M` | 0 | Increment MED for each additional IP |
+
+**Example: Metric-based failover**
+```bash
+# Primary server: low MED when healthy
+--up-metric 100 --down-metric 1000
+
+# Backup server: higher MED
+--up-metric 200 --down-metric 1100
+```
+
+#### Communities
+
+| Option | Description |
+|--------|-------------|
+| `--community C` | Announce with standard community |
+| `--extended-community EC` | Announce with extended community |
+| `--large-community LC` | Announce with large community |
+| `--disabled-community C` | Community to use when disabled |
+
+**Example:**
+```bash
+--community 65001:100 --community 65001:200
+```
+
+#### AS-PATH Manipulation
+
+| Option | Description |
+|--------|-------------|
+| `--as-path ASPATH` | AS-PATH for all states |
+| `--up-as-path ASPATH` | AS-PATH when service UP |
+| `--down-as-path ASPATH` | AS-PATH when service DOWN |
+| `--disabled-as-path ASPATH` | AS-PATH when service disabled |
+
+**Example: Prepend when down**
+```bash
+--up-as-path "65001" --down-as-path "65001 65001 65001"
+```
+
+#### Route Withdrawal
+
+| Option | Description |
+|--------|-------------|
+| `--withdraw-on-down` | Withdraw route instead of increasing MED on failure |
+| `--deaggregate-networks` | Deaggregate networks specified in `--ip` |
+
+#### Advanced Options
+
+| Option | Description |
+|--------|-------------|
+| `--path-id PATHID` | BGP ADD-PATH path ID |
+| `--neighbor NEIGHBOR` | Advertise only to selected neighbors |
+| `--debounce` | Announce only on state changes (not every iteration) |
+
+---
+
+### State Change Execution
+
+Execute commands when service state changes:
+
+| Option | Description |
+|--------|-------------|
+| `--execute CMD` | Execute on any state change |
+| `--up-execute CMD` | Execute when service becomes UP |
+| `--down-execute CMD` | Execute when service becomes DOWN |
+| `--disabled-execute CMD` | Execute when service disabled |
+
+**Examples:**
+
+**Send alert when service goes down:**
+```bash
+--down-execute "mail -s 'Service DOWN' admin@example.com"
+```
+
+**Update monitoring system:**
+```bash
+--up-execute "/usr/local/bin/update-monitoring UP" \
+--down-execute "/usr/local/bin/update-monitoring DOWN"
+```
+
+**Slack notification:**
+```bash
+--down-execute "curl -X POST https://hooks.slack.com/... -d '{\"text\":\"HAProxy DOWN\"}'"
+```
+
+---
+
+### Built-in Healthcheck Examples
+
+#### Example 1: HTTP Health Check with Label
+
+```ini
+# /etc/exabgp/exabgp.conf
+neighbor 192.0.2.1 {
+    router-id 192.0.2.2;
+    local-address 192.0.2.2;
+    local-as 65001;
+    peer-as 65000;
+}
+
+process watch-web {
+    run python -m exabgp healthcheck \
+        --cmd "curl -sf http://127.0.0.1:80/health" \
+        --label web \
+        --interval 5 \
+        --rise 3 \
+        --fall 2;
+}
+```
+
+**IP setup on loopback:**
+```bash
+ip addr add 100.64.1.1/32 dev lo label lo:web1
+ip addr add 100.64.1.2/32 dev lo label lo:web2
+```
+
+#### Example 2: MySQL Health Check with Metrics
+
+```ini
+process watch-mysql {
+    run python -m exabgp healthcheck \
+        --cmd "mysql -u healthcheck -e 'SELECT 1'" \
+        --ip 100.64.2.1/32 \
+        --up-metric 100 \
+        --down-metric 1000 \
+        --rise 3 \
+        --fall 2 \
+        --community 65001:100;
+}
+```
+
+#### Example 3: Multiple Services with Different Metrics
+
+```ini
+# Primary HAProxy
+process watch-haproxy-primary {
+    run python -m exabgp healthcheck \
+        --cmd "curl -sf http://127.0.0.1:8080/health" \
+        --ip 100.64.10.1/32 \
+        --up-metric 100 \
+        --down-metric 1000 \
+        --community 65001:primary;
+}
+
+# Backup HAProxy (higher MED)
+process watch-haproxy-backup {
+    run python -m exabgp healthcheck \
+        --cmd "curl -sf http://127.0.0.2:8080/health" \
+        --ip 100.64.10.2/32 \
+        --up-metric 200 \
+        --down-metric 1100 \
+        --community 65001:backup;
+}
+```
+
+#### Example 4: Withdraw on Down (Anycast)
+
+```ini
+process watch-dns {
+    run python -m exabgp healthcheck \
+        --cmd "dig @127.0.0.1 example.com +short" \
+        --ip 8.8.8.8/32 \
+        --withdraw-on-down \
+        --rise 2 \
+        --fall 2;
+}
+```
+
+#### Example 5: With Disable File and Execution Hooks
+
+```ini
+process watch-api {
+    run python -m exabgp healthcheck \
+        --cmd "/usr/local/bin/check-api.sh" \
+        --label api \
+        --disable /var/run/exabgp-api.disabled \
+        --down-execute "logger 'API service DOWN - route withdrawn'" \
+        --up-execute "logger 'API service UP - route announced'" \
+        --debounce;
+}
+```
+
+#### Example 6: Configuration File
+
+**`/etc/exabgp/healthcheck-haproxy.conf`:**
+```ini
+# Logging
+debug
+syslog-facility = local0
+
+# Naming
+name = haproxy-primary
+
+# Health check
+interval = 5
+fast-interval = 1
+timeout = 3
+rise = 3
+fall = 2
+command = curl -sf http://127.0.0.1:8080/health
+
+# Advertising
+label = haproxy
+up-metric = 100
+down-metric = 1000
+community = 65001:100
+withdraw-on-down
+
+# Execution hooks
+down-execute = /usr/local/bin/alert-down.sh
+up-execute = /usr/local/bin/alert-up.sh
+```
+
+**ExaBGP config:**
+```ini
+process watch-haproxy {
+    run python -m exabgp healthcheck --config /etc/exabgp/healthcheck-haproxy.conf;
+}
+```
+
+---
+
+### Built-in Healthcheck vs Custom Scripts
+
+| Feature | Built-in Healthcheck | Custom Script |
+|---------|---------------------|---------------|
+| **Setup** | Zero code required | Write Python/Bash script |
+| **Rise/Fall dampening** | ✅ Built-in | Must implement manually |
+| **IP setup** | ✅ Automatic | Must implement manually |
+| **Logging** | ✅ Syslog support | Must implement manually |
+| **Metrics/MED** | ✅ Built-in | Must implement manually |
+| **Execution hooks** | ✅ Built-in | Must implement manually |
+| **Flexibility** | Limited to options | Unlimited |
+| **Complexity** | Simple | Custom logic possible |
+
+**Recommendation:**
+- **Use built-in healthcheck** for 90% of use cases (HTTP, TCP, command-based checks)
+- **Use custom script** only when you need complex logic (multi-step checks, weighted decisions, etc.)
 
 ---
 
