@@ -146,7 +146,7 @@ process my-program {
 **Example commands:**
 ```python
 # Announce
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
 # Withdraw
 print("withdraw route 100.10.0.0/24")
@@ -308,7 +308,7 @@ neighbor 192.168.1.1 {
 ### Command Flow
 
 ```
-1. Your program: print("announce route 100.10.0.0/24 next-hop self")
+1. Your program: print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 2. Process writes to STDOUT
 3. ExaBGP reads from process STDOUT
 4. ExaBGP parses command
@@ -353,7 +353,7 @@ routes = [
 ]
 
 for route in routes:
-    sys.stdout.write(f"announce route {route} next-hop self\n")
+    sys.stdout.write(f"announce route {route} next-hop 192.0.2.1\n")
     sys.stdout.flush()  # CRITICAL: Must flush!
 
 # Keep process alive
@@ -402,7 +402,7 @@ announced = False
 while True:
     if is_healthy():
         if not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             announced = True
     else:
@@ -486,8 +486,8 @@ process receive {
 sleep 2
 
 # Announce routes
-echo "announce route 100.10.0.0/24 next-hop self"
-echo "announce route 100.20.0.0/24 next-hop self"
+echo "announce route 100.10.0.0/24 next-hop 192.0.2.1"
+echo "announce route 100.20.0.0/24 next-hop 192.0.2.1"
 
 # Keep running
 while true; do
@@ -519,7 +519,7 @@ func main() {
     }
 
     for _, route := range routes {
-        fmt.Printf("announce route %s next-hop self\n", route)
+        fmt.Printf("announce route %s next-hop 192.0.2.1\n", route)
     }
 
     // Keep alive
@@ -591,18 +591,18 @@ ExaBGP automatically respawns crashed processes.
 
 ```python
 # WRONG - Not flushed, nothing happens
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
 # CORRECT - Flushed, ExaBGP receives it
-sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
+sys.stdout.write("announce route 100.10.0.0/24 next-hop 192.0.2.1\n")
 sys.stdout.flush()
 
 # ALSO CORRECT - Print and flush
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 
 # ALSO CORRECT - Unbuffered mode
-print("announce route 100.10.0.0/24 next-hop self", flush=True)
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1", flush=True)
 ```
 
 **Critical:** Always flush STDOUT, or use unbuffered mode:
@@ -645,7 +645,7 @@ while True:
 
 ```python
 # ExaBGP 4.x - No feedback
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 # Command sent, but no way to know if it worked
 ```
@@ -712,8 +712,8 @@ def send_command(command):
         return False
 
 # Send commands with verification
-send_command("announce route 100.10.0.0/24 next-hop self")
-send_command("announce route 100.20.0.0/24 next-hop self")
+send_command("announce route 100.10.0.0/24 next-hop 192.0.2.1")
+send_command("announce route 100.20.0.0/24 next-hop 192.0.2.1")
 
 # Keep running
 while True:
@@ -767,7 +767,7 @@ def send_with_retry(command, max_retries=3):
     return False
 
 # Use it
-if send_with_retry("announce route 100.10.0.0/24 next-hop self"):
+if send_with_retry("announce route 100.10.0.0/24 next-hop 192.0.2.1"):
     sys.stderr.write("[INFO] Route announced successfully\n")
 else:
     sys.stderr.write("[FATAL] Failed to announce route after retries\n")
@@ -796,7 +796,7 @@ def send_command_no_ack(command):
     sys.stderr.write(f"[SENT] {command}\n")
 
 # ExaBGP 4.x style
-send_command_no_ack("announce route 100.10.0.0/24 next-hop self")
+send_command_no_ack("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
 # Keep running
 while True:
@@ -839,7 +839,7 @@ def send_command(command):
         return True
 
 # Auto-adapts to ExaBGP version
-send_command("announce route 100.10.0.0/24 next-hop self")
+send_command("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 ```
 
 ---

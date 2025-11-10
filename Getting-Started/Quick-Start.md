@@ -98,7 +98,7 @@ neighbor 192.168.1.1 {
 
     # Announce a static route
     static {
-        route 100.10.0.0/24 next-hop self;
+        route 100.10.0.0/24 next-hop 192.168.1.2;
     }
 }
 ```
@@ -172,7 +172,7 @@ while True:
     if is_service_healthy():
         if not announced:
             # Announce route - service is UP
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             announced = True
             sys.stderr.write(f"[HEALTHCHECK] Service UP - announced {SERVICE_IP}/32\n")
@@ -265,7 +265,7 @@ ExaBGP uses a simple **STDIN/STDOUT** API:
 
 **To announce a route:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 ```
 
 **To withdraw a route:**
@@ -306,7 +306,7 @@ Multiple servers announce the same IP. Router uses ECMP to distribute load:
 
 ```python
 # Each server announces the same service IP
-print("announce route 100.10.0.100/32 next-hop self")
+print("announce route 100.10.0.100/32 next-hop 192.0.2.1")
 ```
 
 If one server fails (route withdrawn), traffic automatically goes to healthy servers.
@@ -317,10 +317,10 @@ Control traffic paths with BGP communities and metrics:
 
 ```python
 # Prefer this path (lower MED)
-print("announce route 100.10.0.0/24 next-hop self med 100")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100")
 
 # Backup path (higher MED)
-print("announce route 100.10.0.0/24 next-hop self med 200")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 200")
 ```
 
 ---
@@ -392,18 +392,18 @@ kill -TERM $(pidof exabgp)
 
 ```python
 # IPv4 Unicast
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 print("withdraw route 100.10.0.0/24")
 
 # IPv6 Unicast
-print("announce route 2001:db8::/32 next-hop self")
+print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 
 # FlowSpec
 print("announce flow route { match { destination 100.10.0.0/24; } then { discard; } }")
 
 # With attributes
-print("announce route 100.10.0.0/24 next-hop self med 100 local-preference 200")
-print("announce route 100.10.0.0/24 next-hop self community [65000:100]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100 local-preference 200")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 community [65000:100]")
 
 # Flush output (critical!)
 sys.stdout.flush()

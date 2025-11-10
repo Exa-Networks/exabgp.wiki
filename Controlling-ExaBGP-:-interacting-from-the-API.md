@@ -25,14 +25,14 @@ every `announce` command has it `withdraw` equivalent.
 
 ### Examples
 ##### announce
-* `exabgpcli announce route 10.0.0.1/24 next-hop self community [no-export]`
-* `exabgpcli announce route 10.0.0.1/24 next-hop self community [666:666]`
-* `exabgpcli neighbor 1.2.3.4 announce route 10.0.0.1/24 next-hop self extended-community [123456:666]`
-* `exabgpcli neighbor \* announce route 10.0.0.1/24 next-hop self extended-community [123456:666]`
+* `exabgpcli announce route 10.0.0.1/24 next-hop 192.0.2.1 community [no-export]`
+* `exabgpcli announce route 10.0.0.1/24 next-hop 192.0.2.1 community [666:666]`
+* `exabgpcli neighbor 1.2.3.4 announce route 10.0.0.1/24 next-hop 192.0.2.1 extended-community [123456:666]`
+* `exabgpcli neighbor \* announce route 10.0.0.1/24 next-hop 192.0.2.1 extended-community [123456:666]`
 
 ##### withdraw
-* `exabgpcli withdraw route 10.0.0.1/24 next-hop self community [666:666]`
-* `exabgpcli neighbor 1.2.3.4 withdraw route 10.0.0.1/24 next-hop self extended-community [123456:666]`
+* `exabgpcli withdraw route 10.0.0.1/24 next-hop 192.0.2.1 community [666:666]`
+* `exabgpcli neighbor 1.2.3.4 withdraw route 10.0.0.1/24 next-hop 192.0.2.1 extended-community [123456:666]`
 * `exabgpcli neighbor 1.2.3.4 withdraw route 10.0.0.1/24`
 
 

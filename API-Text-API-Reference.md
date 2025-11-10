@@ -38,7 +38,7 @@ process my-program {
 import sys
 
 # Announce a route
-sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
+sys.stdout.write("announce route 100.10.0.0/24 next-hop 192.0.2.1\n")
 sys.stdout.flush()  # CRITICAL - always flush!
 
 # Withdraw a route
@@ -81,23 +81,20 @@ sys.stdout.flush()
 
 **IPv4:**
 ```python
-# Using 'self' (recommended)
-print("announce route 100.10.0.0/24 next-hop self")
-
-# Explicit next-hop
-print("announce route 100.10.0.0/24 next-hop 192.168.1.2")
+# IPv4 prefix with explicit next-hop
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
 # /32 host route
-print("announce route 100.10.0.100/32 next-hop self")
+print("announce route 100.10.0.100/32 next-hop 192.0.2.1")
 ```
 
 **IPv6:**
 ```python
 # IPv6 prefix
-print("announce route 2001:db8::/32 next-hop self")
+print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 
 # IPv6 /128 host route
-print("announce route 2001:db8::100/128 next-hop self")
+print("announce route 2001:db8::100/128 next-hop 2001:db8::1")
 ```
 
 ### Withdrawal
@@ -118,15 +115,13 @@ print("withdraw route 2001:db8::/32")
 
 ### Next-Hop
 
-**Using 'self' (recommended):**
-```python
-print("announce route 100.10.0.0/24 next-hop self")
-# ExaBGP auto-fills with local-address
-```
+> **⚠️ Warning**: `next-hop self` is an EXPERIMENTAL feature. Always use explicit next-hop IP addresses in production.
 
-**Explicit next-hop:**
+**Explicit next-hop (recommended):**
 ```python
-print("announce route 100.10.0.0/24 next-hop 192.168.1.2")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
+# Use the appropriate next-hop IP for your network
+print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 ```
 
@@ -144,10 +139,10 @@ Lower MED is preferred. Use for traffic engineering.
 
 ```python
 # Preferred path (lower MED)
-print("announce route 100.10.0.0/24 next-hop self med 50")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 50")
 
 # Backup path (higher MED)
-print("announce route 100.10.0.0/24 next-hop self med 100")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100")
 ```
 
 ---
@@ -158,10 +153,10 @@ Higher local-preference is preferred. iBGP only.
 
 ```python
 # Preferred path (higher local-pref)
-print("announce route 100.10.0.0/24 next-hop self local-preference 200")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 local-preference 200")
 
 # Less preferred
-print("announce route 100.10.0.0/24 next-hop self local-preference 100")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 local-preference 100")
 ```
 
 ---
@@ -170,21 +165,21 @@ print("announce route 100.10.0.0/24 next-hop self local-preference 100")
 
 **Normal announcement:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 # AS path: [ 65001 ] (your local-as)
 ```
 
 **AS path prepending:**
 ```python
 # Prepend your AS twice
-print("announce route 100.10.0.0/24 next-hop self as-path [ 65001 65001 65001 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 as-path [ 65001 65001 65001 ]")
 # AS path becomes: 65001 65001 65001 (looks like longer path)
 ```
 
 **Custom AS path:**
 ```python
 # Announce as if from different AS
-print("announce route 100.10.0.0/24 next-hop self as-path [ 65002 65003 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 as-path [ 65002 65003 ]")
 ```
 
 ---
@@ -194,14 +189,14 @@ print("announce route 100.10.0.0/24 next-hop self as-path [ 65002 65003 ]")
 **Standard communities (RFC 1997):**
 ```python
 # Single community
-print("announce route 100.10.0.0/24 next-hop self community [ 65001:100 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 community [ 65001:100 ]")
 
 # Multiple communities
-print("announce route 100.10.0.0/24 next-hop self community [ 65001:100 65001:200 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 community [ 65001:100 65001:200 ]")
 
 # Well-known communities
-print("announce route 100.10.0.0/24 next-hop self community [ no-export ]")
-print("announce route 100.10.0.0/24 next-hop self community [ no-advertise ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 community [ no-export ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 community [ no-advertise ]")
 ```
 
 **Well-known communities:**
@@ -212,19 +207,19 @@ print("announce route 100.10.0.0/24 next-hop self community [ no-advertise ]")
 **Extended communities (RFC 4360):**
 ```python
 # Route target
-print("announce route 100.10.0.0/24 next-hop self extended-community [ target:65001:100 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 extended-community [ target:65001:100 ]")
 
 # Route origin
-print("announce route 100.10.0.0/24 next-hop self extended-community [ origin:65001:100 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 extended-community [ origin:65001:100 ]")
 
 # Multiple
-print("announce route 100.10.0.0/24 next-hop self extended-community [ target:65001:100 target:65001:200 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 extended-community [ target:65001:100 target:65001:200 ]")
 ```
 
 **Large communities (RFC 8092):**
 ```python
 # Format: global:local1:local2
-print("announce route 100.10.0.0/24 next-hop self large-community [ 65001:100:200 ]")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 large-community [ 65001:100:200 ]")
 ```
 
 ---
@@ -233,13 +228,13 @@ print("announce route 100.10.0.0/24 next-hop self large-community [ 65001:100:20
 
 ```python
 # IGP origin (default)
-print("announce route 100.10.0.0/24 next-hop self origin igp")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 origin igp")
 
 # EGP origin
-print("announce route 100.10.0.0/24 next-hop self origin egp")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 origin egp")
 
 # Incomplete origin
-print("announce route 100.10.0.0/24 next-hop self origin incomplete")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 origin incomplete")
 ```
 
 ---
@@ -248,7 +243,7 @@ print("announce route 100.10.0.0/24 next-hop self origin incomplete")
 
 ```python
 # Complex announcement with multiple attributes
-print("announce route 100.10.0.0/24 next-hop self "
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1 "
       "med 100 "
       "local-preference 200 "
       "community [ 65001:100 65001:200 ] "
@@ -541,20 +536,20 @@ Layer 3 VPN (RFC 4364) for MPLS VPNs.
 ```python
 # Basic L3VPN route
 print("announce vpn 100.10.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "label 10000")
 
 # With route target
 print("announce vpn 100.10.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label 10000")
 
 # Multiple route targets (export to multiple VRFs)
 print("announce vpn 100.10.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 target:65001:200 ] "
       "label 10000")
@@ -579,7 +574,7 @@ Ethernet VPN (RFC 7432) for data center fabrics.
 print("announce evpn mac-ip "
       "aa:bb:cc:dd:ee:ff "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 10000 ] "
       "extended-community [ target:65001:100 ]")
 ```
@@ -589,7 +584,7 @@ print("announce evpn mac-ip "
 print("announce evpn mac-ip "
       "aa:bb:cc:dd:ee:ff 100.10.0.100 "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 10000 ] "
       "extended-community [ target:65001:100 ]")
 ```
@@ -599,7 +594,7 @@ print("announce evpn mac-ip "
 print("announce evpn mac-ip "
       "aa:bb:cc:dd:ee:ff 100.10.0.100 "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 5000 ] "
       "extended-community [ target:65001:100 encapsulation:vxlan ]")
 ```
@@ -610,7 +605,7 @@ print("announce evpn mac-ip "
 print("announce evpn multicast "
       "100.10.0.1 "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "extended-community [ target:65001:100 ]")
 ```
 
@@ -725,7 +720,7 @@ announced = False
 while True:
     if is_healthy():
         if not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             announced = True
     else:
@@ -781,7 +776,7 @@ import time
 time.sleep(2)
 
 # This server gets most traffic (lower MED)
-sys.stdout.write("announce route 100.10.0.100/32 next-hop self med 100\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1 med 100\n")
 sys.stdout.flush()
 
 # Another server as backup (higher MED)
@@ -801,7 +796,7 @@ time.sleep(2)
 
 # Mark route with community for policy
 sys.stdout.write(
-    "announce route 100.10.0.0/24 next-hop self "
+    "announce route 100.10.0.0/24 next-hop 192.0.2.1 "
     "community [ 65001:100 ] "
     "local-preference 200\n"
 )
@@ -816,13 +811,13 @@ sys.stdout.flush()
 
 **Wrong:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 # Nothing happens - stuck in buffer
 ```
 
 **Correct:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()  # Now it works
 ```
 
@@ -838,7 +833,7 @@ print("announce route 100.10.0.0/24")
 
 **Correct:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 ```
 
 ---
@@ -847,13 +842,13 @@ print("announce route 100.10.0.0/24 next-hop self")
 
 **Wrong:**
 ```python
-print("announce 100.10.0.0/24 next-hop self")
+print("announce 100.10.0.0/24 next-hop 192.0.2.1")
 # Missing 'route' keyword
 ```
 
 **Correct:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 ```
 
 ---
@@ -877,7 +872,7 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 **Wrong:**
 ```python
-print("withdraw route 100.10.0.0/24 next-hop self")
+print("withdraw route 100.10.0.0/24 next-hop 192.0.2.1")
 # Withdraw doesn't need attributes
 ```
 
@@ -892,7 +887,7 @@ print("withdraw route 100.10.0.0/24")
 
 ### IPv4 Unicast
 ```python
-announce route <prefix> next-hop self [attributes]
+announce route <prefix> next-hop 192.0.2.1 [attributes]
 withdraw route <prefix>
 ```
 
@@ -904,13 +899,13 @@ withdraw flow route { match { <conditions>; } }
 
 ### L3VPN
 ```python
-announce vpn <prefix> next-hop self route-distinguisher <rd> label <label> [extended-community [...]]
+announce vpn <prefix> next-hop 192.0.2.1 route-distinguisher <rd> label <label> [extended-community [...]]
 withdraw vpn <prefix> route-distinguisher <rd>
 ```
 
 ### EVPN
 ```python
-announce evpn mac-ip <mac> [<ip>] route-distinguisher <rd> next-hop self label [<label>] extended-community [...]
+announce evpn mac-ip <mac> [<ip>] route-distinguisher <rd> next-hop 192.0.2.1 label [<label>] extended-community [...]
 withdraw evpn mac-ip <mac> route-distinguisher <rd>
 ```
 

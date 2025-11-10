@@ -89,7 +89,7 @@ Traffic engineering technique where the local AS is prepended multiple times to 
 
 **Example:**
 ```python
-announce route 10.0.0.0/24 next-hop self as-path [65001 65001 65001]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [65001 65001 65001]
 ```
 
 **See also:** [Attribute Reference - AS_PATH](Reference-Attribute-Reference#as_path-type-2)
@@ -539,7 +539,7 @@ neighbor 192.168.1.1 {
 **EBGP:** Changed to advertising router
 **IBGP:** Preserved (not changed)
 
-**ExaBGP convenience:** `next-hop self` uses local address.
+> **⚠️ Warning**: `next-hop self` is an EXPERIMENTAL feature. For production use, specify an explicit next-hop IP address instead.
 
 **See also:** [Attribute Reference - NEXT_HOP](Reference-Attribute-Reference#next_hop-type-3)
 

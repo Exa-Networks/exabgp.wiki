@@ -336,12 +336,12 @@ while True:
 **Announce IPv6 multicast route:**
 ```python
 # Basic announcement
-print("announce route 2001:db8:1::/48 next-hop self")
+print("announce route 2001:db8:1::/48 next-hop 2001:db8::1")
 sys.stdout.flush()
 
 # With BGP attributes
 print("announce route 2001:db8:1::/48 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "local-preference 200 "
       "med 10 "
       "community [ 65001:100 ]")
@@ -356,7 +356,7 @@ sys.stdout.flush()
 
 **Withdraw IPv6 multicast route:**
 ```python
-print("withdraw route 2001:db8:1::/48 next-hop self")
+print("withdraw route 2001:db8:1::/48 next-hop 2001:db8::1")
 sys.stdout.flush()
 ```
 
@@ -465,7 +465,7 @@ while True:
 ```python
 # Announce IPv6 IPTV source network
 print("announce route 2001:db8:iptv::/48 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "local-preference 300 "
       "community [ 65001:IPTV-PRIMARY ]")
 ```
@@ -583,7 +583,7 @@ protocols {
 print("announce route 2001:db8:1::/48 next-hop 2001:db8::1")
 
 # Valid: "self" (ExaBGP uses local-address)
-print("announce route 2001:db8:1::/48 next-hop self")
+print("announce route 2001:db8:1::/48 next-hop 2001:db8::1")
 
 # Invalid: Loopback (::1)
 print("announce route 2001:db8:1::/48 next-hop ::1")  # Error
@@ -703,7 +703,7 @@ ip -6 maddress show  # Show IPv6 multicast group memberships
 print("announce route 2001:db8:1::/48 next-hop 2001:db8::1")
 
 # "self" uses local-address (must be global unicast)
-print("announce route 2001:db8:1::/48 next-hop self")
+print("announce route 2001:db8:1::/48 next-hop 2001:db8::1")
 ```
 
 **Link-Local Next-Hop** (Valid but use with caution):

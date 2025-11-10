@@ -195,7 +195,7 @@ while True:
 
     sys.stdout.write(
         f"announce route {PREFIX} "
-        f"next-hop self "
+        f"next-hop 192.0.2.1 "
         f"as-path [ {as_path} ]\n"
     )
     sys.stdout.flush()
@@ -283,7 +283,7 @@ while True:
 
     sys.stdout.write(
         f"announce route {PREFIX} "
-        f"next-hop self "
+        f"next-hop 192.0.2.1 "
         f"as-path [ {as_path} ]\n"
     )
     sys.stdout.flush()
@@ -360,7 +360,7 @@ time.sleep(2)
 while True:
     sys.stdout.write(
         f"announce route {PREFIX} "
-        f"next-hop self "
+        f"next-hop 192.0.2.1 "
         f"med {MED}\n"
     )
     sys.stdout.flush()
@@ -411,7 +411,7 @@ while True:
 
     sys.stdout.write(
         f"announce route {PREFIX} "
-        f"next-hop self "
+        f"next-hop 192.0.2.1 "
         f"med {med}\n"
     )
     sys.stdout.flush()
@@ -488,7 +488,7 @@ while True:
 
     sys.stdout.write(
         f"announce route {PREFIX} "
-        f"next-hop self "
+        f"next-hop 192.0.2.1 "
         f"community [{community_str}]\n"
     )
     sys.stdout.flush()
@@ -528,7 +528,7 @@ while True:
         # Under attack - signal blackhole
         sys.stdout.write(
             f"announce route {PREFIX} "
-            f"next-hop self "
+            f"next-hop 192.0.2.1 "
             f"community [{BLACKHOLE_COMMUNITY}]\n"
         )
         sys.stderr.write(f"[TE] Under attack, blackholing {PREFIX}\n")
@@ -536,7 +536,7 @@ while True:
         # Normal operation - announce without blackhole
         sys.stdout.write(
             f"announce route {PREFIX} "
-            f"next-hop self\n"
+            f"next-hop 192.0.2.1\n"
         )
 
     sys.stdout.flush()
@@ -676,7 +676,7 @@ while True:
     for prefix in PREFIXES:
         sys.stdout.write(
             f"announce route {prefix} "
-            f"next-hop self "
+            f"next-hop 192.0.2.1 "
             f"med {MED}\n"
         )
 
@@ -904,7 +904,7 @@ while True:
 
         sys.stdout.write(
             f"announce route {PREFIX} "
-            f"next-hop self "
+            f"next-hop 192.0.2.1 "
             f"as-path [ {as_path} ]\n"
         )
 
@@ -1005,7 +1005,7 @@ def announce_prefix(prefix, neighbor_ip, config):
     community_str = ' '.join(communities) if communities else ''
 
     # Build announcement
-    announcement = f"announce route {prefix} next-hop self"
+    announcement = f"announce route {prefix} next-hop 192.0.2.1"
     announcement += f" med {med}"
     announcement += f" as-path [ {as_path} ]"
     if community_str:

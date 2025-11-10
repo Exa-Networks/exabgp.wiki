@@ -327,7 +327,7 @@ while True:
 **Basic VPN route:**
 ```python
 print("announce vpn 10.1.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label [ 10000 ]")
@@ -337,7 +337,7 @@ sys.stdout.flush()
 **With multiple attributes:**
 ```python
 print("announce vpn 10.1.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label [ 10000 ] "
@@ -351,7 +351,7 @@ sys.stdout.flush()
 
 ```python
 print("announce vpn 2001:db8:1::/48 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label [ 10000 ]")
@@ -362,7 +362,7 @@ sys.stdout.flush()
 
 ```python
 print("withdraw vpn 10.1.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label [ 10000 ]")
@@ -520,11 +520,11 @@ Result: Customer VRF imports private routes + default route
 
 ```python
 # Incorrect
-print("announce vpn 10.1.0.0/24 next-hop self label [ 10000 ]")
+print("announce vpn 10.1.0.0/24 next-hop 192.0.2.1 label [ 10000 ]")
 
 # Correct
 print("announce vpn 10.1.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "  # Required
       "label [ 10000 ]")
 ```
@@ -537,7 +537,7 @@ print("announce vpn 10.1.0.0/24 "
 
 ```python
 print("announce vpn 10.1.0.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "  # Required
       "label [ 10000 ]")

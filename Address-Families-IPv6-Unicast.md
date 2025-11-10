@@ -198,7 +198,7 @@ while True:
 
 ```python
 # Simplest form (using 'self' for next-hop)
-print("announce route 2001:db8::/32 next-hop self")
+print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 sys.stdout.flush()
 
 # Explicit IPv6 next-hop
@@ -206,13 +206,13 @@ print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 sys.stdout.flush()
 
 # /128 host route (anycast service IP)
-print("announce route 2001:db8:100::1/128 next-hop self")
+print("announce route 2001:db8:100::1/128 next-hop 2001:db8::1")
 sys.stdout.flush()
 
 # Common IPv6 prefix allocations
-print("announce route 2001:db8:1000::/36 next-hop self")  # /36 allocation
-print("announce route 2001:db8:2000::/48 next-hop self")  # /48 site prefix
-print("announce route 2001:db8:3000::/64 next-hop self")  # /64 subnet
+print("announce route 2001:db8:1000::/36 next-hop 2001:db8::1")  # /36 allocation
+print("announce route 2001:db8:2000::/48 next-hop 2001:db8::1")  # /48 site prefix
+print("announce route 2001:db8:3000::/64 next-hop 2001:db8::1")  # /64 subnet
 sys.stdout.flush()
 ```
 
@@ -221,26 +221,26 @@ sys.stdout.flush()
 ```python
 # With LOCAL_PREF and MED
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "local-preference 200 "
       "med 50")
 sys.stdout.flush()
 
 # With communities
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "community [ 65001:100 65001:200 ]")
 sys.stdout.flush()
 
 # With AS-PATH prepending
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "as-path [ 65001 65001 65001 ]")  # Prepend own AS 3 times
 sys.stdout.flush()
 
 # Complete example
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "local-preference 200 "
       "med 50 "
       "community [ 65001:100 ] "
@@ -254,13 +254,13 @@ sys.stdout.flush()
 ```python
 # With large communities (recommended for IPv6)
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "large-community [ 65001:100:200 ]")
 sys.stdout.flush()
 
 # With extended communities
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "extended-community [ origin:65001:100 ]")
 sys.stdout.flush()
 ```
@@ -269,7 +269,7 @@ sys.stdout.flush()
 
 ```python
 # Withdraw IPv6 route (must match announcement exactly)
-print("withdraw route 2001:db8::/32 next-hop self")
+print("withdraw route 2001:db8::/32 next-hop 2001:db8::1")
 sys.stdout.flush()
 
 # Withdraw with explicit next-hop
@@ -366,10 +366,10 @@ IPv6 unicast supports **all the same BGP attributes as IPv4**:
 
 ```python
 # IPv4
-print("announce route 192.0.2.0/24 next-hop self med 50")
+print("announce route 192.0.2.0/24 next-hop 2001:db8::1 med 50")
 
 # IPv6 (same syntax, different prefix)
-print("announce route 2001:db8::/32 next-hop self med 50")
+print("announce route 2001:db8::/32 next-hop 2001:db8::1 med 50")
 ```
 
 ---
@@ -401,11 +401,11 @@ def check_dns_health():
         return False
 
 def announce():
-    print(f"announce route {DNS_ANYCAST_IP} next-hop self")
+    print(f"announce route {DNS_ANYCAST_IP} next-hop 2001:db8::1")
     sys.stdout.flush()
 
 def withdraw():
-    print(f"withdraw route {DNS_ANYCAST_IP} next-hop self")
+    print(f"withdraw route {DNS_ANYCAST_IP} next-hop 2001:db8::1")
     sys.stdout.flush()
 
 announced = False
@@ -443,13 +443,13 @@ def check_service_health():
     return True
 
 def announce_both():
-    print(f"announce route {SERVICE_IPv4} next-hop self")
-    print(f"announce route {SERVICE_IPv6} next-hop self")
+    print(f"announce route {SERVICE_IPv4} next-hop 2001:db8::1")
+    print(f"announce route {SERVICE_IPv6} next-hop 2001:db8::1")
     sys.stdout.flush()
 
 def withdraw_both():
-    print(f"withdraw route {SERVICE_IPv4} next-hop self")
-    print(f"withdraw route {SERVICE_IPv6} next-hop self")
+    print(f"withdraw route {SERVICE_IPv4} next-hop 2001:db8::1")
+    print(f"withdraw route {SERVICE_IPv6} next-hop 2001:db8::1")
     sys.stdout.flush()
 
 announced = False
@@ -485,7 +485,7 @@ def get_load_metric():
 def announce_with_load():
     med = get_load_metric()
     print(f"announce route {SERVICE_PREFIX} "
-          f"next-hop self "
+          f"next-hop 2001:db8::1 "
           f"med {med}")
     sys.stdout.flush()
     print(f"[INFO] Announced {SERVICE_PREFIX} with MED {med}", file=sys.stderr)
@@ -502,7 +502,7 @@ while True:
 ```python
 # Announce aggregate /32
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "atomic-aggregate "
       "aggregator 2001:db8::1:65001")
 sys.stdout.flush()
@@ -510,7 +510,7 @@ sys.stdout.flush()
 # Suppress more-specific /48 prefixes with NO_ADVERTISE
 for i in range(1, 10):
     print(f"announce route 2001:db8:{i:x}000::/48 "
-          f"next-hop self "
+          f"next-hop 2001:db8::1 "
           f"community [ no-advertise ]")
 sys.stdout.flush()
 ```
@@ -522,13 +522,13 @@ sys.stdout.flush()
 ```python
 # Primary path (short AS-PATH)
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "as-path [ 65001 ]")
 sys.stdout.flush()
 
 # Backup path (longer AS-PATH via prepending)
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "as-path [ 65001 65001 65001 65001 ] "
       "community [ 65001:backup ]")
 sys.stdout.flush()
@@ -552,14 +552,12 @@ IPv6 BGP can use two types of next-hop addresses:
 - Works across non-directly-connected peers
 - More compatible
 
-**Best Practice**: Use `next-hop self` and ensure local-address is a global unicast IPv6 address.
+> **⚠️ Warning**: `next-hop self` is an EXPERIMENTAL feature. Always use explicit next-hop IP addresses in production.
+
+**Best Practice**: Use explicit global unicast IPv6 next-hop addresses.
 
 ```python
-# Good: Using 'self' with global unicast local-address
-print("announce route 2001:db8::/32 next-hop self")
-sys.stdout.flush()
-
-# Explicit global unicast next-hop
+# Recommended: Explicit global unicast next-hop
 print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 sys.stdout.flush()
 ```
@@ -580,13 +578,13 @@ Some implementations support advertising IPv4 prefixes with IPv6 next-hop. ExaBG
 
 ```python
 # Incorrect
-print("announce route 2001:db8:0:0:0:0:0:0/32 next-hop self")  # Not compressed
+print("announce route 2001:db8:0:0:0:0:0:0/32 next-hop 2001:db8::1")  # Not compressed
 
 # Correct (compressed)
-print("announce route 2001:db8::/32 next-hop self")
+print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 
 # Also correct (fully expanded)
-print("announce route 2001:0db8:0000:0000:0000:0000:0000:0000/32 next-hop self")
+print("announce route 2001:0db8:0000:0000:0000:0000:0000:0000/32 next-hop 2001:db8::1")
 ```
 
 ### Error: "IPv6 unicast family not enabled"
@@ -622,7 +620,7 @@ protocols {
 
 **Cause**: IPv6 next-hop address is not in a connected network.
 
-**Solution**: Ensure next-hop is reachable. Use `next-hop self` with proper local-address.
+**Solution**: Ensure next-hop is reachable. Use `next-hop 2001:db8::1` with proper local-address.
 
 ```ini
 neighbor 2001:db8::1 {
@@ -664,19 +662,19 @@ Common IPv6 prefix allocations:
 
 ```python
 # ISP allocation: /32
-print("announce route 2001:db8::/32 next-hop self")
+print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 
 # Large organization: /36 or /40
-print("announce route 2001:db8::/36 next-hop self")
+print("announce route 2001:db8::/36 next-hop 2001:db8::1")
 
 # Site/customer: /48
-print("announce route 2001:db8:1000::/48 next-hop self")
+print("announce route 2001:db8:1000::/48 next-hop 2001:db8::1")
 
 # Subnet: /64 (typical LAN size)
-print("announce route 2001:db8:1000:1::/64 next-hop self")
+print("announce route 2001:db8:1000:1::/64 next-hop 2001:db8::1")
 
 # Host/anycast: /128
-print("announce route 2001:db8::1/128 next-hop self")
+print("announce route 2001:db8::1/128 next-hop 2001:db8::1")
 ```
 
 ### 2. Implement Health Checks (Same as IPv4)
@@ -724,8 +722,8 @@ Run IPv4 and IPv6 together for maximum reach:
 ```python
 def announce_dual_stack():
     # Announce both IPv4 and IPv6
-    print("announce route 100.64.1.1/32 next-hop self")
-    print("announce route 2001:db8::1/128 next-hop self")
+    print("announce route 100.64.1.1/32 next-hop 2001:db8::1")
+    print("announce route 2001:db8::1/128 next-hop 2001:db8::1")
     sys.stdout.flush()
 ```
 
@@ -736,12 +734,12 @@ Large communities (96-bit) are better suited for IPv6 networks with large ASNs:
 ```python
 # Standard community (limited to 2-byte AS)
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "community [ 65001:100 ]")
 
 # Large community (supports 4-byte AS)
 print("announce route 2001:db8::/32 "
-      "next-hop self "
+      "next-hop 2001:db8::1 "
       "large-community [ 4200000000:100:200 ]")
 sys.stdout.flush()
 ```

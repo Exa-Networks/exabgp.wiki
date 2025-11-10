@@ -368,7 +368,7 @@ def validate_announce(prefix, nexthop):
 
 # Use it
 if validate_announce('100.10.0.0/24', 'self'):
-    print("announce route 100.10.0.0/24 next-hop self")
+    print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
     sys.stdout.flush()
 ```
 
@@ -420,7 +420,7 @@ def send_command_with_ack(command, timeout=5):
         return False
 
 # Use it
-if not send_command_with_ack("announce route 100.10.0.0/24 next-hop self"):
+if not send_command_with_ack("announce route 100.10.0.0/24 next-hop 192.0.2.1"):
     alert("[CRITICAL] Failed to announce route")
 ```
 
@@ -452,7 +452,7 @@ def send_with_retry(command, max_retries=3, initial_delay=1):
     return False
 
 # Use it
-if not send_with_retry("announce route 100.10.0.0/24 next-hop self"):
+if not send_with_retry("announce route 100.10.0.0/24 next-hop 192.0.2.1"):
     alert("[CRITICAL] Route announcement failed after retries")
     # Fall back to alternative route or alert operations
 ```
@@ -1212,7 +1212,7 @@ def announce_route():
     global announced
 
     try:
-        sys.stdout.write(f"announce route {CONFIG['service_ip']}/32 next-hop self\n")
+        sys.stdout.write(f"announce route {CONFIG['service_ip']}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced = True
         log('INFO', 'Route announced', prefix=f"{CONFIG['service_ip']}/32")

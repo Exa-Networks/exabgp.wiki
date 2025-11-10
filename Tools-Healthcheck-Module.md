@@ -98,13 +98,13 @@ def check_service_health():
 
 def announce_route():
     """Announce BGP route"""
-    print(f"announce route {SERVICE_IP} next-hop self")
+    print(f"announce route {SERVICE_IP} next-hop 192.0.2.1")
     sys.stdout.flush()
     logging.info(f"Announced route {SERVICE_IP}")
 
 def withdraw_route():
     """Withdraw BGP route"""
-    print(f"withdraw route {SERVICE_IP} next-hop self")
+    print(f"withdraw route {SERVICE_IP}")
     sys.stdout.flush()
     logging.warning(f"Withdrew route {SERVICE_IP}")
 
@@ -495,16 +495,16 @@ while True:
     status, med = graceful_degradation_check()
 
     if status == 'healthy':
-        print(f"announce route {SERVICE_IP} next-hop self med {med}")
+        print(f"announce route {SERVICE_IP} next-hop 192.0.2.1 med {med}")
         sys.stdout.flush()
 
     elif status == 'degraded':
-        print(f"announce route {SERVICE_IP} next-hop self med {med}")
+        print(f"announce route {SERVICE_IP} next-hop 192.0.2.1 med {med}")
         sys.stdout.flush()
         logging.warning("Service degraded - announcing with higher MED")
 
     elif status == 'down':
-        print(f"withdraw route {SERVICE_IP} next-hop self")
+        print(f"withdraw route {SERVICE_IP}")
         sys.stdout.flush()
 
     time.sleep(10)
@@ -707,14 +707,14 @@ class HealthState:
 
 def announce_route(med: int):
     """Announce BGP route with MED"""
-    cmd = f"announce route {CONFIG['service_ip']} next-hop self med {med}"
+    cmd = f"announce route {CONFIG['service_ip']} next-hop 192.0.2.1 med {med}"
     print(cmd)
     sys.stdout.flush()
     logging.info(f"Announced route with MED {med}")
 
 def withdraw_route():
     """Withdraw BGP route"""
-    cmd = f"withdraw route {CONFIG['service_ip']} next-hop self"
+    cmd = f"withdraw route {CONFIG['service_ip']} next-hop 192.0.2.1"
     print(cmd)
     sys.stdout.flush()
     logging.warning("Withdrew route")

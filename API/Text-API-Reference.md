@@ -81,23 +81,20 @@ sys.stdout.flush()
 
 **IPv4:**
 ```python
-# Using 'self' (recommended)
-print("announce route 100.10.0.0/24 next-hop self")
-
-# Explicit next-hop
-print("announce route 100.10.0.0/24 next-hop 192.168.1.2")
+# IPv4 prefix with explicit next-hop
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
 # /32 host route
-print("announce route 100.10.0.100/32 next-hop self")
+print("announce route 100.10.0.100/32 next-hop 192.0.2.1")
 ```
 
 **IPv6:**
 ```python
 # IPv6 prefix
-print("announce route 2001:db8::/32 next-hop self")
+print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 
 # IPv6 /128 host route
-print("announce route 2001:db8::100/128 next-hop self")
+print("announce route 2001:db8::100/128 next-hop 2001:db8::1")
 ```
 
 ### Withdrawal
@@ -118,15 +115,12 @@ print("withdraw route 2001:db8::/32")
 
 ### Next-Hop
 
-**Using 'self' (recommended):**
-```python
-print("announce route 100.10.0.0/24 next-hop self")
-# ExaBGP auto-fills with local-address
-```
+> **⚠️ Warning**: `next-hop self` is an EXPERIMENTAL feature. Always use explicit next-hop IP addresses in production.
 
-**Explicit next-hop:**
+**Explicit next-hop (recommended):**
 ```python
-print("announce route 100.10.0.0/24 next-hop 192.168.1.2")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
+# Use the appropriate next-hop IP for your network
 print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 ```
 

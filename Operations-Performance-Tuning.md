@@ -240,7 +240,7 @@ for i in range(0, len(routes), batch_size):
 
     # Send batch
     for route in batch:
-        sys.stdout.write(f"announce route {route} next-hop self\n")
+        sys.stdout.write(f"announce route {route} next-hop 192.0.2.1\n")
 
     # Flush after batch
     sys.stdout.flush()
@@ -456,7 +456,7 @@ def check_service():
 
 while True:
     if check_service():
-        sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
+        sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
     else:
         sys.stdout.write("withdraw route 100.10.0.100/32\n")
 
@@ -580,14 +580,14 @@ done
 # ✅ GOOD: Batch output
 messages = []
 for route in routes:
-    messages.append(f"announce route {route} next-hop self")
+    messages.append(f"announce route {route} next-hop 192.0.2.1")
 
 sys.stdout.write('\n'.join(messages) + '\n')
 sys.stdout.flush()
 
 # ❌ BAD: Flush after every route
 for route in routes:
-    sys.stdout.write(f"announce route {route} next-hop self\n")
+    sys.stdout.write(f"announce route {route} next-hop 192.0.2.1\n")
     sys.stdout.flush()  # Too many flushes!
 ```
 
@@ -601,7 +601,7 @@ import io
 output = io.TextIOWrapper(sys.stdout.buffer, line_buffering=False)
 
 # Write messages
-output.write("announce route 10.0.0.0/8 next-hop self\n")
+output.write("announce route 10.0.0.0/8 next-hop 192.0.2.1\n")
 output.flush()  # Flush when ready
 ```
 
@@ -663,7 +663,7 @@ cat > /tmp/bench-announce.py <<'EOF'
 #!/usr/bin/env python3
 import sys
 for i in range(1000):
-    sys.stdout.write(f"announce route 100.{i//256}.{i%256}.0/24 next-hop self\n")
+    sys.stdout.write(f"announce route 100.{i//256}.{i%256}.0/24 next-hop 192.0.2.1\n")
 sys.stdout.flush()
 EOF
 
@@ -719,7 +719,7 @@ start = time.time()
 for i in range(10):  # 10 iterations
     # Announce all
     for route in routes:
-        sys.stdout.write(f"announce route {route} next-hop self\n")
+        sys.stdout.write(f"announce route {route} next-hop 192.0.2.1\n")
     sys.stdout.flush()
 
     time.sleep(1)

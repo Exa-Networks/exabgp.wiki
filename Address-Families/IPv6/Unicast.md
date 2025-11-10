@@ -552,14 +552,12 @@ IPv6 BGP can use two types of next-hop addresses:
 - Works across non-directly-connected peers
 - More compatible
 
-**Best Practice**: Use `next-hop self` and ensure local-address is a global unicast IPv6 address.
+> **⚠️ Warning**: `next-hop self` is an EXPERIMENTAL feature. Always use explicit next-hop IP addresses in production.
+
+**Best Practice**: Use explicit global unicast IPv6 next-hop addresses.
 
 ```python
-# Good: Using 'self' with global unicast local-address
-print("announce route 2001:db8::/32 next-hop self")
-sys.stdout.flush()
-
-# Explicit global unicast next-hop
+# Recommended: Explicit global unicast next-hop
 print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 sys.stdout.flush()
 ```

@@ -395,7 +395,7 @@ data:
                         continue
 
                     # Announce route
-                    msg = f'announce route {ip}/32 next-hop self\n'
+                    msg = f'announce route {ip}/32 next-hop 192.0.2.1\n'
                     sys.stdout.write(msg)
                     sys.stdout.flush()
 
@@ -411,7 +411,7 @@ data:
                         continue
 
                     # Withdraw route
-                    msg = f'withdraw route {ip}/32 next-hop self\n'
+                    msg = f'withdraw route {ip}/32 next-hop 192.0.2.1\n'
                     sys.stdout.write(msg)
                     sys.stdout.flush()
 
@@ -555,7 +555,7 @@ data:
         print(f"Pod CIDR: {pod_cidr}", file=sys.stderr)
 
         # Announce pod CIDR
-        msg = f'announce route {pod_cidr} next-hop self\n'
+        msg = f'announce route {pod_cidr} next-hop 192.0.2.1\n'
         sys.stdout.write(msg)
         sys.stdout.flush()
 
@@ -714,7 +714,7 @@ data:
 
         static {
             # Announce service to cluster 2
-            route 203.0.113.10/32 next-hop self community [65001:100];
+            route 203.0.113.10/32 next-hop 192.0.2.1 community [65001:100];
         }
     }
 ```

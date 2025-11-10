@@ -144,7 +144,7 @@ while True:
 
 ```python
 # Simplest form
-print("announce route 100.64.1.0/24 next-hop self")
+print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 
 # Explicit next-hop
@@ -152,7 +152,7 @@ print("announce route 100.64.1.0/24 next-hop 192.0.2.2")
 sys.stdout.flush()
 
 # /32 host route (anycast service IP)
-print("announce route 100.64.1.1/32 next-hop self")
+print("announce route 100.64.1.1/32 next-hop 192.0.2.1")
 sys.stdout.flush()
 ```
 
@@ -161,20 +161,20 @@ sys.stdout.flush()
 ```python
 # With LOCAL_PREF and MED
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "local-preference 200 "
       "med 50")
 sys.stdout.flush()
 
 # With communities
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "community [ 65001:100 65001:200 ]")
 sys.stdout.flush()
 
 # With AS-PATH prepending
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "as-path [ 65001 65001 65001 ]")  # Prepend own AS 3 times
 sys.stdout.flush()
 ```
@@ -184,19 +184,19 @@ sys.stdout.flush()
 ```python
 # With large communities
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "large-community [ 65001:100:200 ]")
 sys.stdout.flush()
 
 # With extended communities
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "extended-community [ origin:65001:100 ]")
 sys.stdout.flush()
 
 # Complete example with all common attributes
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "local-preference 200 "
       "med 50 "
       "community [ 65001:100 ] "
@@ -209,7 +209,7 @@ sys.stdout.flush()
 
 ```python
 # Withdraw route (must match announcement exactly)
-print("withdraw route 100.64.1.0/24 next-hop self")
+print("withdraw route 100.64.1.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 
 # Withdraw with explicit next-hop
@@ -305,7 +305,7 @@ as-path [ 65001 65002 65003 ]  # Route passed through these ASes
 
 **NEXT-HOP**: IPv4 address to forward traffic to
 ```python
-next-hop self           # Use local router's IP
+next-hop 192.0.2.1           # Use local router's IP
 next-hop 192.0.2.2      # Explicit next-hop
 ```
 
@@ -374,11 +374,11 @@ def check_service_health():
         return False
 
 def announce():
-    print("announce route 100.64.1.1/32 next-hop self")
+    print("announce route 100.64.1.1/32 next-hop 192.0.2.1")
     sys.stdout.flush()
 
 def withdraw():
-    print("withdraw route 100.64.1.1/32 next-hop self")
+    print("withdraw route 100.64.1.1/32 next-hop 192.0.2.1")
     sys.stdout.flush()
 
 # Initial announcement
@@ -418,7 +418,7 @@ def get_load_metric():
 def announce_with_load():
     med = get_load_metric()
     print(f"announce route 100.64.1.100/32 "
-          f"next-hop self "
+          f"next-hop 192.0.2.1 "
           f"med {med}")
     sys.stdout.flush()
     print(f"[INFO] Announced with MED {med}", file=sys.stderr)
@@ -435,19 +435,19 @@ while True:
 ```python
 # Announce route with NO_EXPORT community (don't advertise to eBGP peers)
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "community [ no-export ]")  # 0xFFFFFF01
 sys.stdout.flush()
 
 # Announce route with NO_ADVERTISE (don't advertise to any peer)
 print("announce route 100.64.2.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "community [ no-advertise ]")  # 0xFFFFFF02
 sys.stdout.flush()
 
 # Announce with custom community for policy (e.g., "announce to customers only")
 print("announce route 100.64.3.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "community [ 65001:100 ]")  # Custom policy
 sys.stdout.flush()
 ```
@@ -459,14 +459,14 @@ sys.stdout.flush()
 ```python
 # Announce aggregate
 print("announce route 100.64.0.0/16 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "atomic-aggregate "
       "aggregator 192.0.2.2:65001")
 sys.stdout.flush()
 
 # Suppress more-specific prefixes with NO_ADVERTISE
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "community [ no-advertise ]")
 sys.stdout.flush()
 ```
@@ -478,13 +478,13 @@ sys.stdout.flush()
 ```python
 # Normal announcement
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "as-path [ 65001 ]")  # Single AS in path
 sys.stdout.flush()
 
 # Prepend AS to make path longer (less attractive)
 print("announce route 100.64.2.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "as-path [ 65001 65001 65001 65001 ]")  # Prepend 3 extra times
 sys.stdout.flush()
 ```
@@ -497,14 +497,14 @@ sys.stdout.flush()
 
 **Cause**: Next-hop IP address is unreachable or not in a connected network.
 
-**Solution**: Use `next-hop self` or ensure the next-hop IP is reachable.
+**Solution**: Use `next-hop 192.0.2.1` or ensure the next-hop IP is reachable.
 
 ```python
 # Incorrect (if 203.0.113.1 is not local)
 print("announce route 100.64.1.0/24 next-hop 203.0.113.1")
 
 # Correct
-print("announce route 100.64.1.0/24 next-hop self")
+print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
 ```
 
 ### Error: "Route not accepted by peer"
@@ -530,11 +530,11 @@ print("announce route 100.64.1.0/24 next-hop self")
 
 ```python
 # First announcement
-print("announce route 100.64.1.0/24 next-hop self med 100")
+print("announce route 100.64.1.0/24 next-hop 192.0.2.1 med 100")
 sys.stdout.flush()
 
 # Update (change MED)
-print("announce route 100.64.1.0/24 next-hop self med 50")  # Updates existing route
+print("announce route 100.64.1.0/24 next-hop 192.0.2.1 med 50")  # Updates existing route
 sys.stdout.flush()
 ```
 
@@ -559,11 +559,11 @@ Always verify service is healthy before announcing routes:
 
 ```python
 # BAD: Announce without health check
-print("announce route 100.64.1.1/32 next-hop self")
+print("announce route 100.64.1.1/32 next-hop 192.0.2.1")
 
 # GOOD: Health check first
 if check_service_health():
-    print("announce route 100.64.1.1/32 next-hop self")
+    print("announce route 100.64.1.1/32 next-hop 192.0.2.1")
 ```
 
 ### 2. Implement Dampening for Health Checks
@@ -597,7 +597,7 @@ while True:
 ExaBGP reads from STDIN line-by-line. Always flush:
 
 ```python
-print("announce route 100.64.1.0/24 next-hop self")
+print("announce route 100.64.1.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()  # Required!
 ```
 
@@ -608,12 +608,12 @@ Tag routes with communities for flexible policy:
 ```python
 # Tag routes by source
 print("announce route 100.64.1.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "community [ 65001:100 ]")  # e.g., 100 = datacenter-1
 
 # Tag by purpose
 print("announce route 100.64.2.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "community [ 65001:200 ]")  # e.g., 200 = customer-facing
 ```
 
@@ -626,12 +626,12 @@ import logging
 logging.basicConfig(level=logging.INFO)
 
 def announce_route(prefix):
-    print(f"announce route {prefix} next-hop self")
+    print(f"announce route {prefix} next-hop 192.0.2.1")
     sys.stdout.flush()
     logging.info(f"Announced: {prefix}")
 
 def withdraw_route(prefix):
-    print(f"withdraw route {prefix} next-hop self")
+    print(f"withdraw route {prefix} next-hop 192.0.2.1")
     sys.stdout.flush()
     logging.warning(f"Withdrew: {prefix}")
 ```
@@ -661,7 +661,7 @@ def withdraw_route(prefix):
 **Common Mistake**:
 ```python
 # This announces the route via BGP
-print("announce route 100.64.1.1/32 next-hop self")
+print("announce route 100.64.1.1/32 next-hop 192.0.2.1")
 
 # ExaBGP does NOT:
 # - Configure 100.64.1.1 on a local interface

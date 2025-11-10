@@ -218,7 +218,7 @@ neighbor 192.168.1.1 {
     }
 
     static {
-        route 203.0.113.1/32 next-hop self;
+        route 203.0.113.1/32 next-hop 192.0.2.1;
     }
 }
 ```

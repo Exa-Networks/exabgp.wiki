@@ -710,7 +710,7 @@ neighbor 192.168.1.1 {
 neighbor 192.168.1.1 {
     static {
         route 100.10.0.100/32 {
-            next-hop self;
+            next-hop 192.0.2.1;
             community [ 65001:100 ];
             local-preference 200;
         }
@@ -744,7 +744,7 @@ route <prefix> {
 
 ```ini
 route 100.10.0.0/24 {
-    next-hop self;
+    next-hop 192.0.2.1;
     community [ 65001:100 ];
     local-preference 150;
     med 50;
@@ -1046,14 +1046,14 @@ neighbor 192.168.1.1 {
 
     static {
         route 100.10.0.100/32 {
-            next-hop self;
+            next-hop 192.0.2.1;
             community [ 65001:100 65001:200 ];
             local-preference 200;
             med 10;
         }
 
         route 100.10.0.0/24 {
-            next-hop self;
+            next-hop 192.0.2.1;
             as-path [ 65001 65002 ];
             origin igp;
         }

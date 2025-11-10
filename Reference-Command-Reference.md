@@ -29,7 +29,7 @@ ExaBGP has three types of commands:
 
 | Type | Where Used | Purpose | Example |
 |------|------------|---------|---------|
-| **API Commands** | Process STDOUT → ExaBGP STDIN | Dynamic route control | `announce route 10.0.0.0/24 next-hop self` |
+| **API Commands** | Process STDOUT → ExaBGP STDIN | Dynamic route control | `announce route 10.0.0.0/24 next-hop 192.0.2.1` |
 | **Configuration Directives** | Config file | Static configuration | `neighbor 192.168.1.1 { }` |
 | **CLI Commands** | Terminal/shell | ExaBGP operation | `exabgp --test /etc/exabgp/exabgp.conf` |
 
@@ -43,7 +43,7 @@ ExaBGP has three types of commands:
 import sys
 
 # Send command
-sys.stdout.write("announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.write("announce route 10.0.0.0/24 next-hop 192.0.2.1\n")
 sys.stdout.flush()  # CRITICAL: Always flush!
 ```
 
@@ -73,26 +73,26 @@ announce route <prefix> next-hop <ip> [attributes]
 
 ```python
 # Basic IPv4
-announce route 10.0.0.0/24 next-hop self
+announce route 10.0.0.0/24 next-hop 192.0.2.1
 announce route 10.0.0.0/24 next-hop 192.168.1.1
 
 # Basic IPv6
 announce route 2001:db8::/64 next-hop 2001:db8::1
-announce route 2001:db8::/64 next-hop self
+announce route 2001:db8::/64 next-hop 192.0.2.1
 
 # With attributes
-announce route 10.0.0.0/24 next-hop self community [65001:100]
-announce route 10.0.0.0/24 next-hop self as-path [65001 65002]
-announce route 10.0.0.0/24 next-hop self local-preference 200
-announce route 10.0.0.0/24 next-hop self med 50
-announce route 10.0.0.0/24 next-hop self origin igp
+announce route 10.0.0.0/24 next-hop 192.0.2.1 community [65001:100]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [65001 65002]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 local-preference 200
+announce route 10.0.0.0/24 next-hop 192.0.2.1 med 50
+announce route 10.0.0.0/24 next-hop 192.0.2.1 origin igp
 
 # Combined attributes
-announce route 10.0.0.0/24 next-hop self local-preference 200 community [65001:100] as-path [65001]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 local-preference 200 community [65001:100] as-path [65001]
 ```
 
 **Attributes:**
-- `next-hop self` - Use local router IP
+- `next-hop 192.0.2.1` - Use local router IP
 - `next-hop <ip>` - Explicit next-hop
 - `community [<asn>:<value>]` - BGP communities
 - `large-community [<asn>:<v1>:<v2>]` - Large communities (RFC 8092)
@@ -170,13 +170,13 @@ announce vpnv4 <prefix> rd <rd> next-hop <ip> [attributes]
 
 ```python
 # Basic VPNv4
-announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self extended-community [target:65001:100]
+announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop 192.0.2.1 extended-community [target:65001:100]
 
 # With label
-announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self label 100 extended-community [target:65001:100]
+announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop 192.0.2.1 label 100 extended-community [target:65001:100]
 
 # Multiple Route Targets
-announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self extended-community [target:65001:100 target:65001:200]
+announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop 192.0.2.1 extended-community [target:65001:100 target:65001:200]
 ```
 
 **Route Distinguisher formats:**

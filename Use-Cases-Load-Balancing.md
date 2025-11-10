@@ -288,7 +288,7 @@ time.sleep(2)
 
 while True:
     sys.stdout.write(
-        f"announce route {SERVICE_IP}/32 next-hop self med {SERVER_MED}\n"
+        f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med {SERVER_MED}\n"
     )
     sys.stdout.flush()
 
@@ -352,7 +352,7 @@ while True:
     med = calculate_med()
 
     sys.stdout.write(
-        f"announce route {SERVICE_IP}/32 next-hop self med {med}\n"
+        f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med {med}\n"
     )
     sys.stdout.flush()
 
@@ -403,7 +403,7 @@ time.sleep(2)
 while True:
     for service_ip, med in SERVICES:
         sys.stdout.write(
-            f"announce route {service_ip}/32 next-hop self med {med}\n"
+            f"announce route {service_ip}/32 next-hop 192.0.2.1 med {med}\n"
         )
 
     sys.stdout.flush()
@@ -517,7 +517,7 @@ while True:
     if healthy and not announced:
         # Service healthy, announce route
         sys.stdout.write(
-            f"announce route {SERVICE_IP}/32 next-hop self\n"
+            f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n"
         )
         sys.stdout.flush()
         sys.stderr.write(f"[ECMP] Service healthy, announcing route\n")
@@ -526,7 +526,7 @@ while True:
     elif not healthy and announced:
         # Service failed, withdraw route
         sys.stdout.write(
-            f"withdraw route {SERVICE_IP}/32 next-hop self\n"
+            f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n"
         )
         sys.stdout.flush()
         sys.stderr.write(f"[ECMP] Service failed, withdrawing route\n")
@@ -602,7 +602,7 @@ time.sleep(2)
 while True:
     for ip, med in METRICS.items():
         sys.stdout.write(
-            f"announce route {ip}/32 next-hop self med {med}\n"
+            f"announce route {ip}/32 next-hop 192.0.2.1 med {med}\n"
         )
 
     sys.stdout.flush()
@@ -639,7 +639,7 @@ time.sleep(2)
 while True:
     sys.stdout.write(
         f"announce route {SERVICE_IP}/32 "
-        f"next-hop self "
+        f"next-hop 192.0.2.1 "
         f"community [{CAPACITY_COMMUNITY}]\n"
     )
     sys.stdout.flush()
@@ -801,10 +801,10 @@ while True:
         for ip in service_ips:
             if ':' in ip:
                 # IPv6
-                sys.stdout.write(f'announce route {ip}/128 next-hop self\n')
+                sys.stdout.write(f'announce route {ip}/128 next-hop 192.0.2.1\n')
             else:
                 # IPv4
-                sys.stdout.write(f'announce route {ip}/32 next-hop self\n')
+                sys.stdout.write(f'announce route {ip}/32 next-hop 192.0.2.1\n')
         sys.stdout.flush()
         sys.stderr.write(f"[TIER1] Services healthy, announced {len(service_ips)} routes\n")
         announced = True
@@ -939,13 +939,13 @@ while True:
     healthy = comprehensive_health_check()
 
     if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         sys.stderr.write("[HEALTH] All checks passed, announcing route\n")
         announced = True
 
     elif not healthy and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         sys.stderr.write("[HEALTH] Health checks failed, withdrawing route\n")
         announced = False
@@ -1016,11 +1016,11 @@ announced = False
 
 while True:
     if is_healthy() and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced = True
     elif not is_healthy() and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced = False
 
@@ -1143,7 +1143,7 @@ logging.basicConfig(
 )
 
 def announce_route():
-    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
     sys.stdout.flush()
     logging.info(f"ANNOUNCE: {SERVICE_IP}")
 ```

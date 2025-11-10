@@ -136,7 +136,7 @@ neighbor 192.168.1.1 {
 
     # Announce a static route
     static {
-        route 100.10.0.0/24 next-hop self;
+        route 100.10.0.0/24 next-hop 192.0.2.1;
     }
 }
 ```
@@ -162,10 +162,10 @@ The IP address of the BGP peer (router) we're connecting to.
 - Different ASNs (65001 ≠ 65000) = **eBGP** (external BGP)
 - Same ASN (65001 = 65001) = **iBGP** (internal BGP)
 
-#### `static { route 100.10.0.0/24 next-hop self; }`
+#### `static { route 100.10.0.0/24 next-hop 192.0.2.1; }`
 **Static route announcement**: Tell the peer about network `100.10.0.0/24`.
 
-`next-hop self` means "send traffic to me (192.168.1.2)".
+`next-hop 192.0.2.1` means "send traffic to me (192.168.1.2)".
 
 ---
 
@@ -300,16 +300,16 @@ neighbor 192.168.1.1 {
 
     static {
         # Multiple routes
-        route 100.10.0.0/24 next-hop self;
-        route 100.20.0.0/24 next-hop self;
-        route 100.30.0.0/24 next-hop self;
+        route 100.10.0.0/24 next-hop 192.0.2.1;
+        route 100.20.0.0/24 next-hop 192.0.2.1;
+        route 100.30.0.0/24 next-hop 192.0.2.1;
 
         # IPv6
-        route 2001:db8:100::/48 next-hop self;
+        route 2001:db8:100::/48 next-hop 192.0.2.1;
 
         # With attributes
         route 100.40.0.0/24 {
-            next-hop self;
+            next-hop 192.0.2.1;
             med 100;                   # Multi-Exit Discriminator (metric)
             local-preference 200;       # Preference for iBGP
             community [ 65001:100 ];    # BGP community
@@ -324,29 +324,29 @@ neighbor 192.168.1.1 {
 Lower is preferred. Suggests which path to use when multiple exist.
 
 ```ini
-route 100.10.0.0/24 next-hop self med 50;  # Preferred
-route 100.10.0.0/24 next-hop self med 100; # Less preferred
+route 100.10.0.0/24 next-hop 192.0.2.1 med 50;  # Preferred
+route 100.10.0.0/24 next-hop 192.0.2.1 med 100; # Less preferred
 ```
 
 **Local Preference (iBGP only):**
 Higher is preferred. Used within an AS to prefer certain paths.
 
 ```ini
-route 100.10.0.0/24 next-hop self local-preference 200;
+route 100.10.0.0/24 next-hop 192.0.2.1 local-preference 200;
 ```
 
 **Communities:**
 Tags attached to routes for policy decisions.
 
 ```ini
-route 100.10.0.0/24 next-hop self community [ 65001:100 65001:200 ];
+route 100.10.0.0/24 next-hop 192.0.2.1 community [ 65001:100 65001:200 ];
 ```
 
 **AS Path Prepending:**
 Make path longer (less preferred) for traffic engineering.
 
 ```ini
-route 100.10.0.0/24 next-hop self as-path [ 65001 65001 65001 ];
+route 100.10.0.0/24 next-hop 192.0.2.1 as-path [ 65001 65001 65001 ];
 ```
 
 Appears as: `65001 65001 65001` (prepended twice)
@@ -403,7 +403,7 @@ routes = [
 ]
 
 for route in routes:
-    sys.stdout.write(f"announce route {route} next-hop self\n")
+    sys.stdout.write(f"announce route {route} next-hop 192.0.2.1\n")
     sys.stdout.flush()
     sys.stderr.write(f"[API] Announced {route}\n")
 
@@ -673,22 +673,22 @@ Look for `*>` = best path, installed in RIB
 
 1. **STDOUT flush**
    ```python
-   sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
+   sys.stdout.write("announce route 100.10.0.0/24 next-hop 192.0.2.1\n")
    sys.stdout.flush()  # CRITICAL - without this, nothing happens
    ```
 
 2. **Command syntax**
    ```python
    # Correct
-   print("announce route 100.10.0.0/24 next-hop self")
+   print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
    # Wrong
-   print("announce 100.10.0.0/24 next-hop self")  # Missing 'route'
+   print("announce 100.10.0.0/24 next-hop 192.0.2.1")  # Missing 'route'
    ```
 
 3. **ExaBGP log shows command**
    ```
-   INFO:     Received command from API: announce route 100.10.0.0/24 next-hop self
+   INFO:     Received command from API: announce route 100.10.0.0/24 next-hop 192.0.2.1
    ```
 
 ---
@@ -830,7 +830,7 @@ print("withdraw route 100.10.0.0/24")
 **ExaBGP 4.x:**
 ```python
 # Announce - can use 'self'
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
 # Withdraw
 print("withdraw route 100.10.0.0/24")
@@ -840,7 +840,7 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 ```
 
 **Key differences:**
-- `next-hop self` supported in 4.x (auto-fills with local-address)
+- `next-hop 192.0.2.1` supported in 4.x (auto-fills with local-address)
 - FlowSpec syntax cleaner in 4.x
 - More attribute support in 4.x
 

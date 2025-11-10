@@ -233,7 +233,7 @@ Continue
 
 **Text Command Example:**
 ```python
-announce route 10.0.0.0/24 next-hop self community [65001:100]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 community [65001:100]
 withdraw route 10.0.0.0/24
 announce flow route { match { source 10.0.0.0/8; } then { discard; } }
 shutdown
@@ -246,7 +246,7 @@ shutdown
   "type": "announce",
   "route": {
     "nlri": "10.0.0.0/24",
-    "next-hop": "self",
+    "next-hop": "192.0.2.1",
     "community": [[65001, 100]]
   }
 }
@@ -353,7 +353,7 @@ neighbor 192.168.1.1 {
     }
 
     static {
-        route 10.0.0.0/24 next-hop self;
+        route 10.0.0.0/24 next-hop 192.0.2.1;
     }
 
     api {
@@ -643,7 +643,7 @@ import sys
 import select
 
 # Send command
-sys.stdout.write("announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.write("announce route 10.0.0.0/24 next-hop 192.0.2.1\n")
 sys.stdout.flush()
 
 # Wait for ACK (with timeout)

@@ -296,14 +296,14 @@ ps aux | grep healthcheck.py
 /etc/exabgp/healthcheck.py
 
 # Should see output like:
-# announce route 100.10.0.100/32 next-hop self
+# announce route 100.10.0.100/32 next-hop 192.0.2.1
 ```
 
 **Fix:**
 
 ```python
 # Common mistake: forgetting to flush stdout
-sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
 sys.stdout.flush()  # ← CRITICAL!
 ```
 
@@ -387,8 +387,8 @@ show ip route 100.10.0.100  # Shows in routing table?
 **Fix:**
 
 ```python
-# ✅ Use "next-hop self"
-announce route 100.10.0.100/32 next-hop self
+# ✅ Use "next-hop 192.0.2.1"
+announce route 100.10.0.100/32 next-hop 192.0.2.1
 
 # Or explicit reachable next-hop
 announce route 100.10.0.100/32 next-hop 192.168.1.2
@@ -411,7 +411,7 @@ show ip bgp 100.10.0.100
 
 ```python
 # Adjust BGP attributes to make route preferred
-announce route 100.10.0.100/32 next-hop self local-preference 200
+announce route 100.10.0.100/32 next-hop 192.0.2.1 local-preference 200
 ```
 
 ---
@@ -740,7 +740,7 @@ python3 /etc/exabgp/healthcheck.py
 sys.stderr.write("[DEBUG] Script started\n")
 sys.stderr.write(f"[DEBUG] Service healthy: {is_healthy()}\n")
 sys.stderr.write("[DEBUG] Announcing route\n")
-sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
+sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
 sys.stdout.flush()
 sys.stderr.write("[DEBUG] Route announced\n")
 ```
@@ -773,8 +773,8 @@ show ip bgp 100.10.0.100
 **Fix:**
 
 ```python
-# Use next-hop self or reachable IP
-announce route 100.10.0.100/32 next-hop self
+# Use next-hop 192.0.2.1 or reachable IP
+announce route 100.10.0.100/32 next-hop 192.0.2.1
 ```
 
 ---

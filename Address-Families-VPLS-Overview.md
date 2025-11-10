@@ -417,7 +417,7 @@ print("announce vpls "
       "base 10000 "
       "offset 0 "
       "size 10 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "extended-community [ target:65001:100 l2info:19:0:1500:0 ]")
 sys.stdout.flush()
 ```
@@ -430,7 +430,7 @@ print("withdraw vpls "
       "base 10000 "
       "offset 0 "
       "size 10 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "extended-community [ target:65001:100 l2info:19:0:1500:0 ]")
 sys.stdout.flush()
 ```
@@ -580,7 +580,7 @@ print("announce vpls "
       "route-distinguisher 65001:100 "
       "endpoint 10 "  # Required
       "base 10000 offset 0 size 10 "
-      "next-hop self")
+      "next-hop 192.0.2.1")
 ```
 
 ### Error: "VPLS base label missing"
@@ -596,7 +596,7 @@ print("announce vpls "
       "base 10000 "     # Required
       "offset 0 "       # Required
       "size 10 "        # Required
-      "next-hop self")
+      "next-hop 192.0.2.1")
 ```
 
 ### Error: "VPLS size inconsistency"
@@ -625,7 +625,7 @@ size 100
 print("announce vpls "
       "route-distinguisher 65001:100 "  # Required
       "endpoint 10 base 10000 offset 0 size 10 "
-      "next-hop self")
+      "next-hop 192.0.2.1")
 ```
 
 ### Error: "Route Target extended community missing"
@@ -638,7 +638,7 @@ print("announce vpls "
 print("announce vpls "
       "route-distinguisher 65001:100 "
       "endpoint 10 base 10000 offset 0 size 10 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "extended-community [ target:65001:100 ]")  # Required
 ```
 

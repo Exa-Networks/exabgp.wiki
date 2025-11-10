@@ -154,7 +154,7 @@ print("announce evpn ethernet-ad "
       "esi 00:11:22:33:44:55:66:77:88:99 "
       "route-distinguisher 65001:100 "
       "label [ 1000 ] "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "extended-community [ target:65001:100 ]")
 ```
 
@@ -178,7 +178,7 @@ print("announce evpn ethernet-ad "
 print("announce evpn mac-ip "
       "aa:bb:cc:dd:ee:ff "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 10000 ] "
       "extended-community [ target:65001:100 ]")
 ```
@@ -188,7 +188,7 @@ print("announce evpn mac-ip "
 print("announce evpn mac-ip "
       "aa:bb:cc:dd:ee:ff 10.1.1.100 "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 10000 ] "
       "extended-community [ target:65001:100 ]")
 ```
@@ -387,7 +387,7 @@ def announce_mac_ip(mac, ip, vni, rd, rt):
     print(f"announce evpn mac-ip "
           f"{mac} {ip} "
           f"route-distinguisher {rd} "
-          f"next-hop self "
+          f"next-hop 192.0.2.1 "
           f"label [ {vni} ] "
           f"extended-community [ target:{rt} ]")
     sys.stdout.flush()
@@ -397,7 +397,7 @@ def withdraw_mac_ip(mac, ip, vni, rd, rt):
     print(f"withdraw evpn mac-ip "
           f"{mac} {ip} "
           f"route-distinguisher {rd} "
-          f"next-hop self "
+          f"next-hop 192.0.2.1 "
           f"label [ {vni} ] "
           f"extended-community [ target:{rt} ]")
     sys.stdout.flush()
@@ -427,7 +427,7 @@ while True:
 print("announce evpn mac-ip "
       "aa:bb:cc:dd:ee:ff 10.1.1.100 "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 10000 ] "
       "extended-community [ target:65001:100 ]")
 sys.stdout.flush()
@@ -477,7 +477,7 @@ sys.stdout.flush()
 print("withdraw evpn mac-ip "
       "aa:bb:cc:dd:ee:ff 10.1.1.100 "
       "route-distinguisher 65001:100 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 10000 ] "
       "extended-community [ target:65001:100 ]")
 sys.stdout.flush()
@@ -569,7 +569,7 @@ Every EVPN route must include:
    - `route-distinguisher 65001:100`
 
 2. **Next-Hop**: BGP next-hop (typically the VTEP IP)
-   - `next-hop self` or `next-hop 192.0.2.1`
+   - `next-hop 192.0.2.1` or `next-hop 192.0.2.1`
 
 3. **Extended Community (Route Target)**: Controls route import/export
    - `extended-community [ target:65001:100 ]`
@@ -616,7 +616,7 @@ neighbor 192.0.2.2 {
 print("announce evpn mac-ip "
       "aa:bb:cc:dd:ee:ff "
       "route-distinguisher 65001:100 "  # Required
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "label [ 10000 ] "
       "extended-community [ target:65001:100 ]")
 ```

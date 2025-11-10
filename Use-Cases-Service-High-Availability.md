@@ -146,7 +146,7 @@ Fully distributed architecture
 SERVICE_IP = "100.10.0.100"
 
 if is_service_healthy():
-    announce route {SERVICE_IP}/32 next-hop self
+    announce route {SERVICE_IP}/32 next-hop 192.0.2.1
 ```
 
 ---
@@ -185,11 +185,11 @@ If Primary fails:
 ```python
 # Primary
 if is_service_healthy():
-    announce route 100.10.0.100/32 next-hop self med 100
+    announce route 100.10.0.100/32 next-hop 192.0.2.1 med 100
 
 # Secondary
 if is_service_healthy():
-    announce route 100.10.0.100/32 next-hop self med 200  # Higher MED = backup
+    announce route 100.10.0.100/32 next-hop 192.0.2.1 med 200  # Higher MED = backup
 ```
 
 ---
@@ -432,7 +432,7 @@ while True:
         fall_count = 0
         if not announced:
             # Service recovered, announce
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             sys.stderr.write(f"[FAILOVER] Service recovered, announcing route\n")
             announced = True
@@ -441,7 +441,7 @@ while True:
         fall_count += 1
         if fall_count >= FALL_THRESHOLD and announced:
             # Service failed, trigger failover
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             sys.stderr.write(f"[FAILOVER] Service failed, withdrawing route (traffic fails over to other instances)\n")
             announced = False
@@ -498,18 +498,18 @@ announced = False
 while True:
     if is_maintenance_mode():
         if announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             sys.stderr.write(f"[MAINTENANCE] Entering maintenance mode\n")
             announced = False
     else:
         healthy = is_healthy()
         if healthy and not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             announced = True
         elif not healthy and announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
             sys.stdout.flush()
             announced = False
 
@@ -543,7 +543,7 @@ rm /var/run/maintenance
 
 ```python
 # All servers run identical script
-announce route 100.10.0.100/32 next-hop self
+announce route 100.10.0.100/32 next-hop 192.0.2.1
 ```
 
 **Router performs ECMP (Equal-Cost Multi-Path):**
@@ -572,13 +572,13 @@ set protocols bgp group servers multipath
 
 ```python
 # High-capacity server (receives more traffic)
-announce route 100.10.0.100/32 next-hop self med 50
+announce route 100.10.0.100/32 next-hop 192.0.2.1 med 50
 
 # Medium-capacity server
-announce route 100.10.0.100/32 next-hop self med 100
+announce route 100.10.0.100/32 next-hop 192.0.2.1 med 100
 
 # Low-capacity server (receives less traffic)
-announce route 100.10.0.100/32 next-hop self med 150
+announce route 100.10.0.100/32 next-hop 192.0.2.1 med 150
 ```
 
 **Note:** Lower MED = preferred path = more traffic
@@ -613,7 +613,7 @@ time.sleep(2)
 while True:
     med = calculate_med()
 
-    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self med {med}\n")
+    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1 med {med}\n")
     sys.stdout.flush()
 
     sys.stderr.write(f"[LOAD] Announced with MED={med}\n")
@@ -682,11 +682,11 @@ announced = False
 
 while True:
     if is_web_healthy() and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced = True
     elif not is_web_healthy() and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced = False
 
@@ -737,12 +737,12 @@ while True:
     healthy = lag < MAX_LAG_SECONDS
 
     if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         sys.stderr.write(f"[DB] Replication lag OK ({lag:.1f}s), announcing\n")
         announced = True
     elif not healthy and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         sys.stderr.write(f"[DB] Replication lag too high ({lag:.1f}s), withdrawing\n")
         announced = False
@@ -833,11 +833,11 @@ announced = False
 
 while True:
     if is_healthy() and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced = True
     elif not is_healthy() and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
+        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced = False
 
@@ -897,7 +897,7 @@ import logging
 logging.basicConfig(filename='/var/log/exabgp-ha.log', level=logging.INFO)
 
 def announce_route(ip):
-    sys.stdout.write(f"announce route {ip}/32 next-hop self\n")
+    sys.stdout.write(f"announce route {ip}/32 next-hop 192.0.2.1\n")
     sys.stdout.flush()
     logging.info(f"ANNOUNCE: {ip}")
 ```

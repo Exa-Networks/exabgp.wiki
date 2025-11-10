@@ -82,7 +82,7 @@ time.sleep(2)
 # Main loop
 while True:
     # Your logic here
-    command = "announce route 100.10.0.0/24 next-hop self"
+    command = "announce route 100.10.0.0/24 next-hop 192.0.2.1"
     sys.stdout.write(command + "\n")
     sys.stdout.flush()  # CRITICAL
     time.sleep(5)
@@ -113,7 +113,7 @@ sleep 2
 # Main loop
 while true; do
     # Your logic here
-    echo "announce route 100.10.0.0/24 next-hop self"
+    echo "announce route 100.10.0.0/24 next-hop 192.0.2.1"
     sleep 5
 done
 ```
@@ -147,7 +147,7 @@ func main() {
     // Main loop
     for {
         // Your logic here
-        fmt.Println("announce route 100.10.0.0/24 next-hop self")
+        fmt.Println("announce route 100.10.0.0/24 next-hop 192.0.2.1")
         time.Sleep(5 * time.Second)
     }
 }
@@ -168,7 +168,7 @@ sleep 2
 # Main loop
 loop do
   # Your logic here
-  puts "announce route 100.10.0.0/24 next-hop self"
+  puts "announce route 100.10.0.0/24 next-hop 192.0.2.1"
   STDOUT.flush  # CRITICAL
   sleep 5
 end
@@ -188,7 +188,7 @@ setTimeout(() => {
     // Main loop
     setInterval(() => {
         // Your logic here
-        console.log("announce route 100.10.0.0/24 next-hop self");
+        console.log("announce route 100.10.0.0/24 next-hop 192.0.2.1");
     }, 5000);
 }, 2000);
 ```
@@ -215,7 +215,7 @@ process announce {
 
 **Example:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 ```
 
@@ -333,7 +333,7 @@ def check_health():
 def announce_route(prefix):
     """Announce route to ExaBGP"""
     global announced
-    sys.stdout.write(f"announce route {prefix} next-hop self\n")
+    sys.stdout.write(f"announce route {prefix} next-hop 192.0.2.1\n")
     sys.stdout.flush()
     announced = True
     log(f"Announced {prefix}")
@@ -497,17 +497,17 @@ if __name__ == '__main__':
 
 ```python
 # WRONG - buffered, ExaBGP won't see it immediately
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 
 # CORRECT - flushed
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 
 # ALSO CORRECT - flush parameter
-print("announce route 100.10.0.0/24 next-hop self", flush=True)
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1", flush=True)
 
 # ALSO CORRECT - write + flush
-sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
+sys.stdout.write("announce route 100.10.0.0/24 next-hop 192.0.2.1\n")
 sys.stdout.flush()
 ```
 
@@ -595,7 +595,7 @@ def send_with_ack(command):
         return False
 
 # Use it
-if send_with_ack("announce route 100.10.0.0/24 next-hop self"):
+if send_with_ack("announce route 100.10.0.0/24 next-hop 192.0.2.1"):
     log("[SUCCESS] Route announced")
 else:
     log("[FAILURE] Route announcement failed")
@@ -651,7 +651,7 @@ def retry_with_backoff(func, max_retries=3, initial_delay=1):
 
 # Use it
 def announce():
-    sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
+    sys.stdout.write("announce route 100.10.0.0/24 next-hop 192.0.2.1\n")
     sys.stdout.flush()
 
 retry_with_backoff(announce, max_retries=3)
@@ -734,7 +734,7 @@ def announce_if_needed(prefix):
     global announced_routes
 
     if prefix not in announced_routes:
-        sys.stdout.write(f"announce route {prefix} next-hop self\n")
+        sys.stdout.write(f"announce route {prefix} next-hop 192.0.2.1\n")
         sys.stdout.flush()
         announced_routes.add(prefix)
         log(f"[ANNOUNCE] {prefix}")
@@ -784,7 +784,7 @@ class ServiceState:
 
     def announce(self):
         """Announce route"""
-        sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
+        sys.stdout.write("announce route 100.10.0.100/32 next-hop 192.0.2.1\n")
         sys.stdout.flush()
         self.route_announced = True
         log("[ACTION] Route announced")
@@ -1036,7 +1036,7 @@ def is_healthy():
 def announce_route():
     """Announce route"""
     global announced
-    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
+    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
     sys.stdout.flush()
     announced = True
     log(f"ANNOUNCED {SERVICE_IP}/32")
@@ -1220,7 +1220,7 @@ func checkHealth() bool {
 }
 
 func announceRoute() {
-    fmt.Printf("announce route %s/32 next-hop self\n", serviceIP)
+    fmt.Printf("announce route %s/32 next-hop 192.0.2.1\n", serviceIP)
     announced = true
     log(fmt.Sprintf("ANNOUNCED %s/32", serviceIP))
 }
@@ -1288,7 +1288,7 @@ check_health() {
 }
 
 announce_route() {
-    echo "announce route ${SERVICE_IP}/32 next-hop self"
+    echo "announce route ${SERVICE_IP}/32 next-hop 192.0.2.1"
     ANNOUNCED=1
     log "ANNOUNCED ${SERVICE_IP}/32"
 }
@@ -1341,7 +1341,7 @@ done
 ./announce.py | head -5
 
 # Expected output:
-# announce route 100.10.0.0/24 next-hop self
+# announce route 100.10.0.0/24 next-hop 192.0.2.1
 ```
 
 **Test with mock stdin:**
@@ -1410,13 +1410,13 @@ tail -f /var/log/exabgp.log
 
 **Problem:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 # Route never announced - stuck in buffer
 ```
 
 **Solution:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()  # Always flush!
 ```
 
@@ -1426,14 +1426,14 @@ sys.stdout.flush()  # Always flush!
 
 **Problem:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 # Script exits, ExaBGP restarts it repeatedly
 ```
 
 **Solution:**
 ```python
-print("announce route 100.10.0.0/24 next-hop self")
+print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 
 # Keep running

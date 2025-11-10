@@ -74,7 +74,7 @@ neighbor 192.168.1.1 {
     peer-as 65001;
 
     static {
-        route 203.0.113.1/32 next-hop self;
+        route 203.0.113.1/32 next-hop 192.0.2.1;
     }
 }
 ```
@@ -426,7 +426,7 @@ docker run -d \
 Send commands:
 
 ```bash
-echo "announce route 203.0.113.1/32 next-hop self" > run/exabgp.in
+echo "announce route 203.0.113.1/32 next-hop 192.0.2.1" > run/exabgp.in
 ```
 
 ## Multi-Container Patterns
@@ -631,9 +631,9 @@ def check_app_health():
 # Announce route when healthy
 while True:
     if check_app_health():
-        sys.stdout.write('announce route 203.0.113.1/32 next-hop self\n')
+        sys.stdout.write('announce route 203.0.113.1/32 next-hop 192.0.2.1\n')
     else:
-        sys.stdout.write('withdraw route 203.0.113.1/32 next-hop self\n')
+        sys.stdout.write('withdraw route 203.0.113.1/32 next-hop 192.0.2.1\n')
 
     sys.stdout.flush()
     time.sleep(10)

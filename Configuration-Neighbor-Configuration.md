@@ -1547,7 +1547,7 @@ neighbor 192.168.1.1 {
 2. **API command format:**
 ```bash
 # Text API
-echo "announce route 10.0.0.0/24 next-hop self" > /run/exabgp.in
+echo "announce route 10.0.0.0/24 next-hop 192.0.2.1" > /run/exabgp.in
 
 # JSON API
 echo '{"exabgp":"4.0","type":"update","neighbor":{"ip":"192.168.1.1","update":{"announce":{"ipv4 unicast":{"10.0.0.0/24":{"next-hop":"self"}}}}}}' > /run/exabgp.in

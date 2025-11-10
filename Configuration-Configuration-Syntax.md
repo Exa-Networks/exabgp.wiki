@@ -113,7 +113,7 @@ neighbor 192.168.1.1 {
 
     # Static routes
     static {
-        route 100.10.0.0/24 next-hop self;
+        route 100.10.0.0/24 next-hop 192.0.2.1;
     }
 }
 ```
@@ -337,9 +337,9 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     static {
-        route 100.10.0.0/24 next-hop self;
-        route 100.20.0.0/24 next-hop self;
-        route 100.30.0.0/24 next-hop self;
+        route 100.10.0.0/24 next-hop 192.0.2.1;
+        route 100.20.0.0/24 next-hop 192.0.2.1;
+        route 100.30.0.0/24 next-hop 192.0.2.1;
     }
 }
 ```
@@ -350,25 +350,25 @@ neighbor 192.168.1.1 {
 static {
     # With MED
     route 100.10.0.0/24 {
-        next-hop self;
+        next-hop 192.0.2.1;
         med 100;
     }
 
     # With communities
     route 100.20.0.0/24 {
-        next-hop self;
+        next-hop 192.0.2.1;
         community [ 65001:100 65001:200 ];
     }
 
     # With local-preference (iBGP)
     route 100.30.0.0/24 {
-        next-hop self;
+        next-hop 192.0.2.1;
         local-preference 200;
     }
 
     # With AS path prepending
     route 100.40.0.0/24 {
-        next-hop self;
+        next-hop 192.0.2.1;
         as-path [ 65001 65001 65001 ];
     }
 }
@@ -378,9 +378,9 @@ static {
 
 ```ini
 static {
-    route 2001:db8::/32 next-hop self;
+    route 2001:db8::/32 next-hop 192.0.2.1;
     route 2001:db8:100::/48 {
-        next-hop self;
+        next-hop 192.0.2.1;
         med 50;
     }
 }
@@ -814,8 +814,8 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     static {
-        route 100.10.0.0/24 next-hop self;
-        route 100.20.0.0/24 next-hop self;
+        route 100.10.0.0/24 next-hop 192.0.2.1;
+        route 100.20.0.0/24 next-hop 192.0.2.1;
     }
 }
 ```

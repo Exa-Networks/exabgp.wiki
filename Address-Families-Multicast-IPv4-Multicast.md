@@ -335,12 +335,12 @@ while True:
 **Announce multicast route:**
 ```python
 # Basic announcement
-print("announce route 192.0.2.0/24 next-hop self")
+print("announce route 192.0.2.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 
 # With BGP attributes for policy
 print("announce route 192.0.2.0/24 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "local-preference 200 "
       "med 10 "
       "community [ 65001:100 ]")
@@ -349,7 +349,7 @@ sys.stdout.flush()
 
 **Withdraw multicast route:**
 ```python
-print("withdraw route 192.0.2.0/24 next-hop self")
+print("withdraw route 192.0.2.0/24 next-hop 192.0.2.1")
 sys.stdout.flush()
 ```
 
@@ -376,11 +376,11 @@ def check_multicast_source_reachable(source_ip):
         return False
 
 def announce_multicast(prefix):
-    print(f"announce route {prefix} next-hop self local-preference 200")
+    print(f"announce route {prefix} next-hop 192.0.2.1 local-preference 200")
     sys.stdout.flush()
 
 def withdraw_multicast(prefix):
-    print(f"withdraw route {prefix} next-hop self")
+    print(f"withdraw route {prefix} next-hop 192.0.2.1")
     sys.stdout.flush()
 
 prefix = "192.0.2.0/24"
@@ -460,7 +460,7 @@ while True:
 ```python
 # Announce IPTV source network
 print("announce route 203.0.113.0/24 "  # Encoder network
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "local-preference 200 "
       "community [ 65001:IPTV ]")
 ```
@@ -485,13 +485,13 @@ print("announce route 203.0.113.0/24 "  # Encoder network
 ```python
 # Primary exchange
 print("announce route 10.1.0.0/16 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "local-preference 300 "  # Primary
       "community [ 65001:EXCHANGE-PRIMARY ]")
 
 # Backup exchange (lower preference)
 print("announce route 10.2.0.0/16 "
-      "next-hop self "
+      "next-hop 192.0.2.1 "
       "local-preference 100 "  # Backup
       "community [ 65001:EXCHANGE-BACKUP ]")
 ```

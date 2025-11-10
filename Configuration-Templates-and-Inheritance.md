@@ -747,7 +747,7 @@ announce_prefix = os.environ['ANNOUNCE_PREFIX']
 
 # Use variables in logic
 if check_health(service_ip, service_port):
-    print(f"announce route {announce_prefix} next-hop self")
+    print(f"announce route {announce_prefix} next-hop 192.0.2.1")
 else:
     print(f"withdraw route {announce_prefix}")
 ```

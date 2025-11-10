@@ -126,8 +126,8 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self origin igp
-announce route 10.0.1.0/24 next-hop self origin incomplete
+announce route 10.0.0.0/24 next-hop 192.0.2.1 origin igp
+announce route 10.0.1.0/24 next-hop 192.0.2.1 origin incomplete
 ```
 
 **Route Selection**: IGP > EGP > Incomplete (in tie-breaking)
@@ -167,15 +167,15 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self as-path [ 65001 65002 65003 ]
-announce route 10.0.1.0/24 next-hop self as-path [ ( 65001 65002 ) ]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [ 65001 65002 65003 ]
+announce route 10.0.1.0/24 next-hop 192.0.2.1 as-path [ ( 65001 65002 ) ]
 ```
 
 **AS Path Prepending** (for traffic engineering):
 
 ```python
 # Prepend AS 65001 three times to make path less preferred
-announce route 10.0.0.0/24 next-hop self as-path [ 65001 65001 65001 ]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [ 65001 65001 65001 ]
 ```
 
 **4-Byte ASN Support**:
@@ -183,7 +183,7 @@ announce route 10.0.0.0/24 next-hop self as-path [ 65001 65001 65001 ]
 ExaBGP fully supports 4-byte ASNs (RFC 4893):
 
 ```python
-announce route 10.0.0.0/24 next-hop self as-path [ 4200000000 65001 ]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [ 4200000000 65001 ]
 ```
 
 **Route Selection**: Shortest AS path length wins (major tie-breaker)
@@ -209,16 +209,18 @@ static {
     }
 
     route 10.0.1.0/24 {
-        next-hop self;               # Use local address (ExaBGP convenience)
+        next-hop 192.168.1.1;        # Explicit next-hop (recommended)
     }
 }
 ```
+
+> **⚠️ Warning**: `next-hop self` is an EXPERIMENTAL feature. For production use, specify an explicit next-hop IP address instead.
 
 **Text API:**
 
 ```python
 announce route 10.0.0.0/24 next-hop 192.168.1.1
-announce route 10.0.1.0/24 next-hop self
+announce route 10.0.1.0/24 next-hop 192.168.1.1
 ```
 
 **EBGP Behavior**: Next-hop is changed to advertising router's IP
@@ -231,7 +233,7 @@ For IPv6, next-hop is carried in MP_REACH_NLRI (not NEXT_HOP attribute):
 
 ```python
 announce route 2001:db8::/64 next-hop 2001:db8::1
-announce route 2001:db8::/64 next-hop self
+announce route 2001:db8:1::/64 next-hop 2001:db8::1
 ```
 
 **See also**: [RFC 4271 Section 5.1.3](https://tools.ietf.org/html/rfc4271#section-5.1.3)
@@ -271,8 +273,8 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self local-preference 200
-announce route 10.0.1.0/24 next-hop self local-preference 50
+announce route 10.0.0.0/24 next-hop 192.0.2.1 local-preference 200
+announce route 10.0.1.0/24 next-hop 192.0.2.1 local-preference 50
 ```
 
 **Use Cases**:
@@ -308,7 +310,7 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/16 next-hop self atomic-aggregate
+announce route 10.0.0.0/16 next-hop 192.0.2.1 atomic-aggregate
 ```
 
 **Purpose**: Informs downstream routers that AS path information may be incomplete due to aggregation.
@@ -346,13 +348,13 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/16 next-hop self aggregator 65001:192.168.1.2
+announce route 10.0.0.0/16 next-hop 192.0.2.1 aggregator 65001:192.168.1.2
 ```
 
 **4-Byte ASN Support**:
 
 ```python
-announce route 10.0.0.0/16 next-hop self aggregator 4200000000:192.168.1.2
+announce route 10.0.0.0/16 next-hop 192.0.2.1 aggregator 4200000000:192.168.1.2
 ```
 
 **See also**: [RFC 4271 Section 5.1.7](https://tools.ietf.org/html/rfc4271#section-5.1.7), [Configuration Example](../../main/etc/exabgp/conf-aggregator.conf)
@@ -402,10 +404,10 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self community [ 65001:100 ]
-announce route 10.0.1.0/24 next-hop self community [ 65001:100 65001:200 ]
-announce route 10.0.2.0/24 next-hop self community no-export
-announce route 10.0.3.0/24 next-hop self community [ 65001:100 no-advertise ]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 community [ 65001:100 ]
+announce route 10.0.1.0/24 next-hop 192.0.2.1 community [ 65001:100 65001:200 ]
+announce route 10.0.2.0/24 next-hop 192.0.2.1 community no-export
+announce route 10.0.3.0/24 next-hop 192.0.2.1 community [ 65001:100 no-advertise ]
 ```
 
 **Common Use Cases**:
@@ -467,7 +469,7 @@ static {
 
 ```python
 # VPN route
-announce route 10.0.0.0/24 rd 65001:100 next-hop self extended-community [ target:65001:100 ]
+announce route 10.0.0.0/24 rd 65001:100 next-hop 192.0.2.1 extended-community [ target:65001:100 ]
 
 # FlowSpec redirect
 announce flow route { match { source 10.0.0.0/8; } then { redirect 65001:666; } }
@@ -527,8 +529,8 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self large-community [ 65001:100:200 ]
-announce route 10.0.1.0/24 next-hop self large-community [ 4200000000:1:2 ]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 large-community [ 65001:100:200 ]
+announce route 10.0.1.0/24 next-hop 192.0.2.1 large-community [ 4200000000:1:2 ]
 ```
 
 **Use Cases**:
@@ -573,8 +575,8 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self med 50
-announce route 10.0.1.0/24 next-hop self med 100
+announce route 10.0.0.0/24 next-hop 192.0.2.1 med 50
+announce route 10.0.1.0/24 next-hop 192.0.2.1 med 100
 ```
 
 **Use Cases**:
@@ -768,7 +770,7 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self aigp 100
+announce route 10.0.0.0/24 next-hop 192.0.2.1 aigp 100
 ```
 
 **Use Cases**: Seamless MPLS, inter-domain metric comparison
@@ -816,7 +818,7 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop self attribute [ generic 255 0x01020304 ]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 attribute [ generic 255 0x01020304 ]
 ```
 
 **See also**: [Configuration Example](../../main/etc/exabgp/conf-generic-attribute.conf)
