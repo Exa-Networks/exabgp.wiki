@@ -1,0 +1,149 @@
+# ExaBGP Documentation - Claude Code System
+
+**Project**: ExaBGP Wiki Documentation
+**Location**: `/common/wiki/`
+**Purpose**: Comprehensive documentation for ExaBGP BGP implementation
+
+---
+
+## Project Context
+
+This is the ExaBGP documentation project, creating comprehensive wiki documentation covering:
+- Getting Started guides
+- API documentation (Text and JSON)
+- Configuration syntax and directives
+- Address families (FlowSpec, EVPN, BGP-LS, L3VPN, etc.)
+- Use cases (DDoS mitigation, anycast, high availability, load balancing)
+- Operations guides (debugging, monitoring, performance)
+- Integration guides (Docker, Kubernetes, commercial solutions)
+
+**Key Principle**: ExaBGP does NOT manipulate RIB/FIB - this must be emphasized throughout documentation.
+
+---
+
+## Project Status
+
+**Documentation Progress**: ✅ COMPLETE (95 wiki files, ~62,000 lines)
+- Phase 0: Research (11 knowledge base files in `.claude/`)
+- Phase 1: Setup & Infrastructure ✅
+- Phase 2: Tier 1 Critical Documentation ✅
+- Phase 3: Tier 2 Important Documentation ✅
+- Phase 4: Tier 3 Enhancement Documentation ✅
+- Phase 5: Reference & Polish ✅
+
+**Key Tracker**: `CLAUDE.md` in wiki root - comprehensive progress tracking
+
+---
+
+## Important Files
+
+### Documentation Trackers
+- `../CLAUDE.md` - Master progress tracker (session info, completed work, next actions)
+- `../DOCUMENTATION-PLAN.md` - Original master plan with all 75 planned files
+- `../RFC-SUPPORT.md` - RFC compliance reference
+- `../RFC-Information.md` - Detailed RFC implementation list
+
+### Code Structure
+- `/common/wiki/` - All documentation (where you are now)
+- `/common/exabgp/` - ExaBGP source code to document
+- `/main/src/exabgp/` - Main ExaBGP source
+- `/main/etc/exabgp/` - 98 configuration examples
+
+---
+
+## Key Documentation Principles
+
+### Every Document Must Include:
+1. Clear table of contents
+2. Practical examples from etc/exabgp/ configs
+3. Cross-references to related docs
+4. "See Also" section
+5. Code examples with explanations
+6. Common errors and solutions
+7. **Claude acknowledgment at bottom**: `**👻 Ghost written by Claude (Anthropic AI)**`
+
+### Writing Style:
+- Beginner-friendly for Getting Started
+- Technical but clear for API/Configuration
+- Practical examples in every use case
+- Cross-link extensively
+
+### GitHub Wiki Link Format:
+- Internal links: NO `.md` extension
+- Example: `[FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview)` not `[FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview.md)`
+
+---
+
+## Key Technical Facts (IMPORTANT!)
+
+### ExaBGP Core Behavior
+- **Does NOT manipulate RIB/FIB** - pure BGP protocol implementation
+- External processes handle route installation via API
+- 55+ RFCs implemented (protocol level)
+- Proven at hyperscale (Facebook/Meta Katran)
+
+### FlowSpec Rate-Limit (Critical!)
+- **RFC 5575**: Specifies **bytes per second**
+- **Juniper**: Converts to **bits/sec** internally (×8 multiplication)
+- **Cisco**: May interpret differently by platform
+- **Rate-limit is NOT per-source** - applied to matching traffic per vendor implementation
+- Always warn users to test on their specific equipment!
+
+### DDoS Detection Solutions
+- **Open-source**: FastNetMon Community (native ExaBGP support)
+- **Commercial**: FastNetMon Advanced, Wanguard (has ExaBGP integration via BGP Connector)
+- **Flow tools**: Akvorado (flow collector, NOT DDoS detection), pmacct, nfdump/nfsen
+- **ElastiFlow**: Removed (commercial product, not appropriate for OSS docs)
+
+### Vendor Products
+- **Wanguard**: Has active ExaBGP integration via BGP Connector component
+  - Link to official docs: https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html
+  - Point users to Andrisoft documentation for setup
+
+---
+
+## Research Knowledge Base
+
+The `.claude/` directory contains 11 research files (188KB, 6,229 lines):
+- `README.md` - Research index (existing file for documentation writers)
+- `use-cases-summary.md` - 9 major use cases
+- `architecture-overview.md` - Technical deep-dive
+- `resources/` - API reference, FlowSpec patterns, HA architectures, user stories, etc.
+
+**Note**: These are research documents for documentation writers, not end-user documentation.
+
+---
+
+## External Resources
+
+- **Thomas Mangin's presentations**: https://thomas.mangin.com/data/pdf/
+- **Configuration examples**: `/main/etc/exabgp/` (98 examples)
+- **GitHub**: https://github.com/Exa-Networks/exabgp
+- **Slack**: ExaBGP community
+- **APNIC 2024 FlowSpec article**: https://blog.apnic.net/2024/09/18/the-ultimate-weapon-against-ddos-bgp-flowspec/
+
+---
+
+## Git Workflow
+
+- Main branch: `master`
+- Commit format: Descriptive message with Claude Code attribution
+- Always include: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`
+- Co-author: `Co-Authored-By: Claude <noreply@anthropic.com>`
+
+---
+
+## Session Continuity
+
+For continuing work in future sessions:
+1. Read `CLAUDE.md` for latest status and next actions
+2. Check recent git commits for what was just completed
+3. Reference `DOCUMENTATION-PLAN.md` for overall structure
+4. Review this file (`SYSTEM-README.md`) for key technical facts
+5. Update `CLAUDE.md` with progress when completing major work
+
+---
+
+**System Version**: 1.0.0
+**Last Updated**: 2025-11-10
+**Model**: Claude Sonnet 4.5
