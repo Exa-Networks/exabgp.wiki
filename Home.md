@@ -128,6 +128,7 @@ ExaBGP has different major versions with important differences:
 - **[Kubernetes](Integration-Kubernetes)** - K8s deployment patterns and DaemonSets
 - **[Prometheus](Integration-Prometheus)** - Metrics and monitoring setup
 - **[Cloud Platforms](Integration-Cloud-Platforms)** - AWS, Azure, GCP integration
+- **[MRT Format](Integration-MRT-Format)** - Working with MRT BGP dumps (mrtparse, IOS2ExaBGP)
 
 ### Reference
 - **[Architecture](Reference-Architecture)** - ExaBGP architecture deep-dive
@@ -135,6 +136,7 @@ ExaBGP has different major versions with important differences:
 - **[BGP Communities](Reference-Communities)** - RFC fundamentals (how communities affect BGP)
 - **[Extended Communities](Reference-Extended-Communities)** - RFC 4360 specifications and encoding
 - **[BGP Ecosystem](Reference-BGP-Ecosystem)** - Alternative BGP implementations comparison
+- **[Capabilities](Reference-Capabilities)** - AFI/SAFI support (IPv4/IPv6, Unicast/FlowSpec/EVPN/etc.)
 - **[Command Reference](Reference-Command-Reference)** - Complete command reference
 - **[Attribute Reference](Reference-Attribute-Reference)** - All BGP attributes
 - **[Examples Index](Reference-Examples-Index)** - Browse 98 configuration examples
@@ -143,6 +145,10 @@ ExaBGP has different major versions with important differences:
 ### Migration
 - **[From 3.4 to 4.x](Migration-from-3.4-to-4.x)** - 3.4 to 4.x migration guide
 - **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.x comparison
+
+### Community
+- **[Community Projects](Community-Projects)** - Third-party tools and integrations
+- **[Production Users](Community-Production-Users)** - Organizations using ExaBGP (Facebook, Cloudflare, BBC, etc.)
 
 ## External Resources
 

@@ -50,15 +50,15 @@
 - [Communities (RFC)](Reference-Communities)
 - [Extended Communities](Reference-Extended-Communities)
 - [BGP Ecosystem](Reference-BGP-Ecosystem)
+- [Capabilities (AFI/SAFI)](Reference-Capabilities)
 - [RFC Support](RFC-Information)
 - [Migration (3.4→4.x)](Migration-from-3.4-to-4.x)
 
 ---
 
 **🌍 Community**
-- [Users](Users)
-- [Related Projects](related)
-- [Articles](Related-articles)
+- [Community Projects](Community-Projects)
+- [Production Users](Community-Production-Users)
 
 ---
 
