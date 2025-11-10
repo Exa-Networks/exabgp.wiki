@@ -15,138 +15,113 @@ ExaBGP is a pure BGP protocol implementation that:
 
 If you need FIB manipulation, consider alternatives like [BIRD](http://bird.network.cz/), [FRRouting](https://frrouting.org/), or [Quagga](http://www.quagga.net/).
 
+## Version Compatibility
+
+ExaBGP has different major versions with important differences:
+
+- **4.x (Recommended):** Current stable release. All documentation examples work as-is.
+- **5.x/main (Development):** Adds ACK feature. Requires configuration changes for 4.x code. See [Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences).
+- **3.x (Deprecated):** No longer maintained. [Migration guide available](Migration-from-3.4-to-4.x).
+
+**New users:** Start with ExaBGP 4.x unless you specifically need 5.x features.
+
 ## Quick Navigation
 
 ### New to ExaBGP?
 - **[5-Minute Quick Start](Getting-Started-Quick-Start)** - Get your first BGP session running
 - **[Installation Guide](Getting-Started-Installation-Guide)** - Detailed installation instructions
-- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step walkthrough
-- **[Architecture Overview](Getting-Started-Architecture-Overview)** - ExaBGP design and components
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step walkthrough with version differences
 - **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Avoid frequent mistakes
 
 ### Configuration
 - **[Configuration Syntax](Configuration-Configuration-Syntax)** - File format and syntax
 - **[Neighbor Configuration](Configuration-Neighbor-Configuration)** - Neighbor settings
-- **[Static Routes](Configuration-Static-Routes)** - Route announcements
 - **[Templates & Inheritance](Configuration-Templates-and-Inheritance)** - Template system
-- **[Environment Variables](Configuration-Environment-Variables)** - All environment variables
-- **[Signal Handling](Configuration-Signal-Handling)** - Signal reference
 - **[Directives Reference](Configuration-Directives-Reference)** - A-Z directive listing
 
 ### API Documentation
-- **[API Overview](API-API-Overview)** - API concepts and architecture
+- **[API Overview](API-API-Overview)** - API concepts, architecture, and ACK feature
 - **[Text API Reference](API-Text-API-Reference)** - Text format complete reference
 - **[JSON API Reference](API-JSON-API-Reference)** - JSON format complete reference
 - **[API Commands](API-API-Commands)** - All commands documented
-- **[Writing API Programs](API-Writing-API-Programs)** - Best practices
+- **[Writing API Programs](API-Writing-API-Programs)** - Best practices for 4.x and 5.x
 - **[Error Handling](API-Error-Handling)** - API error handling
 - **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
 
 ### Address Families
 
 #### Basic Address Families
-- **[IPv4 & IPv6 Unicast](Address-Families-IPv4-IPv6-Unicast)** - Basic unicast routing
+- **[IPv4 Unicast](Address-Families-IPv4-Unicast)** - IPv4 unicast routing
+- **[IPv6 Unicast](Address-Families-IPv6-Unicast)** - IPv6 unicast routing
 
 #### FlowSpec
 - **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Introduction to FlowSpec
 - **[Match Conditions](Address-Families-FlowSpec-Match-Conditions)** - All match types
 - **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - All actions
-- **[DDoS Mitigation](Address-Families-FlowSpec-DDoS-Mitigation)** - DDoS use case
 
 #### L3VPN
-- **[VPN Overview](Address-Families-L3VPN-VPN-Overview)** - L3VPN introduction
-- **[Route Distinguishers](Address-Families-L3VPN-Route-Distinguishers)** - RD types explained
-- **[Route Targets](Address-Families-L3VPN-Route-Targets)** - RT usage
+- **[L3VPN Overview](Address-Families-L3VPN-Overview)** - L3VPN/MPLS VPN introduction
 
 #### EVPN
-- **[EVPN Overview](Address-Families-EVPN-EVPN-Overview)** - EVPN introduction
-- **[Route Types](Address-Families-EVPN-Route-Types)** - EVPN route types 1-5
-- **[MAC-IP Advertisement](Address-Families-EVPN-MAC-IP-Advertisement)** - Practical guide
+- **[EVPN Overview](Address-Families-EVPN-Overview)** - EVPN introduction and route types
 
 #### BGP-LS
-- **[BGP-LS Overview](Address-Families-BGP-LS-BGP-LS-Overview)** - Link-State introduction
-- **[Topology Collection](Address-Families-BGP-LS-Topology-Collection)** - Receive-only mode
-- **[Attributes Reference](Address-Families-BGP-LS-Attributes-Reference)** - BGP-LS attributes
+- **[BGP-LS Overview](Address-Families-BGP-LS-Overview)** - Link-State introduction and topology collection
 
 #### Other Address Families
-- **[VPLS](Address-Families-VPLS)** - VPLS/L2VPN guide
-- **[MVPN](Address-Families-MVPN)** - Multicast VPN guide
-- **[SRv6 and MUP](Address-Families-SRv6-and-MUP)** - Segment Routing
+- **[VPLS](Address-Families-VPLS-Overview)** - VPLS/L2VPN guide
+- **[IPv4 Multicast](Address-Families-Multicast-IPv4-Multicast)** - IPv4 multicast routing
+- **[IPv6 Multicast](Address-Families-Multicast-IPv6-Multicast)** - IPv6 multicast routing
+- **[RT Constraint](Address-Families-RT-Constraint)** - Route Target filtering
 
 ### Use Cases
-- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - Complete DDoS walkthrough
-- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns
-- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA with healthcheck
-- **[Cross-DC Failover](Use-Cases-Cross-DC-Failover)** - Multi-DC patterns
-- **[BGP-LS Visualization](Use-Cases-BGP-LS-Visualization)** - Topology collection
-- **[CDN Route Injection](Use-Cases-CDN-Route-Injection)** - CDN use case
-- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - TE patterns
+- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - Complete DDoS walkthrough with FlowSpec
+- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns with health checks
+- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA with health checks
+- **[Load Balancing](Use-Cases-Load-Balancing)** - BGP-based load balancing patterns
+- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - Traffic engineering patterns
+- **[SDN Integration](Use-Cases-SDN-Integration)** - SDN controller integration
 
 ### Features
 
 #### Capabilities
-- **[ADD-PATH](Features-Capabilities-ADD-PATH)** - Multi-path advertisement
-- **[Graceful Restart](Features-Capabilities-Graceful-Restart)** - GR implementation
-- **[Route Refresh](Features-Capabilities-Route-Refresh)** - Route refresh
-- **[Extended Message](Features-Capabilities-Extended-Message)** - Large messages
-- **[Four-Byte ASN](Features-Capabilities-Four-Byte-ASN)** - 4-byte ASN support
+- **[ADD-PATH](Features-ADD-PATH)** - Multi-path advertisement (RFC 7911)
+- **[Graceful Restart](Features-Graceful-Restart)** - Graceful restart implementation (RFC 4724)
+- **[Route Refresh](Features-Route-Refresh)** - Route refresh capability (RFC 2918)
 
 #### Communities
-- **[Standard Communities](Features-Communities-Standard-Communities)** - RFC 1997
-- **[Extended Communities](Features-Communities-Extended-Communities)** - RFC 4360
-- **[Large Communities](Features-Communities-Large-Communities)** - RFC 8092
+- **[Communities](Features-Communities)** - Standard, Extended, and Large Communities (RFC 1997, 4360, 8092)
 
-#### Attributes
-- **[Well-Known Attributes](Features-Attributes-Well-Known-Attributes)** - Mandatory attributes
-- **[Optional Attributes](Features-Attributes-Optional-Attributes)** - Optional attributes
-- **[Generic Attributes](Features-Attributes-Generic-Attributes)** - Generic attribute support
-
-#### Other Features
-- **[Route Reflection](Features-Route-Reflection)** - IBGP route reflection
+#### Attributes & Other
+- **[Segment Routing](Features-Segment-Routing)** - SRv6 and SR-MPLS support (RFC 9514)
 
 ### Tools
-- **[Healthcheck Module](Tools-Healthcheck-Module)** - Built-in healthcheck
-- **[ExaBGP CLI](Tools-ExaBGP-CLI)** - CLI tool
-- **[Message Decoder](Tools-Message-Decoder)** - Decode tool
-- **[Configuration Validator](Tools-Configuration-Validator)** - Validation
+- **[Healthcheck Module](Tools-Healthcheck-Module)** - Production health check guide ⭐
+- **[Configuration Examples](Reference-Examples-Index#health-checks--high-availability)** - Health check configuration examples
 
 ### Operations
-- **[Deployment Patterns](Operations-Deployment-Patterns)** - Production deployment
-- **[Monitoring and Metrics](Operations-Monitoring-and-Metrics)** - Monitoring guide
-- **[Performance Tuning](Operations-Performance-Tuning)** - Optimization
-- **[Debugging Guide](Operations-Debugging-Guide)** - Debug methodology
-- **[Log Analysis](Operations-Log-Analysis)** - Log interpretation
-- **[Security Best Practices](Operations-Security-Best-Practices)** - Security hardening
-- **[Capacity Planning](Operations-Capacity-Planning)** - Scaling guide
+- **[Debugging](Operations-Debugging)** - Complete debugging and troubleshooting guide
+- **[Monitoring](Operations-Monitoring)** - Prometheus and Grafana integration
+- **[Performance Tuning](Operations-Performance-Tuning)** - Optimization guide
+- **[Security Hardening](Operations-Security-Hardening)** - Production security best practices
+- **[Log Analysis](Operations-Log-Analysis)** - Log interpretation and analysis
 
 ### Integration
-- **[Docker Deployment](Integration-Docker-Deployment)** - Docker best practices
-- **[Kubernetes](Integration-Kubernetes)** - K8s deployment
-- **[FRRouting Integration](Integration-FRRouting-Integration)** - FRR integration
-- **[BIRD Integration](Integration-BIRD-Integration)** - BIRD integration
-- **[Prometheus & Grafana](Integration-Prometheus-Grafana)** - Monitoring setup
-- **[Ansible Automation](Integration-Ansible-Automation)** - Automation examples
-
-### Development
-- **[Architecture](Development-Architecture)** - ExaBGP architecture
-- **[Contributing](Development-Contributing)** - Contribution guide
-- **[Testing](Development-Testing)** - Test framework
-- **[Code Structure](Development-Code-Structure)** - Codebase layout
-- **[Extending ExaBGP](Development-Extending-ExaBGP)** - Plugin development
+- **[Docker](Integration-Docker)** - Docker deployment best practices
+- **[Kubernetes](Integration-Kubernetes)** - K8s deployment patterns and DaemonSets
+- **[Prometheus](Integration-Prometheus)** - Metrics and monitoring setup
+- **[Cloud Platforms](Integration-Cloud-Platforms)** - AWS, Azure, GCP integration
 
 ### Reference
-- **[Configuration A-Z](Reference-Configuration-A-Z)** - All directives
-- **[API Commands A-Z](Reference-API-Commands-A-Z)** - All API commands
-- **[Environment Variables A-Z](Reference-Environment-Variables-A-Z)** - All env vars
-- **[Error Codes](Reference-Error-Codes)** - Error reference
-- **[RFC Compliance](Reference-RFC-Compliance)** - 55+ RFCs implemented
+- **[Architecture](Reference-Architecture)** - ExaBGP architecture deep-dive
+- **[Command Reference](Reference-Command-Reference)** - Complete command reference
+- **[Attribute Reference](Reference-Attribute-Reference)** - All BGP attributes
 - **[Examples Index](Reference-Examples-Index)** - Browse 98 configuration examples
+- **[Glossary](Reference-Glossary)** - Technical terms and definitions
 
 ### Migration
-- **[From 3.4 to 4.x](Migration-From-3.4-to-4.x)** - 3.4 migration guide
-- **[From 4.2 to 5.0](Migration-From-4.2-to-5.0)** - 5.0 migration guide
-- **[Breaking Changes](Migration-Breaking-Changes)** - All breaking changes
-- **[Version Comparison](Migration-Version-Comparison)** - Feature comparison
+- **[From 3.4 to 4.x](Migration-from-3.4-to-4.x)** - 3.4 to 4.x migration guide
+- **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.x comparison
 
 ## External Resources
 
@@ -154,6 +129,7 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 - **[Issue Tracker](https://github.com/Exa-Networks/exabgp/issues)** - Report bugs
 - **[Slack Community](https://join.slack.com/t/exabgp/shared_invite/enQtNTM3MTU5NTg5NTcyLTMwNmZlMGMyNTQyNWY3Y2RjYmQxODgyYzY2MGFkZmYwODMxNDZkZjc4YmMyM2QzNzA1YWM0MmZjODhlYThjNTQ)** - Live chat
 - **[Twitter](https://twitter.com/search?q=exabgp)** - Updates and news
+- **[Vincent Bernat's Blog](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)** - Excellent production health check patterns
 
 ## Configuration Examples
 
@@ -176,6 +152,7 @@ Every document includes:
 - Practical examples from the 98 configuration files
 - Cross-references to related docs
 - Common errors and solutions
+- Version compatibility notes (4.x vs 5.x)
 
 ## RFC Compliance
 
@@ -188,11 +165,7 @@ ExaBGP implements **55+ RFCs** including:
 - SRv6 (RFC 9514) - Segment Routing over IPv6
 - And many more...
 
-See **[RFC Compliance](Reference-RFC-Compliance)** for the complete list.
-
-## Contributing to Documentation
-
-Documentation improvements are genuinely welcomed! Even small contributions help. See our **[Contributing Guide](Development-Contributing)** to get started.
+See [RFC Information](RFC-Information) for the complete list.
 
 ---
 

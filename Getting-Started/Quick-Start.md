@@ -2,6 +2,14 @@
 
 **Get ExaBGP running in 5 minutes**
 
+> **⚠️ Version Compatibility Notice**
+>
+> - **ExaBGP 4.x (Current Stable):** All examples work as-is. API does NOT send ACK.
+> - **ExaBGP 5.x/main (Development):** ACK feature enabled by default. API programs written for 4.x need adjustment OR disable ACK in config. See [ACK Feature Documentation](API-API-Overview#command-acknowledgment-ack-feature).
+> - **Version 3.x:** No longer supported. See [Migration Guide](Migration-from-3.4-to-4.x).
+>
+> **New users:** Start with ExaBGP 4.x. This guide assumes 4.x.
+
 ---
 
 ## Table of Contents
@@ -221,6 +229,18 @@ exabgp /etc/exabgp/exabgp.conf
 5. Router automatically redirects traffic based on route presence
 
 **Result:** Automatic high availability! If the service fails, the route is withdrawn and traffic goes elsewhere.
+
+> **💡 Production Health Checks**
+>
+> This example shows basic health checking. For production-ready patterns including:
+> - Dampening and flap prevention (rise/fall counters)
+> - Multi-service health checks
+> - Integration with HAProxy, Kubernetes, and more
+> - Advanced patterns and best practices
+>
+> See the comprehensive **[Healthcheck Module](Tools-Healthcheck-Module)** guide.
+>
+> Also recommended: **[Vincent Bernat's excellent blog post](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)** on production health check patterns.
 
 ---
 
