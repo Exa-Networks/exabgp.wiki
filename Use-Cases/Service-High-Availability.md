@@ -378,33 +378,53 @@ def check_memory():
 
 ---
 
-### 4. Metric-Based Health
+### 4. Load-Based Health Checks
 
 **Health based on current load/performance:**
+
+> **⚠️ Important: BGP is Binary (All-or-Nothing)**
+>
+> BGP cannot do proportional/weighted traffic distribution. You can only:
+> - **Announce** a route (receive traffic)
+> - **Withdraw** a route (stop receiving traffic)
+>
+> There is NO way to receive "50% of traffic" via BGP. When multiple instances announce the same prefix, routers use ECMP (Equal-Cost Multi-Path) which distributes traffic equally via flow-based hashing.
+>
+> **For TCP services**: Withdrawing a route causes existing connections to break. Use high thresholds (e.g., 95% CPU) to avoid unnecessary disruptions.
 
 ```python
 import psutil
 
 def load_based_health():
-    # CPU load
+    """
+    Binary health check based on load.
+    Returns False only when server is severely overloaded.
+    Use HIGH thresholds to avoid connection disruption.
+    """
+    # CPU load - very high threshold
     cpu_percent = psutil.cpu_percent(interval=1)
-    if cpu_percent > 90:
-        return False  # Too busy
+    if cpu_percent > 95:
+        return False  # Severely overloaded
 
-    # Memory
+    # Memory - very high threshold
     mem = psutil.virtual_memory()
-    if mem.percent > 90:
-        return False  # Memory pressure
+    if mem.percent > 95:
+        return False  # Critical memory pressure
 
-    # Connection count
+    # Connection count - very high threshold
     connections = len(psutil.net_connections(kind='inet'))
-    if connections > 10000:
-        return False  # Too many connections
+    if connections > 50000:
+        return False  # Dangerously high connection count
 
     return True
 ```
 
-**Use case:** Graceful degradation under load
+**Use case:** Prevent complete service failure by removing severely overloaded instances
+
+**Not suitable for:**
+- Proportional load balancing (use HAProxy/NGINX for Layer 7 weighted distribution)
+- Fine-grained traffic shaping
+- Gradual capacity management
 
 ---
 

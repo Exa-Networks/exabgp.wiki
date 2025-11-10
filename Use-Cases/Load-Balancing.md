@@ -1,8 +1,10 @@
 # Load Balancing with ExaBGP
 
-**Dynamic BGP-based load distribution without hardware load balancers**
+**Dynamic BGP-based traffic distribution without hardware load balancers**
 
-> ⚖️ **Application-aware load balancing** - distribute traffic based on real-time system metrics
+> ⚖️ **BGP-based traffic distribution** - automatic failover and equal-cost multi-path routing
+
+> **⚠️ Important Limitation**: BGP provides equal distribution (ECMP) or primary/backup (MED). It does NOT provide weighted/proportional distribution. For weighted load balancing, use Layer 7 load balancers (HAProxy/NGINX).
 
 ---
 
@@ -13,7 +15,7 @@
 - [Architecture Patterns](#architecture-patterns)
 - [MED-Based Distribution](#med-based-distribution)
 - [ECMP Load Balancing](#ecmp-load-balancing)
-- [Weighted Load Distribution](#weighted-load-distribution)
+- [Proportional Load Distribution (NOT Possible with BGP Alone)](#proportional-load-distribution-not-possible-with-bgp-alone)
 - [Multi-Tier Load Balancing](#multi-tier-load-balancing)
 - [Health Check Integration](#health-check-integration)
 - [Implementation Examples](#implementation-examples)
@@ -79,31 +81,39 @@ Server 3 → announces 100.10.0.100/32 → receives 34% traffic
 
 ---
 
-### 2. Weighted Distribution (MED)
+### 2. Primary/Backup with MED
 
-**Servers announce with different metrics:**
+> **⚠️ Important: MED does NOT provide proportional distribution**
+>
+> MED (Multi-Exit Discriminator) affects BGP route selection but does NOT distribute traffic proportionally:
+> - Lower MED = preferred path
+> - If one route has lower MED, it receives ALL traffic (not "more" traffic)
+> - ECMP (equal distribution) only works when routes have equal cost AFTER considering MED
+>
+> **MED is for primary/backup, not weighted load balancing.**
+
+**MED for primary/backup failover:**
 
 ```
-High-capacity server  → MED 50  → receives most traffic
-Medium-capacity server → MED 100 → receives moderate traffic
-Low-capacity server   → MED 150 → receives least traffic
+Primary server    → MED 100 → receives ALL traffic (preferred)
+Backup server     → MED 200 → receives NO traffic (unless primary fails)
 ```
 
-**Use case:** Heterogeneous server pool (different specs)
+**Use case:** Active/standby configuration with automatic failover
 
 ---
 
-### 3. Dynamic Load-Based (MED + Metrics)
+### 3. Active-Passive Failover (MED-based)
 
-**MED adjusted based on real-time load:**
+**One primary, one or more backups:**
 
 ```
-Server 1: 30% CPU → MED 130 → receives more traffic
-Server 2: 60% CPU → MED 160 → receives less traffic
-Server 3: 80% CPU → MED 180 → receives minimal traffic
+Server 1: MED 100 → Active (receives all traffic)
+Server 2: MED 200 → Standby (receives no traffic unless Server 1 fails)
+Server 3: MED 300 → Standby (receives no traffic unless Server 1 & 2 fail)
 ```
 
-**Use case:** Variable load patterns, auto-scaling
+**Use case:** Traditional active-passive HA with priority ordering
 
 ---
 
@@ -537,115 +547,98 @@ while True:
 
 ---
 
-## Weighted Load Distribution
+## Proportional Load Distribution (NOT Possible with BGP Alone)
 
-### Use Case
+> **⚠️ Critical: BGP Cannot Do Weighted/Proportional Traffic Distribution**
+>
+> **Reality:**
+> - BGP + ECMP provides **equal** distribution across announced routes (flow-based hashing)
+> - There is NO way to make one server receive "twice as much traffic" as another via BGP
+> - MED does NOT provide proportional distribution (it's for primary/backup selection)
+>
+> **For proportional/weighted load balancing, use:**
+> - **Layer 7 Load Balancer** (HAProxy, NGINX) with weighted backends
+> - **DNS-based** weighted round-robin (limited, client-side caching issues)
+> - **Multi-tier architecture**: ExaBGP → L4 load balancers → Layer 7 weighted distribution
 
-**Servers with different capacities:**
+### Reality Check: Heterogeneous Server Pools
+
+**Problem:**
 ```
 Server 1: 64 GB RAM, 16 CPU cores (high-capacity)
 Server 2: 32 GB RAM,  8 CPU cores (medium-capacity)
 Server 3: 16 GB RAM,  4 CPU cores (low-capacity)
 ```
 
-**Goal:** Distribute traffic proportionally to capacity
+**What you CANNOT do:**
+- Make Server 1 receive 4x traffic of Server 3 via BGP
+- Proportionally distribute traffic based on capacity
+- Adjust traffic percentage dynamically
 
----
+**What you CAN do:**
 
-### Implementation
-
-**Option 1: Multiple Route Announcements**
-
-Announce multiple IPs per service, with different distributions:
-
+**Option 1: ECMP with Load-Based Withdrawal**
 ```python
 #!/usr/bin/env python3
 """
-Weighted load distribution using multiple IPs
+Binary health check - withdraw when overloaded
+Each server announces same route, ECMP distributes equally
+Overloaded servers withdraw to prevent failure
 """
 import sys
 import time
-
-# Service VIPs
-SERVICE_IPS = [
-    "100.10.0.10",
-    "100.10.0.11",
-    "100.10.0.12",
-]
-
-# Server capacity: High (64GB), Medium (32GB), Low (16GB)
-# Metric configuration per server
-
-# Server 1 (High-capacity): Primary for IP1, IP2
-METRICS = {
-    "100.10.0.10": 100,  # Primary
-    "100.10.0.11": 100,  # Primary
-    "100.10.0.12": 150,  # Backup
-}
-
-# Server 2 (Medium-capacity): Primary for IP3
-# METRICS = {
-#     "100.10.0.10": 150,  # Backup
-#     "100.10.0.11": 150,  # Backup
-#     "100.10.0.12": 100,  # Primary
-# }
-
-# Server 3 (Low-capacity): All backup
-# METRICS = {
-#     "100.10.0.10": 200,
-#     "100.10.0.11": 200,
-#     "100.10.0.12": 200,
-# }
-
-time.sleep(2)
-
-while True:
-    for ip, med in METRICS.items():
-        sys.stdout.write(
-            f"announce route {ip}/32 next-hop self med {med}\n"
-        )
-
-    sys.stdout.flush()
-    time.sleep(30)
-```
-
-**Result:**
-- High-capacity server handles 2/3 of traffic (IP1 + IP2)
-- Medium-capacity server handles 1/3 of traffic (IP3)
-- Low-capacity server is backup only
-
----
-
-**Option 2: BGP Communities for Bandwidth**
-
-Use communities to signal server capacity:
-
-```python
-#!/usr/bin/env python3
-"""
-Weighted load distribution using BGP communities
-"""
-import sys
-import time
+import psutil
 
 SERVICE_IP = "100.10.0.100"
-SERVER_CAPACITY = 100  # High=100, Medium=50, Low=25
 
-# Community format: 65000:CAPACITY
-CAPACITY_COMMUNITY = f"65000:{SERVER_CAPACITY}"
+def is_overloaded():
+    cpu = psutil.cpu_percent(interval=1)
+    # Low-capacity server: withdraw at 80% CPU
+    # High-capacity server: withdraw at 95% CPU
+    threshold = 80  # Adjust per server capacity
+    return cpu > threshold
 
+announced = False
 time.sleep(2)
 
 while True:
-    sys.stdout.write(
-        f"announce route {SERVICE_IP}/32 "
-        f"next-hop self "
-        f"community [{CAPACITY_COMMUNITY}]\n"
-    )
-    sys.stdout.flush()
+    if is_overloaded():
+        if announced:
+            sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
+            sys.stdout.flush()
+            announced = False
+    else:
+        if not announced:
+            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
+            sys.stdout.flush()
+            announced = True
 
-    time.sleep(30)
+    time.sleep(5)
 ```
+
+**Result:** Equal distribution, but overloaded servers drop out
+
+**Option 2: Multiple Service IPs**
+```
+Announce 3 different service IPs, assign to servers based on capacity:
+- 100.10.0.10 → All 3 servers announce (ECMP: equal split)
+- 100.10.0.11 → Only Server 1 announces (100% to Server 1)
+- 100.10.0.12 → Only Server 1 announces (100% to Server 1)
+
+Client-side uses all 3 IPs (e.g., DNS returns all 3)
+Rough approximation: Server 1 gets ~66%, others ~33% combined
+```
+
+**Option 3: Multi-Tier with Layer 7**
+```
+ExaBGP (BGP layer)
+    ↓ ECMP (equal distribution)
+HAProxy/NGINX Tier (multiple instances)
+    ↓ Weighted backends (2:1:1 ratio)
+Backend Servers (heterogeneous capacity)
+```
+
+This is the **correct** architecture for proportional distribution.
 
 ---
 
