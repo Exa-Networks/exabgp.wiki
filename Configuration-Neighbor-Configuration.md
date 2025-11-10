@@ -1,0 +1,1607 @@
+# Neighbor Configuration
+
+**Complete reference for configuring BGP neighbors in ExaBGP**
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Basic Neighbor Configuration](#basic-neighbor-configuration)
+- [Required Parameters](#required-parameters)
+- [Optional Parameters](#optional-parameters)
+- [iBGP vs eBGP Configuration](#ibgp-vs-ebgp-configuration)
+- [Family Declarations](#family-declarations)
+- [TCP Settings](#tcp-settings)
+- [Timers and Keepalives](#timers-and-keepalives)
+- [Capabilities Negotiation](#capabilities-negotiation)
+- [Multiple Neighbors](#multiple-neighbors)
+- [Common Neighbor Patterns](#common-neighbor-patterns)
+- [Common Mistakes](#common-mistakes)
+- [Troubleshooting](#troubleshooting)
+- [See Also](#see-also)
+
+---
+
+## Overview
+
+A **neighbor** is a BGP peer that ExaBGP establishes a session with. Each neighbor configuration defines:
+
+- **Session parameters**: Router ID, AS numbers, addresses
+- **Transport settings**: TCP MD5, TTL, ports
+- **Protocol features**: Address families, capabilities
+- **API integration**: Which processes to attach
+- **Static routes**: Optionally announce static routes
+
+**Basic neighbor structure:**
+
+```ini
+neighbor <peer-ip> {
+    # Required parameters
+    router-id <id>;
+    local-address <ip>;
+    local-as <asn>;
+    peer-as <asn>;
+
+    # Optional configuration
+    family { ... }
+    capability { ... }
+    api { ... }
+    static { ... }
+}
+```
+
+---
+
+## Basic Neighbor Configuration
+
+### Minimal Configuration
+
+The simplest possible neighbor configuration requires only 4 parameters:
+
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+}
+```
+
+This creates:
+- An eBGP session (different AS numbers)
+- IPv4 unicast only (default family)
+- Standard timers (hold-time: 180s)
+- No API integration
+- No static routes
+
+---
+
+### Production Configuration
+
+A more realistic production configuration:
+
+```ini
+neighbor 192.168.1.1 {
+    # Identity
+    description "Core Router - Primary";
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    # Timers
+    hold-time 180;
+
+    # Security
+    md5-password "SecurePassword123";
+    ttl-security 255;
+
+    # Address families
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+    }
+
+    # Capabilities
+    capability {
+        route-refresh;
+        graceful-restart;
+    }
+
+    # API integration
+    api {
+        processes [ announce-routes ];
+    }
+}
+```
+
+---
+
+## Required Parameters
+
+These four parameters are **mandatory** for every neighbor:
+
+### router-id
+
+**Your BGP router identifier** - must be unique across your network.
+
+```ini
+router-id 192.168.1.2;
+```
+
+**Requirements:**
+- Must be in IPv4 address format (even for IPv6-only sessions)
+- Must be unique for this BGP speaker
+- Typically set to:
+  - Loopback interface IP
+  - Primary local address
+  - Any unique IPv4 address
+
+**Example:**
+```ini
+# Using loopback IP as router-id
+neighbor 192.168.1.1 {
+    router-id 10.0.0.1;  # Loopback address
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+}
+```
+
+**Common mistake:**
+```ini
+# WRONG: Different router-id per neighbor (unless you really need this)
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;  # ID changes per neighbor
+    # ...
+}
+
+neighbor 192.168.2.1 {
+    router-id 192.168.2.2;  # Different ID
+    # ...
+}
+
+# CORRECT: Same router-id across all neighbors
+neighbor 192.168.1.1 {
+    router-id 10.0.0.1;  # Same ID
+    # ...
+}
+
+neighbor 192.168.2.1 {
+    router-id 10.0.0.1;  # Same ID
+    # ...
+}
+```
+
+---
+
+### local-address
+
+**IP address to bind to** - must be reachable by the peer.
+
+```ini
+local-address 192.168.1.2;
+```
+
+**Requirements:**
+- Must exist on a local interface
+- Must be routable by the peer
+- Can be different from router-id
+
+**IPv6 example:**
+```ini
+neighbor 2001:db8::1 {
+    router-id 10.0.0.1;           # Still IPv4 format
+    local-address 2001:db8::2;    # IPv6 local address
+    local-as 65001;
+    peer-as 65000;
+}
+```
+
+**Loopback addresses:**
+```ini
+# iBGP sessions often use loopback addresses
+neighbor 10.0.0.2 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;  # Loopback
+    local-as 65001;
+    peer-as 65001;           # iBGP
+    multihop 5;              # Required for non-direct connection
+}
+```
+
+---
+
+### local-as
+
+**Your AS number** (Autonomous System Number).
+
+```ini
+local-as 65001;
+```
+
+**Requirements:**
+- Range: 1 to 4294967295
+- Private AS: 64512-65534 (16-bit) or 4200000000-4294967294 (32-bit)
+- Public AS: Assigned by RIR (ARIN, RIPE, APNIC, etc.)
+
+**AS number types:**
+
+```ini
+# 16-bit AS (legacy)
+local-as 65001;
+
+# 32-bit AS (4-byte ASN, RFC 6793)
+local-as 4200000000;
+
+# Public AS example
+local-as 13335;  # Cloudflare AS
+```
+
+**Private AS ranges:**
+- **16-bit private**: 64512 - 65534
+- **32-bit private**: 4200000000 - 4294967294
+- **Reserved**: 0, 23456, 65535
+
+---
+
+### peer-as
+
+**Peer's AS number**.
+
+```ini
+peer-as 65000;
+```
+
+**Determines session type:**
+- `peer-as` ≠ `local-as` → **eBGP** (external BGP)
+- `peer-as` = `local-as` → **iBGP** (internal BGP)
+
+**Examples:**
+
+```ini
+# eBGP session
+neighbor 192.168.1.1 {
+    local-as 65001;
+    peer-as 65000;    # Different AS = eBGP
+    # ...
+}
+
+# iBGP session
+neighbor 10.0.0.2 {
+    local-as 65001;
+    peer-as 65001;    # Same AS = iBGP
+    # ...
+}
+```
+
+---
+
+## Optional Parameters
+
+### description
+
+Human-readable description of the neighbor.
+
+```ini
+description "Core Router - Primary Link";
+```
+
+**Example:**
+```ini
+neighbor 192.168.1.1 {
+    description "ISP Transit - Provider A - 10Gbps";
+    # ...
+}
+```
+
+**Best practices:**
+- Include router hostname
+- Note link type/capacity
+- Include contact info if external peer
+
+---
+
+### peer-address
+
+Explicit peer IP address (normally inferred from `neighbor` line).
+
+```ini
+peer-address 192.168.1.1;
+```
+
+**Usually not needed** - use only for advanced scenarios like:
+- Passive BGP sessions
+- NAT traversal
+- Testing
+
+**Example (rare usage):**
+```ini
+neighbor 0.0.0.0 {
+    peer-address 192.168.1.1;  # Actual peer IP
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+}
+```
+
+---
+
+### hold-time
+
+BGP hold timer in seconds. Session drops if no keepalive/update received for this duration.
+
+```ini
+hold-time 180;
+```
+
+**Default:** 180 seconds
+
+**Valid range:** 0 (disabled, not recommended) or 3-65535
+
+**Keepalive interval:** Automatically set to `hold-time / 3`
+
+**Examples:**
+
+```ini
+# Standard hold-time (default)
+hold-time 180;  # Keepalive every 60 seconds
+
+# Shorter hold-time for faster failure detection
+hold-time 90;   # Keepalive every 30 seconds
+
+# Longer hold-time for unstable links
+hold-time 240;  # Keepalive every 80 seconds
+```
+
+**Important:**
+- Both peers negotiate the **minimum** hold-time
+- Setting too low can cause flapping on unstable links
+- Setting too high delays failure detection
+
+---
+
+### group-updates
+
+Group multiple route updates into single UPDATE message.
+
+```ini
+group-updates true;   # Enable (default)
+group-updates false;  # Disable
+```
+
+**Default:** `true`
+
+**When to disable:**
+- Testing individual route announcements
+- Debugging route updates
+- Working with peers that have issues with grouped updates
+
+---
+
+## iBGP vs eBGP Configuration
+
+### eBGP Configuration
+
+External BGP - between different autonomous systems.
+
+```ini
+neighbor 203.0.113.1 {
+    description "ISP Transit Provider";
+    router-id 192.0.2.1;
+    local-address 192.0.2.1;
+    local-as 65001;
+    peer-as 65000;        # Different AS = eBGP
+
+    # eBGP settings
+    hold-time 90;
+    md5-password "secret123";
+
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+    }
+
+    # eBGP automatically sets:
+    # - next-hop to self
+    # - TTL = 1 (unless multihop)
+    # - AS-PATH prepended with local-as
+}
+```
+
+**eBGP characteristics:**
+- TTL = 1 by default (directly connected)
+- AS-PATH is modified
+- Next-hop changed to self
+- No synchronization required
+
+---
+
+### iBGP Configuration
+
+Internal BGP - within the same autonomous system.
+
+```ini
+neighbor 10.0.0.2 {
+    description "iBGP Route Reflector Client";
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;  # Loopback
+    local-as 65001;
+    peer-as 65001;            # Same AS = iBGP
+
+    # iBGP settings
+    multihop 5;               # Required for loopback peering
+
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+    }
+
+    capability {
+        route-refresh;
+    }
+
+    # iBGP characteristics:
+    # - next-hop NOT changed by default
+    # - Local preference can be set
+    # - AS-PATH NOT modified
+}
+```
+
+**iBGP characteristics:**
+- Next-hop preserved (not changed)
+- AS-PATH not modified
+- Local preference attribute used
+- Requires full mesh or route reflectors
+
+**iBGP full mesh example:**
+```ini
+# Router 1 configuration
+neighbor 10.0.0.2 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;
+    local-as 65001;
+    peer-as 65001;
+    multihop 5;
+}
+
+neighbor 10.0.0.3 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;
+    local-as 65001;
+    peer-as 65001;
+    multihop 5;
+}
+
+# Need N*(N-1)/2 sessions for N routers
+# 3 routers = 3 sessions per router
+```
+
+---
+
+## Family Declarations
+
+Configure which address families (AFI/SAFI) are enabled for the session.
+
+### IPv4/IPv6 Unicast
+
+```ini
+family {
+    ipv4 unicast;
+    ipv6 unicast;
+}
+```
+
+**Default:** If `family` block is omitted, only `ipv4 unicast` is enabled.
+
+---
+
+### FlowSpec
+
+DDoS mitigation and traffic filtering.
+
+```ini
+family {
+    ipv4 flowspec;
+    ipv6 flowspec;
+}
+```
+
+**See also:** [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
+
+---
+
+### L3VPN (MPLS VPN)
+
+```ini
+family {
+    ipv4 mpls-vpn;
+    ipv6 mpls-vpn;
+}
+```
+
+RFC 4364 - BGP/MPLS IP VPNs
+
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
+
+---
+
+### EVPN
+
+```ini
+family {
+    l2vpn evpn;
+}
+```
+
+RFC 7432 - Ethernet VPN for data center fabrics
+
+**See also:** [EVPN Overview](Address-Families-EVPN-Overview)
+
+---
+
+### BGP-LS
+
+```ini
+family {
+    ipv4 link-state;
+    ipv6 link-state;
+}
+```
+
+RFC 7752 - Link-State info for SDN controllers
+
+**See also:** [BGP-LS Overview](Address-Families-BGP-LS-Overview)
+
+---
+
+### VPLS
+
+```ini
+family {
+    l2vpn vpls;
+}
+```
+
+Virtual Private LAN Service
+
+---
+
+### Multiple Families
+
+You can enable multiple address families simultaneously:
+
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+        ipv4 flowspec;
+        ipv6 flowspec;
+        ipv4 mpls-vpn;
+        l2vpn evpn;
+    }
+}
+```
+
+**Important:**
+- Must configure `receive` in API to get routes for each family
+- Peer must support the same families
+- Negotiated during BGP OPEN
+
+---
+
+## TCP Settings
+
+### MD5 Authentication
+
+TCP MD5 signature (RFC 2385) for session security.
+
+```ini
+md5-password "SecurePassword123";
+```
+
+**Requirements:**
+- Must be configured identically on both peers
+- Password is case-sensitive
+- No length limit (but keep it reasonable)
+
+**Example:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    md5-password "mY$3cR3tP@ssw0rd!";
+}
+```
+
+**Security note:**
+- Password stored in plaintext in config file
+- Protect config file permissions: `chmod 600 /etc/exabgp/exabgp.conf`
+- Consider using configuration management tools for secret distribution
+
+---
+
+### TTL Security
+
+Generalized TTL Security Mechanism (GTSM, RFC 5082).
+
+```ini
+ttl-security 255;
+```
+
+**How it works:**
+- Peer sends packets with TTL = 255
+- Local router expects TTL ≥ configured value
+- Prevents attacks from non-adjacent routers
+
+**Example:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    ttl-security 255;  # Expect TTL >= 255 (directly connected)
+}
+```
+
+**TTL security vs multihop:**
+- Cannot use both simultaneously
+- `ttl-security` is for directly connected peers
+- `multihop` is for non-adjacent peers
+
+---
+
+### Multihop
+
+Allow eBGP sessions to non-directly connected peers.
+
+```ini
+multihop 5;
+```
+
+**Default:** 1 (directly connected)
+
+**Valid range:** 1-255
+
+**When to use:**
+- Loopback-to-loopback eBGP sessions
+- Peering across intermediate routers
+- iBGP sessions (typically use higher values)
+
+**Example - eBGP multihop:**
+```ini
+neighbor 203.0.113.50 {
+    description "ISP Router Loopback";
+    router-id 192.0.2.1;
+    local-address 192.0.2.1;   # Local loopback
+    local-as 65001;
+    peer-as 65000;
+
+    multihop 2;  # Allow 1 hop between us
+}
+```
+
+**Example - iBGP:**
+```ini
+neighbor 10.0.0.2 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;  # Loopback
+    local-as 65001;
+    peer-as 65001;           # iBGP
+
+    multihop 5;              # Allow up to 5 hops
+}
+```
+
+---
+
+### Local/Peer Ports
+
+Custom BGP ports (default: 179).
+
+```ini
+local-port 1790;
+peer-port 179;
+```
+
+**Rarely needed** - use only for:
+- Testing multiple sessions on same IP
+- Non-standard deployments
+- Port forwarding scenarios
+
+**Example:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    local-port 1790;  # ExaBGP binds to 1790
+    peer-port 179;    # Peer listens on standard port
+}
+```
+
+---
+
+### Connect Retry Timer
+
+Connection retry interval in seconds when session fails.
+
+```ini
+connect 30;
+```
+
+**Default:** 30 seconds
+
+**Valid range:** 1-65535
+
+**Example:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    connect 10;  # Retry every 10 seconds on failure
+}
+```
+
+---
+
+## Timers and Keepalives
+
+### Hold Timer
+
+See [hold-time](#hold-time) in Optional Parameters section.
+
+**Summary:**
+```ini
+hold-time 180;  # Default: 180 seconds
+```
+
+- Determines when session is considered dead
+- Keepalive interval = hold-time / 3
+- Negotiated to minimum of both peers
+
+---
+
+### Manual Keepalive Control
+
+**ExaBGP automatically manages keepalives** based on hold-time.
+
+You cannot manually configure keepalive interval - it's always `hold-time / 3`.
+
+**Examples:**
+
+| hold-time | keepalive interval |
+|-----------|-------------------|
+| 90        | 30 seconds        |
+| 180       | 60 seconds        |
+| 240       | 80 seconds        |
+
+---
+
+## Capabilities Negotiation
+
+BGP capabilities are negotiated during OPEN message exchange.
+
+### Route Refresh
+
+Allow peer to request route table refresh.
+
+```ini
+capability {
+    route-refresh;
+}
+```
+
+**RFC 2918** - Route Refresh Capability
+
+**Benefits:**
+- Peer can request full route table without session reset
+- Useful for policy changes
+
+---
+
+### Graceful Restart
+
+Allow routes to persist during session restart.
+
+```ini
+capability {
+    graceful-restart;
+}
+```
+
+**RFC 4724** - Graceful Restart Mechanism
+
+**With custom restart time:**
+```ini
+capability {
+    graceful-restart 120;  # 120 seconds restart time
+}
+```
+
+**Benefits:**
+- Reduces routing churn during planned maintenance
+- Preserves forwarding during control plane restart
+
+---
+
+### ADD-PATH
+
+Advertise/receive multiple paths to same destination.
+
+```ini
+capability {
+    add-path send/receive;
+}
+```
+
+**RFC 7911** - Advertisement of Multiple Paths
+
+**Options:**
+- `send` - Send multiple paths
+- `receive` - Receive multiple paths
+- `send/receive` - Both directions
+
+**Example:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 unicast;
+    }
+
+    capability {
+        add-path receive;  # Receive multiple paths from peer
+    }
+}
+```
+
+---
+
+### Four-Byte ASN
+
+Enable 32-bit AS numbers.
+
+```ini
+capability {
+    asn4;
+}
+```
+
+**RFC 6793** - Four-Octet AS Number Space
+
+**Automatically enabled** when `local-as` or `peer-as` > 65535.
+
+---
+
+### Extended Message
+
+Support messages larger than 4096 bytes.
+
+```ini
+capability {
+    extended-message;
+}
+```
+
+**RFC 8654** - Extended Message Support
+
+**Use cases:**
+- Large BGP UPDATE messages
+- Many routes in single update
+- Large communities
+
+---
+
+### Multi-Session
+
+Allow multiple BGP sessions to same peer (experimental).
+
+```ini
+capability {
+    multi-session;
+}
+```
+
+**Experimental feature** - use with caution.
+
+---
+
+### Multiple Capabilities
+
+Combine capabilities:
+
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    capability {
+        route-refresh;
+        graceful-restart 120;
+        add-path send/receive;
+        extended-message;
+    }
+}
+```
+
+---
+
+## Multiple Neighbors
+
+### Basic Multiple Neighbors
+
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+}
+
+neighbor 192.168.2.1 {
+    router-id 192.168.1.2;    # Same router-id
+    local-address 192.168.2.2; # Different local address
+    local-as 65001;
+    peer-as 65002;
+}
+
+neighbor 192.168.3.1 {
+    router-id 192.168.1.2;    # Same router-id
+    local-address 192.168.3.2;
+    local-as 65001;
+    peer-as 65003;
+}
+```
+
+**Important:**
+- `router-id` should be **same** across all neighbors (it identifies YOUR router)
+- `local-address` must be appropriate for each link
+- `peer-as` determines session type
+
+---
+
+### Using Templates
+
+Reduce duplication with templates:
+
+```ini
+# Define template
+template {
+    neighbor common-settings {
+        router-id 192.168.1.2;
+        local-as 65001;
+
+        family {
+            ipv4 unicast;
+        }
+
+        capability {
+            route-refresh;
+            graceful-restart;
+        }
+    }
+}
+
+# Use template
+neighbor 192.168.1.1 {
+    inherit common-settings;
+    local-address 192.168.1.2;
+    peer-as 65000;
+    description "Core Router 1";
+}
+
+neighbor 192.168.2.1 {
+    inherit common-settings;
+    local-address 192.168.2.2;
+    peer-as 65000;
+    description "Core Router 2";
+}
+```
+
+**See also:** [Templates and Inheritance](Templates-and-Inheritance)
+
+---
+
+## Common Neighbor Patterns
+
+### Pattern 1: Basic eBGP for Anycast
+
+```ini
+process healthcheck {
+    run /etc/exabgp/api/healthcheck.py;
+    encoder text;
+}
+
+neighbor 192.168.1.1 {
+    description "Anycast Upstream Router";
+    router-id 10.0.0.1;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 unicast;
+    }
+
+    capability {
+        route-refresh;
+    }
+
+    api {
+        processes [ healthcheck ];
+    }
+}
+```
+
+**Use case:** Anycast IP announcement based on health checks
+
+---
+
+### Pattern 2: iBGP Route Reflector Client
+
+```ini
+neighbor 10.0.0.2 {
+    description "Route Reflector Server";
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;  # Loopback
+    local-as 65001;
+    peer-as 65001;           # iBGP
+
+    multihop 5;
+
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+    }
+
+    capability {
+        route-refresh;
+        graceful-restart 120;
+    }
+}
+```
+
+**Use case:** iBGP client to route reflector (eliminates full mesh)
+
+---
+
+### Pattern 3: FlowSpec DDoS Mitigation
+
+```ini
+process ddos-blocker {
+    run /etc/exabgp/api/ddos_blocker.py;
+    encoder text;
+}
+
+neighbor 192.168.1.1 {
+    description "FlowSpec Peer - Core Router";
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 flowspec;
+    }
+
+    api {
+        processes [ ddos-blocker ];
+    }
+}
+```
+
+**Use case:** Dynamic DDoS mitigation with FlowSpec
+
+---
+
+### Pattern 4: Multi-Protocol Session
+
+```ini
+process announce-all {
+    run /etc/exabgp/api/announce.py;
+    encoder text;
+}
+
+process receive-all {
+    run /etc/exabgp/api/receive.py;
+    encoder json;
+    receive {
+        parsed;
+        updates;
+    }
+}
+
+neighbor 192.168.1.1 {
+    description "Multi-Protocol Peer";
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+        ipv4 flowspec;
+        ipv4 mpls-vpn;
+        l2vpn evpn;
+    }
+
+    capability {
+        route-refresh;
+        graceful-restart;
+        extended-message;
+    }
+
+    api {
+        processes [ announce-all, receive-all ];
+    }
+}
+```
+
+**Use case:** Advanced multi-service BGP peer
+
+---
+
+### Pattern 5: Secure Internet Transit
+
+```ini
+neighbor 203.0.113.1 {
+    description "ISP Transit - Primary (10Gbps)";
+    router-id 192.0.2.1;
+    local-address 192.0.2.1;
+    local-as 65001;
+    peer-as 174;  # Cogent AS example
+
+    # Security
+    md5-password "SuperSecretPassword123!";
+    ttl-security 255;
+
+    # Fast failure detection
+    hold-time 90;
+
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+    }
+
+    capability {
+        route-refresh;
+        graceful-restart;
+    }
+}
+```
+
+**Use case:** Production internet transit with security
+
+---
+
+## Common Mistakes
+
+### Mistake 1: Forgetting Required Parameters
+
+**Wrong:**
+```ini
+neighbor 192.168.1.1 {
+    local-as 65001;
+    peer-as 65000;
+}
+```
+
+**Error:**
+```
+Configuration error: missing router-id
+```
+
+**Correct:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+}
+```
+
+---
+
+### Mistake 2: Different router-id Per Neighbor
+
+**Wrong (usually):**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;  # Changes per neighbor
+    # ...
+}
+
+neighbor 192.168.2.1 {
+    router-id 192.168.2.2;  # Different ID
+    # ...
+}
+```
+
+**Correct:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 10.0.0.1;  # Same ID for all neighbors
+    local-address 192.168.1.2;
+    # ...
+}
+
+neighbor 192.168.2.1 {
+    router-id 10.0.0.1;  # Same ID
+    local-address 192.168.2.2;
+    # ...
+}
+```
+
+**Explanation:** `router-id` identifies **your** BGP speaker, not the peer. It should be consistent across all neighbor configurations.
+
+---
+
+### Mistake 3: Multihop Without Proper Routing
+
+**Wrong:**
+```ini
+neighbor 10.0.0.2 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;  # Loopback
+    local-as 65001;
+    peer-as 65001;
+
+    multihop 5;
+    # Missing: static routes or IGP to reach 10.0.0.2
+}
+```
+
+**Problem:** Session won't establish because 10.0.0.2 is not routable.
+
+**Correct:**
+```bash
+# Ensure routing to peer loopback
+ip route add 10.0.0.2/32 via 192.168.1.1
+```
+
+Then configure:
+```ini
+neighbor 10.0.0.2 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;
+    local-as 65001;
+    peer-as 65001;
+    multihop 5;
+}
+```
+
+---
+
+### Mistake 4: Combining ttl-security and multihop
+
+**Wrong:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    ttl-security 255;
+    multihop 5;  # ERROR: Can't use both
+}
+```
+
+**Error:**
+```
+Configuration error: cannot use both ttl-security and multihop
+```
+
+**Choose one:**
+```ini
+# For directly connected: use ttl-security
+ttl-security 255;
+
+# For non-adjacent: use multihop
+multihop 5;
+```
+
+---
+
+### Mistake 5: Missing Family Declaration
+
+**Wrong (for receiving routes):**
+```ini
+process receive-routes {
+    run /etc/exabgp/api/receive.py;
+    encoder json;
+    receive {
+        parsed;
+        updates;
+    }
+}
+
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    # Missing family declaration - will default to ipv4 unicast only
+
+    api {
+        processes [ receive-routes ];
+    }
+}
+```
+
+**Problem:** If peer sends IPv6 routes, you won't receive them.
+
+**Correct:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 unicast;
+        ipv6 unicast;  # Now you'll receive IPv6 routes
+    }
+
+    api {
+        processes [ receive-routes ];
+    }
+}
+```
+
+---
+
+### Mistake 6: MD5 Password Mismatch
+
+**Router A:**
+```ini
+neighbor 192.168.1.2 {
+    md5-password "Secret123";
+    # ...
+}
+```
+
+**Router B (ExaBGP):**
+```ini
+neighbor 192.168.1.1 {
+    md5-password "secret123";  # Case mismatch!
+    # ...
+}
+```
+
+**Result:** Session stuck in "Active" or "Connect" state - TCP connection fails silently.
+
+**Fix:** Passwords must match **exactly** (case-sensitive).
+
+---
+
+### Mistake 7: Wrong AS Numbers for iBGP
+
+**Wrong:**
+```ini
+# Trying to do iBGP but using different AS numbers
+neighbor 10.0.0.2 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;
+    local-as 65001;
+    peer-as 65002;  # Different AS = eBGP, not iBGP!
+
+    multihop 5;
+}
+```
+
+**Correct iBGP:**
+```ini
+neighbor 10.0.0.2 {
+    router-id 10.0.0.1;
+    local-address 10.0.0.1;
+    local-as 65001;
+    peer-as 65001;  # Same AS = iBGP
+
+    multihop 5;
+}
+```
+
+---
+
+## Troubleshooting
+
+### Session Won't Establish
+
+**Symptom:** Session stuck in "Active" or "Connect" state.
+
+**Checks:**
+
+1. **Network connectivity:**
+```bash
+ping <peer-ip>
+```
+
+2. **TCP port 179 reachable:**
+```bash
+telnet <peer-ip> 179
+nc -zv <peer-ip> 179
+```
+
+3. **MD5 password match:**
+- Verify passwords are identical (case-sensitive)
+- Check both peer configs
+
+4. **Firewall rules:**
+```bash
+# Allow BGP traffic
+iptables -A INPUT -p tcp --dport 179 -j ACCEPT
+iptables -A OUTPUT -p tcp --sport 179 -j ACCEPT
+```
+
+5. **Check ExaBGP logs:**
+```bash
+exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
+```
+
+---
+
+### Session Flapping
+
+**Symptom:** Session repeatedly goes up and down.
+
+**Causes:**
+
+1. **Hold-time too short for unstable link:**
+```ini
+# Increase hold-time
+hold-time 240;  # From default 180
+```
+
+2. **Network path MTU issues:**
+```bash
+# Test MTU
+ping -M do -s 1472 <peer-ip>
+```
+
+3. **Keepalive packets being dropped:**
+```bash
+# Check packet loss
+ping -c 100 <peer-ip>
+```
+
+---
+
+### Routes Not Received
+
+**Symptom:** Session up, but no routes received.
+
+**Checks:**
+
+1. **Family configuration:**
+```ini
+# Ensure family is configured
+family {
+    ipv4 unicast;  # Must match what peer sends
+}
+```
+
+2. **API receive configuration:**
+```ini
+process receive {
+    run /etc/exabgp/api/receive.py;
+    encoder json;
+    receive {
+        parsed;   # Required to receive routes
+        updates;  # Filter to only updates
+    }
+}
+```
+
+3. **Peer is sending routes:**
+- Check peer BGP table
+- Verify peer export policy allows routes to you
+
+---
+
+### Routes Not Announced
+
+**Symptom:** API sends routes, but peer doesn't receive them.
+
+**Checks:**
+
+1. **Process configured in neighbor:**
+```ini
+neighbor 192.168.1.1 {
+    # ...
+    api {
+        processes [ announce-routes ];  # Must list process
+    }
+}
+```
+
+2. **API command format:**
+```bash
+# Text API
+echo "announce route 10.0.0.0/24 next-hop self" > /run/exabgp.in
+
+# JSON API
+echo '{"exabgp":"4.0","type":"update","neighbor":{"ip":"192.168.1.1","update":{"announce":{"ipv4 unicast":{"10.0.0.0/24":{"next-hop":"self"}}}}}}' > /run/exabgp.in
+```
+
+3. **Session family supports route type:**
+```ini
+family {
+    ipv4 unicast;  # Required for IPv4 unicast routes
+}
+```
+
+---
+
+### Performance Issues
+
+**Symptom:** ExaBGP using high CPU or memory.
+
+**Optimizations:**
+
+1. **Enable group-updates:**
+```ini
+group-updates true;  # Group multiple routes per UPDATE
+```
+
+2. **Reduce logging:**
+```bash
+export exabgp.log.level=WARNING
+export exabgp.log.routes=false
+export exabgp.log.packets=false
+```
+
+3. **Use text encoder (faster than JSON):**
+```ini
+process my-process {
+    encoder text;  # Faster than json
+}
+```
+
+---
+
+## See Also
+
+- **[Configuration Syntax](Configuration-Syntax)** - Complete configuration reference
+- **[Templates and Inheritance](Templates-and-Inheritance)** - Reduce configuration duplication
+- **[Directives Reference](Directives-Reference)** - A-Z directive listing
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step setup guide
+- **[API Overview](API-API-Overview)** - Process and API configuration
+- **[Debugging](Operations-Debugging)** - Troubleshooting guide
+
+---
+
+**Ready to configure?** Start with [Quick Start Guide](Getting-Started-Quick-Start) →
+
+---
+
+**👻 Ghost written by Claude (Anthropic AI)**
