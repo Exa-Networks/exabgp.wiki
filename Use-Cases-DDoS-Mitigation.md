@@ -459,88 +459,35 @@ Wanguard Detection → Response System → BGP Connector → ExaBGP → Edge Rou
 
 #### Configuration
 
-**Step 1: Install ExaBGP**
+For complete setup instructions, refer to the official Andrisoft documentation:
 
-```bash
-# Ubuntu 22+ / Debian 11+
-apt-get install exabgp
-```
+**[Wanguard BGP Connector Configuration Guide](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html)**
 
-**Step 2: Configure ExaBGP** (`/etc/exabgp/exabgp.conf`)
+The guide covers:
+- Installing and configuring ExaBGP
+- Setting up the Wanguard BGP Connector component
+- Configuring pipe file paths and permissions
+- Connector role selection (Mitigation or Diversion)
+- Enabling BGP FlowSpec support
+- Community and prefix restrictions
+- Integration with Wanguard Response System
 
-```ini
-process wanguard {
-    run /usr/bin/tail -F /run/exabgp/exabgp.in;
-    encoder text;
-}
+#### How It Works
 
-neighbor 192.168.1.1 {
-    router-id 192.168.1.2;
-    local-address 192.168.1.2;
-    local-as 65001;
-    peer-as 65000;
+Once configured, Wanguard's detection engine automatically triggers BGP announcements via ExaBGP:
 
-    family {
-        ipv4 unicast;
-        ipv4 flowspec;
-        ipv6 unicast;
-        ipv6 flowspec;
-    }
+1. **Attack Detection** - Wanguard identifies DDoS attack patterns
+2. **Response Trigger** - Response system activates mitigation
+3. **BGP Announcement** - Writes FlowSpec/RTBH rules to ExaBGP pipe
+4. **Network-Wide Mitigation** - ExaBGP propagates rules to edge routers
 
-    api {
-        processes [wanguard];
-    }
-}
-```
+Mitigation can also be triggered manually via Wanguard's REST API or console interface.
 
-**Step 3: Configure Wanguard BGP Connector**
+#### Additional Resources
 
-In Wanguard console:
-1. Navigate to **Configuration → Components → BGP Connector**
-2. Set **Pipe file path**: `/run/exabgp/exabgp.in`
-3. Ensure `/run/exabgp/exabgp.in` is writable by `andrisoft` user
-4. Select **Connector Role**: Mitigation or Diversion
-5. Enable **BGP Flowspec** if using FlowSpec rules
-6. Configure communities and prefix restrictions
-
-**Step 4: Start Services**
-
-```bash
-# Start ExaBGP
-systemctl start exabgp
-systemctl enable exabgp
-
-# Wanguard will write to ExaBGP pipe
-```
-
-#### Integration with Wanguard Response System
-
-Wanguard's detection engine automatically triggers mitigation:
-
-**Automatic FlowSpec Example:**
-```
-# Wanguard detects SYN flood
-# → Writes to /run/exabgp/exabgp.in:
-announce flow route {
-    match {
-        destination 203.0.113.10/32;
-        protocol =tcp;
-        tcp-flags [ syn ];
-    }
-    then {
-        rate-limit 10000000;
-    }
-}
-```
-
-#### REST API Control
-
-Manually trigger mitigation via Wanguard REST API or console interface for on-demand route announcements.
-
-#### Documentation
-
-- **[Wanguard BGP Connector](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html)** - Complete configuration guide
-- **[Wanguard Product Page](https://www.andrisoft.com/products/wanguard)** - Features and capabilities
+- **[Wanguard BGP Connector Documentation](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html)** - Official configuration guide
+- **[Wanguard Product Information](https://www.andrisoft.com/products/wanguard)** - Features and capabilities
+- **[Andrisoft Support](https://www.andrisoft.com/support)** - Technical support resources
 
 ---
 
