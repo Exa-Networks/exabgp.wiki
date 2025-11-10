@@ -762,7 +762,7 @@ process my-process {
 ### Documentation
 
 - [Debugging Guide](Operations-Debugging) - Troubleshooting techniques
-- [First BGP Session](First-BGP-Session) - Basic setup guide
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic setup guide
 - [API Overview](API-API-Overview) - API programming guide
 - [Production Best Practices](API-Production-Best-Practices) - Production deployment
 

@@ -992,8 +992,8 @@ hold-time 90;  # Down from 180
 
 ### Learn More
 
-- **[Monitoring](Monitoring)** - Monitor ExaBGP performance
-- **[Debugging](Debugging)** - Troubleshooting guide
+- **[Monitoring](Operations-Monitoring)** - Monitor ExaBGP performance
+- **[Debugging](Operations-Debugging)** - Troubleshooting guide
 - **[Service HA](Use-Cases-Service-High-Availability)** - High availability patterns
 
 ### Tools

@@ -713,8 +713,8 @@ sudo rm -rf /var/log/exabgp
 
 Now that ExaBGP is installed, continue to:
 
-- **[Quick Start](Quick-Start)** - Get running in 5 minutes
-- **[First BGP Session](First-BGP-Session)** - Detailed BGP fundamentals
+- **[Quick Start](Getting-Started-Quick-Start)** - Get running in 5 minutes
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Detailed BGP fundamentals
 - **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete configuration reference
 - **[API Overview](API-API-Overview)** - Learn the API
 
@@ -729,7 +729,7 @@ Now that ExaBGP is installed, continue to:
 
 ---
 
-**Installation complete?** Continue to [Quick Start Guide](Quick-Start) →
+**Installation complete?** Continue to [Quick Start Guide](Getting-Started-Quick-Start) →
 
 ---
 

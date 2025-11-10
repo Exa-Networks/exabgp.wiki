@@ -805,7 +805,7 @@ network = true
 
 ## See Also
 
-- [Route Refresh](Route-Refresh) - Route refresh capability (complements GR)
+- [Route Refresh](Features-Route-Refresh) - Route refresh capability (complements GR)
 - [API Overview](API-API-Overview) - API integration for route management
 - [Service High Availability](Use-Cases-Service-High-Availability) - HA patterns with GR
 - [Anycast Management](Use-Cases-Anycast-Management) - Anycast with graceful restart

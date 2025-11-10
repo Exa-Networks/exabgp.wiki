@@ -958,7 +958,7 @@ static {
 - [conf-attributes.conf](../../main/etc/exabgp/conf-attributes.conf) - All attributes showcase
 - [conf-largecommunity.conf](../../main/etc/exabgp/conf-largecommunity.conf) - Large communities
 - [parse-community.conf](../../main/etc/exabgp/parse-community.conf) - Standard communities
-- [Examples Index](Examples-Index) - Browse all 86 examples
+- [Examples Index](Reference-Examples-Index) - Browse all 86 examples
 
 ---
 

@@ -1119,7 +1119,7 @@ set protocols bgp group anycast multipath
 
 ### Learn More
 
-- **[Service High Availability](Service-High-Availability)** - Complete HA patterns
+- **[Service High Availability](Use-Cases-Service-High-Availability)** - Complete HA patterns
 - **[Quick Start](Getting-Started-Quick-Start)** - Basic setup tutorial
 - **[API Overview](API-API-Overview)** - API architecture
 

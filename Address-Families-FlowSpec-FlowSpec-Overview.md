@@ -1029,8 +1029,8 @@ FlowSpec filters at the router, **after** packets arrive.
 
 ### Learn More
 
-- **[Match Conditions Reference](Match-Conditions)** - All match types detailed
-- **[Actions Reference](Actions-Reference)** - All actions detailed
+- **[Match Conditions Reference](Address-Families-FlowSpec-Match-Conditions)** - All match types detailed
+- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - All actions detailed
 - **[DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation)** - Complete DDoS mitigation workflow
 
 ### Examples

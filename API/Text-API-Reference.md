@@ -918,15 +918,15 @@ withdraw evpn mac-ip <mac> route-distinguisher <rd>
 
 ## See Also
 
-- **[API Overview](API-Overview)** - API architecture and concepts
-- **[JSON API Reference](JSON-API-Reference)** - JSON message format
-- **[API Commands](API-Commands)** - Complete command reference
+- **[API Overview](API-API-Overview)** - API architecture and concepts
+- **[JSON API Reference](API-JSON-API-Reference)** - JSON message format
+- **[API Commands](API-API-Commands)** - Complete command reference
 - **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec detailed guide
 - **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
 
 ---
 
-**Need JSON format?** See [JSON API Reference](JSON-API-Reference) →
+**Need JSON format?** See [JSON API Reference](API-JSON-API-Reference) →
 
 ---
 

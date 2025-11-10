@@ -840,7 +840,7 @@ fi
 
 ### Learn More
 
-- **[Debugging](Debugging)** - Troubleshooting guide
+- **[Debugging](Operations-Debugging)** - Troubleshooting guide
 - **[Service HA](Use-Cases-Service-High-Availability)** - HA patterns
 - **[API Overview](API-API-Overview)** - API integration
 

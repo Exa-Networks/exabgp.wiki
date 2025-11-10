@@ -531,7 +531,7 @@ services:
 
 ## Kubernetes Deployment
 
-See [Kubernetes.md](Kubernetes) for comprehensive Kubernetes integration documentation.
+See [Kubernetes.md](Integration-Kubernetes) for comprehensive Kubernetes integration documentation.
 
 **Quick Example:**
 
@@ -999,9 +999,9 @@ volumes:
 
 ## See Also
 
-- [Kubernetes Integration](Kubernetes) - Deploy ExaBGP on Kubernetes
-- [Prometheus Integration](Prometheus) - Monitoring with Prometheus
-- [Cloud Platforms](Cloud-Platforms) - AWS, GCP, Azure integration
+- [Kubernetes Integration](Integration-Kubernetes) - Deploy ExaBGP on Kubernetes
+- [Prometheus Integration](Integration-Prometheus) - Monitoring with Prometheus
+- [Cloud Platforms](Integration-Cloud-Platforms) - AWS, GCP, Azure integration
 - [Configuration Syntax](Configuration-Configuration-Syntax) - ExaBGP configuration reference
 - [API Overview](API-API-Overview) - Control ExaBGP via API
 - [High Availability](Use-Cases-Service-High-Availability) - HA deployment patterns

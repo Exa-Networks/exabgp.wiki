@@ -1040,7 +1040,7 @@ No routes announced, error: ...
 
 ### Learn More
 
-- **[Monitoring](Monitoring)** - Monitor ExaBGP in production
+- **[Monitoring](Operations-Monitoring)** - Monitor ExaBGP in production
 - **[API Overview](API-API-Overview)** - API architecture
 - **[Quick Start](Getting-Started-Quick-Start)** - Getting started
 

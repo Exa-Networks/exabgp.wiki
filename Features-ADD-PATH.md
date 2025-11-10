@@ -1115,8 +1115,8 @@ lpm = LimitedPathManager()
 
 ## See Also
 
-- [Route Refresh](Route-Refresh) - Route refresh capability
-- [Graceful Restart](Graceful-Restart) - Graceful restart with multiple paths
+- [Route Refresh](Features-Route-Refresh) - Route refresh capability
+- [Graceful Restart](Features-Graceful-Restart) - Graceful restart with multiple paths
 - [API Commands](API-API-Commands) - API command reference
 - [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration guide
 - [Anycast Management](Use-Cases-Anycast-Management) - Anycast with ADD-PATH

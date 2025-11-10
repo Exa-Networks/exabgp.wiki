@@ -770,7 +770,7 @@ ff0e::/16  Global        (internet-wide)
 
 ### ExaBGP Documentation
 
-- [IPv4 Multicast](IPv4-Multicast) - IPv4 multicast address family
+- [IPv4 Multicast](Address-Families-Multicast-IPv4-Multicast) - IPv4 multicast address family
 - [IPv6 Unicast](IPv6-Unicast) - IPv6 unicast routing
 - [Text API Reference](API-Text-API-Reference#multicast) - API commands for multicast
 - [JSON API Reference](API-JSON-API-Reference) - JSON message format

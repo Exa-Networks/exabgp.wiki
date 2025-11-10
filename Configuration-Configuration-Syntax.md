@@ -1026,9 +1026,9 @@ local-address 192.168.1.2;
 ## See Also
 
 - **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step configuration guide
-- **[Neighbor Configuration](Neighbor-Configuration)** - Detailed neighbor reference
+- **[Neighbor Configuration](Configuration-Neighbor-Configuration)** - Detailed neighbor reference
 - **[Environment Variables](Environment-Variables)** - All environment variables
-- **[Templates and Inheritance](Templates-and-Inheritance)** - Advanced configuration patterns
+- **[Templates and Inheritance](Configuration-Templates-and-Inheritance)** - Advanced configuration patterns
 - **[API Overview](API-API-Overview)** - Process and API configuration
 
 ---

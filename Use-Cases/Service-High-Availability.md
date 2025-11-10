@@ -1074,8 +1074,8 @@ router bgp 65000
 
 ### Learn More
 
-- **[Anycast Management](Anycast-Management)** - Anycast patterns
-- **[DDoS Mitigation](DDoS-Mitigation)** - DDoS protection
+- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns
+- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - DDoS protection
 - **[Quick Start](Getting-Started-Quick-Start)** - Getting started
 
 ### Operations

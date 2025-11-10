@@ -1023,7 +1023,7 @@ neighbor 192.168.2.1 {
 }
 ```
 
-**See also:** [Templates and Inheritance](Templates-and-Inheritance)
+**See also:** [Templates and Inheritance](Configuration-Templates-and-Inheritance)
 
 ---
 
@@ -1591,9 +1591,9 @@ process my-process {
 
 ## See Also
 
-- **[Configuration Syntax](Configuration-Syntax)** - Complete configuration reference
-- **[Templates and Inheritance](Templates-and-Inheritance)** - Reduce configuration duplication
-- **[Directives Reference](Directives-Reference)** - A-Z directive listing
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete configuration reference
+- **[Templates and Inheritance](Configuration-Templates-and-Inheritance)** - Reduce configuration duplication
+- **[Directives Reference](Configuration-Directives-Reference)** - A-Z directive listing
 - **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step setup guide
 - **[API Overview](API-API-Overview)** - Process and API configuration
 - **[Debugging](Operations-Debugging)** - Troubleshooting guide

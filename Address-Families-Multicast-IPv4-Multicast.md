@@ -765,7 +765,7 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 
 ### ExaBGP Documentation
 
-- [IPv6 Multicast](IPv6-Multicast) - IPv6 multicast address family
+- [IPv6 Multicast](Address-Families-Multicast-IPv6-Multicast) - IPv6 multicast address family
 - [Text API Reference](API-Text-API-Reference#multicast) - API commands for multicast
 - [JSON API Reference](API-JSON-API-Reference) - JSON message format
 - [Configuration Syntax](Configuration-Configuration-Syntax#address-families) - Family configuration

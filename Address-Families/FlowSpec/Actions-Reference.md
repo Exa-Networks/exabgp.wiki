@@ -988,8 +988,8 @@ announce flow route {
 
 ### Learn More
 
-- **[FlowSpec Overview](FlowSpec-Overview)** - Introduction to FlowSpec
-- **[Match Conditions Reference](Match-Conditions)** - What traffic to match
+- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Introduction to FlowSpec
+- **[Match Conditions Reference](Address-Families-FlowSpec-Match-Conditions)** - What traffic to match
 - **[DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation)** - Complete workflow
 
 ### API Reference

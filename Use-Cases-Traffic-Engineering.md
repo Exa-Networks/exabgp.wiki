@@ -1239,9 +1239,9 @@ show ip bgp 203.0.113.0 bestpath
 
 ### Learn More
 
-- **[Load Balancing](Load-Balancing)** - Load distribution patterns
-- **[Service High Availability](Service-High-Availability)** - HA architectures
-- **[SDN Integration](SDN-Integration)** - SDN controller integration
+- **[Load Balancing](Use-Cases-Load-Balancing)** - Load distribution patterns
+- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA architectures
+- **[SDN Integration](Use-Cases-SDN-Integration)** - SDN controller integration
 
 ### Operations
 

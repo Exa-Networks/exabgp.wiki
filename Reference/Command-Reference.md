@@ -101,7 +101,7 @@ announce route 10.0.0.0/24 next-hop self local-preference 200 community [65001:1
 - `med <n>` - Multi-Exit Discriminator (lower = preferred)
 - `origin igp|egp|incomplete` - Origin attribute
 
-**See also:** [Text API Reference](API-Text-API-Reference#ipv4-unicast), [Attribute Reference](Attribute-Reference)
+**See also:** [Text API Reference](API-Text-API-Reference#ipv4-unicast), [Attribute Reference](Reference-Attribute-Reference)
 
 ---
 
@@ -1012,7 +1012,7 @@ All basic commands supported:
 - [JSON API Reference](API-JSON-API-Reference) - Complete JSON API
 - [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration file syntax
 - [Directives Reference](Configuration-Directives-Reference) - All configuration directives
-- [Attribute Reference](Attribute-Reference) - All BGP attributes
+- [Attribute Reference](Reference-Attribute-Reference) - All BGP attributes
 
 ### Address Families
 - [IPv4/IPv6 Unicast](Address-Families-IPv4-Unicast) - Basic routing
@@ -1025,9 +1025,9 @@ All basic commands supported:
 - [Monitoring Guide](Operations-Monitoring) - Production monitoring
 
 ### Examples
-- [Examples Index](Examples-Index) - Browse all 86 configuration examples
-- [API Examples](Examples-Index#api-examples) - 37 API examples
-- [Configuration Examples](Examples-Index#configuration-examples) - 35 static config examples
+- [Examples Index](Reference-Examples-Index) - Browse all 86 configuration examples
+- [API Examples](Reference-Examples-Index#api-examples) - 37 API examples
+- [Configuration Examples](Reference-Examples-Index#configuration-examples) - 35 static config examples
 
 ---
 

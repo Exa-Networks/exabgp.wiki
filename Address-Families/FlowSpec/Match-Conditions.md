@@ -1120,8 +1120,8 @@ then {
 
 ### Learn More
 
-- **[FlowSpec Overview](FlowSpec-Overview)** - Introduction to FlowSpec
-- **[Actions Reference](Actions-Reference)** - What to do with matched traffic
+- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Introduction to FlowSpec
+- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - What to do with matched traffic
 - **[DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation)** - Complete mitigation workflow
 
 ### API Reference
@@ -1136,7 +1136,7 @@ then {
 
 ---
 
-**Ready to define actions?** See [Actions Reference](Actions-Reference) →
+**Ready to define actions?** See [Actions Reference](Address-Families-FlowSpec-Actions-Reference) →
 
 ---
 

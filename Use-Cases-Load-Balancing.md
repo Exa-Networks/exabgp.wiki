@@ -1283,9 +1283,9 @@ tail -f /var/log/exabgp.log
 
 ### Learn More
 
-- **[Service High Availability](Service-High-Availability)** - Complete HA guide
-- **[Anycast Management](Anycast-Management)** - Anycast patterns
-- **[Traffic Engineering](Traffic-Engineering)** - Advanced traffic control
+- **[Service High Availability](Use-Cases-Service-High-Availability)** - Complete HA guide
+- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns
+- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - Advanced traffic control
 
 ### Operations
 

@@ -309,8 +309,8 @@ print("announce route 100.10.0.0/24 next-hop self med 200")
 
 ### 📚 Learn More
 
-- **[Installation Guide](Installation-Guide)** - Detailed installation for all platforms
-- **[First BGP Session](First-BGP-Session)** - Step-by-step BGP fundamentals
+- **[Installation Guide](Getting-Started-Installation-Guide)** - Detailed installation for all platforms
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step BGP fundamentals
 - **[API Overview](API-API-Overview)** - Complete API documentation
 - **[Configuration Syntax](Configuration-Configuration-Syntax)** - Full configuration reference
 
@@ -456,7 +456,7 @@ tail -f /var/log/exabgp.log
 
 **Need help?** Check the [FAQ](FAQ) or ask on [Slack](https://exabgp.slack.com).
 
-**Ready to learn more?** Continue to [Installation Guide](Installation-Guide) →
+**Ready to learn more?** Continue to [Installation Guide](Getting-Started-Installation-Guide) →
 
 ---
 

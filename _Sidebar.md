@@ -3,43 +3,43 @@
 ---
 
 **🚀 Getting Started**
-- [Quick Start](Getting-Started/Quick-Start)
-- [Installation Guide](Getting-Started/Installation-Guide)
-- [First BGP Session](Getting-Started/First-BGP-Session)
+- [Quick Start](Getting-Started-Quick-Start)
+- [Installation Guide](Getting-Started-Installation-Guide)
+- [First BGP Session](Getting-Started-First-BGP-Session)
 
 ---
 
 **🔧 API**
-- [API Overview](API/API-Overview)
-- [Text API Reference](API/Text-API-Reference)
-- [JSON API Reference](API/JSON-API-Reference)
-- [Command Reference](API/API-Commands)
+- [API Overview](API-API-Overview)
+- [Text API Reference](API-Text-API-Reference)
+- [JSON API Reference](API-JSON-API-Reference)
+- [Command Reference](API-API-Commands)
 
 ---
 
 **🛡️ Use Cases**
-- [DDoS Mitigation](Use-Cases/DDoS-Mitigation)
-- [Anycast Management](Use-Cases/Anycast-Management)
-- [Service HA](Use-Cases/Service-High-Availability)
+- [DDoS Mitigation](Use-Cases-DDoS-Mitigation)
+- [Anycast Management](Use-Cases-Anycast-Management)
+- [Service HA](Use-Cases-Service-High-Availability)
 
 ---
 
 **🌐 Address Families**
-- **[FlowSpec](Address-Families/FlowSpec/FlowSpec-Overview)**
-  - [Match Conditions](Address-Families/FlowSpec/Match-Conditions)
-  - [Actions Reference](Address-Families/FlowSpec/Actions-Reference)
+- **[FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview)**
+  - [Match Conditions](Address-Families-FlowSpec-Match-Conditions)
+  - [Actions Reference](Address-Families-FlowSpec-Actions-Reference)
 
 ---
 
 **⚙️ Configuration**
-- [Configuration Syntax](Configuration/Configuration-Syntax)
-- [Directives A-Z](Configuration/Directives-Reference)
+- [Configuration Syntax](Configuration-Configuration-Syntax)
+- [Directives A-Z](Configuration-Directives-Reference)
 
 ---
 
 **🔍 Operations**
-- [Debugging](Operations/Debugging)
-- [Monitoring](Operations/Monitoring)
+- [Debugging](Operations-Debugging)
+- [Monitoring](Operations-Monitoring)
 
 ---
 

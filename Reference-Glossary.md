@@ -52,14 +52,14 @@ Top-level identifier for address families in BGP multiprotocol extensions (RFC 4
 ### AGGREGATOR
 **BGP attribute (Type 7)** - Identifies the AS and router that performed route aggregation. Consists of AS number and IP address.
 
-**See also:** [Attribute Reference - AGGREGATOR](Attribute-Reference#aggregator-type-7)
+**See also:** [Attribute Reference - AGGREGATOR](Reference-Attribute-Reference#aggregator-type-7)
 
 ---
 
 ### AIGP (Accumulated IGP Metric)
 **RFC 7311** - BGP attribute (Type 26) that carries accumulated IGP metric for seamless MPLS and inter-domain routing.
 
-**See also:** [Attribute Reference](Attribute-Reference#aigp-type-26)
+**See also:** [Attribute Reference](Reference-Attribute-Reference#aigp-type-26)
 
 ---
 
@@ -80,7 +80,7 @@ A collection of IP networks and routers under the control of a single organizati
 ### AS_PATH
 **BGP attribute (Type 2)** - Well-known mandatory attribute listing the sequence of ASNs the route has traversed. Used for loop detection and path selection.
 
-**See also:** [Attribute Reference - AS_PATH](Attribute-Reference#as_path-type-2)
+**See also:** [Attribute Reference - AS_PATH](Reference-Attribute-Reference#as_path-type-2)
 
 ---
 
@@ -92,7 +92,7 @@ Traffic engineering technique where the local AS is prepended multiple times to 
 announce route 10.0.0.0/24 next-hop self as-path [65001 65001 65001]
 ```
 
-**See also:** [Attribute Reference - AS_PATH](Attribute-Reference#as_path-type-2)
+**See also:** [Attribute Reference - AS_PATH](Reference-Attribute-Reference#as_path-type-2)
 
 ---
 
@@ -111,7 +111,7 @@ Unique identifier for an Autonomous System. Originally 16-bit (0-65535), now ext
 ### ATOMIC_AGGREGATE
 **BGP attribute (Type 6)** - Indicates route was aggregated and AS path information may be incomplete.
 
-**See also:** [Attribute Reference - ATOMIC_AGGREGATE](Attribute-Reference#atomic_aggregate-type-6)
+**See also:** [Attribute Reference - ATOMIC_AGGREGATE](Reference-Attribute-Reference#atomic_aggregate-type-6)
 
 ---
 
@@ -181,7 +181,7 @@ IP address allocation and routing methodology using variable-length subnet masks
 ### CLUSTER_LIST
 **BGP attribute (Type 10)** - Used by route reflectors to prevent routing loops between clusters. Lists cluster IDs the route has traversed.
 
-**See also:** [Attribute Reference - CLUSTER_LIST](Attribute-Reference#cluster_list-type-10), [Route Reflection](Features-Route-Reflection)
+**See also:** [Attribute Reference - CLUSTER_LIST](Reference-Attribute-Reference#cluster_list-type-10), [Route Reflection](Features-Route-Reflection)
 
 ---
 
@@ -193,7 +193,7 @@ IP address allocation and routing methodology using variable-length subnet masks
 - `NO_ADVERTISE` (65535:65282) - Don't advertise to any peer
 - `NOPEER` (65535:65284) - Don't advertise to peers
 
-**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8), [Communities](../Features/Communities/)
+**See also:** [Attribute Reference - COMMUNITY](Reference-Attribute-Reference#community-type-8), [Communities](../Features/Communities/)
 
 ---
 
@@ -262,7 +262,7 @@ process announce-routes {
 ### EoR (End-of-RIB)
 Marker indicating initial BGP route convergence is complete. Implemented as an UPDATE message with no NLRI.
 
-**See also:** [API Commands - eor](Command-Reference#eor)
+**See also:** [API Commands - eor](Reference-Command-Reference#eor)
 
 ---
 
@@ -290,7 +290,7 @@ Marker indicating initial BGP route convergence is complete. Implemented as an U
 - Traffic Rate (FlowSpec)
 - Traffic Marking (FlowSpec)
 
-**See also:** [Attribute Reference - EXTENDED_COMMUNITY](Attribute-Reference#extended_community-type-16)
+**See also:** [Attribute Reference - EXTENDED_COMMUNITY](Reference-Attribute-Reference#extended_community-type-16)
 
 ---
 
@@ -443,7 +443,7 @@ VPN operating at Layer 2 (Ethernet). Includes VPLS (Virtual Private LAN Service)
 
 **Advantage:** Native support for 4-byte ASNs and larger value space.
 
-**See also:** [Attribute Reference - LARGE_COMMUNITY](Attribute-Reference#large_community-type-32)
+**See also:** [Attribute Reference - LARGE_COMMUNITY](Reference-Attribute-Reference#large_community-type-32)
 
 ---
 
@@ -453,7 +453,7 @@ VPN operating at Layer 2 (Ethernet). Includes VPLS (Virtual Private LAN Service)
 **Range:** 0-4294967295
 **Default:** 100
 
-**See also:** [Attribute Reference - LOCAL_PREF](Attribute-Reference#local_pref-type-5)
+**See also:** [Attribute Reference - LOCAL_PREF](Reference-Attribute-Reference#local_pref-type-5)
 
 ---
 
@@ -479,7 +479,7 @@ md5-password "MySecretPassword";
 
 **Use case:** Multi-homed networks signaling preferred entry point.
 
-**See also:** [Attribute Reference - MED](Attribute-Reference#multi_exit_disc-med-type-4)
+**See also:** [Attribute Reference - MED](Reference-Attribute-Reference#multi_exit_disc-med-type-4)
 
 ---
 
@@ -541,7 +541,7 @@ neighbor 192.168.1.1 {
 
 **ExaBGP convenience:** `next-hop self` uses local address.
 
-**See also:** [Attribute Reference - NEXT_HOP](Attribute-Reference#next_hop-type-3)
+**See also:** [Attribute Reference - NEXT_HOP](Reference-Attribute-Reference#next_hop-type-3)
 
 ---
 
@@ -559,14 +559,14 @@ The actual routing information (prefixes) carried in BGP UPDATE messages.
 ### NO_ADVERTISE
 **Well-known community (65535:65282)** - Routes with this community must not be advertised to any peer.
 
-**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8)
+**See also:** [Attribute Reference - COMMUNITY](Reference-Attribute-Reference#community-type-8)
 
 ---
 
 ### NO_EXPORT
 **Well-known community (65535:65281)** - Routes with this community must not be advertised to EBGP peers.
 
-**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8)
+**See also:** [Attribute Reference - COMMUNITY](Reference-Attribute-Reference#community-type-8)
 
 ---
 
@@ -602,14 +602,14 @@ BGP message type sent during session establishment. Contains BGP version, AS num
 - `egp` (1) - Learned from EGP
 - `incomplete` (2) - Learned by other means (e.g., static, redistribution)
 
-**See also:** [Attribute Reference - ORIGIN](Attribute-Reference#origin-type-1)
+**See also:** [Attribute Reference - ORIGIN](Reference-Attribute-Reference#origin-type-1)
 
 ---
 
 ### ORIGINATOR_ID
 **BGP attribute (Type 9)** - Optional non-transitive attribute created by route reflectors. Contains router ID of route originator. Used for loop prevention.
 
-**See also:** [Attribute Reference - ORIGINATOR_ID](Attribute-Reference#originator_id-type-9), [Route Reflection](Features-Route-Reflection)
+**See also:** [Attribute Reference - ORIGINATOR_ID](Reference-Attribute-Reference#originator_id-type-9), [Route Reflection](Features-Route-Reflection)
 
 ---
 
@@ -618,7 +618,7 @@ BGP message type sent during session establishment. Contains BGP version, AS num
 ### Path Attribute
 Information attached to BGP routes (NLRI) in UPDATE messages. Examples: AS_PATH, NEXT_HOP, LOCAL_PREF, MED, COMMUNITY.
 
-**See also:** [Attribute Reference](Attribute-Reference)
+**See also:** [Attribute Reference](Reference-Attribute-Reference)
 
 ---
 
@@ -845,7 +845,7 @@ Technique for controlling network traffic flow to optimize performance, avoid co
 - MED hints
 - Communities for policy triggers
 
-**See also:** [Attribute Reference](Attribute-Reference#traffic-engineering-cheat-sheet)
+**See also:** [Attribute Reference](Reference-Attribute-Reference#traffic-engineering-cheat-sheet)
 
 ---
 
@@ -926,7 +926,7 @@ BGP attribute that must be recognized by all BGP implementations.
 - **Well-Known Mandatory:** ORIGIN, AS_PATH, NEXT_HOP
 - **Well-Known Discretionary:** LOCAL_PREF, ATOMIC_AGGREGATE
 
-**See also:** [Attribute Reference](Attribute-Reference#well-known-mandatory-attributes)
+**See also:** [Attribute Reference](Reference-Attribute-Reference#well-known-mandatory-attributes)
 
 ---
 
@@ -938,7 +938,7 @@ Remove previously announced route.
 withdraw route 10.0.0.0/24
 ```
 
-**See also:** [Command Reference - withdraw](Command-Reference#withdraw-route)
+**See also:** [Command Reference - withdraw](Reference-Command-Reference#withdraw-route)
 
 ---
 
@@ -996,8 +996,8 @@ withdraw route 10.0.0.0/24
 ## See Also
 
 ### Documentation
-- [Command Reference](Command-Reference) - All ExaBGP commands
-- [Attribute Reference](Attribute-Reference) - All BGP attributes
+- [Command Reference](Reference-Command-Reference) - All ExaBGP commands
+- [Attribute Reference](Reference-Attribute-Reference) - All BGP attributes
 - [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration file format
 - [API Overview](API-API-Overview) - API concepts
 
@@ -1013,7 +1013,7 @@ withdraw route 10.0.0.0/24
 - [RFC Support](RFC-SUPPORT) - Implementation status
 
 ### Examples
-- [Examples Index](Examples-Index) - Browse all 86 examples
+- [Examples Index](Reference-Examples-Index) - Browse all 86 examples
 
 ---
 

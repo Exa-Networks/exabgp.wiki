@@ -2,7 +2,7 @@
 
 **A-Z alphabetical reference for all ExaBGP configuration directives**
 
-> 📚 **For complete configuration examples**, see [Configuration Syntax](Configuration-Syntax)
+> 📚 **For complete configuration examples**, see [Configuration Syntax](Configuration-Configuration-Syntax)
 
 ---
 
@@ -1101,7 +1101,7 @@ neighbor 192.168.1.3 {
 
 ### Learn More
 
-- **[Configuration Syntax](Configuration-Syntax)** - Complete syntax guide
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete syntax guide
 - **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step setup
 - **[API Overview](API-API-Overview)** - API architecture
 

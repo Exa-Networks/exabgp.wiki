@@ -1232,8 +1232,8 @@ ping 192.168.1.10
 ### Learn More
 
 - **[BGP-LS Overview](Address-Families-BGP-LS-Overview)** - BGP-LS details
-- **[Traffic Engineering](Traffic-Engineering)** - Advanced BGP control
-- **[Load Balancing](Load-Balancing)** - Load distribution
+- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - Advanced BGP control
+- **[Load Balancing](Use-Cases-Load-Balancing)** - Load distribution
 
 ### Operations
 

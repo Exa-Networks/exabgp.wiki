@@ -1213,8 +1213,8 @@ az network routeserver peering list \
 
 ## See Also
 
-- [Docker Integration](Docker) - Container deployment
-- [Kubernetes Integration](Kubernetes) - Kubernetes patterns
+- [Docker Integration](Integration-Docker) - Container deployment
+- [Kubernetes Integration](Integration-Kubernetes) - Kubernetes patterns
 - [Service High Availability](Use-Cases-Service-High-Availability) - HA architectures
 - [Configuration Syntax](Configuration-Configuration-Syntax) - ExaBGP configuration
 - [Debugging](Operations-Debugging) - Troubleshooting guide

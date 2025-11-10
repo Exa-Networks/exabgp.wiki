@@ -1312,9 +1312,9 @@ if __name__ == '__main__':
 
 ## See Also
 
-- **[API Overview](API-Overview)** - API architecture
-- **[Writing API Programs](Writing-API-Programs)** - Program structure
-- **[Production Best Practices](Production-Best-Practices)** - Production deployment
+- **[API Overview](API-API-Overview)** - API architecture
+- **[Writing API Programs](API-Writing-API-Programs)** - Program structure
+- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
 - **[Service High Availability](Use-Cases-Service-High-Availability)** - HA patterns
 - **[Debugging](Operations-Debugging)** - Debugging guide
 

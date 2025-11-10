@@ -1044,9 +1044,9 @@ kubectl get svc --all-namespaces -o wide | grep LoadBalancer
 
 ## See Also
 
-- [Docker Integration](Docker) - Docker deployment patterns
-- [Prometheus Integration](Prometheus) - Monitoring and metrics
-- [Cloud Platforms](Cloud-Platforms) - AWS, GCP, Azure integration
+- [Docker Integration](Integration-Docker) - Docker deployment patterns
+- [Prometheus Integration](Integration-Prometheus) - Monitoring and metrics
+- [Cloud Platforms](Integration-Cloud-Platforms) - AWS, GCP, Azure integration
 - [Service High Availability](Use-Cases-Service-High-Availability) - HA patterns
 - [Configuration Syntax](Configuration-Configuration-Syntax) - ExaBGP configuration
 - [API Overview](API-API-Overview) - Control ExaBGP programmatically

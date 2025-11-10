@@ -478,7 +478,7 @@ ExaBGP implements all BGP-4 message types:
 **Multiprotocol (MP-BGP):**
 For non-IPv4 unicast, routes are carried in MP_REACH_NLRI and MP_UNREACH_NLRI attributes.
 
-**See also:** [Attribute Reference](Attribute-Reference)
+**See also:** [Attribute Reference](Reference-Attribute-Reference)
 
 ---
 
@@ -790,7 +790,7 @@ Message (abstract)
 - ORIGINATOR_ID, CLUSTER_LIST
 - And 20+ more
 
-**See also:** [Attribute Reference](Attribute-Reference)
+**See also:** [Attribute Reference](Reference-Attribute-Reference)
 
 ---
 
@@ -832,7 +832,7 @@ ExaBGP is designed to be extended. Here are the main extension points:
 3. Add to attribute registry
 4. Update configuration parser
 
-**See also:** [Generic Attribute Support](Attribute-Reference#generic-attribute-support)
+**See also:** [Generic Attribute Support](Reference-Attribute-Reference#generic-attribute-support)
 
 ---
 
@@ -956,8 +956,8 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 ### Implementation Details
 - [BGP State Machine](BGP-state-machine) - FSM implementation
-- [Attribute Reference](Attribute-Reference) - All BGP attributes
-- [Command Reference](Command-Reference) - All commands
+- [Attribute Reference](Reference-Attribute-Reference) - All BGP attributes
+- [Command Reference](Reference-Command-Reference) - All commands
 
 ### Use Cases
 - [DDoS Mitigation](Use-Cases-DDoS-Mitigation) - FlowSpec architecture
@@ -966,7 +966,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 ### Development
 - [RFC Compliance](RFC-Information) - Implemented RFCs
-- [Examples Index](Examples-Index) - 86 configuration examples
+- [Examples Index](Reference-Examples-Index) - 86 configuration examples
 
 ---
 
