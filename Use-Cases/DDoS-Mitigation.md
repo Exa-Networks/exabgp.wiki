@@ -795,7 +795,7 @@ pip3 install exabgp
 exabgp --version
 ```
 
-See [Installation Guide](../Getting-Started/Installation-Guide.md) for details.
+See [Installation Guide](Getting-Started-Installation-Guide) for details.
 
 ---
 
@@ -1371,24 +1371,24 @@ show bgp neighbor 192.168.1.2
 
 ### Learn More
 
-- **[FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)** - FlowSpec fundamentals
-- **[Match Conditions](../Address-Families/FlowSpec/Match-Conditions.md)** - All match types
-- **[Actions Reference](../Address-Families/FlowSpec/Actions-Reference.md)** - All actions
+- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec fundamentals
+- **[Match Conditions](Address-Families-FlowSpec-Match-Conditions)** - All match types
+- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - All actions
 
 ### API Documentation
 
-- **[Text API Reference](../API/Text-API-Reference.md)** - FlowSpec commands
-- **[API Commands](../API/API-Commands.md)** - Command reference
-- **[API Overview](../API/API-Overview.md)** - API architecture
+- **[Text API Reference](API-Text-API-Reference)** - FlowSpec commands
+- **[API Commands](API-API-Commands)** - Command reference
+- **[API Overview](API-API-Overview)** - API architecture
 
 ### Operations
 
-- **[Debugging](../Operations/Debugging.md)** - Troubleshooting guide
-- **[Monitoring](../Operations/Monitoring.md)** - Monitoring setup
+- **[Debugging](Operations-Debugging)** - Troubleshooting guide
+- **[Monitoring](Operations-Monitoring)** - Monitoring setup
 
 ---
 
-**Ready to deploy DDoS mitigation?** See [Quick Start](../Getting-Started/Quick-Start.md) to begin →
+**Ready to deploy DDoS mitigation?** See [Quick Start](Getting-Started-Quick-Start) to begin →
 
 ---
 

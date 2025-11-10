@@ -1043,26 +1043,26 @@ ExaBGP's BGP-LS support is **receive-only**:
 
 ### ExaBGP Documentation
 
-- [BGP-LS Support (Legacy)](../../BGP-LS-support.md) - Original BGP-LS documentation
-- [Configuration Syntax](../../Configuration/Configuration-Syntax.md#bgp-ls) - BGP-LS configuration
-- [JSON API Reference](../../API/JSON-API-Reference.md) - JSON output format
-- [Segment Routing](../../Features/Segment-Routing.md) - SR overview
+- [BGP-LS Support (Legacy)](BGP-LS-support) - Original BGP-LS documentation
+- [Configuration Syntax](Configuration-Configuration-Syntax#bgp-ls) - BGP-LS configuration
+- [JSON API Reference](API-JSON-API-Reference) - JSON output format
+- [Segment Routing](Features-Segment-Routing) - SR overview
 
 ### Use Cases
 
-- [Traffic Engineering](../../Use-Cases/Traffic-Engineering.md) - MPLS-TE and SR-TE
-- [SDN Integration](../../Use-Cases/SDN-Integration.md) - SDN controller integration
-- [Network Monitoring](../../Use-Cases/Network-Monitoring.md) - Topology monitoring
+- [Traffic Engineering](Use-Cases-Traffic-Engineering) - MPLS-TE and SR-TE
+- [SDN Integration](Use-Cases-SDN-Integration) - SDN controller integration
+- [Network Monitoring](Use-Cases-Network-Monitoring) - Topology monitoring
 
 ### Operations
 
-- [Debugging](../../Operations/Debugging.md) - Troubleshooting BGP-LS issues
-- [Monitoring](../../Operations/Monitoring.md) - Monitoring BGP sessions
+- [Debugging](Operations-Debugging) - Troubleshooting BGP-LS issues
+- [Monitoring](Operations-Monitoring) - Monitoring BGP sessions
 
 ### Getting Started
 
-- [First BGP Session](../../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -1094,7 +1094,7 @@ ExaBGP's BGP-LS support is **receive-only**:
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 - **Source Code**:
   - `src/exabgp/bgp/message/update/nlri/bgpls/` (NLRI implementations)
   - `src/exabgp/bgp/message/update/attribute/bgpls/` (Attribute implementations)

@@ -109,7 +109,7 @@ BGP Peer → Receive Route → Send to External Process → [External Process De
 
 **Implication:** If you want routes installed in the kernel, **you** must write code to call `ip route add`.
 
-**See also:** [RFC Support - No RIB/FIB Manipulation](../RFC-SUPPORT.md)
+**See also:** [RFC Support - No RIB/FIB Manipulation](RFC-SUPPORT)
 
 ---
 
@@ -216,7 +216,7 @@ Auto-restart ──────┘
 Continue
 ```
 
-**See also:** [Process Configuration](../Configuration/Process.md)
+**See also:** [Process Configuration](Configuration-Process)
 
 ---
 
@@ -272,7 +272,7 @@ Execute Command
 Send ACK (5.x only)
 ```
 
-**See also:** [Text API Reference](../API/Text-API-Reference.md), [JSON API Reference](../API/JSON-API-Reference.md)
+**See also:** [Text API Reference](API-Text-API-Reference), [JSON API Reference](API-JSON-API-Reference)
 
 ---
 
@@ -327,7 +327,7 @@ neighbor 192.0.2.1 192.0.2.2 received update route 10.0.0.0/24 \
 - `state` - BGP session state changes
 - `connected` / `down` - Session events
 
-**See also:** [API Overview](../API/API-Overview.md)
+**See also:** [API Overview](API-API-Overview)
 
 ---
 
@@ -373,7 +373,7 @@ process healthcheck {
 - Environment variable expansion
 - Syntax validation
 
-**See also:** [Configuration Syntax](../Configuration/Configuration-Syntax.md)
+**See also:** [Configuration Syntax](Configuration-Configuration-Syntax)
 
 ---
 
@@ -418,7 +418,7 @@ process healthcheck {
 - **OpenConfirm → Established** - KEEPALIVE received
 - **Established → Idle** - Error, NOTIFICATION, or manual shutdown
 
-**See also:** [BGP State Machine](../BGP-state-machine.md)
+**See also:** [BGP State Machine](BGP-state-machine)
 
 ---
 
@@ -478,7 +478,7 @@ ExaBGP implements all BGP-4 message types:
 **Multiprotocol (MP-BGP):**
 For non-IPv4 unicast, routes are carried in MP_REACH_NLRI and MP_UNREACH_NLRI attributes.
 
-**See also:** [Attribute Reference](Attribute-Reference.md)
+**See also:** [Attribute Reference](Attribute-Reference)
 
 ---
 
@@ -496,7 +496,7 @@ For non-IPv4 unicast, routes are carried in MP_REACH_NLRI and MP_UNREACH_NLRI at
 
 **Subcodes:** Specific error within each code
 
-**See also:** [Debugging Guide](../Operations/Debugging.md)
+**See also:** [Debugging Guide](Operations-Debugging)
 
 ---
 
@@ -590,7 +590,7 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 3. Intersection of capabilities is used
 4. Unsupported capabilities are ignored
 
-**See also:** [Capabilities](../Features/Capabilities/), [RFC Compliance](../RFC-Information.md)
+**See also:** [Capabilities](../Features/Capabilities/), [RFC Compliance](RFC-Information)
 
 ---
 
@@ -657,7 +657,7 @@ if select.select([sys.stdin], [], [], 5.0)[0]:
 
 **Not available in 4.x:** Commands are silent (no response).
 
-**See also:** [API Overview - ACK Feature](../API/API-Overview.md#command-acknowledgment-ack-feature)
+**See also:** [API Overview - ACK Feature](API-API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -790,7 +790,7 @@ Message (abstract)
 - ORIGINATOR_ID, CLUSTER_LIST
 - And 20+ more
 
-**See also:** [Attribute Reference](Attribute-Reference.md)
+**See also:** [Attribute Reference](Attribute-Reference)
 
 ---
 
@@ -832,7 +832,7 @@ ExaBGP is designed to be extended. Here are the main extension points:
 3. Add to attribute registry
 4. Update configuration parser
 
-**See also:** [Generic Attribute Support](Attribute-Reference.md#generic-attribute-support)
+**See also:** [Generic Attribute Support](Attribute-Reference#generic-attribute-support)
 
 ---
 
@@ -926,7 +926,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 **Configuration:** Environment variables + config file
 
-**See also:** [Migration from 3.4 to 4.x](../Migration/From-3.4-to-4.x.md)
+**See also:** [Migration from 3.4 to 4.x](Migration-From-3.4-to-4.x)
 
 ---
 
@@ -942,31 +942,31 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 - ACK changes API behavior (must handle responses)
 - Some configuration syntax updates
 
-**See also:** [Migration from 4.2 to 5.0](../Migration/From-4.2-to-5.0.md), [API Overview - ACK](../API/API-Overview.md#command-acknowledgment-ack-feature)
+**See also:** [Migration from 4.2 to 5.0](Migration-From-4.2-to-5.0), [API Overview - ACK](API-API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
 ## See Also
 
 ### Documentation
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Config file format
-- [API Overview](../API/API-Overview.md) - API architecture
-- [Text API Reference](../API/Text-API-Reference.md) - Text API commands
-- [JSON API Reference](../API/JSON-API-Reference.md) - JSON API format
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Config file format
+- [API Overview](API-API-Overview) - API architecture
+- [Text API Reference](API-Text-API-Reference) - Text API commands
+- [JSON API Reference](API-JSON-API-Reference) - JSON API format
 
 ### Implementation Details
-- [BGP State Machine](../BGP-state-machine.md) - FSM implementation
-- [Attribute Reference](Attribute-Reference.md) - All BGP attributes
-- [Command Reference](Command-Reference.md) - All commands
+- [BGP State Machine](BGP-state-machine) - FSM implementation
+- [Attribute Reference](Attribute-Reference) - All BGP attributes
+- [Command Reference](Command-Reference) - All commands
 
 ### Use Cases
-- [DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md) - FlowSpec architecture
-- [Service High Availability](../Use-Cases/Service-High-Availability.md) - Health check integration
-- [Anycast Management](../Use-Cases/Anycast-Management.md) - Anycast architecture
+- [DDoS Mitigation](Use-Cases-DDoS-Mitigation) - FlowSpec architecture
+- [Service High Availability](Use-Cases-Service-High-Availability) - Health check integration
+- [Anycast Management](Use-Cases-Anycast-Management) - Anycast architecture
 
 ### Development
-- [RFC Compliance](../RFC-Information.md) - Implemented RFCs
-- [Examples Index](Examples-Index.md) - 86 configuration examples
+- [RFC Compliance](RFC-Information) - Implemented RFCs
+- [Examples Index](Examples-Index) - 86 configuration examples
 
 ---
 

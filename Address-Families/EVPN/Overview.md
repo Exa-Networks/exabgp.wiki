@@ -730,25 +730,25 @@ label [ 10000 ]  # VNI for VXLAN
 
 ### ExaBGP Documentation
 
-- [EVPN Configuration](../../../Configuration/Configuration-Syntax.md#evpn) - Detailed configuration syntax
-- [Text API Reference](../../../API/Text-API-Reference.md#evpn) - Text API commands for EVPN
-- [JSON API Reference](../../../API/JSON-API-Reference.md) - JSON message format
-- [L3VPN Overview](../../L3VPN/Overview.md) - Layer 3 VPN comparison
+- [EVPN Configuration](Configuration-Configuration-Syntax#evpn) - Detailed configuration syntax
+- [Text API Reference](API-Text-API-Reference#evpn) - Text API commands for EVPN
+- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN comparison
 
 ### Use Cases
 
-- [Data Center Fabrics](../../../Use-Cases/Data-Center-Fabrics.md) - VXLAN with EVPN control plane
-- [Multi-Tenant Networking](../../../Use-Cases/Multi-Tenant.md) - Tenant isolation with EVPN
+- [Data Center Fabrics](Use-Cases-Data-Center-Fabrics) - VXLAN with EVPN control plane
+- [Multi-Tenant Networking](Use-Cases-Multi-Tenant) - Tenant isolation with EVPN
 
 ### Operations
 
-- [Debugging](../../../Operations/Debugging.md) - Troubleshooting EVPN issues
-- [Monitoring](../../../Operations/Monitoring.md) - Monitoring EVPN routes
+- [Debugging](Operations-Debugging) - Troubleshooting EVPN issues
+- [Monitoring](Operations-Monitoring) - Monitoring EVPN routes
 
 ### Getting Started
 
-- [First BGP Session](../../../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../../../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -778,7 +778,7 @@ label [ 10000 ]  # VNI for VXLAN
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../../../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 - **Source Code**: `src/exabgp/bgp/message/update/nlri/evpn/` (route type implementations)
 
 ### External Articles

@@ -770,30 +770,30 @@ ff0e::/16  Global        (internet-wide)
 
 ### ExaBGP Documentation
 
-- [IPv4 Multicast](IPv4-Multicast.md) - IPv4 multicast address family
-- [IPv6 Unicast](../IPv6/Unicast.md) - IPv6 unicast routing
-- [Text API Reference](../../API/Text-API-Reference.md#multicast) - API commands for multicast
-- [JSON API Reference](../../API/JSON-API-Reference.md) - JSON message format
-- [Configuration Syntax](../../Configuration/Configuration-Syntax.md#address-families) - Family configuration
+- [IPv4 Multicast](IPv4-Multicast) - IPv4 multicast address family
+- [IPv6 Unicast](IPv6-Unicast) - IPv6 unicast routing
+- [Text API Reference](API-Text-API-Reference#multicast) - API commands for multicast
+- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [Configuration Syntax](Configuration-Configuration-Syntax#address-families) - Family configuration
 
 ### Related Address Families
 
-- [L3VPN](../L3VPN/Overview.md) - Multicast VPN (MVPN) for IPv6
+- [L3VPN](L3VPN-Overview) - Multicast VPN (MVPN) for IPv6
 
 ### Use Cases
 
-- [Content Delivery](../../Use-Cases/Content-Delivery.md) - CDN multicast use cases
-- [IPTV Services](../../Use-Cases/IPTV.md) - Video delivery via multicast
+- [Content Delivery](Use-Cases-Content-Delivery) - CDN multicast use cases
+- [IPTV Services](Use-Cases-IPTV) - Video delivery via multicast
 
 ### Operations
 
-- [Debugging](../../Operations/Debugging.md) - Troubleshooting IPv6 multicast issues
-- [Monitoring](../../Operations/Monitoring.md) - Monitoring IPv6 multicast routes
+- [Debugging](Operations-Debugging) - Troubleshooting IPv6 multicast issues
+- [Monitoring](Operations-Monitoring) - Monitoring IPv6 multicast routes
 
 ### Getting Started
 
-- [First BGP Session](../../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -831,7 +831,7 @@ ff0e::/16  Global        (internet-wide)
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 - **Source Code**: `src/exabgp/protocol/family.py` (AFI.ipv6, SAFI.multicast)
 
 ### Vendor Documentation

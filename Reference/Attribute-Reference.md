@@ -491,7 +491,7 @@ announce flow route { match { source 10.0.0.0/8; } then { redirect 65001:100; } 
 - `target:IP:Value` - IPv4 address, 2-byte value
 - `target:4ByteASN:Value` - 4-byte ASN, 2-byte value
 
-**See also**: [RFC 4360](https://tools.ietf.org/html/rfc4360), [FlowSpec Actions](../Address-Families/FlowSpec/Actions-Reference.md)
+**See also**: [RFC 4360](https://tools.ietf.org/html/rfc4360), [FlowSpec Actions](Address-Families-FlowSpec-Actions-Reference)
 
 ---
 
@@ -617,7 +617,7 @@ neighbor 192.168.1.1 {
 
 **Purpose**: Prevents routing loops in route reflector topologies
 
-**See also**: [RFC 4456](https://tools.ietf.org/html/rfc4456), [Route Reflection](../Features/Route-Reflection.md)
+**See also**: [RFC 4456](https://tools.ietf.org/html/rfc4456), [Route Reflection](Features-Route-Reflection)
 
 ---
 
@@ -794,7 +794,7 @@ static {
 }
 ```
 
-**See also**: [SRv6 and MUP](../Address-Families/SRv6-and-MUP.md), [Configuration Example](../../main/etc/exabgp/conf-prefix-sid.conf)
+**See also**: [SRv6 and MUP](Address-Families-SRv6-and-MUP), [Configuration Example](../../main/etc/exabgp/conf-prefix-sid.conf)
 
 ---
 
@@ -903,7 +903,7 @@ FlowSpec actions are implemented as **Extended Communities**.
 | **Sample** | Traffic Action | `then { action sample; }` |
 | **Terminal** | Traffic Action | `then { action terminal; }` |
 
-**See also**: [FlowSpec Actions Reference](../Address-Families/FlowSpec/Actions-Reference.md)
+**See also**: [FlowSpec Actions Reference](Address-Families-FlowSpec-Actions-Reference)
 
 ---
 
@@ -929,36 +929,36 @@ static {
 }
 ```
 
-**See also**: [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also**: [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
 ## See Also
 
 ### Documentation
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Attribute syntax
-- [Directives Reference](../Configuration/Directives-Reference.md) - All configuration directives
-- [Text API Reference](../API/Text-API-Reference.md) - API attribute syntax
-- [JSON API Reference](../API/JSON-API-Reference.md) - JSON attribute format
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Attribute syntax
+- [Directives Reference](Configuration-Directives-Reference) - All configuration directives
+- [Text API Reference](API-Text-API-Reference) - API attribute syntax
+- [JSON API Reference](API-JSON-API-Reference) - JSON attribute format
 
 ### Address Families
-- [IPv4/IPv6 Unicast](../Address-Families/IPv4/Unicast.md) - Basic attributes
-- [FlowSpec](../Address-Families/FlowSpec/FlowSpec-Overview.md) - Extended communities
-- [L3VPN](../Address-Families/L3VPN/Overview.md) - Route targets and distinguishers
-- [EVPN](../Address-Families/EVPN/Overview.md) - EVPN extended communities
+- [IPv4/IPv6 Unicast](Address-Families-IPv4-Unicast) - Basic attributes
+- [FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview) - Extended communities
+- [L3VPN](Address-Families-L3VPN-Overview) - Route targets and distinguishers
+- [EVPN](Address-Families-EVPN-Overview) - EVPN extended communities
 
 ### Features
 - [Communities](../Features/Communities/) - Community usage patterns
-- [Route Reflection](../Features/Route-Reflection.md) - ORIGINATOR_ID, CLUSTER_LIST
+- [Route Reflection](Features-Route-Reflection) - ORIGINATOR_ID, CLUSTER_LIST
 
 ### RFCs
-- [RFC Compliance](../RFC-Information.md) - Complete RFC implementation list
+- [RFC Compliance](RFC-Information) - Complete RFC implementation list
 
 ### Examples
 - [conf-attributes.conf](../../main/etc/exabgp/conf-attributes.conf) - All attributes showcase
 - [conf-largecommunity.conf](../../main/etc/exabgp/conf-largecommunity.conf) - Large communities
 - [parse-community.conf](../../main/etc/exabgp/parse-community.conf) - Standard communities
-- [Examples Index](Examples-Index.md) - Browse all 86 examples
+- [Examples Index](Examples-Index) - Browse all 86 examples
 
 ---
 

@@ -838,26 +838,26 @@ Savings: 99.8% reduction in routes sent to PEs
 
 ### ExaBGP Documentation
 
-- [L3VPN Overview](L3VPN/Overview.md) - Layer 3 VPN with RT usage
-- [EVPN Overview](EVPN/Overview.md) - EVPN with RT-Constraint
-- [Text API Reference](../API/Text-API-Reference.md#rt-constraint) - API commands for RT-Constraint
-- [JSON API Reference](../API/JSON-API-Reference.md) - JSON message format
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md#address-families) - Family configuration
+- [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN with RT usage
+- [EVPN Overview](EVPN-Overview) - EVPN with RT-Constraint
+- [Text API Reference](API-Text-API-Reference#rt-constraint) - API commands for RT-Constraint
+- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [Configuration Syntax](Configuration-Configuration-Syntax#address-families) - Family configuration
 
 ### Use Cases
 
-- [Service Provider VPN](../Use-Cases/Service-Provider-VPN.md) - Large-scale VPN with RT-Constraint
-- [Multi-Tenant Networks](../Use-Cases/Multi-Tenant.md) - Data center VPN optimization
+- [Service Provider VPN](Use-Cases-Service-Provider-VPN) - Large-scale VPN with RT-Constraint
+- [Multi-Tenant Networks](Use-Cases-Multi-Tenant) - Data center VPN optimization
 
 ### Operations
 
-- [Debugging](../Operations/Debugging.md) - Troubleshooting RT-Constraint issues
-- [Monitoring](../Operations/Monitoring.md) - Monitoring RT-Constraint routes
+- [Debugging](Operations-Debugging) - Troubleshooting RT-Constraint issues
+- [Monitoring](Operations-Monitoring) - Monitoring RT-Constraint routes
 
 ### Getting Started
 
-- [First BGP Session](../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -887,7 +887,7 @@ Savings: 99.8% reduction in routes sent to PEs
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 - **Source Code**: `src/exabgp/protocol/family.py` (SAFI.rtc definition)
 
 ### Vendor Documentation

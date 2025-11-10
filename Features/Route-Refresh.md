@@ -793,10 +793,10 @@ refresher.request_refresh("ipv4", "unicast")
 
 ## See Also
 
-- [Graceful Restart](Graceful-Restart.md) - Graceful restart capability
-- [API Commands](../API/API-Commands.md) - All API commands including route-refresh
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Complete configuration reference
-- [API Overview](../API/API-Overview.md) - API architecture and integration
+- [Graceful Restart](Graceful-Restart) - Graceful restart capability
+- [API Commands](API-API-Commands) - All API commands including route-refresh
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Complete configuration reference
+- [API Overview](API-API-Overview) - API architecture and integration
 
 ---
 
@@ -810,8 +810,8 @@ refresher.request_refresh("ipv4", "unicast")
 
 ### ExaBGP Documentation
 
-- [RFC Support](../RFC-SUPPORT.md) - All implemented RFCs
-- [RFC Information](../RFC-Information.md) - Detailed RFC implementation list
+- [RFC Support](RFC-SUPPORT) - All implemented RFCs
+- [RFC Information](RFC-Information) - Detailed RFC implementation list
 
 ### Implementation
 

@@ -696,26 +696,26 @@ protocols {
 
 ### ExaBGP Documentation
 
-- [L3VPN Configuration](../../Configuration/Configuration-Syntax.md#l3vpn) - Detailed configuration syntax
-- [Text API Reference](../../API/Text-API-Reference.md#l3vpn) - Text API commands for L3VPN
-- [JSON API Reference](../../API/JSON-API-Reference.md) - JSON message format
-- [EVPN Overview](../EVPN/Overview.md) - Layer 2 VPN comparison
+- [L3VPN Configuration](Configuration-Configuration-Syntax#l3vpn) - Detailed configuration syntax
+- [Text API Reference](API-Text-API-Reference#l3vpn) - Text API commands for L3VPN
+- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [EVPN Overview](EVPN-Overview) - Layer 2 VPN comparison
 
 ### Use Cases
 
-- [Enterprise WAN](../../Use-Cases/Enterprise-WAN.md) - L3VPN for branch connectivity
-- [Service Provider VPN](../../Use-Cases/Service-Provider-VPN.md) - Managed VPN services
-- [Multi-Tenant Networks](../../Use-Cases/Multi-Tenant.md) - Data center tenant isolation
+- [Enterprise WAN](Use-Cases-Enterprise-WAN) - L3VPN for branch connectivity
+- [Service Provider VPN](Use-Cases-Service-Provider-VPN) - Managed VPN services
+- [Multi-Tenant Networks](Use-Cases-Multi-Tenant) - Data center tenant isolation
 
 ### Operations
 
-- [Debugging](../../Operations/Debugging.md) - Troubleshooting L3VPN issues
-- [Monitoring](../../Operations/Monitoring.md) - Monitoring VPN routes
+- [Debugging](Operations-Debugging) - Troubleshooting L3VPN issues
+- [Monitoring](Operations-Monitoring) - Monitoring VPN routes
 
 ### Getting Started
 
-- [First BGP Session](../../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -749,7 +749,7 @@ protocols {
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 - **Source Code**: `src/exabgp/bgp/message/update/nlri/ipvpn.py` (VPN NLRI implementation)
 
 ### Vendor Documentation

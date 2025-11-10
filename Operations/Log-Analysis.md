@@ -1100,9 +1100,9 @@ chown exabgp:exabgp /var/log/exabgp/*.log
 
 ### Learn More
 
-- **[Debugging](Debugging.md)** - Troubleshooting guide
-- **[Monitoring](Monitoring.md)** - Production monitoring
-- **[Performance Tuning](Performance-Tuning.md)** - Optimize ExaBGP
+- **[Debugging](Debugging)** - Troubleshooting guide
+- **[Monitoring](Monitoring)** - Production monitoring
+- **[Performance Tuning](Performance-Tuning)** - Optimize ExaBGP
 
 ### Tools
 

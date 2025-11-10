@@ -725,7 +725,7 @@ print("announce nlri 100.64.1.0/24 next-hop 192.0.2.2")
 print("announce route 100.64.1.0/24 next-hop 192.0.2.2")
 ```
 
-**Solution:** Check [Migration Guide](../Migration-from-3.4-to-4.x.md) for syntax changes.
+**Solution:** Check [Migration Guide](Migration-from-3.4-to-4.x) for syntax changes.
 
 ---
 
@@ -761,10 +761,10 @@ process my-process {
 
 ### Documentation
 
-- [Debugging Guide](../Operations/Debugging.md) - Troubleshooting techniques
-- [First BGP Session](First-BGP-Session.md) - Basic setup guide
-- [API Overview](../API/API-Overview.md) - API programming guide
-- [Production Best Practices](../API/Production-Best-Practices.md) - Production deployment
+- [Debugging Guide](Operations-Debugging) - Troubleshooting techniques
+- [First BGP Session](First-BGP-Session) - Basic setup guide
+- [API Overview](API-API-Overview) - API programming guide
+- [Production Best Practices](API-Production-Best-Practices) - Production deployment
 
 ### Getting Help
 

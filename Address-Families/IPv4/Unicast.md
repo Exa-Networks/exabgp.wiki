@@ -711,27 +711,27 @@ neighbor 192.0.2.1 {
 
 ### ExaBGP Documentation
 
-- [IPv6 Unicast](../IPv6/Unicast.md) - IPv6 routing
-- [Configuration Syntax](../../Configuration/Configuration-Syntax.md) - Configuration reference
-- [Text API Reference](../../API/Text-API-Reference.md#ipv4ipv6-unicast) - API commands
-- [JSON API Reference](../../API/JSON-API-Reference.md) - JSON message format
+- [IPv6 Unicast](IPv6-Unicast) - IPv6 routing
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration reference
+- [Text API Reference](API-Text-API-Reference#ipv4ipv6-unicast) - API commands
+- [JSON API Reference](API-JSON-API-Reference) - JSON message format
 
 ### Use Cases
 
-- [Anycast Management](../../Use-Cases/Anycast-Management.md) - Anycast service IPs
-- [Service High Availability](../../Use-Cases/Service-High-Availability.md) - HA with health checks
-- [Load Balancing](../../Use-Cases/Load-Balancing.md) - BGP-based load distribution
-- [Traffic Engineering](../../Use-Cases/Traffic-Engineering.md) - AS-PATH, MED, communities
+- [Anycast Management](Use-Cases-Anycast-Management) - Anycast service IPs
+- [Service High Availability](Use-Cases-Service-High-Availability) - HA with health checks
+- [Load Balancing](Use-Cases-Load-Balancing) - BGP-based load distribution
+- [Traffic Engineering](Use-Cases-Traffic-Engineering) - AS-PATH, MED, communities
 
 ### Operations
 
-- [Debugging](../../Operations/Debugging.md) - Troubleshooting BGP issues
-- [Monitoring](../../Operations/Monitoring.md) - Monitoring BGP sessions and routes
+- [Debugging](Operations-Debugging) - Troubleshooting BGP issues
+- [Monitoring](Operations-Monitoring) - Monitoring BGP sessions and routes
 
 ### Getting Started
 
-- [First BGP Session](../../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -755,7 +755,7 @@ neighbor 192.0.2.1 {
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 
 ---
 

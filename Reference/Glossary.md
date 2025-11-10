@@ -18,14 +18,14 @@ Comprehensive definitions of terms, acronyms, and concepts used in BGP routing a
 ### ACK (Acknowledgment)
 **ExaBGP 5.x feature** that sends command acknowledgments (`done`, `error`, `shutdown`) back to API processes after executing commands. Not available in ExaBGP 4.x.
 
-**See also:** [API Overview - ACK Feature](../API/API-Overview.md#command-acknowledgment-ack-feature)
+**See also:** [API Overview - ACK Feature](API-API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
 ### ADD-PATH
 **RFC 7911** - BGP capability that allows advertising multiple paths for the same prefix without opening new BGP sessions. Useful for path diversity and multipath routing.
 
-**See also:** [ADD-PATH Capability](../Features/Capabilities/ADD-PATH.md)
+**See also:** [ADD-PATH Capability](Features-Capabilities-ADD-PATH)
 
 ---
 
@@ -52,14 +52,14 @@ Top-level identifier for address families in BGP multiprotocol extensions (RFC 4
 ### AGGREGATOR
 **BGP attribute (Type 7)** - Identifies the AS and router that performed route aggregation. Consists of AS number and IP address.
 
-**See also:** [Attribute Reference - AGGREGATOR](Attribute-Reference.md#aggregator-type-7)
+**See also:** [Attribute Reference - AGGREGATOR](Attribute-Reference#aggregator-type-7)
 
 ---
 
 ### AIGP (Accumulated IGP Metric)
 **RFC 7311** - BGP attribute (Type 26) that carries accumulated IGP metric for seamless MPLS and inter-domain routing.
 
-**See also:** [Attribute Reference](Attribute-Reference.md#aigp-type-26)
+**See also:** [Attribute Reference](Attribute-Reference#aigp-type-26)
 
 ---
 
@@ -68,7 +68,7 @@ Routing technique where the same IP address is announced from multiple locations
 
 **ExaBGP use case:** Health check + route announcement for anycast services (DNS, CDN, load balancers).
 
-**See also:** [Anycast Management](../Use-Cases/Anycast-Management.md)
+**See also:** [Anycast Management](Use-Cases-Anycast-Management)
 
 ---
 
@@ -80,7 +80,7 @@ A collection of IP networks and routers under the control of a single organizati
 ### AS_PATH
 **BGP attribute (Type 2)** - Well-known mandatory attribute listing the sequence of ASNs the route has traversed. Used for loop detection and path selection.
 
-**See also:** [Attribute Reference - AS_PATH](Attribute-Reference.md#as_path-type-2)
+**See also:** [Attribute Reference - AS_PATH](Attribute-Reference#as_path-type-2)
 
 ---
 
@@ -92,7 +92,7 @@ Traffic engineering technique where the local AS is prepended multiple times to 
 announce route 10.0.0.0/24 next-hop self as-path [65001 65001 65001]
 ```
 
-**See also:** [Attribute Reference - AS_PATH](Attribute-Reference.md#as_path-type-2)
+**See also:** [Attribute Reference - AS_PATH](Attribute-Reference#as_path-type-2)
 
 ---
 
@@ -111,7 +111,7 @@ Unique identifier for an Autonomous System. Originally 16-bit (0-65535), now ext
 ### ATOMIC_AGGREGATE
 **BGP attribute (Type 6)** - Indicates route was aggregated and AS path information may be incomplete.
 
-**See also:** [Attribute Reference - ATOMIC_AGGREGATE](Attribute-Reference.md#atomic_aggregate-type-6)
+**See also:** [Attribute Reference - ATOMIC_AGGREGATE](Attribute-Reference#atomic_aggregate-type-6)
 
 ---
 
@@ -137,7 +137,7 @@ The state machine that governs BGP session establishment and maintenance.
 5. **OpenConfirm** - OPEN message received and validated
 6. **Established** - BGP session active, exchanging routes
 
-**See also:** [BGP State Machine](../BGP-state-machine.md)
+**See also:** [BGP State Machine](BGP-state-machine)
 
 ---
 
@@ -146,7 +146,7 @@ The state machine that governs BGP session establishment and maintenance.
 
 **ExaBGP use case:** Topology collection for SDN, traffic engineering, network visualization.
 
-**See also:** [BGP-LS Overview](../Address-Families/BGP-LS/Overview.md)
+**See also:** [BGP-LS Overview](Address-Families-BGP-LS-Overview)
 
 ---
 
@@ -155,7 +155,7 @@ Routing technique where traffic is dropped by setting the next-hop to a discard 
 
 **Remote Triggered Blackhole (RTBH):** Upstream provider drops traffic based on BGP announcement with special community (e.g., `65535:666`).
 
-**See also:** [DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md)
+**See also:** [DDoS Mitigation](Use-Cases-DDoS-Mitigation)
 
 ---
 
@@ -181,7 +181,7 @@ IP address allocation and routing methodology using variable-length subnet masks
 ### CLUSTER_LIST
 **BGP attribute (Type 10)** - Used by route reflectors to prevent routing loops between clusters. Lists cluster IDs the route has traversed.
 
-**See also:** [Attribute Reference - CLUSTER_LIST](Attribute-Reference.md#cluster_list-type-10), [Route Reflection](../Features/Route-Reflection.md)
+**See also:** [Attribute Reference - CLUSTER_LIST](Attribute-Reference#cluster_list-type-10), [Route Reflection](Features-Route-Reflection)
 
 ---
 
@@ -193,7 +193,7 @@ IP address allocation and routing methodology using variable-length subnet masks
 - `NO_ADVERTISE` (65535:65282) - Don't advertise to any peer
 - `NOPEER` (65535:65284) - Don't advertise to peers
 
-**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference.md#community-type-8), [Communities](../Features/Communities/)
+**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8), [Communities](../Features/Communities/)
 
 ---
 
@@ -209,14 +209,14 @@ Attack where multiple compromised systems flood a target with traffic. BGP FlowS
 
 **ExaBGP use case:** Detect attacks → Announce FlowSpec rules → Block/rate-limit malicious traffic.
 
-**See also:** [DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md), [FlowSpec](../Address-Families/FlowSpec/FlowSpec-Overview.md)
+**See also:** [DDoS Mitigation](Use-Cases-DDoS-Mitigation), [FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview)
 
 ---
 
 ### DSCP (Differentiated Services Code Point)
 6-bit field in IP header used for QoS classification. FlowSpec can mark traffic with DSCP values.
 
-**See also:** [FlowSpec Actions - Mark](../Address-Families/FlowSpec/Actions-Reference.md#mark)
+**See also:** [FlowSpec Actions - Mark](Address-Families-FlowSpec-Actions-Reference#mark)
 
 ---
 
@@ -240,7 +240,7 @@ Routing technique where traffic is load-balanced across multiple equal-cost path
 
 **ExaBGP integration:** ExaBGP announces routes → Router with ECMP distributes traffic across multiple next-hops.
 
-**See also:** [Service High Availability](../Use-Cases/Service-High-Availability.md)
+**See also:** [Service High Availability](Use-Cases-Service-High-Availability)
 
 ---
 
@@ -255,14 +255,14 @@ process announce-routes {
 }
 ```
 
-**See also:** [Text API Reference](../API/Text-API-Reference.md), [JSON API Reference](../API/JSON-API-Reference.md)
+**See also:** [Text API Reference](API-Text-API-Reference), [JSON API Reference](API-JSON-API-Reference)
 
 ---
 
 ### EoR (End-of-RIB)
 Marker indicating initial BGP route convergence is complete. Implemented as an UPDATE message with no NLRI.
 
-**See also:** [API Commands - eor](Command-Reference.md#eor)
+**See also:** [API Commands - eor](Command-Reference#eor)
 
 ---
 
@@ -276,7 +276,7 @@ Marker indicating initial BGP route convergence is complete. Implemented as an U
 
 **ExaBGP support:** Full EVPN route types (1-5), MAC/IP advertisement, inclusive multicast routes.
 
-**See also:** [EVPN Overview](../Address-Families/EVPN/Overview.md)
+**See also:** [EVPN Overview](Address-Families-EVPN-Overview)
 
 ---
 
@@ -290,7 +290,7 @@ Marker indicating initial BGP route convergence is complete. Implemented as an U
 - Traffic Rate (FlowSpec)
 - Traffic Marking (FlowSpec)
 
-**See also:** [Attribute Reference - EXTENDED_COMMUNITY](Attribute-Reference.md#extended_community-type-16)
+**See also:** [Attribute Reference - EXTENDED_COMMUNITY](Attribute-Reference#extended_community-type-16)
 
 ---
 
@@ -314,7 +314,7 @@ The actual forwarding table used by routers to forward packets. Derived from RIB
 - **Match conditions:** source, destination, port, protocol, packet length, TCP flags, etc.
 - **Actions:** discard, rate-limit, redirect, mark DSCP, community
 
-**See also:** [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md), [DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md)
+**See also:** [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview), [DDoS Mitigation](Use-Cases-DDoS-Mitigation)
 
 ---
 
@@ -330,7 +330,7 @@ The act of sending packets from one interface to another based on routing table 
 ### Graceful Restart
 **RFC 4724** - BGP capability allowing session restart without losing forwarding state. Minimizes traffic disruption during control plane restarts.
 
-**See also:** [Graceful Restart Capability](../Features/Capabilities/Graceful-Restart.md)
+**See also:** [Graceful Restart Capability](Features-Capabilities-Graceful-Restart)
 
 ---
 
@@ -342,7 +342,7 @@ The act of sending packets from one interface to another based on routing table 
 ttl-security 1;  # Require TTL=255 (direct connection)
 ```
 
-**See also:** [Security Best Practices](../Operations/Security-Best-Practices.md)
+**See also:** [Security Best Practices](Operations-Security-Best-Practices)
 
 ---
 
@@ -356,7 +356,7 @@ Mechanism to monitor service availability and announce/withdraw routes based on 
 python3 -m exabgp healthcheck --cmd "curl http://localhost"
 ```
 
-**See also:** [Service High Availability](../Use-Cases/Service-High-Availability.md), [Example](../../main/etc/exabgp/example-healthcheck.conf)
+**See also:** [Service High Availability](Use-Cases-Service-High-Availability), [Example](../../main/etc/exabgp/example-healthcheck.conf)
 
 ---
 
@@ -414,7 +414,7 @@ VPN operating at Layer 2 (Ethernet). Includes VPLS (Virtual Private LAN Service)
 
 **ExaBGP support:** VPLS announcements.
 
-**See also:** [VPLS Configuration](../Configuration/vpls.md)
+**See also:** [VPLS Configuration](Configuration-vpls)
 
 ---
 
@@ -427,7 +427,7 @@ VPN operating at Layer 2 (Ethernet). Includes VPLS (Virtual Private LAN Service)
 
 **ExaBGP support:** Full VPNv4/VPNv6 support.
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -443,7 +443,7 @@ VPN operating at Layer 2 (Ethernet). Includes VPLS (Virtual Private LAN Service)
 
 **Advantage:** Native support for 4-byte ASNs and larger value space.
 
-**See also:** [Attribute Reference - LARGE_COMMUNITY](Attribute-Reference.md#large_community-type-32)
+**See also:** [Attribute Reference - LARGE_COMMUNITY](Attribute-Reference#large_community-type-32)
 
 ---
 
@@ -453,7 +453,7 @@ VPN operating at Layer 2 (Ethernet). Includes VPLS (Virtual Private LAN Service)
 **Range:** 0-4294967295
 **Default:** 100
 
-**See also:** [Attribute Reference - LOCAL_PREF](Attribute-Reference.md#local_pref-type-5)
+**See also:** [Attribute Reference - LOCAL_PREF](Attribute-Reference#local_pref-type-5)
 
 ---
 
@@ -467,7 +467,7 @@ VPN operating at Layer 2 (Ethernet). Includes VPLS (Virtual Private LAN Service)
 md5-password "MySecretPassword";
 ```
 
-**See also:** [Security Best Practices](../Operations/Security-Best-Practices.md)
+**See also:** [Security Best Practices](Operations-Security-Best-Practices)
 
 ---
 
@@ -479,7 +479,7 @@ md5-password "MySecretPassword";
 
 **Use case:** Multi-homed networks signaling preferred entry point.
 
-**See also:** [Attribute Reference - MED](Attribute-Reference.md#multi_exit_disc-med-type-4)
+**See also:** [Attribute Reference - MED](Attribute-Reference#multi_exit_disc-med-type-4)
 
 ---
 
@@ -502,7 +502,7 @@ Forwarding mechanism using labels instead of IP addresses. Foundation for L3VPN,
 ### MRT (Multi-Threaded Routing Toolkit)
 File format for storing BGP messages and routing table snapshots. ExaBGP can output MRT format.
 
-**See also:** [MRT Documentation](../MRT.md)
+**See also:** [MRT Documentation](MRT)
 
 ---
 
@@ -529,7 +529,7 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**See also:** [Configuration Syntax](../Configuration/Configuration-Syntax.md#neighbor-configuration)
+**See also:** [Configuration Syntax](Configuration-Configuration-Syntax#neighbor-configuration)
 
 ---
 
@@ -541,7 +541,7 @@ neighbor 192.168.1.1 {
 
 **ExaBGP convenience:** `next-hop self` uses local address.
 
-**See also:** [Attribute Reference - NEXT_HOP](Attribute-Reference.md#next_hop-type-3)
+**See also:** [Attribute Reference - NEXT_HOP](Attribute-Reference#next_hop-type-3)
 
 ---
 
@@ -559,14 +559,14 @@ The actual routing information (prefixes) carried in BGP UPDATE messages.
 ### NO_ADVERTISE
 **Well-known community (65535:65282)** - Routes with this community must not be advertised to any peer.
 
-**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference.md#community-type-8)
+**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8)
 
 ---
 
 ### NO_EXPORT
 **Well-known community (65535:65281)** - Routes with this community must not be advertised to EBGP peers.
 
-**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference.md#community-type-8)
+**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8)
 
 ---
 
@@ -581,7 +581,7 @@ BGP message type sent when errors occur or session is being closed. Contains err
 - Finite State Machine Error
 - Cease
 
-**See also:** [Debugging Guide](../Operations/Debugging.md)
+**See also:** [Debugging Guide](Operations-Debugging)
 
 ---
 
@@ -602,14 +602,14 @@ BGP message type sent during session establishment. Contains BGP version, AS num
 - `egp` (1) - Learned from EGP
 - `incomplete` (2) - Learned by other means (e.g., static, redistribution)
 
-**See also:** [Attribute Reference - ORIGIN](Attribute-Reference.md#origin-type-1)
+**See also:** [Attribute Reference - ORIGIN](Attribute-Reference#origin-type-1)
 
 ---
 
 ### ORIGINATOR_ID
 **BGP attribute (Type 9)** - Optional non-transitive attribute created by route reflectors. Contains router ID of route originator. Used for loop prevention.
 
-**See also:** [Attribute Reference - ORIGINATOR_ID](Attribute-Reference.md#originator_id-type-9), [Route Reflection](../Features/Route-Reflection.md)
+**See also:** [Attribute Reference - ORIGINATOR_ID](Attribute-Reference#originator_id-type-9), [Route Reflection](Features-Route-Reflection)
 
 ---
 
@@ -618,7 +618,7 @@ BGP message type sent during session establishment. Contains BGP version, AS num
 ### Path Attribute
 Information attached to BGP routes (NLRI) in UPDATE messages. Examples: AS_PATH, NEXT_HOP, LOCAL_PREF, MED, COMMUNITY.
 
-**See also:** [Attribute Reference](Attribute-Reference.md)
+**See also:** [Attribute Reference](Attribute-Reference)
 
 ---
 
@@ -635,7 +635,7 @@ IP address range in CIDR notation. Example: `10.0.0.0/24`, `2001:db8::/64`.
 ### PREFIX_SID
 **BGP attribute (Type 40)** - Carries Segment Routing prefix segment identifier. Used in SRv6 and Segment Routing deployments.
 
-**See also:** [SRv6 and MUP](../Address-Families/SRv6-and-MUP.md)
+**See also:** [SRv6 and MUP](Address-Families-SRv6-and-MUP)
 
 ---
 
@@ -650,7 +650,7 @@ process announce-routes {
 }
 ```
 
-**See also:** [Process Configuration](../Configuration/Process.md), [API Overview](../API/API-Overview.md)
+**See also:** [Process Configuration](Configuration-Process), [API Overview](API-API-Overview)
 
 ---
 
@@ -659,7 +659,7 @@ process announce-routes {
 ### QoS (Quality of Service)
 Mechanisms for prioritizing network traffic. FlowSpec can mark DSCP for QoS classification.
 
-**See also:** [FlowSpec Actions](../Address-Families/FlowSpec/Actions-Reference.md#mark)
+**See also:** [FlowSpec Actions](Address-Families-FlowSpec-Actions-Reference#mark)
 
 ---
 
@@ -673,7 +673,7 @@ Mechanisms for prioritizing network traffic. FlowSpec can mark DSCP for QoS clas
 - Type 1: `IP:Value` (IPv4 address, 16-bit value)
 - Type 2: `4ByteASN:Value` (32-bit ASN, 16-bit value)
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -684,7 +684,7 @@ Mechanisms for prioritizing network traffic. FlowSpec can mark DSCP for QoS clas
 - Redirect to VRF: `redirect 65001:100`
 - Redirect to IP: `redirect 1.2.3.4`
 
-**See also:** [FlowSpec Actions - Redirect](../Address-Families/FlowSpec/Actions-Reference.md#redirect)
+**See also:** [FlowSpec Actions - Redirect](Address-Families-FlowSpec-Actions-Reference#redirect)
 
 ---
 
@@ -693,7 +693,7 @@ The routing table containing all routes learned by BGP. Separate from FIB (forwa
 
 **ExaBGP does NOT manipulate RIB/FIB.** It only speaks the BGP protocol. External processes must install routes into the OS routing table.
 
-**See also:** [RFC Support](../RFC-SUPPORT.md)
+**See also:** [RFC Support](RFC-SUPPORT)
 
 ---
 
@@ -711,7 +711,7 @@ See **RD (Route Distinguisher)**
 
 **ExaBGP support:** Can act as route reflector.
 
-**See also:** [Route Reflection](../Features/Route-Reflection.md)
+**See also:** [Route Reflection](Features-Route-Reflection)
 
 ---
 
@@ -727,7 +727,7 @@ Router that reflects IBGP routes to route reflector clients. Avoids IBGP full me
 
 **Enhanced Route Refresh (RFC 7313):** Adds BoRR and EoRR markers.
 
-**See also:** [Route Refresh Capability](../Features/Capabilities/Route-Refresh.md)
+**See also:** [Route Refresh Capability](Features-Capabilities-Route-Refresh)
 
 ---
 
@@ -753,14 +753,14 @@ Extended community used for VPN route import/export filtering. Routes with match
 
 **Format:** `target:ASN:Value`
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
 ### RTBH (Remote Triggered Blackhole)
 DDoS mitigation technique where victim IP is announced with special community (e.g., `65535:666`) and next-hop set to discard interface. Upstream provider drops traffic to that IP.
 
-**See also:** [DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md)
+**See also:** [DDoS Mitigation](Use-Cases-DDoS-Mitigation)
 
 ---
 
@@ -786,7 +786,7 @@ Network architecture where control plane is centralized and programmable. BGP-LS
 
 **ExaBGP use case:** BGP-LS for topology collection, API for programmable route control.
 
-**See also:** [BGP-LS Overview](../Address-Families/BGP-LS/Overview.md)
+**See also:** [BGP-LS Overview](Address-Families-BGP-LS-Overview)
 
 ---
 
@@ -795,7 +795,7 @@ Source routing paradigm where path is encoded in packet header as list of segmen
 
 **ExaBGP support:** PREFIX_SID attribute, SRv6, Mobile User Plane (MUP).
 
-**See also:** [SRv6 and MUP](../Address-Families/SRv6-and-MUP.md)
+**See also:** [SRv6 and MUP](Address-Families-SRv6-and-MUP)
 
 ---
 
@@ -804,7 +804,7 @@ Segment Routing implementation using IPv6 addresses. Used in 5G networks, data c
 
 **ExaBGP support:** SRv6 prefix SID, MUP (Mobile User Plane).
 
-**See also:** [SRv6 and MUP](../Address-Families/SRv6-and-MUP.md)
+**See also:** [SRv6 and MUP](Address-Families-SRv6-and-MUP)
 
 ---
 
@@ -818,7 +818,7 @@ static {
 }
 ```
 
-**See also:** [Configuration Syntax](../Configuration/Configuration-Syntax.md#static-routes)
+**See also:** [Configuration Syntax](Configuration-Configuration-Syntax#static-routes)
 
 ---
 
@@ -832,7 +832,7 @@ See **MD5 Authentication**
 ### Template
 **ExaBGP feature** - Configuration inheritance for reducing duplication.
 
-**See also:** [Templates and Inheritance](../Configuration/Templates-and-Inheritance.md), [Example](../../main/etc/exabgp/conf-template.conf)
+**See also:** [Templates and Inheritance](Configuration-Templates-and-Inheritance), [Example](../../main/etc/exabgp/conf-template.conf)
 
 ---
 
@@ -845,7 +845,7 @@ Technique for controlling network traffic flow to optimize performance, avoid co
 - MED hints
 - Communities for policy triggers
 
-**See also:** [Attribute Reference](Attribute-Reference.md#traffic-engineering-cheat-sheet)
+**See also:** [Attribute Reference](Attribute-Reference#traffic-engineering-cheat-sheet)
 
 ---
 
@@ -865,7 +865,7 @@ One-to-one routing (single destination). Contrast: **multicast** (one-to-many).
 - `ipv4 unicast`
 - `ipv6 unicast`
 
-**See also:** [IPv4 Unicast](../Address-Families/IPv4/Unicast.md), [IPv6 Unicast](../Address-Families/IPv6/Unicast.md)
+**See also:** [IPv4 Unicast](Address-Families-IPv4-Unicast), [IPv6 Unicast](Address-Families-IPv6-Unicast)
 
 ---
 
@@ -881,7 +881,7 @@ IPv4 routes for L3VPN (MPLS VPN). Uses Route Distinguisher (RD) and Route Target
 
 **Address family:** `l3vpn ipv4` or `vpnv4`
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -890,7 +890,7 @@ IPv6 routes for L3VPN.
 
 **Address family:** `l3vpn ipv6` or `vpnv6`
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -899,7 +899,7 @@ IPv6 routes for L3VPN.
 
 **ExaBGP support:** VPLS route announcements.
 
-**See also:** [VPLS Configuration](../Configuration/vpls.md)
+**See also:** [VPLS Configuration](Configuration-vpls)
 
 ---
 
@@ -913,7 +913,7 @@ Separate routing table instance in L3VPN. Each customer has isolated VRF.
 ### VXLAN (Virtual Extensible LAN)
 Network virtualization technology for Layer 2 overlay networks. EVPN provides control plane for VXLAN.
 
-**See also:** [EVPN Overview](../Address-Families/EVPN/Overview.md)
+**See also:** [EVPN Overview](Address-Families-EVPN-Overview)
 
 ---
 
@@ -926,7 +926,7 @@ BGP attribute that must be recognized by all BGP implementations.
 - **Well-Known Mandatory:** ORIGIN, AS_PATH, NEXT_HOP
 - **Well-Known Discretionary:** LOCAL_PREF, ATOMIC_AGGREGATE
 
-**See also:** [Attribute Reference](Attribute-Reference.md#well-known-mandatory-attributes)
+**See also:** [Attribute Reference](Attribute-Reference#well-known-mandatory-attributes)
 
 ---
 
@@ -938,7 +938,7 @@ Remove previously announced route.
 withdraw route 10.0.0.0/24
 ```
 
-**See also:** [Command Reference - withdraw](Command-Reference.md#withdraw-route)
+**See also:** [Command Reference - withdraw](Command-Reference#withdraw-route)
 
 ---
 
@@ -996,24 +996,24 @@ withdraw route 10.0.0.0/24
 ## See Also
 
 ### Documentation
-- [Command Reference](Command-Reference.md) - All ExaBGP commands
-- [Attribute Reference](Attribute-Reference.md) - All BGP attributes
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Configuration file format
-- [API Overview](../API/API-Overview.md) - API concepts
+- [Command Reference](Command-Reference) - All ExaBGP commands
+- [Attribute Reference](Attribute-Reference) - All BGP attributes
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration file format
+- [API Overview](API-API-Overview) - API concepts
 
 ### Address Families
-- [IPv4/IPv6 Unicast](../Address-Families/IPv4/Unicast.md)
-- [FlowSpec](../Address-Families/FlowSpec/FlowSpec-Overview.md)
-- [L3VPN](../Address-Families/L3VPN/Overview.md)
-- [EVPN](../Address-Families/EVPN/Overview.md)
-- [BGP-LS](../Address-Families/BGP-LS/Overview.md)
+- [IPv4/IPv6 Unicast](Address-Families-IPv4-Unicast)
+- [FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview)
+- [L3VPN](Address-Families-L3VPN-Overview)
+- [EVPN](Address-Families-EVPN-Overview)
+- [BGP-LS](Address-Families-BGP-LS-Overview)
 
 ### RFCs
-- [RFC Compliance](../RFC-Information.md) - Complete RFC list
-- [RFC Support](../RFC-SUPPORT.md) - Implementation status
+- [RFC Compliance](RFC-Information) - Complete RFC list
+- [RFC Support](RFC-SUPPORT) - Implementation status
 
 ### Examples
-- [Examples Index](Examples-Index.md) - Browse all 86 examples
+- [Examples Index](Examples-Index) - Browse all 86 examples
 
 ---
 

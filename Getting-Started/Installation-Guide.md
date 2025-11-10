@@ -713,10 +713,10 @@ sudo rm -rf /var/log/exabgp
 
 Now that ExaBGP is installed, continue to:
 
-- **[Quick Start](Quick-Start.md)** - Get running in 5 minutes
-- **[First BGP Session](First-BGP-Session.md)** - Detailed BGP fundamentals
-- **[Configuration Syntax](../Configuration/Configuration-Syntax.md)** - Complete configuration reference
-- **[API Overview](../API/API-Overview.md)** - Learn the API
+- **[Quick Start](Quick-Start)** - Get running in 5 minutes
+- **[First BGP Session](First-BGP-Session)** - Detailed BGP fundamentals
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete configuration reference
+- **[API Overview](API-API-Overview)** - Learn the API
 
 ---
 
@@ -725,11 +725,11 @@ Now that ExaBGP is installed, continue to:
 - **GitHub**: https://github.com/Exa-Networks/exabgp
 - **PyPI**: https://pypi.org/project/exabgp/
 - **Docker Hub**: https://hub.docker.com/r/exanetworks/exabgp
-- **Documentation**: [Home](../Home.md)
+- **Documentation**: [Home](Home)
 
 ---
 
-**Installation complete?** Continue to [Quick Start Guide](Quick-Start.md) →
+**Installation complete?** Continue to [Quick Start Guide](Quick-Start) →
 
 ---
 

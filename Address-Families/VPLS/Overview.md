@@ -778,26 +778,26 @@ For large-scale deployments (1000+ MACs, 50+ sites), consider migrating to EVPN 
 
 ### ExaBGP Documentation
 
-- [VPLS Configuration](../../Configuration/Configuration-Syntax.md#vpls) - Detailed VPLS configuration syntax
-- [Text API Reference](../../API/Text-API-Reference.md#vpls) - Text API commands for VPLS
-- [JSON API Reference](../../API/JSON-API-Reference.md) - JSON message format
-- [EVPN Overview](../EVPN/Overview.md) - Modern alternative to VPLS
-- [L3VPN Overview](../L3VPN/Overview.md) - Layer 3 VPN comparison
+- [VPLS Configuration](Configuration-Configuration-Syntax#vpls) - Detailed VPLS configuration syntax
+- [Text API Reference](API-Text-API-Reference#vpls) - Text API commands for VPLS
+- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [EVPN Overview](EVPN-Overview) - Modern alternative to VPLS
+- [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN comparison
 
 ### Use Cases
 
-- [Data Center Interconnect](../../Use-Cases/Data-Center-Interconnect.md) - L2 stretch use cases
-- [Service Provider L2VPN](../../Use-Cases/Service-Provider-L2VPN.md) - Carrier Ethernet services
+- [Data Center Interconnect](Use-Cases-Data-Center-Interconnect) - L2 stretch use cases
+- [Service Provider L2VPN](Use-Cases-Service-Provider-L2VPN) - Carrier Ethernet services
 
 ### Operations
 
-- [Debugging](../../Operations/Debugging.md) - Troubleshooting VPLS issues
-- [Monitoring](../../Operations/Monitoring.md) - Monitoring VPLS routes
+- [Debugging](Operations-Debugging) - Troubleshooting VPLS issues
+- [Monitoring](Operations-Monitoring) - Monitoring VPLS routes
 
 ### Getting Started
 
-- [First BGP Session](../../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -831,7 +831,7 @@ For large-scale deployments (1000+ MACs, 50+ sites), consider migrating to EVPN 
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 - **Source Code**: `src/exabgp/bgp/message/update/nlri/vpls.py` (VPLS NLRI implementation)
 
 ### Vendor Documentation

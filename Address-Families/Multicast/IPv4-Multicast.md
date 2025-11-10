@@ -765,30 +765,30 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 
 ### ExaBGP Documentation
 
-- [IPv6 Multicast](IPv6-Multicast.md) - IPv6 multicast address family
-- [Text API Reference](../../API/Text-API-Reference.md#multicast) - API commands for multicast
-- [JSON API Reference](../../API/JSON-API-Reference.md) - JSON message format
-- [Configuration Syntax](../../Configuration/Configuration-Syntax.md#address-families) - Family configuration
+- [IPv6 Multicast](IPv6-Multicast) - IPv6 multicast address family
+- [Text API Reference](API-Text-API-Reference#multicast) - API commands for multicast
+- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [Configuration Syntax](Configuration-Configuration-Syntax#address-families) - Family configuration
 
 ### Related Address Families
 
-- [IPv4 Unicast](../IPv4/Unicast.md) - IPv4 unicast routing
-- [L3VPN](../L3VPN/Overview.md) - Multicast VPN (MVPN) via SAFI 129
+- [IPv4 Unicast](IPv4-Unicast) - IPv4 unicast routing
+- [L3VPN](L3VPN-Overview) - Multicast VPN (MVPN) via SAFI 129
 
 ### Use Cases
 
-- [Content Delivery](../../Use-Cases/Content-Delivery.md) - CDN multicast use cases
-- [Financial Services](../../Use-Cases/Financial-Services.md) - Market data distribution
+- [Content Delivery](Use-Cases-Content-Delivery) - CDN multicast use cases
+- [Financial Services](Use-Cases-Financial-Services) - Market data distribution
 
 ### Operations
 
-- [Debugging](../../Operations/Debugging.md) - Troubleshooting multicast issues
-- [Monitoring](../../Operations/Monitoring.md) - Monitoring multicast routes
+- [Debugging](Operations-Debugging) - Troubleshooting multicast issues
+- [Monitoring](Operations-Monitoring) - Monitoring multicast routes
 
 ### Getting Started
 
-- [First BGP Session](../../Getting-Started/First-BGP-Session.md) - Basic BGP setup
-- [Quick Start](../../Getting-Started/Quick-Start.md) - 5-minute tutorial
+- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
+- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
 
 ---
 
@@ -821,7 +821,7 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 ### ExaBGP Resources
 
 - **ExaBGP GitHub**: [https://github.com/Exa-Networks/exabgp](https://github.com/Exa-Networks/exabgp)
-- **RFC Implementation**: [RFC-Information.md](../../RFC-Information.md)
+- **RFC Implementation**: [RFC-Information.md](RFC-Information)
 - **Source Code**: `src/exabgp/protocol/family.py` (SAFI.multicast definition)
 
 ### Vendor Documentation

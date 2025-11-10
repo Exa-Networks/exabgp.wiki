@@ -18,135 +18,135 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 ## Quick Navigation
 
 ### New to ExaBGP?
-- **[5-Minute Quick Start](Getting-Started/Quick-Start.md)** - Get your first BGP session running
-- **[Installation Guide](Getting-Started/Installation-Guide.md)** - Detailed installation instructions
-- **[First BGP Session](Getting-Started/First-BGP-Session.md)** - Step-by-step walkthrough
-- **[Architecture Overview](Getting-Started/Architecture-Overview.md)** - ExaBGP design and components
-- **[Common Pitfalls](Getting-Started/Common-Pitfalls.md)** - Avoid frequent mistakes
+- **[5-Minute Quick Start](Getting-Started-Quick-Start)** - Get your first BGP session running
+- **[Installation Guide](Getting-Started-Installation-Guide)** - Detailed installation instructions
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step walkthrough
+- **[Architecture Overview](Getting-Started-Architecture-Overview)** - ExaBGP design and components
+- **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Avoid frequent mistakes
 
 ### Configuration
-- **[Configuration Syntax](Configuration/Configuration-Syntax.md)** - File format and syntax
-- **[Neighbor Configuration](Configuration/Neighbor-Configuration.md)** - Neighbor settings
-- **[Static Routes](Configuration/Static-Routes.md)** - Route announcements
-- **[Templates & Inheritance](Configuration/Templates-and-Inheritance.md)** - Template system
-- **[Environment Variables](Configuration/Environment-Variables.md)** - All environment variables
-- **[Signal Handling](Configuration/Signal-Handling.md)** - Signal reference
-- **[Directives Reference](Configuration/Directives-Reference.md)** - A-Z directive listing
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - File format and syntax
+- **[Neighbor Configuration](Configuration-Neighbor-Configuration)** - Neighbor settings
+- **[Static Routes](Configuration-Static-Routes)** - Route announcements
+- **[Templates & Inheritance](Configuration-Templates-and-Inheritance)** - Template system
+- **[Environment Variables](Configuration-Environment-Variables)** - All environment variables
+- **[Signal Handling](Configuration-Signal-Handling)** - Signal reference
+- **[Directives Reference](Configuration-Directives-Reference)** - A-Z directive listing
 
 ### API Documentation
-- **[API Overview](API/API-Overview.md)** - API concepts and architecture
-- **[Text API Reference](API/Text-API-Reference.md)** - Text format complete reference
-- **[JSON API Reference](API/JSON-API-Reference.md)** - JSON format complete reference
-- **[API Commands](API/API-Commands.md)** - All commands documented
-- **[Writing API Programs](API/Writing-API-Programs.md)** - Best practices
-- **[Error Handling](API/Error-Handling.md)** - API error handling
-- **[Production Best Practices](API/Production-Best-Practices.md)** - Production deployment
+- **[API Overview](API-API-Overview)** - API concepts and architecture
+- **[Text API Reference](API-Text-API-Reference)** - Text format complete reference
+- **[JSON API Reference](API-JSON-API-Reference)** - JSON format complete reference
+- **[API Commands](API-API-Commands)** - All commands documented
+- **[Writing API Programs](API-Writing-API-Programs)** - Best practices
+- **[Error Handling](API-Error-Handling)** - API error handling
+- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
 
 ### Address Families
 
 #### Basic Address Families
-- **[IPv4 & IPv6 Unicast](Address-Families/IPv4-IPv6-Unicast.md)** - Basic unicast routing
+- **[IPv4 & IPv6 Unicast](Address-Families-IPv4-IPv6-Unicast)** - Basic unicast routing
 
 #### FlowSpec
-- **[FlowSpec Overview](Address-Families/FlowSpec/FlowSpec-Overview.md)** - Introduction to FlowSpec
-- **[Match Conditions](Address-Families/FlowSpec/Match-Conditions.md)** - All match types
-- **[Actions Reference](Address-Families/FlowSpec/Actions-Reference.md)** - All actions
-- **[DDoS Mitigation](Address-Families/FlowSpec/DDoS-Mitigation.md)** - DDoS use case
+- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Introduction to FlowSpec
+- **[Match Conditions](Address-Families-FlowSpec-Match-Conditions)** - All match types
+- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - All actions
+- **[DDoS Mitigation](Address-Families-FlowSpec-DDoS-Mitigation)** - DDoS use case
 
 #### L3VPN
-- **[VPN Overview](Address-Families/L3VPN/VPN-Overview.md)** - L3VPN introduction
-- **[Route Distinguishers](Address-Families/L3VPN/Route-Distinguishers.md)** - RD types explained
-- **[Route Targets](Address-Families/L3VPN/Route-Targets.md)** - RT usage
+- **[VPN Overview](Address-Families-L3VPN-VPN-Overview)** - L3VPN introduction
+- **[Route Distinguishers](Address-Families-L3VPN-Route-Distinguishers)** - RD types explained
+- **[Route Targets](Address-Families-L3VPN-Route-Targets)** - RT usage
 
 #### EVPN
-- **[EVPN Overview](Address-Families/EVPN/EVPN-Overview.md)** - EVPN introduction
-- **[Route Types](Address-Families/EVPN/Route-Types.md)** - EVPN route types 1-5
-- **[MAC-IP Advertisement](Address-Families/EVPN/MAC-IP-Advertisement.md)** - Practical guide
+- **[EVPN Overview](Address-Families-EVPN-EVPN-Overview)** - EVPN introduction
+- **[Route Types](Address-Families-EVPN-Route-Types)** - EVPN route types 1-5
+- **[MAC-IP Advertisement](Address-Families-EVPN-MAC-IP-Advertisement)** - Practical guide
 
 #### BGP-LS
-- **[BGP-LS Overview](Address-Families/BGP-LS/BGP-LS-Overview.md)** - Link-State introduction
-- **[Topology Collection](Address-Families/BGP-LS/Topology-Collection.md)** - Receive-only mode
-- **[Attributes Reference](Address-Families/BGP-LS/Attributes-Reference.md)** - BGP-LS attributes
+- **[BGP-LS Overview](Address-Families-BGP-LS-BGP-LS-Overview)** - Link-State introduction
+- **[Topology Collection](Address-Families-BGP-LS-Topology-Collection)** - Receive-only mode
+- **[Attributes Reference](Address-Families-BGP-LS-Attributes-Reference)** - BGP-LS attributes
 
 #### Other Address Families
-- **[VPLS](Address-Families/VPLS.md)** - VPLS/L2VPN guide
-- **[MVPN](Address-Families/MVPN.md)** - Multicast VPN guide
-- **[SRv6 and MUP](Address-Families/SRv6-and-MUP.md)** - Segment Routing
+- **[VPLS](Address-Families-VPLS)** - VPLS/L2VPN guide
+- **[MVPN](Address-Families-MVPN)** - Multicast VPN guide
+- **[SRv6 and MUP](Address-Families-SRv6-and-MUP)** - Segment Routing
 
 ### Use Cases
-- **[DDoS Mitigation](Use-Cases/DDoS-Mitigation.md)** - Complete DDoS walkthrough
-- **[Anycast Management](Use-Cases/Anycast-Management.md)** - Anycast patterns
-- **[Service High Availability](Use-Cases/Service-High-Availability.md)** - HA with healthcheck
-- **[Cross-DC Failover](Use-Cases/Cross-DC-Failover.md)** - Multi-DC patterns
-- **[BGP-LS Visualization](Use-Cases/BGP-LS-Visualization.md)** - Topology collection
-- **[CDN Route Injection](Use-Cases/CDN-Route-Injection.md)** - CDN use case
-- **[Traffic Engineering](Use-Cases/Traffic-Engineering.md)** - TE patterns
+- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - Complete DDoS walkthrough
+- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns
+- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA with healthcheck
+- **[Cross-DC Failover](Use-Cases-Cross-DC-Failover)** - Multi-DC patterns
+- **[BGP-LS Visualization](Use-Cases-BGP-LS-Visualization)** - Topology collection
+- **[CDN Route Injection](Use-Cases-CDN-Route-Injection)** - CDN use case
+- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - TE patterns
 
 ### Features
 
 #### Capabilities
-- **[ADD-PATH](Features/Capabilities/ADD-PATH.md)** - Multi-path advertisement
-- **[Graceful Restart](Features/Capabilities/Graceful-Restart.md)** - GR implementation
-- **[Route Refresh](Features/Capabilities/Route-Refresh.md)** - Route refresh
-- **[Extended Message](Features/Capabilities/Extended-Message.md)** - Large messages
-- **[Four-Byte ASN](Features/Capabilities/Four-Byte-ASN.md)** - 4-byte ASN support
+- **[ADD-PATH](Features-Capabilities-ADD-PATH)** - Multi-path advertisement
+- **[Graceful Restart](Features-Capabilities-Graceful-Restart)** - GR implementation
+- **[Route Refresh](Features-Capabilities-Route-Refresh)** - Route refresh
+- **[Extended Message](Features-Capabilities-Extended-Message)** - Large messages
+- **[Four-Byte ASN](Features-Capabilities-Four-Byte-ASN)** - 4-byte ASN support
 
 #### Communities
-- **[Standard Communities](Features/Communities/Standard-Communities.md)** - RFC 1997
-- **[Extended Communities](Features/Communities/Extended-Communities.md)** - RFC 4360
-- **[Large Communities](Features/Communities/Large-Communities.md)** - RFC 8092
+- **[Standard Communities](Features-Communities-Standard-Communities)** - RFC 1997
+- **[Extended Communities](Features-Communities-Extended-Communities)** - RFC 4360
+- **[Large Communities](Features-Communities-Large-Communities)** - RFC 8092
 
 #### Attributes
-- **[Well-Known Attributes](Features/Attributes/Well-Known-Attributes.md)** - Mandatory attributes
-- **[Optional Attributes](Features/Attributes/Optional-Attributes.md)** - Optional attributes
-- **[Generic Attributes](Features/Attributes/Generic-Attributes.md)** - Generic attribute support
+- **[Well-Known Attributes](Features-Attributes-Well-Known-Attributes)** - Mandatory attributes
+- **[Optional Attributes](Features-Attributes-Optional-Attributes)** - Optional attributes
+- **[Generic Attributes](Features-Attributes-Generic-Attributes)** - Generic attribute support
 
 #### Other Features
-- **[Route Reflection](Features/Route-Reflection.md)** - IBGP route reflection
+- **[Route Reflection](Features-Route-Reflection)** - IBGP route reflection
 
 ### Tools
-- **[Healthcheck Module](Tools/Healthcheck-Module.md)** - Built-in healthcheck
-- **[ExaBGP CLI](Tools/ExaBGP-CLI.md)** - CLI tool
-- **[Message Decoder](Tools/Message-Decoder.md)** - Decode tool
-- **[Configuration Validator](Tools/Configuration-Validator.md)** - Validation
+- **[Healthcheck Module](Tools-Healthcheck-Module)** - Built-in healthcheck
+- **[ExaBGP CLI](Tools-ExaBGP-CLI)** - CLI tool
+- **[Message Decoder](Tools-Message-Decoder)** - Decode tool
+- **[Configuration Validator](Tools-Configuration-Validator)** - Validation
 
 ### Operations
-- **[Deployment Patterns](Operations/Deployment-Patterns.md)** - Production deployment
-- **[Monitoring and Metrics](Operations/Monitoring-and-Metrics.md)** - Monitoring guide
-- **[Performance Tuning](Operations/Performance-Tuning.md)** - Optimization
-- **[Debugging Guide](Operations/Debugging-Guide.md)** - Debug methodology
-- **[Log Analysis](Operations/Log-Analysis.md)** - Log interpretation
-- **[Security Best Practices](Operations/Security-Best-Practices.md)** - Security hardening
-- **[Capacity Planning](Operations/Capacity-Planning.md)** - Scaling guide
+- **[Deployment Patterns](Operations-Deployment-Patterns)** - Production deployment
+- **[Monitoring and Metrics](Operations-Monitoring-and-Metrics)** - Monitoring guide
+- **[Performance Tuning](Operations-Performance-Tuning)** - Optimization
+- **[Debugging Guide](Operations-Debugging-Guide)** - Debug methodology
+- **[Log Analysis](Operations-Log-Analysis)** - Log interpretation
+- **[Security Best Practices](Operations-Security-Best-Practices)** - Security hardening
+- **[Capacity Planning](Operations-Capacity-Planning)** - Scaling guide
 
 ### Integration
-- **[Docker Deployment](Integration/Docker-Deployment.md)** - Docker best practices
-- **[Kubernetes](Integration/Kubernetes.md)** - K8s deployment
-- **[FRRouting Integration](Integration/FRRouting-Integration.md)** - FRR integration
-- **[BIRD Integration](Integration/BIRD-Integration.md)** - BIRD integration
-- **[Prometheus & Grafana](Integration/Prometheus-Grafana.md)** - Monitoring setup
-- **[Ansible Automation](Integration/Ansible-Automation.md)** - Automation examples
+- **[Docker Deployment](Integration-Docker-Deployment)** - Docker best practices
+- **[Kubernetes](Integration-Kubernetes)** - K8s deployment
+- **[FRRouting Integration](Integration-FRRouting-Integration)** - FRR integration
+- **[BIRD Integration](Integration-BIRD-Integration)** - BIRD integration
+- **[Prometheus & Grafana](Integration-Prometheus-Grafana)** - Monitoring setup
+- **[Ansible Automation](Integration-Ansible-Automation)** - Automation examples
 
 ### Development
-- **[Architecture](Development/Architecture.md)** - ExaBGP architecture
-- **[Contributing](Development/Contributing.md)** - Contribution guide
-- **[Testing](Development/Testing.md)** - Test framework
-- **[Code Structure](Development/Code-Structure.md)** - Codebase layout
-- **[Extending ExaBGP](Development/Extending-ExaBGP.md)** - Plugin development
+- **[Architecture](Development-Architecture)** - ExaBGP architecture
+- **[Contributing](Development-Contributing)** - Contribution guide
+- **[Testing](Development-Testing)** - Test framework
+- **[Code Structure](Development-Code-Structure)** - Codebase layout
+- **[Extending ExaBGP](Development-Extending-ExaBGP)** - Plugin development
 
 ### Reference
-- **[Configuration A-Z](Reference/Configuration-A-Z.md)** - All directives
-- **[API Commands A-Z](Reference/API-Commands-A-Z.md)** - All API commands
-- **[Environment Variables A-Z](Reference/Environment-Variables-A-Z.md)** - All env vars
-- **[Error Codes](Reference/Error-Codes.md)** - Error reference
-- **[RFC Compliance](Reference/RFC-Compliance.md)** - 55+ RFCs implemented
-- **[Examples Index](Reference/Examples-Index.md)** - Browse 98 configuration examples
+- **[Configuration A-Z](Reference-Configuration-A-Z)** - All directives
+- **[API Commands A-Z](Reference-API-Commands-A-Z)** - All API commands
+- **[Environment Variables A-Z](Reference-Environment-Variables-A-Z)** - All env vars
+- **[Error Codes](Reference-Error-Codes)** - Error reference
+- **[RFC Compliance](Reference-RFC-Compliance)** - 55+ RFCs implemented
+- **[Examples Index](Reference-Examples-Index)** - Browse 98 configuration examples
 
 ### Migration
-- **[From 3.4 to 4.x](Migration/From-3.4-to-4.x.md)** - 3.4 migration guide
-- **[From 4.2 to 5.0](Migration/From-4.2-to-5.0.md)** - 5.0 migration guide
-- **[Breaking Changes](Migration/Breaking-Changes.md)** - All breaking changes
-- **[Version Comparison](Migration/Version-Comparison.md)** - Feature comparison
+- **[From 3.4 to 4.x](Migration-From-3.4-to-4.x)** - 3.4 migration guide
+- **[From 4.2 to 5.0](Migration-From-4.2-to-5.0)** - 5.0 migration guide
+- **[Breaking Changes](Migration-Breaking-Changes)** - All breaking changes
+- **[Version Comparison](Migration-Version-Comparison)** - Feature comparison
 
 ## External Resources
 
@@ -157,7 +157,7 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 
 ## Configuration Examples
 
-Browse **[98 configuration examples](Reference/Examples-Index.md)** organized by:
+Browse **[98 configuration examples](Reference-Examples-Index)** organized by:
 - User experience level (Beginner/Intermediate/Advanced)
 - Use case (DDoS/Anycast/VPN/etc)
 - Feature (FlowSpec/EVPN/BGP-LS/etc)
@@ -188,11 +188,11 @@ ExaBGP implements **55+ RFCs** including:
 - SRv6 (RFC 9514) - Segment Routing over IPv6
 - And many more...
 
-See **[RFC Compliance](Reference/RFC-Compliance.md)** for the complete list.
+See **[RFC Compliance](Reference-RFC-Compliance)** for the complete list.
 
 ## Contributing to Documentation
 
-Documentation improvements are genuinely welcomed! Even small contributions help. See our **[Contributing Guide](Development/Contributing.md)** to get started.
+Documentation improvements are genuinely welcomed! Even small contributions help. See our **[Contributing Guide](Development-Contributing)** to get started.
 
 ---
 

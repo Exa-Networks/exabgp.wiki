@@ -878,10 +878,10 @@ logging.info("Health check passed", extra={'check': 'http', 'url': 'http://local
 
 ## See Also
 
-- [Service High Availability](../Use-Cases/Service-High-Availability.md) - HA patterns
-- [Anycast Management](../Use-Cases/Anycast-Management.md) - Anycast with health checks
-- [Production Best Practices](../API/Production-Best-Practices.md) - Production deployment
-- [Common Pitfalls](../Getting-Started/Common-Pitfalls.md) - Common mistakes to avoid
+- [Service High Availability](Use-Cases-Service-High-Availability) - HA patterns
+- [Anycast Management](Use-Cases-Anycast-Management) - Anycast with health checks
+- [Production Best Practices](API-Production-Best-Practices) - Production deployment
+- [Common Pitfalls](Getting-Started-Common-Pitfalls) - Common mistakes to avoid
 
 ---
 

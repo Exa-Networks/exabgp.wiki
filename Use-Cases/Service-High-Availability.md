@@ -1074,23 +1074,23 @@ router bgp 65000
 
 ### Learn More
 
-- **[Anycast Management](Anycast-Management.md)** - Anycast patterns
-- **[DDoS Mitigation](DDoS-Mitigation.md)** - DDoS protection
-- **[Quick Start](../Getting-Started/Quick-Start.md)** - Getting started
+- **[Anycast Management](Anycast-Management)** - Anycast patterns
+- **[DDoS Mitigation](DDoS-Mitigation)** - DDoS protection
+- **[Quick Start](Getting-Started-Quick-Start)** - Getting started
 
 ### Operations
 
-- **[Debugging](../Operations/Debugging.md)** - Troubleshooting
-- **[Monitoring](../Operations/Monitoring.md)** - Monitoring setup
+- **[Debugging](Operations-Debugging)** - Troubleshooting
+- **[Monitoring](Operations-Monitoring)** - Monitoring setup
 
 ### Configuration
 
-- **[Configuration Syntax](../Configuration/Configuration-Syntax.md)** - Config reference
-- **[API Overview](../API/API-Overview.md)** - API patterns
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Config reference
+- **[API Overview](API-API-Overview)** - API patterns
 
 ---
 
-**Ready to implement HA?** See [Quick Start](../Getting-Started/Quick-Start.md) →
+**Ready to implement HA?** See [Quick Start](Getting-Started-Quick-Start) →
 
 ---
 

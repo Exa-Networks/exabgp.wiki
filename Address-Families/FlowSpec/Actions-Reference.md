@@ -988,23 +988,23 @@ announce flow route {
 
 ### Learn More
 
-- **[FlowSpec Overview](FlowSpec-Overview.md)** - Introduction to FlowSpec
-- **[Match Conditions Reference](Match-Conditions.md)** - What traffic to match
-- **[DDoS Mitigation Guide](../../Use-Cases/DDoS-Mitigation.md)** - Complete workflow
+- **[FlowSpec Overview](FlowSpec-Overview)** - Introduction to FlowSpec
+- **[Match Conditions Reference](Match-Conditions)** - What traffic to match
+- **[DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation)** - Complete workflow
 
 ### API Reference
 
-- **[Text API Reference](../../API/Text-API-Reference.md)** - FlowSpec commands
-- **[API Commands](../../API/API-Commands.md)** - Command reference
+- **[Text API Reference](API-Text-API-Reference)** - FlowSpec commands
+- **[API Commands](API-API-Commands)** - Command reference
 
 ### Examples
 
-- **[Quick Start](../../Getting-Started/Quick-Start.md)** - First FlowSpec rule
-- **[Production Best Practices](../../API/Production-Best-Practices.md)** - Production deployment
+- **[Quick Start](Getting-Started-Quick-Start)** - First FlowSpec rule
+- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
 
 ---
 
-**Ready to implement DDoS mitigation?** See [DDoS Mitigation Guide](../../Use-Cases/DDoS-Mitigation.md) →
+**Ready to implement DDoS mitigation?** See [DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation) →
 
 ---
 

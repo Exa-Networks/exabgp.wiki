@@ -309,22 +309,22 @@ print("announce route 100.10.0.0/24 next-hop self med 200")
 
 ### 📚 Learn More
 
-- **[Installation Guide](Installation-Guide.md)** - Detailed installation for all platforms
-- **[First BGP Session](First-BGP-Session.md)** - Step-by-step BGP fundamentals
-- **[API Overview](../API/API-Overview.md)** - Complete API documentation
-- **[Configuration Syntax](../Configuration/Configuration-Syntax.md)** - Full configuration reference
+- **[Installation Guide](Installation-Guide)** - Detailed installation for all platforms
+- **[First BGP Session](First-BGP-Session)** - Step-by-step BGP fundamentals
+- **[API Overview](API-API-Overview)** - Complete API documentation
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Full configuration reference
 
 ### 🎯 Explore Use Cases
 
-- **[DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md)** - FlowSpec for automated DDoS response
-- **[High Availability](../Use-Cases/Service-High-Availability.md)** - Health checks and anycast
-- **[Load Balancing](../Use-Cases/Anycast-Management.md)** - BGP-based load distribution
+- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - FlowSpec for automated DDoS response
+- **[High Availability](Use-Cases-Service-High-Availability)** - Health checks and anycast
+- **[Load Balancing](Use-Cases-Anycast-Management)** - BGP-based load distribution
 
 ### 🔧 Dive Deeper
 
-- **[FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)** - Traffic filtering with BGP
-- **[Text API Reference](../API/Text-API-Reference.md)** - All API commands
-- **[98 Configuration Examples](../Reference/Examples-Index.md)** - Real-world configs
+- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Traffic filtering with BGP
+- **[Text API Reference](API-Text-API-Reference)** - All API commands
+- **[98 Configuration Examples](Reference-Examples-Index)** - Real-world configs
 
 ### 🌐 Community
 
@@ -343,7 +343,7 @@ ExaBGP is battle-tested at scale:
 - **Charter Communications**: ISP routing automation
 - **PowerDNS**: Anycast DNS high availability
 
-See [Users](../Users.md) for more production stories.
+See [Users](Users) for more production stories.
 
 ---
 
@@ -454,9 +454,9 @@ tail -f /var/log/exabgp.log
 
 ---
 
-**Need help?** Check the [FAQ](../FAQ.md) or ask on [Slack](https://exabgp.slack.com).
+**Need help?** Check the [FAQ](FAQ) or ask on [Slack](https://exabgp.slack.com).
 
-**Ready to learn more?** Continue to [Installation Guide](Installation-Guide.md) →
+**Ready to learn more?** Continue to [Installation Guide](Installation-Guide) →
 
 ---
 

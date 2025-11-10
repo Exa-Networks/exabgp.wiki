@@ -1119,23 +1119,23 @@ set protocols bgp group anycast multipath
 
 ### Learn More
 
-- **[Service High Availability](Service-High-Availability.md)** - Complete HA patterns
-- **[Quick Start](../Getting-Started/Quick-Start.md)** - Basic setup tutorial
-- **[API Overview](../API/API-Overview.md)** - API architecture
+- **[Service High Availability](Service-High-Availability)** - Complete HA patterns
+- **[Quick Start](Getting-Started-Quick-Start)** - Basic setup tutorial
+- **[API Overview](API-API-Overview)** - API architecture
 
 ### Configuration
 
-- **[Configuration Syntax](../Configuration/Configuration-Syntax.md)** - Config reference
-- **[First BGP Session](../Getting-Started/First-BGP-Session.md)** - BGP setup
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Config reference
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - BGP setup
 
 ### Operations
 
-- **[Debugging](../Operations/Debugging.md)** - Troubleshooting guide
-- **[Monitoring](../Operations/Monitoring.md)** - Monitoring setup
+- **[Debugging](Operations-Debugging)** - Troubleshooting guide
+- **[Monitoring](Operations-Monitoring)** - Monitoring setup
 
 ---
 
-**Ready to deploy anycast?** See [Quick Start](../Getting-Started/Quick-Start.md) →
+**Ready to deploy anycast?** See [Quick Start](Getting-Started-Quick-Start) →
 
 ---
 

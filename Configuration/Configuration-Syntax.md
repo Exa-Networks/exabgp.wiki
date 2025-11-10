@@ -1025,15 +1025,15 @@ local-address 192.168.1.2;
 
 ## See Also
 
-- **[First BGP Session](../Getting-Started/First-BGP-Session.md)** - Step-by-step configuration guide
-- **[Neighbor Configuration](Neighbor-Configuration.md)** - Detailed neighbor reference
-- **[Environment Variables](Environment-Variables.md)** - All environment variables
-- **[Templates and Inheritance](Templates-and-Inheritance.md)** - Advanced configuration patterns
-- **[API Overview](../API/API-Overview.md)** - Process and API configuration
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step configuration guide
+- **[Neighbor Configuration](Neighbor-Configuration)** - Detailed neighbor reference
+- **[Environment Variables](Environment-Variables)** - All environment variables
+- **[Templates and Inheritance](Templates-and-Inheritance)** - Advanced configuration patterns
+- **[API Overview](API-API-Overview)** - Process and API configuration
 
 ---
 
-**Ready to configure?** Start with [Quick Start Guide](../Getting-Started/Quick-Start.md) →
+**Ready to configure?** Start with [Quick Start Guide](Getting-Started-Quick-Start) →
 
 ---
 

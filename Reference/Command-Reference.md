@@ -101,7 +101,7 @@ announce route 10.0.0.0/24 next-hop self local-preference 200 community [65001:1
 - `med <n>` - Multi-Exit Discriminator (lower = preferred)
 - `origin igp|egp|incomplete` - Origin attribute
 
-**See also:** [Text API Reference](../API/Text-API-Reference.md#ipv4-unicast), [Attribute Reference](Attribute-Reference.md)
+**See also:** [Text API Reference](API-Text-API-Reference#ipv4-unicast), [Attribute Reference](Attribute-Reference)
 
 ---
 
@@ -153,7 +153,7 @@ announce flow route { match { source 10.0.0.0/8; destination 192.168.0.0/16; des
 - `community [<asn>:<value>]` - Add community
 - `action sample|terminal` - FlowSpec action flags
 
-**See also:** [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md), [Match Conditions](../Address-Families/FlowSpec/Match-Conditions.md), [Actions Reference](../Address-Families/FlowSpec/Actions-Reference.md)
+**See also:** [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview), [Match Conditions](Address-Families-FlowSpec-Match-Conditions), [Actions Reference](Address-Families-FlowSpec-Actions-Reference)
 
 ---
 
@@ -184,7 +184,7 @@ announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self extended-community [target
 - `<ip>:<value>` - IPv4 format (e.g., `192.168.1.1:100`)
 - `<4byte-asn>:<value>` - 4-byte ASN format (e.g., `4200000000:100`)
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -204,7 +204,7 @@ announce vpnv6 <prefix> rd <rd> next-hop <ip> [attributes]
 announce vpnv6 2001:db8::/64 rd 65001:100 next-hop 2001:db8::1 extended-community [target:65001:100]
 ```
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -223,7 +223,7 @@ announce vpls <endpoint> <offset> <size> rd <rd> [attributes]
 announce vpls 10 10 1500 rd 65001:100 extended-community [target:65001:100]
 ```
 
-**See also:** [VPLS Configuration](../Configuration/vpls.md)
+**See also:** [VPLS Configuration](Configuration-vpls)
 
 ---
 
@@ -252,7 +252,7 @@ withdraw route 2001:db8::/64 next-hop 2001:db8::1
 
 **Note:** If multiple routes with different next-hops exist for the same prefix, you must specify the next-hop to withdraw a specific one.
 
-**See also:** [Text API Reference](../API/Text-API-Reference.md#withdraw-commands)
+**See also:** [Text API Reference](API-Text-API-Reference#withdraw-commands)
 
 ---
 
@@ -276,7 +276,7 @@ withdraw flow route { match { source 10.0.0.0/8; destination-port =80; protocol 
 
 **Important:** You must specify the exact same match conditions used in the original announcement.
 
-**See also:** [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)
+**See also:** [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
 
 ---
 
@@ -360,7 +360,7 @@ shutdown
 - Closes BGP session gracefully
 - ExaBGP process continues running (session can restart)
 
-**See also:** [Debugging Guide](../Operations/Debugging.md)
+**See also:** [Debugging Guide](Operations-Debugging)
 
 ---
 
@@ -415,7 +415,7 @@ ack = true          # Enable command acknowledgment (5.x/main only)
 encoder = text      # Default encoder: text or json
 ```
 
-**See also:** [Directives Reference](../Configuration/Directives-Reference.md#exabgpapi)
+**See also:** [Directives Reference](Configuration-Directives-Reference#exabgpapi)
 
 ---
 
@@ -472,7 +472,7 @@ message = true
 network = true
 ```
 
-**See also:** [Debugging Guide](../Operations/Debugging.md#logging)
+**See also:** [Debugging Guide](Operations-Debugging#logging)
 
 ---
 
@@ -501,7 +501,7 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**See also:** [Configuration Syntax](../Configuration/Configuration-Syntax.md#neighbor-configuration)
+**See also:** [Configuration Syntax](Configuration-Configuration-Syntax#neighbor-configuration)
 
 ---
 
@@ -617,7 +617,7 @@ md5-password <password>
 md5-password "MySecretPassword123";
 ```
 
-**See also:** [Security Best Practices](../Operations/Security-Best-Practices.md), [Example](../../main/etc/exabgp/parse-md5.conf)
+**See also:** [Security Best Practices](Operations-Security-Best-Practices), [Example](../../main/etc/exabgp/parse-md5.conf)
 
 ---
 
@@ -637,7 +637,7 @@ ttl-security 1;   # Direct connection
 ttl-security 255; # Disable TTL security
 ```
 
-**See also:** [Security Best Practices](../Operations/Security-Best-Practices.md), [Example](../../main/etc/exabgp/parse-ttl.conf)
+**See also:** [Security Best Practices](Operations-Security-Best-Practices), [Example](../../main/etc/exabgp/parse-ttl.conf)
 
 ---
 
@@ -684,7 +684,7 @@ family {
 - `l2vpn evpn` - EVPN
 - `bgp-ls bgp-ls` - BGP-LS
 
-**See also:** [Address Families](../Address-Families/), [Configuration Reference](../Configuration/Directives-Reference.md#family-directives)
+**See also:** [Address Families](../Address-Families/), [Configuration Reference](Configuration-Directives-Reference#family-directives)
 
 ---
 
@@ -716,7 +716,7 @@ process healthcheck {
 }
 ```
 
-**See also:** [Process Configuration](../Configuration/Process.md), [API Overview](../API/API-Overview.md)
+**See also:** [Process Configuration](Configuration-Process), [API Overview](API-API-Overview)
 
 ---
 
@@ -757,7 +757,7 @@ encoder json;  # Use JSON API format
 
 **Default:** `text`
 
-**See also:** [Text API Reference](../API/Text-API-Reference.md), [JSON API Reference](../API/JSON-API-Reference.md)
+**See also:** [Text API Reference](API-Text-API-Reference), [JSON API Reference](API-JSON-API-Reference)
 
 ---
 
@@ -823,7 +823,7 @@ flow {
 }
 ```
 
-**See also:** [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md), [Configuration Example](../../main/etc/exabgp/conf-flow.conf)
+**See also:** [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview), [Configuration Example](../../main/etc/exabgp/conf-flow.conf)
 
 ---
 
@@ -862,7 +862,7 @@ env exabgp.env.config=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
 - `-h, --help` - Show help message
 - `-v, --version` - Show version
 
-**See also:** [Installation Guide](../Getting-Started/Installation-Guide.md), [Quick Start](../Getting-Started/Quick-Start.md)
+**See also:** [Installation Guide](Getting-Started-Installation-Guide), [Quick Start](Getting-Started-Quick-Start)
 
 ---
 
@@ -890,7 +890,7 @@ exabgpcli route
 
 **Note:** Requires ExaBGP to be running.
 
-**See also:** [ExaBGP CLI Documentation](../Tools/ExaBGP-CLI.md)
+**See also:** [ExaBGP CLI Documentation](Tools-ExaBGP-CLI)
 
 ---
 
@@ -1000,34 +1000,34 @@ All basic commands supported:
 - Command acknowledgment (ACK) feature
 - Enhanced JSON API format
 
-**See also:** [Migration from 4.x to 5.x](../Migration/From-4.2-to-5.0.md)
+**See also:** [Migration from 4.x to 5.x](Migration-From-4.2-to-5.0)
 
 ---
 
 ## See Also
 
 ### Documentation
-- [API Overview](../API/API-Overview.md) - API architecture and concepts
-- [Text API Reference](../API/Text-API-Reference.md) - Complete text API
-- [JSON API Reference](../API/JSON-API-Reference.md) - Complete JSON API
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Configuration file syntax
-- [Directives Reference](../Configuration/Directives-Reference.md) - All configuration directives
-- [Attribute Reference](Attribute-Reference.md) - All BGP attributes
+- [API Overview](API-API-Overview) - API architecture and concepts
+- [Text API Reference](API-Text-API-Reference) - Complete text API
+- [JSON API Reference](API-JSON-API-Reference) - Complete JSON API
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration file syntax
+- [Directives Reference](Configuration-Directives-Reference) - All configuration directives
+- [Attribute Reference](Attribute-Reference) - All BGP attributes
 
 ### Address Families
-- [IPv4/IPv6 Unicast](../Address-Families/IPv4/Unicast.md) - Basic routing
-- [FlowSpec](../Address-Families/FlowSpec/FlowSpec-Overview.md) - DDoS mitigation
-- [L3VPN](../Address-Families/L3VPN/Overview.md) - MPLS VPNs
-- [EVPN](../Address-Families/EVPN/Overview.md) - Data center fabrics
+- [IPv4/IPv6 Unicast](Address-Families-IPv4-Unicast) - Basic routing
+- [FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview) - DDoS mitigation
+- [L3VPN](Address-Families-L3VPN-Overview) - MPLS VPNs
+- [EVPN](Address-Families-EVPN-Overview) - Data center fabrics
 
 ### Operations
-- [Debugging Guide](../Operations/Debugging.md) - Troubleshooting
-- [Monitoring Guide](../Operations/Monitoring.md) - Production monitoring
+- [Debugging Guide](Operations-Debugging) - Troubleshooting
+- [Monitoring Guide](Operations-Monitoring) - Production monitoring
 
 ### Examples
-- [Examples Index](Examples-Index.md) - Browse all 86 configuration examples
-- [API Examples](Examples-Index.md#api-examples) - 37 API examples
-- [Configuration Examples](Examples-Index.md#configuration-examples) - 35 static config examples
+- [Examples Index](Examples-Index) - Browse all 86 configuration examples
+- [API Examples](Examples-Index#api-examples) - 37 API examples
+- [Configuration Examples](Examples-Index#configuration-examples) - 35 static config examples
 
 ---
 

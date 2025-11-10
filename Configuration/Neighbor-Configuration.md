@@ -509,7 +509,7 @@ family {
 }
 ```
 
-**See also:** [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)
+**See also:** [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
 
 ---
 
@@ -524,7 +524,7 @@ family {
 
 RFC 4364 - BGP/MPLS IP VPNs
 
-**See also:** [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also:** [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -538,7 +538,7 @@ family {
 
 RFC 7432 - Ethernet VPN for data center fabrics
 
-**See also:** [EVPN Overview](../Address-Families/EVPN/Overview.md)
+**See also:** [EVPN Overview](Address-Families-EVPN-Overview)
 
 ---
 
@@ -553,7 +553,7 @@ family {
 
 RFC 7752 - Link-State info for SDN controllers
 
-**See also:** [BGP-LS Overview](../Address-Families/BGP-LS/Overview.md)
+**See also:** [BGP-LS Overview](Address-Families-BGP-LS-Overview)
 
 ---
 
@@ -1023,7 +1023,7 @@ neighbor 192.168.2.1 {
 }
 ```
 
-**See also:** [Templates and Inheritance](Templates-and-Inheritance.md)
+**See also:** [Templates and Inheritance](Templates-and-Inheritance)
 
 ---
 
@@ -1591,16 +1591,16 @@ process my-process {
 
 ## See Also
 
-- **[Configuration Syntax](Configuration-Syntax.md)** - Complete configuration reference
-- **[Templates and Inheritance](Templates-and-Inheritance.md)** - Reduce configuration duplication
-- **[Directives Reference](Directives-Reference.md)** - A-Z directive listing
-- **[First BGP Session](../Getting-Started/First-BGP-Session.md)** - Step-by-step setup guide
-- **[API Overview](../API/API-Overview.md)** - Process and API configuration
-- **[Debugging](../Operations/Debugging.md)** - Troubleshooting guide
+- **[Configuration Syntax](Configuration-Syntax)** - Complete configuration reference
+- **[Templates and Inheritance](Templates-and-Inheritance)** - Reduce configuration duplication
+- **[Directives Reference](Directives-Reference)** - A-Z directive listing
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step setup guide
+- **[API Overview](API-API-Overview)** - Process and API configuration
+- **[Debugging](Operations-Debugging)** - Troubleshooting guide
 
 ---
 
-**Ready to configure?** Start with [Quick Start Guide](../Getting-Started/Quick-Start.md) →
+**Ready to configure?** Start with [Quick Start Guide](Getting-Started-Quick-Start) →
 
 ---
 

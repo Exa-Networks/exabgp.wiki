@@ -2,7 +2,7 @@
 
 **A-Z alphabetical reference for all ExaBGP API commands**
 
-> 📚 **For detailed examples and patterns**, see [Text API Reference](Text-API-Reference.md) and [JSON API Reference](JSON-API-Reference.md)
+> 📚 **For detailed examples and patterns**, see [Text API Reference](Text-API-Reference) and [JSON API Reference](JSON-API-Reference)
 
 ---
 
@@ -80,8 +80,8 @@ announce route 100.10.0.100/32 next-hop self med 50
 - `origin igp|egp|incomplete` - Origin attribute
 
 **See also:**
-- [Text API Reference - IPv4 Unicast](Text-API-Reference.md#ipv4-unicast)
-- [Text API Reference - IPv6 Unicast](Text-API-Reference.md#ipv6-unicast)
+- [Text API Reference - IPv4 Unicast](Text-API-Reference#ipv4-unicast)
+- [Text API Reference - IPv6 Unicast](Text-API-Reference#ipv6-unicast)
 
 ---
 
@@ -130,10 +130,10 @@ announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001
 - `community [ <communities> ]` - Tag with community
 
 **See also:**
-- [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)
-- [Text API Reference - FlowSpec](Text-API-Reference.md#flowspec-ipv4ipv6)
-- [Match Conditions Reference](../Address-Families/FlowSpec/Match-Conditions.md)
-- [Actions Reference](../Address-Families/FlowSpec/Actions-Reference.md)
+- [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
+- [Text API Reference - FlowSpec](Text-API-Reference#flowspec-ipv4ipv6)
+- [Match Conditions Reference](Address-Families-FlowSpec-Match-Conditions)
+- [Actions Reference](Address-Families-FlowSpec-Actions-Reference)
 
 ---
 
@@ -156,7 +156,7 @@ announce vpnv4 10.0.0.0/24 next-hop 192.168.1.2 route-distinguisher 65001:100 la
 ```
 
 **See also:**
-- [Text API Reference - L3VPN](Text-API-Reference.md#l3vpn-vpnv4vpnv6)
+- [Text API Reference - L3VPN](Text-API-Reference#l3vpn-vpnv4vpnv6)
 
 ---
 
@@ -176,7 +176,7 @@ announce vpnv6 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 
 ```
 
 **See also:**
-- [Text API Reference - L3VPN](Text-API-Reference.md#l3vpn-vpnv4vpnv6)
+- [Text API Reference - L3VPN](Text-API-Reference#l3vpn-vpnv4vpnv6)
 
 ---
 
@@ -197,7 +197,7 @@ announce evpn multicast 192.168.1.1 rd 65001:100 route-target [ target:65001:100
 ```
 
 **See also:**
-- [Text API Reference - EVPN](Text-API-Reference.md#evpn)
+- [Text API Reference - EVPN](Text-API-Reference#evpn)
 
 ---
 
@@ -216,7 +216,7 @@ announce vpls 192.168.1.1 10 8 rd 65001:100 route-target [ target:65001:100 ]
 ```
 
 **See also:**
-- [Text API Reference - VPLS](Text-API-Reference.md#vpls)
+- [Text API Reference - VPLS](Text-API-Reference#vpls)
 
 ---
 
@@ -271,7 +271,7 @@ withdraw route 100.10.0.100/32
 **Important:** Withdrawal must match announcement (prefix + next-hop + attributes).
 
 **See also:**
-- [Text API Reference - IPv4 Unicast](Text-API-Reference.md#ipv4-unicast)
+- [Text API Reference - IPv4 Unicast](Text-API-Reference#ipv4-unicast)
 
 ---
 
@@ -306,7 +306,7 @@ threading.Thread(target=auto_withdraw, args=(rule,)).start()
 ```
 
 **See also:**
-- [FlowSpec Overview - Best Practices](../Address-Families/FlowSpec/FlowSpec-Overview.md#best-practices)
+- [FlowSpec Overview - Best Practices](Address-Families-FlowSpec-FlowSpec-Overview#best-practices)
 
 ---
 
@@ -557,7 +557,7 @@ ack = true  # Default in 5.x/main
 ```
 
 **See also:**
-- [API Overview - Command Acknowledgment](API-Overview.md#command-acknowledgment-ack-feature)
+- [API Overview - Command Acknowledgment](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -725,20 +725,20 @@ sys.stdout.flush()
 
 ### Learn More
 
-- **[Text API Reference](Text-API-Reference.md)** - Detailed examples for all address families
-- **[JSON API Reference](JSON-API-Reference.md)** - Receiving BGP messages from ExaBGP
-- **[API Overview](API-Overview.md)** - API architecture and patterns
-- **[Configuration Syntax](../Configuration/Configuration-Syntax.md)** - Process configuration
+- **[Text API Reference](Text-API-Reference)** - Detailed examples for all address families
+- **[JSON API Reference](JSON-API-Reference)** - Receiving BGP messages from ExaBGP
+- **[API Overview](API-Overview)** - API architecture and patterns
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
 
 ### Examples
 
-- **[Quick Start](../Getting-Started/Quick-Start.md)** - First API script
-- **[FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)** - FlowSpec examples
+- **[Quick Start](Getting-Started-Quick-Start)** - First API script
+- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec examples
 
 ### Production
 
-- **[Production Best Practices](Production-Best-Practices.md)** - Error handling, logging, monitoring
-- **[Health Checks Guide](../Operations/Health-Checks.md)** - Health check patterns
+- **[Production Best Practices](Production-Best-Practices)** - Error handling, logging, monitoring
+- **[Health Checks Guide](Operations-Health-Checks)** - Health check patterns
 
 ---
 

@@ -82,7 +82,7 @@ FlowSpec-based traffic filtering and security.
 
 **Use case**: Block DDoS attacks, implement traffic filtering, redirect malicious traffic.
 
-**See also**: [DDoS Mitigation Guide](../Use-Cases/DDoS-Mitigation.md), [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)
+**See also**: [DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation), [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
 
 ---
 
@@ -98,7 +98,7 @@ Service monitoring and failover.
 
 **Use case**: Anycast service availability, automatic failover, service health monitoring.
 
-**See also**: [Service High Availability](../Use-Cases/Service-High-Availability.md), [Anycast Management](../Use-Cases/Anycast-Management.md)
+**See also**: [Service High Availability](Use-Cases-Service-High-Availability), [Anycast Management](Use-Cases-Anycast-Management)
 
 ---
 
@@ -117,7 +117,7 @@ L2VPN, L3VPN, and VPLS configurations.
 
 **Use case**: Enterprise WAN, service provider MPLS networks, data center interconnect.
 
-**See also**: [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also**: [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -132,7 +132,7 @@ Route reflection and IBGP configurations.
 
 **Use case**: IBGP scaling, route reflection, topology collection.
 
-**See also**: [Route Reflection](../Features/Route-Reflection.md)
+**See also**: [Route Reflection](Features-Route-Reflection)
 
 ---
 
@@ -145,7 +145,7 @@ BGP-LS for SDN controllers and network visualization.
 
 **Use case**: SDN controllers, network topology visualization, traffic engineering.
 
-**See also**: [BGP-LS Overview](../Address-Families/BGP-LS/Overview.md)
+**See also**: [BGP-LS Overview](Address-Families-BGP-LS-Overview)
 
 ---
 
@@ -163,7 +163,7 @@ Segment Routing, SRv6, and advanced path attributes.
 
 **Use case**: Traffic engineering, 5G mobile networks, segment routing deployments.
 
-**See also**: [SRv6 and MUP](../Address-Families/SRv6-and-MUP.md)
+**See also**: [SRv6 and MUP](Address-Families-SRv6-and-MUP)
 
 ---
 
@@ -179,7 +179,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | `conf-new-v4.conf` | Static | New-style IPv4 config | [View](../../main/etc/exabgp/conf-new-v4.conf) |
 | `conf-ipself4.conf` | Static | Next-hop self IPv4 | [View](../../main/etc/exabgp/conf-ipself4.conf) |
 
-**See also**: [IPv4 Unicast](../Address-Families/IPv4/Unicast.md)
+**See also**: [IPv4 Unicast](Address-Families-IPv4-Unicast)
 
 ---
 
@@ -193,7 +193,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | `conf-ipv6grouping.conf` | Static | IPv6 route grouping | [View](../../main/etc/exabgp/conf-ipv6grouping.conf) |
 | `extended-nexthop.conf` | Static | Extended next-hop | [View](../../main/etc/exabgp/extended-nexthop.conf) |
 
-**See also**: [IPv6 Unicast](../Address-Families/IPv6/Unicast.md)
+**See also**: [IPv6 Unicast](Address-Families-IPv6-Unicast)
 
 ---
 
@@ -206,7 +206,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | `conf-flow-redirect.conf` | IPv4 | Traffic redirect | [View](../../main/etc/exabgp/conf-flow-redirect.conf) |
 | `api-broken-flow.conf` | IPv4 | Error testing | [View](../../main/etc/exabgp/api-broken-flow.conf) |
 
-**See also**: [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md)
+**See also**: [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
 
 ---
 
@@ -217,7 +217,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | `api-vpnv4.conf` | API | VPNv4 via API | [View](../../main/etc/exabgp/api-vpnv4.conf) |
 | `api-attributes-vpn.conf` | API | VPN attributes | [View](../../main/etc/exabgp/api-attributes-vpn.conf) |
 
-**See also**: [L3VPN Overview](../Address-Families/L3VPN/Overview.md)
+**See also**: [L3VPN Overview](Address-Families-L3VPN-Overview)
 
 ---
 
@@ -227,7 +227,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | `conf-l2vpn.conf` | Static | L2VPN/VPLS configuration | [View](../../main/etc/exabgp/conf-l2vpn.conf) |
 | `api-vpls.conf` | API | VPLS via API | [View](../../main/etc/exabgp/api-vpls.conf) |
 
-**See also**: [VPLS Configuration](../Configuration/vpls.md)
+**See also**: [VPLS Configuration](Configuration-vpls)
 
 ---
 
@@ -236,7 +236,7 @@ Segment Routing, SRv6, and advanced path attributes.
 |---------|-------------|------|
 | `conf-bgpls.conf` | BGP-LS topology collection | [View](../../main/etc/exabgp/conf-bgpls.conf) |
 
-**See also**: [BGP-LS Overview](../Address-Families/BGP-LS/Overview.md)
+**See also**: [BGP-LS Overview](Address-Families-BGP-LS-Overview)
 
 ---
 
@@ -262,7 +262,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | No respawn | `api-no-respawn.conf` | Disable process respawn | [View](../../main/etc/exabgp/api-no-respawn.conf) |
 | Reload | `api-reload.1.conf`, `api-reload.2.conf` | Config reload testing | [View](../../main/etc/exabgp/api-reload.1.conf) |
 
-**See also**: [API Overview](../API/API-Overview.md), [Process Configuration](../Configuration/Process.md)
+**See also**: [API Overview](API-API-Overview), [Process Configuration](Configuration-Process)
 
 ---
 
@@ -301,7 +301,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | MD5 authentication | `parse-md5.conf` | TCP MD5 authentication | [View](../../main/etc/exabgp/parse-md5.conf) |
 | TTL security | `parse-ttl.conf` | TTL security (GTSM) | [View](../../main/etc/exabgp/parse-ttl.conf) |
 
-**See also**: [Security Best Practices](../Operations/Security-Best-Practices.md)
+**See also**: [Security Best Practices](Operations-Security-Best-Practices)
 
 ---
 
@@ -323,7 +323,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | Split config | `conf-split.conf` | Split configuration | [View](../../main/etc/exabgp/conf-split.conf) |
 | Names | `conf-name.conf` | Named configurations | [View](../../main/etc/exabgp/conf-name.conf) |
 
-**See also**: [Templates and Inheritance](../Configuration/Templates-and-Inheritance.md)
+**See also**: [Templates and Inheritance](Configuration-Templates-and-Inheritance)
 
 ---
 
@@ -337,7 +337,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | Teardown | `api-teardown.conf` | Session teardown | [View](../../main/etc/exabgp/api-teardown.conf) |
 | Unknown messages | `unknown-message.conf` | Unknown message handling | [View](../../main/etc/exabgp/unknown-message.conf) |
 
-**See also**: [Debugging Guide](../Operations/Debugging.md)
+**See also**: [Debugging Guide](Operations-Debugging)
 
 ---
 
@@ -412,7 +412,7 @@ All API examples require a companion process script (usually in `/etc/exabgp/run
 
 **Total API examples**: 37
 
-**See also**: [API Overview](../API/API-Overview.md), [Writing API Programs](../API/Writing-API-Programs.md)
+**See also**: [API Overview](API-API-Overview), [Writing API Programs](API-Writing-API-Programs)
 
 ---
 
@@ -482,7 +482,7 @@ All API examples require a companion process script (usually in `/etc/exabgp/run
 
 **Total parsing/testing examples**: 11
 
-**See also**: [Debugging Guide](../Operations/Debugging.md)
+**See also**: [Debugging Guide](Operations-Debugging)
 
 ---
 
@@ -656,7 +656,7 @@ exabgp /etc/exabgp/myconfig.conf --test
 exabgp /etc/exabgp/myconfig.conf --test -d
 ```
 
-**See also**: [Debugging Guide](../Operations/Debugging.md)
+**See also**: [Debugging Guide](Operations-Debugging)
 
 ---
 
@@ -673,7 +673,7 @@ exabgp /etc/exabgp/myconfig.conf -d
 exabgp /etc/exabgp/myconfig.conf &
 ```
 
-**See also**: [Monitoring Guide](../Operations/Monitoring.md)
+**See also**: [Monitoring Guide](Operations-Monitoring)
 
 ---
 
@@ -719,7 +719,7 @@ neighbor 192.168.2.1 {
 }
 ```
 
-**See also**: [Production Best Practices](../API/Production-Best-Practices.md)
+**See also**: [Production Best Practices](API-Production-Best-Practices)
 
 ---
 
@@ -740,25 +740,25 @@ neighbor 192.168.2.1 {
 ## See Also
 
 ### Documentation
-- [Quick Start Guide](../Getting-Started/Quick-Start.md) - 5-minute tutorial
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Complete syntax reference
-- [API Overview](../API/API-Overview.md) - API architecture
-- [Directives Reference](../Configuration/Directives-Reference.md) - A-Z directives
+- [Quick Start Guide](Getting-Started-Quick-Start) - 5-minute tutorial
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Complete syntax reference
+- [API Overview](API-API-Overview) - API architecture
+- [Directives Reference](Configuration-Directives-Reference) - A-Z directives
 
 ### Use Cases
-- [DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md) - FlowSpec-based security
-- [Anycast Management](../Use-Cases/Anycast-Management.md) - Service availability
-- [Service High Availability](../Use-Cases/Service-High-Availability.md) - Health checks and failover
+- [DDoS Mitigation](Use-Cases-DDoS-Mitigation) - FlowSpec-based security
+- [Anycast Management](Use-Cases-Anycast-Management) - Service availability
+- [Service High Availability](Use-Cases-Service-High-Availability) - Health checks and failover
 
 ### Address Families
-- [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview.md) - DDoS mitigation
-- [L3VPN Overview](../Address-Families/L3VPN/Overview.md) - MPLS VPNs
-- [BGP-LS Overview](../Address-Families/BGP-LS/Overview.md) - Topology collection
-- [EVPN Overview](../Address-Families/EVPN/Overview.md) - Data center fabrics
+- [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview) - DDoS mitigation
+- [L3VPN Overview](Address-Families-L3VPN-Overview) - MPLS VPNs
+- [BGP-LS Overview](Address-Families-BGP-LS-Overview) - Topology collection
+- [EVPN Overview](Address-Families-EVPN-Overview) - Data center fabrics
 
 ### Operations
-- [Debugging Guide](../Operations/Debugging.md) - Troubleshooting
-- [Monitoring Guide](../Operations/Monitoring.md) - Production monitoring
+- [Debugging Guide](Operations-Debugging) - Troubleshooting
+- [Monitoring Guide](Operations-Monitoring) - Production monitoring
 
 ---
 

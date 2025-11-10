@@ -1545,15 +1545,15 @@ neighbor {peer.ip} {{
 
 ## See Also
 
-- **[Neighbor Configuration](Neighbor-Configuration.md)** - Complete neighbor reference
-- **[Configuration Syntax](Configuration-Syntax.md)** - Configuration file format
-- **[Directives Reference](Directives-Reference.md)** - A-Z directive listing
-- **[Large Configuration File](../Large-Configuration-File.md)** - Managing large configs
-- **[First BGP Session](../Getting-Started/First-BGP-Session.md)** - Basic setup
+- **[Neighbor Configuration](Neighbor-Configuration)** - Complete neighbor reference
+- **[Configuration Syntax](Configuration-Syntax)** - Configuration file format
+- **[Directives Reference](Directives-Reference)** - A-Z directive listing
+- **[Large Configuration File](Large-Configuration-File)** - Managing large configs
+- **[First BGP Session](Getting-Started-First-BGP-Session)** - Basic setup
 
 ---
 
-**Ready to scale?** Start with [Quick Start Guide](../Getting-Started/Quick-Start.md) →
+**Ready to scale?** Start with [Quick Start Guide](Getting-Started-Quick-Start) →
 
 ---
 

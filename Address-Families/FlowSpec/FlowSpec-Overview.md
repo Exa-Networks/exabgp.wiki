@@ -1029,23 +1029,23 @@ FlowSpec filters at the router, **after** packets arrive.
 
 ### Learn More
 
-- **[Match Conditions Reference](Match-Conditions.md)** - All match types detailed
-- **[Actions Reference](Actions-Reference.md)** - All actions detailed
-- **[DDoS Mitigation Guide](../../Use-Cases/DDoS-Mitigation.md)** - Complete DDoS mitigation workflow
+- **[Match Conditions Reference](Match-Conditions)** - All match types detailed
+- **[Actions Reference](Actions-Reference)** - All actions detailed
+- **[DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation)** - Complete DDoS mitigation workflow
 
 ### Examples
 
-- **[Text API Reference](../../API/Text-API-Reference.md)** - FlowSpec API commands
-- **[JSON API Reference](../../API/JSON-API-Reference.md)** - Receiving FlowSpec messages
+- **[Text API Reference](API-Text-API-Reference)** - FlowSpec API commands
+- **[JSON API Reference](API-JSON-API-Reference)** - Receiving FlowSpec messages
 
 ### Integration
 
-- **[FastNetMon Integration](../../Integration/FastNetMon.md)** - DDoS detection integration
-- **[Production Best Practices](../../API/Production-Best-Practices.md)** - Production deployment
+- **[FastNetMon Integration](Integration-FastNetMon)** - DDoS detection integration
+- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
 
 ---
 
-**Ready for DDoS protection?** See [DDoS Mitigation Guide](../../Use-Cases/DDoS-Mitigation.md) →
+**Ready for DDoS protection?** See [DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation) →
 
 ---
 

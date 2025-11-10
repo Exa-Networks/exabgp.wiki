@@ -840,9 +840,9 @@ fi
 
 ### Learn More
 
-- **[Debugging](Debugging.md)** - Troubleshooting guide
-- **[Service HA](../Use-Cases/Service-High-Availability.md)** - HA patterns
-- **[API Overview](../API/API-Overview.md)** - API integration
+- **[Debugging](Debugging)** - Troubleshooting guide
+- **[Service HA](Use-Cases-Service-High-Availability)** - HA patterns
+- **[API Overview](API-API-Overview)** - API integration
 
 ### Tools
 
@@ -852,7 +852,7 @@ fi
 
 ---
 
-**Ready to set up monitoring?** See [Quick Start](../Getting-Started/Quick-Start.md) →
+**Ready to set up monitoring?** See [Quick Start](Getting-Started-Quick-Start) →
 
 ---
 

@@ -1047,26 +1047,26 @@ def announce_route(prefix, nexthop="self"):
 
 ### Detailed References
 
-- **[Text API Reference](Text-API-Reference.md)** - All text commands
-- **[JSON API Reference](JSON-API-Reference.md)** - JSON message format
-- **[API Commands](API-Commands.md)** - Complete command reference
-- **[Writing API Programs](Writing-API-Programs.md)** - Best practices guide
-- **[Production Best Practices](Production-Best-Practices.md)** - Production deployment
+- **[Text API Reference](Text-API-Reference)** - All text commands
+- **[JSON API Reference](JSON-API-Reference)** - JSON message format
+- **[API Commands](API-Commands)** - Complete command reference
+- **[Writing API Programs](Writing-API-Programs)** - Best practices guide
+- **[Production Best Practices](Production-Best-Practices)** - Production deployment
 
 ### Examples
 
-- **[Quick Start](../Getting-Started/Quick-Start.md)** - Basic examples
-- **[High Availability](../Use-Cases/Service-High-Availability.md)** - Health check patterns
-- **[DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md)** - FlowSpec automation
+- **[Quick Start](Getting-Started-Quick-Start)** - Basic examples
+- **[High Availability](Use-Cases-Service-High-Availability)** - Health check patterns
+- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - FlowSpec automation
 
 ### Configuration
 
-- **[Configuration Syntax](../Configuration/Configuration-Syntax.md)** - Process configuration
-- **[Environment Variables](../Configuration/Environment-Variables.md)** - API environment
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
+- **[Environment Variables](Configuration-Environment-Variables)** - API environment
 
 ---
 
-**Ready to dive deeper?** Continue to [Text API Reference](Text-API-Reference.md) →
+**Ready to dive deeper?** Continue to [Text API Reference](Text-API-Reference) →
 
 ---
 

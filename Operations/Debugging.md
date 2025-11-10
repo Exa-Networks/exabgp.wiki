@@ -955,8 +955,8 @@ show route 100.10.0.100 detail
 
 **Documentation:**
 - [ExaBGP Wiki](https://github.com/Exa-Networks/exabgp/wiki)
-- [API Reference](../API/Text-API-Reference.md)
-- [Configuration Reference](../Configuration/Configuration-Syntax.md)
+- [API Reference](API-Text-API-Reference)
+- [Configuration Reference](Configuration-Configuration-Syntax)
 
 ---
 
@@ -1040,14 +1040,14 @@ No routes announced, error: ...
 
 ### Learn More
 
-- **[Monitoring](Monitoring.md)** - Monitor ExaBGP in production
-- **[API Overview](../API/API-Overview.md)** - API architecture
-- **[Quick Start](../Getting-Started/Quick-Start.md)** - Getting started
+- **[Monitoring](Monitoring)** - Monitor ExaBGP in production
+- **[API Overview](API-API-Overview)** - API architecture
+- **[Quick Start](Getting-Started-Quick-Start)** - Getting started
 
 ### Configuration
 
-- **[Configuration Syntax](../Configuration/Configuration-Syntax.md)** - Config reference
-- **[Directives Reference](../Configuration/Directives-Reference.md)** - A-Z directives
+- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Config reference
+- **[Directives Reference](Configuration-Directives-Reference)** - A-Z directives
 
 ---
 

@@ -1115,11 +1115,11 @@ lpm = LimitedPathManager()
 
 ## See Also
 
-- [Route Refresh](Route-Refresh.md) - Route refresh capability
-- [Graceful Restart](Graceful-Restart.md) - Graceful restart with multiple paths
-- [API Commands](../API/API-Commands.md) - API command reference
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Configuration guide
-- [Anycast Management](../Use-Cases/Anycast-Management.md) - Anycast with ADD-PATH
+- [Route Refresh](Route-Refresh) - Route refresh capability
+- [Graceful Restart](Graceful-Restart) - Graceful restart with multiple paths
+- [API Commands](API-API-Commands) - API command reference
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration guide
+- [Anycast Management](Use-Cases-Anycast-Management) - Anycast with ADD-PATH
 
 ---
 
@@ -1133,8 +1133,8 @@ lpm = LimitedPathManager()
 
 ### ExaBGP Documentation
 
-- [RFC Support](../RFC-SUPPORT.md) - All implemented RFCs
-- [RFC Information](../RFC-Information.md) - Detailed RFC implementation list
+- [RFC Support](RFC-SUPPORT) - All implemented RFCs
+- [RFC Information](RFC-Information) - Detailed RFC implementation list
 
 ### Implementation
 

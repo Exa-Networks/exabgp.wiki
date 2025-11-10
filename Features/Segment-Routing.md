@@ -870,10 +870,10 @@ INFO     SRv6 Endpoint Behavior: End.X (0x05)
 
 ## See Also
 
-- [BGP-LS Overview](../Address-Families/BGP-LS/Overview.md) - BGP-LS for topology collection
-- [L3VPN Overview](../Address-Families/L3VPN/Overview.md) - VPN integration with SR
-- [API Overview](../API/API-Overview.md) - API for processing BGP-LS
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Configuration reference
+- [BGP-LS Overview](Address-Families-BGP-LS-Overview) - BGP-LS for topology collection
+- [L3VPN Overview](Address-Families-L3VPN-Overview) - VPN integration with SR
+- [API Overview](API-API-Overview) - API for processing BGP-LS
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration reference
 
 ---
 
@@ -894,8 +894,8 @@ INFO     SRv6 Endpoint Behavior: End.X (0x05)
 
 ### ExaBGP Documentation
 
-- [RFC Support](../RFC-SUPPORT.md) - All implemented RFCs
-- [RFC Information](../RFC-Information.md) - Detailed RFC implementation list
+- [RFC Support](RFC-SUPPORT) - All implemented RFCs
+- [RFC Information](RFC-Information) - Detailed RFC implementation list
 
 ### Implementation
 

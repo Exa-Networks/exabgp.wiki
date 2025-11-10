@@ -516,7 +516,7 @@ blackhole = (
 3. Upstream provider discards traffic to 1.2.3.4
 4. DDoS mitigated
 
-**See**: [DDoS Mitigation use case](../Use-Cases/DDoS-Mitigation.md)
+**See**: [DDoS Mitigation use case](Use-Cases-DDoS-Mitigation)
 
 ---
 
@@ -1215,12 +1215,12 @@ grep -i "large" /var/log/exabgp.log
 
 ## See Also
 
-- [Extended Communities](../Extended-Communities.md) - Legacy extended communities documentation
-- [FlowSpec Actions](../Address-Families/FlowSpec/Actions-Reference.md) - FlowSpec extended communities
-- [L3VPN Overview](../Address-Families/L3VPN/Overview.md) - Route Target communities
-- [EVPN Overview](../Address-Families/EVPN/Overview.md) - EVPN extended communities
-- [DDoS Mitigation](../Use-Cases/DDoS-Mitigation.md) - BLACKHOLE community usage
-- [Configuration Syntax](../Configuration/Configuration-Syntax.md) - Community configuration
+- [Extended Communities](Extended-Communities) - Legacy extended communities documentation
+- [FlowSpec Actions](Address-Families-FlowSpec-Actions-Reference) - FlowSpec extended communities
+- [L3VPN Overview](Address-Families-L3VPN-Overview) - Route Target communities
+- [EVPN Overview](Address-Families-EVPN-Overview) - EVPN extended communities
+- [DDoS Mitigation](Use-Cases-DDoS-Mitigation) - BLACKHOLE community usage
+- [Configuration Syntax](Configuration-Configuration-Syntax) - Community configuration
 
 ---
 
@@ -1240,8 +1240,8 @@ grep -i "large" /var/log/exabgp.log
 
 ### ExaBGP Documentation
 
-- [RFC Support](../RFC-SUPPORT.md) - All implemented RFCs
-- [RFC Information](../RFC-Information.md) - Detailed RFC implementation
+- [RFC Support](RFC-SUPPORT) - All implemented RFCs
+- [RFC Information](RFC-Information) - Detailed RFC implementation
 
 ### Implementation
 
