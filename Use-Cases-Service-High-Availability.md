@@ -86,20 +86,37 @@ Availability = 720 / (720 + 0.25) = 99.97%
 
 ### ExaBGP HA Advantages
 
-**Fast Failover:**
+**Geographic Redundancy Without Layer 2:**
 ```
-Traditional HA: 30-60 seconds (DNS TTL, health check interval)
-ExaBGP HA: 5-15 seconds (BGP convergence)
-```
-
-**Geographic Redundancy:**
-```
-ExaBGP announcements work across:
-- Same rack
-- Same data center
-- Different data centers
+ExaBGP enables failover across geographic zones without Layer 2 connectivity:
+- Different racks in same data center
+- Different data centers in same region
 - Different regions
 - Different cloud providers
+- Multi-cloud deployments
+
+Traditional L7 load balancers (HAProxy, NGINX) require Layer 2 connectivity.
+ExaBGP provides Layer 3 routing-based failover across any IP-reachable location.
+```
+
+**Comparison with other HA mechanisms:**
+```
+Layer 7 Load Balancer (HAProxy/NGINX):
+- Very fast local failover (< 1 second)
+- Limited to Layer 2 network segment
+- Requires shared Layer 2 connectivity between nodes
+- Cannot span geographic zones without complex VPN/tunneling
+
+ExaBGP:
+- Fast BGP convergence (5-15 seconds)
+- Works across any IP-reachable location (Layer 3)
+- No Layer 2 dependency
+- True geographic redundancy
+
+DNS-based HA:
+- Slow (30-60 seconds due to DNS TTL)
+- Client-side caching issues
+- Best used with ExaBGP for multi-region routing
 ```
 
 **No SPOF:**
