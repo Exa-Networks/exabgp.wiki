@@ -4,7 +4,7 @@ Welcome to the comprehensive ExaBGP documentation. This wiki covers everything f
 
 > **⚠️ Documentation Status**
 >
-> This wiki was authored by Claude (Anthropic AI) and has **not yet been reviewed by Thomas Mangin** (ExaBGP author).
+> This wiki was authored by Claude (Anthropic AI) and has **not yet been fully reviewed by Thomas Mangin** (ExaBGP author).
 >
 > While comprehensive and based on ExaBGP source code, RFCs, and community resources, this documentation may contain errors or inaccuracies. Use with appropriate caution and verify critical details against the source code and official RFCs.
 >
