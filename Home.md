@@ -38,6 +38,7 @@ ExaBGP has different major versions with important differences:
 ### New to ExaBGP?
 - **[5-Minute Quick Start](Getting-Started-Quick-Start)** - Get your first BGP session running
 - **[Installation Guide](Getting-Started-Installation-Guide)** - Detailed installation instructions
+- **[Building From Source](Getting-Started-Building-From-Source)** - Compile ExaBGP, create .deb/.rpm packages
 - **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step walkthrough with version differences
 - **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Avoid frequent mistakes
 
@@ -130,6 +131,10 @@ ExaBGP has different major versions with important differences:
 
 ### Reference
 - **[Architecture](Reference-Architecture)** - ExaBGP architecture deep-dive
+- **[BGP State Machine](Reference-BGP-State-Machine)** - RFC 4271 Finite State Machine
+- **[BGP Communities](Reference-Communities)** - RFC fundamentals (how communities affect BGP)
+- **[Extended Communities](Reference-Extended-Communities)** - RFC 4360 specifications and encoding
+- **[BGP Ecosystem](Reference-BGP-Ecosystem)** - Alternative BGP implementations comparison
 - **[Command Reference](Reference-Command-Reference)** - Complete command reference
 - **[Attribute Reference](Reference-Attribute-Reference)** - All BGP attributes
 - **[Examples Index](Reference-Examples-Index)** - Browse 98 configuration examples

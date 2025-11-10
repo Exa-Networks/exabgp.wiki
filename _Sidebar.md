@@ -5,6 +5,7 @@
 **🚀 Getting Started**
 - [Quick Start](Getting-Started-Quick-Start)
 - [Installation Guide](Getting-Started-Installation-Guide)
+- [Building From Source](Getting-Started-Building-From-Source)
 - [First BGP Session](Getting-Started-First-BGP-Session)
 
 ---
@@ -44,6 +45,11 @@
 ---
 
 **📚 Reference**
+- [Architecture](Reference-Architecture)
+- [BGP State Machine](Reference-BGP-State-Machine)
+- [Communities (RFC)](Reference-Communities)
+- [Extended Communities](Reference-Extended-Communities)
+- [BGP Ecosystem](Reference-BGP-Ecosystem)
 - [RFC Support](RFC-Information)
 - [Migration (3.4→4.x)](Migration-from-3.4-to-4.x)
 
@@ -53,7 +59,6 @@
 - [Users](Users)
 - [Related Projects](related)
 - [Articles](Related-articles)
-- [OSS BGP Tools](Other-OSS-BGP-implementations)
 
 ---
 

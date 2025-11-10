@@ -81,7 +81,9 @@ export PATH=$PATH:~/.local/bin
 
 For development, testing, or running the latest unreleased features.
 
-#### Clone Repository
+> 📚 **Comprehensive Guide**: See [Building From Source](Getting-Started-Building-From-Source) for complete instructions on building ExaBGP from source, creating Debian/RPM packages, and development workflow.
+
+#### Quick Start - Clone and Install
 
 ```bash
 git clone https://github.com/Exa-Networks/exabgp.git
@@ -104,6 +106,11 @@ cd exabgp
 git checkout 5.0  # Or any branch/tag
 pip3 install -e .
 ```
+
+**For more advanced options:**
+- Creating .deb packages → [Building From Source](Getting-Started-Building-From-Source#creating-debian-packages)
+- Creating RPM packages → [Building From Source](Getting-Started-Building-From-Source#creating-rpm-packages)
+- Development workflow → [Building From Source](Getting-Started-Building-From-Source#development-workflow)
 
 #### Run Without Installing
 
@@ -140,16 +147,50 @@ apt-cache policy exabgp
 
 #### Red Hat/CentOS/Fedora
 
-**EPEL repository (may be available):**
+**EPEL 9 repository (RHEL 9, Fedora 36+):**
+
+> 💡 **Attribution**: EPEL packaging guidance provided by [@garybuhrmaster](https://github.com/garybuhrmaster) in [Issue #1166](https://github.com/Exa-Networks/exabgp/issues/1166).
+
+A recent version of ExaBGP 4.2.21+ is available in EPEL 9 (Enterprise Linux 9):
 
 ```bash
-sudo yum install epel-release
-sudo yum install exabgp
+# Enable EPEL repository
+sudo dnf install epel-release
+
+# Install from EPEL (currently in updates-testing)
+sudo dnf --refresh --enablerepo=epel-testing install exabgp
+
+# Once stable, will be available as:
+# sudo dnf install exabgp
 ```
 
-**Or use pip:**
+**About EPEL packaging:**
+
+> **Quote from Gary Buhrmaster**: "The packaging has been modified from the generic spec file on this site to use (what the RH python packagers call) 'modern' python build macros available in Fedora and EL9, along with various other RH distro specific adjustments (all distros have slight differences in packaging preferences)."
+
+The SPEC file and packaging details are available in Fedora dist-git:
+- **EPEL 9**: https://src.fedoraproject.org/rpms/python-exabgp/tree/epel9
+- **Fedora Rawhide**: https://src.fedoraproject.org/rpms/python-exabgp/tree/rawhide
+
+> 💡 **Maintainer Note**: The Fedora ExaBGP packager (Gary Buhrmaster) intends to keep the EPEL9 version in sync with the latest ExaBGP releases until/unless dependencies cannot be met.
+
+**Legacy RHEL/CentOS (using yum):**
+
 ```bash
+# Enable EPEL
+sudo yum install epel-release
+
+# Install ExaBGP
+sudo yum install exabgp
+
+# If not available in EPEL, use pip
 sudo yum install python3-pip
+sudo pip3 install exabgp
+```
+
+**Or use pip (all versions):**
+```bash
+sudo dnf install python3-pip
 sudo pip3 install exabgp
 ```
 
