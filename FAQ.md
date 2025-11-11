@@ -36,11 +36,11 @@ But feel free to contact me privately if you want  via mail and/or jabber at
 
 ---
 
-**Quagga is not happy with ExaBGP**
+**FRRouting (or legacy Quagga) is not happy with ExaBGP**
 
 	ExaBGP will refuse BGP OPEN message with a router-id of 0.0.0.0 in accordance with RFC6286.
-	This is quagga's default router-id.
-	Quagga users need to setup their router-id to a non zero value when connecting to ExaBGP.
+	This is the default router-id in FRRouting (and legacy Quagga).
+	FRRouting users need to setup their router-id to a non zero value when connecting to ExaBGP.
 
 ---
 

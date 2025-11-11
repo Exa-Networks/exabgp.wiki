@@ -564,41 +564,71 @@ if ready:
 
 ---
 
-### Using select() with ACK Feature
+### Using Robust ACK Handling
 
-**ExaBGP 5.x/main supports ACK responses:**
+**ExaBGP 4.x and 5.x support ACK responses (enabled by default):**
 
 ```python
+import sys
 import select
+import time
+
+def wait_for_ack(expected_count=1, timeout=30):
+    """
+    Wait for ACK responses with polling loop.
+    ExaBGP may not respond immediately, so we poll with sleep.
+
+    Handles both text and JSON encoder formats:
+    - Text: "done", "error", "shutdown"
+    - JSON: {"answer": "done|error|shutdown", "message": "..."}
+    """
+    import json
+    received = 0
+    start_time = time.time()
+
+    while received < expected_count:
+        if time.time() - start_time >= timeout:
+            return False
+
+        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
+        if ready:
+            line = sys.stdin.readline().strip()
+
+            # Parse response (could be text or JSON)
+            answer = None
+            if line.startswith('{'):
+                try:
+                    data = json.loads(line)
+                    answer = data.get('answer')
+                except:
+                    pass
+            else:
+                answer = line
+
+            if answer == "done":
+                received += 1
+            elif answer == "error":
+                return False
+            elif answer == "shutdown":
+                raise SystemExit(0)
+        else:
+            time.sleep(0.1)
+
+    return True
 
 def send_with_ack(command):
     """Send command and wait for ACK"""
-    # Send command
     sys.stdout.write(command + "\n")
     sys.stdout.flush()
-
-    # Wait for response (5 second timeout)
-    ready, _, _ = select.select([sys.stdin], [], [], 5.0)
-
-    if ready:
-        response = sys.stdin.readline().strip()
-        if response == "done":
-            return True
-        elif response == "error":
-            log(f"[ERROR] Command failed: {command}")
-            return False
-        elif response == "shutdown":
-            log("[SHUTDOWN] ExaBGP is shutting down")
-            sys.exit(0)
-    else:
-        log(f"[TIMEOUT] No ACK for: {command}")
-        return False
+    return wait_for_ack(expected_count=1)
 
 # Use it
 if send_with_ack("announce route 100.10.0.0/24 next-hop self"):
-    log("[SUCCESS] Route announced")
+    # Command succeeded
+    pass
 else:
-    log("[FAILURE] Route announcement failed")
+    # Command failed - handle error
+    sys.exit(1)
 ```
 
 ---

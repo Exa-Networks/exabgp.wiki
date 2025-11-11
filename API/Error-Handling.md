@@ -374,14 +374,11 @@ if validate_announce('100.10.0.0/24', 'self'):
 
 ---
 
-### ExaBGP 5.x/main: ACK Feature
+### ACK Feature (ExaBGP 4.x and 5.x)
 
-**Enable ACK:**
-```bash
-export exabgp.api.ack=true
-```
+**ACK is enabled by default** in both versions. To use ACK responses:
 
-**Responses:**
+**Responses (when ACK is enabled):**
 - `done\n` - Command succeeded
 - `error\n` - Command failed
 - `shutdown\n` - ExaBGP shutting down
@@ -391,70 +388,59 @@ export exabgp.api.ack=true
 ```python
 import select
 
-def send_command_with_ack(command, timeout=5):
+def wait_for_ack(expected_count=1, timeout=30):
+    """
+    Wait for ACK responses with polling loop.
+    ExaBGP may not respond immediately, so we poll with sleep.
+
+    Handles both text and JSON encoder formats:
+    - Text: "done", "error", "shutdown"
+    - JSON: {"answer": "done|error|shutdown", "message": "..."}
+    """
+    import json
+    received = 0
+    start_time = time.time()
+
+    while received < expected_count:
+        if time.time() - start_time >= timeout:
+            return False
+
+        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
+        if ready:
+            line = sys.stdin.readline().strip()
+
+            # Parse response (could be text or JSON)
+            answer = None
+            if line.startswith('{'):
+                try:
+                    data = json.loads(line)
+                    answer = data.get('answer')
+                except:
+                    pass
+            else:
+                answer = line
+
+            if answer == "done":
+                received += 1
+            elif answer == "error":
+                return False
+            elif answer == "shutdown":
+                raise SystemExit(0)
+        else:
+            time.sleep(0.1)
+
+    return True
+
+def send_command_with_ack(command, timeout=30):
     """Send command and wait for ACK"""
-    # Send command
     sys.stdout.write(command + "\n")
     sys.stdout.flush()
-
-    # Wait for response
-    ready, _, _ = select.select([sys.stdin], [], [], timeout)
-
-    if not ready:
-        log(f"[TIMEOUT] No ACK for: {command}")
-        return False
-
-    response = sys.stdin.readline().strip()
-
-    if response == "done":
-        log(f"[SUCCESS] {command}")
-        return True
-    elif response == "error":
-        log(f"[ERROR] Command rejected: {command}")
-        return False
-    elif response == "shutdown":
-        log("[SHUTDOWN] ExaBGP is shutting down")
-        sys.exit(0)
-    else:
-        log(f"[UNKNOWN] Unexpected response: {response}")
-        return False
+    return wait_for_ack(expected_count=1, timeout=timeout)
 
 # Use it
 if not send_command_with_ack("announce route 100.10.0.0/24 next-hop self"):
+    # Command failed
     alert("[CRITICAL] Failed to announce route")
-```
-
----
-
-### Retry on API Errors
-
-**Retry with exponential backoff:**
-
-```python
-def send_with_retry(command, max_retries=3, initial_delay=1):
-    """Send command with retry on error"""
-    delay = initial_delay
-
-    for attempt in range(max_retries):
-        success = send_command_with_ack(command)
-
-        if success:
-            return True
-
-        if attempt < max_retries - 1:
-            log(f"[RETRY] Attempt {attempt + 1} failed, retrying in {delay}s")
-            time.sleep(delay)
-            delay *= 2  # Exponential backoff
-        else:
-            log(f"[FAILED] Command failed after {max_retries} attempts")
-            return False
-
-    return False
-
-# Use it
-if not send_with_retry("announce route 100.10.0.0/24 next-hop self"):
-    alert("[CRITICAL] Route announcement failed after retries")
-    # Fall back to alternative route or alert operations
 ```
 
 ---

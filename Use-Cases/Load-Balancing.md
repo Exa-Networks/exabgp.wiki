@@ -212,7 +212,7 @@ process load-balancer {
                      │
                      ▼
              ┌───────────────┐
-             │ Route         │ ← BIRD/Quagga route reflectors
+             │ Route         │ ← BIRD/FRRouting route reflectors
              │ Reflectors    │    Select best paths
              └───────┬───────┘
                      │

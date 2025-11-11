@@ -15,7 +15,7 @@ ExaBGP is a pure BGP protocol implementation that focuses on:
 - Route exchange and processing
 - External process communication via JSON API
 
-If you need a BGP daemon that installs routes into the kernel routing table, consider alternatives such as [BIRD](http://bird.network.cz/), [FRRouting](https://frrouting.org/), or [Quagga](http://www.quagga.net/).
+If you need a BGP daemon that installs routes into the kernel routing table, consider alternatives such as [BIRD](http://bird.network.cz/) or [FRRouting](https://frrouting.org/).
 
 ## Table of Contents
 - [Core BGP Protocol](#core-bgp-protocol)

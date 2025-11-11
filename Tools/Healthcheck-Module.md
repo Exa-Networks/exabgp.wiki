@@ -6,16 +6,16 @@ Health checks are essential for reliable ExaBGP deployments, ensuring routes are
 >
 > **[Vincent Bernat's blog post: High availability with ExaBGP](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)** is an excellent real-world guide to production health check patterns and is highly recommended reading alongside this documentation.
 
-> **⚠️ ExaBGP Version Compatibility**
+> **ℹ️ ACK Feature Note**
 >
-> - **ExaBGP 4.x:** All examples in this guide work as-is. The API does NOT send ACK responses.
-> - **ExaBGP 5.x/main:** The ACK feature is enabled by default and sends acknowledgments for every command. Scripts in this guide do NOT handle ACK messages.
+> - **ExaBGP 4.x and 5.x:** ACK is **enabled by default** in both versions.
+> - **Health check scripts:** Most examples in this guide are simple and don't read ACK responses for brevity.
 >
-> **For ExaBGP 5.x/main users:**
-> - **Option 1 (Recommended):** ACK is automatically disabled in `process` blocks - no changes needed
-> - **Option 2:** Handle ACK messages using `select()` - See [ACK Feature Guide](API-API-Overview#command-acknowledgment-ack-feature)
+> **For production deployments:**
+> - **Option 1 (Simpler):** Disable ACK with `export exabgp.api.ack=false` - suitable for simple health checks
+> - **Option 2 (Recommended):** Read ACK responses for reliability - See [ACK Feature Guide](API-API-Overview#command-acknowledgment-ack-feature)
 >
-> **All examples assume ExaBGP 4.x behavior** unless specifically noted.
+> **All examples work on both 4.x and 5.x** (you may want to disable ACK for simpler code).
 
 ## Table of Contents
 

@@ -223,10 +223,40 @@ neighbor 192.168.1.1 {
 
 **Batch route announcements:**
 
+**✅ BEST: Use bulk announcements (ExaBGP 4.0+):**
+
 ```python
 #!/usr/bin/env python3
 """
-Optimize: Announce routes in batches
+Optimal: Use bulk announcements for same attributes
+"""
+import sys
+
+# Generate 10,000 routes
+routes = [f"100.{i//256}.{i%256}.0/24" for i in range(10000)]
+
+# Option 1: Announce ALL in one command (fastest)
+# Good for routes with same attributes
+sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(routes)}\n")
+sys.stdout.flush()
+
+# Option 2: Announce in batches (if command line too long)
+# Use batches of 1000 routes
+batch_size = 1000
+for i in range(0, len(routes), batch_size):
+    batch = routes[i:i+batch_size]
+    sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(batch)}\n")
+    sys.stdout.flush()
+```
+
+**Performance**: 10-100x faster than individual `announce route` commands.
+
+**Legacy method (ExaBGP 3.x or if attributes differ per route):**
+
+```python
+#!/usr/bin/env python3
+"""
+Legacy: Individual route announcements
 """
 import sys
 
@@ -244,10 +274,6 @@ for i in range(0, len(routes), batch_size):
 
     # Flush after batch
     sys.stdout.flush()
-
-    # Small delay to avoid overwhelming router
-    # (optional - only if router has issues)
-    # time.sleep(0.1)
 ```
 
 ---
@@ -591,7 +617,27 @@ for route in routes:
     sys.stdout.flush()  # Too many flushes!
 ```
 
-**2. Use buffered I/O:**
+**2. Use bulk announcements (ExaBGP 4.0+):**
+
+```python
+# ✅ BEST: Use bulk announcements for same attributes
+# Announce 1000 routes with same attributes in ONE command
+prefixes = [f"10.{i//256}.{i%256}.0/24" for i in range(1000)]
+sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(prefixes)}\n")
+sys.stdout.flush()
+
+# ❌ SLOW: Individual announcements
+# 1000 separate commands = 10-100x slower
+for i in range(1000):
+    sys.stdout.write(f"announce route 10.{i//256}.{i%256}.0/24 next-hop self\n")
+sys.stdout.flush()
+```
+
+**Performance gain**: 10-100x faster for bulk operations. Single command reduces parsing overhead significantly.
+
+**See also**: [Bulk Announcements Documentation](API-Text-API-Reference#bulk-announcements-announce-attributes--nlri)
+
+**3. Use buffered I/O:**
 
 ```python
 import sys
@@ -605,7 +651,7 @@ output.write("announce route 10.0.0.0/8 next-hop self\n")
 output.flush()  # Flush when ready
 ```
 
-**3. Avoid external commands:**
+**4. Avoid external commands:**
 
 ```python
 # ❌ SLOW: External commands
@@ -657,9 +703,9 @@ end=$(date +%s.%N)
 echo "Config parse time: $(echo "$end - $start" | bc) seconds"
 echo
 
-# Test 2: Route announcement rate
-echo "Test 2: Route announcement rate (1000 routes)"
-cat > /tmp/bench-announce.py <<'EOF'
+# Test 2: Route announcement rate (individual commands)
+echo "Test 2: Route announcement rate - Individual commands (1000 routes)"
+cat > /tmp/bench-announce-individual.py <<'EOF'
 #!/usr/bin/env python3
 import sys
 for i in range(1000):
@@ -667,9 +713,9 @@ for i in range(1000):
 sys.stdout.flush()
 EOF
 
-chmod +x /tmp/bench-announce.py
+chmod +x /tmp/bench-announce-individual.py
 start=$(date +%s.%N)
-/tmp/bench-announce.py
+/tmp/bench-announce-individual.py
 end=$(date +%s.%N)
 duration=$(echo "$end - $start" | bc)
 rate=$(echo "1000 / $duration" | bc)
@@ -677,8 +723,29 @@ echo "Duration: $duration seconds"
 echo "Rate: $rate routes/second"
 echo
 
-# Test 3: Memory usage under load
-echo "Test 3: Memory usage"
+# Test 3: Route announcement rate (bulk announcements)
+echo "Test 3: Route announcement rate - Bulk announcements (1000 routes)"
+cat > /tmp/bench-announce-bulk.py <<'EOF'
+#!/usr/bin/env python3
+import sys
+prefixes = [f"100.{i//256}.{i%256}.0/24" for i in range(1000)]
+sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(prefixes)}\n")
+sys.stdout.flush()
+EOF
+
+chmod +x /tmp/bench-announce-bulk.py
+start=$(date +%s.%N)
+/tmp/bench-announce-bulk.py
+end=$(date +%s.%N)
+duration=$(echo "$end - $start" | bc)
+rate=$(echo "1000 / $duration" | bc)
+echo "Duration: $duration seconds"
+echo "Rate: $rate routes/second"
+echo "Note: Bulk announcements (ExaBGP 4.0+) significantly faster"
+echo
+
+# Test 4: Memory usage under load
+echo "Test 4: Memory usage"
 pid=$(pgrep -f exabgp | head -1)
 if [ -n "$pid" ]; then
     echo "Current RSS: $(ps -p $pid -o rss= | awk '{print $1/1024}') MB"
@@ -860,6 +927,7 @@ print(f"Recommended server: {total_memory * 2:.0f} MB RAM")  # 2x headroom
 
 **API Processes:**
 - [ ] Always include `time.sleep()` in loops
+- [ ] **Use bulk announcements (`announce attributes ... nlri`) for same-attribute routes (ExaBGP 4.0+)**
 - [ ] Batch route announcements when possible
 - [ ] Flush stdout after batch, not after each route
 - [ ] Use efficient data structures (sets, dicts)

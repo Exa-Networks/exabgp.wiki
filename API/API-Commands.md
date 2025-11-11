@@ -37,8 +37,8 @@ sys.stdout.flush()  # CRITICAL: Always flush!
 - ✅ Always end commands with `\n`
 - ✅ Always call `sys.stdout.flush()` after writing
 - ✅ Commands are **case-sensitive**
-- ⚠️ ExaBGP 4.x does NOT send ACK (silent)
-- ✅ ExaBGP 5.x/main sends ACK (`done`/`error`/`shutdown`)
+- ✅ ExaBGP 4.x and 5.x send ACK responses by default (`done`/`error`/`shutdown`)
+- ℹ️ ACK can be disabled with `exabgp.api.ack=false` for simpler programs
 
 ---
 
@@ -502,9 +502,9 @@ sys.stdout.flush()
 
 ## Command Acknowledgment (ACK)
 
-### ExaBGP 5.x/main (ACK Enabled)
+### ACK Feature (Enabled by Default)
 
-**ExaBGP 5.x and main branch** send command acknowledgments via **STDIN**.
+**ExaBGP 4.x and 5.x** send command acknowledgments via **STDIN** (enabled by default).
 
 **Response types:**
 
@@ -514,36 +514,62 @@ error      # Command failed
 shutdown   # ExaBGP is shutting down
 ```
 
-**Pattern with `select()`:**
+**Robust pattern with polling loop:**
 
 ```python
 #!/usr/bin/env python3
 import sys
 import select
+import time
+
+def wait_for_ack(expected_count=1, timeout=30):
+    """
+    Wait for ACK responses with polling loop.
+    ExaBGP may not respond immediately, so we poll with sleep.
+
+    Handles both text and JSON encoder formats:
+    - Text: "done", "error", "shutdown"
+    - JSON: {"answer": "done|error|shutdown", "message": "..."}
+    """
+    import json
+    received = 0
+    start_time = time.time()
+
+    while received < expected_count:
+        if time.time() - start_time >= timeout:
+            return False
+
+        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
+        if ready:
+            line = sys.stdin.readline().strip()
+
+            # Parse response (could be text or JSON)
+            answer = None
+            if line.startswith('{'):
+                try:
+                    data = json.loads(line)
+                    answer = data.get('answer')
+                except:
+                    pass
+            else:
+                answer = line
+
+            if answer == "done":
+                received += 1
+            elif answer == "error":
+                return False
+            elif answer == "shutdown":
+                raise SystemExit(0)
+        else:
+            time.sleep(0.1)
+
+    return True
 
 def send_command(command):
     """Send command and wait for ACK"""
-    # Send command
     sys.stdout.write(command + "\n")
     sys.stdout.flush()
-
-    # Wait for response (5 second timeout)
-    ready, _, _ = select.select([sys.stdin], [], [], 5.0)
-
-    if ready:
-        response = sys.stdin.readline().strip()
-        if response == "done":
-            sys.stderr.write(f"[SUCCESS] {command}\n")
-            return True
-        elif response == "error":
-            sys.stderr.write(f"[ERROR] Command failed: {command}\n")
-            return False
-        elif response == "shutdown":
-            sys.stderr.write(f"[SHUTDOWN] ExaBGP is shutting down\n")
-            sys.exit(0)
-    else:
-        sys.stderr.write(f"[TIMEOUT] No response for: {command}\n")
-        return False
+    return wait_for_ack(expected_count=1)
 
 # Use it
 send_command("announce route 100.10.0.100/32 next-hop self")

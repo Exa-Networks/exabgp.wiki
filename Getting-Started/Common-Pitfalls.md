@@ -713,47 +713,84 @@ systemctl stop exabgp
 
 ## Version-Specific Pitfalls
 
-### Pitfall #24: Using Old Syntax on ExaBGP 4.x/5.x
+### Pitfall #24: Not Reading ACK Responses (Hanging Programs)
 
-**❌ Wrong (ExaBGP 3.x syntax):**
+**❌ Wrong (program hangs):**
 ```python
-print("announce nlri 100.64.1.0/24 next-hop 192.0.2.2")
-```
+import sys
 
-**✅ Correct (ExaBGP 4.x/5.x syntax):**
-```python
-print("announce route 100.64.1.0/24 next-hop 192.0.2.2")
-```
-
-**Solution:** Check [Migration Guide](Migration-from-3.4-to-4.x) for syntax changes.
-
----
-
-### Pitfall #25: Assuming ACK is Available (ExaBGP 4.x)
-
-**❌ Wrong (ExaBGP 4.x):**
-```python
-import select
+# Send command
 print("announce route 100.64.1.0/24 next-hop self")
 sys.stdout.flush()
 
-# Wait for ACK (not available in 4.x!)
-select.select([sys.stdin], [], [], 1.0)
+# Program hangs here because ACK is enabled by default!
+# ExaBGP sends "done\n" but we never read it
+# This causes backpressure and eventually hangs
 ```
 
-**Problem:** ACK feature only available in ExaBGP 5.x (main branch).
+**Problem:** ACK is **enabled by default** in ExaBGP 4.x and 5.x. If you don't read responses, the pipe fills up and blocks.
 
-**✅ Correct (ExaBGP 5.x only):**
-```ini
-# Enable ACK in config
-process my-process {
-    run /usr/local/bin/announce.py;
-    encoder text;
-    ack true;  # Only works in ExaBGP 5.x+
-}
+**✅ Solution 1 - Read ACK responses (recommended):**
+```python
+import sys
+import select
+import time
+
+def wait_for_ack(expected_count=1, timeout=30):
+    """
+    Wait for ACK responses with polling loop.
+    Handles both text and JSON encoder formats.
+    """
+    import json
+    received = 0
+    start_time = time.time()
+
+    while received < expected_count:
+        if time.time() - start_time >= timeout:
+            return False
+
+        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
+        if ready:
+            line = sys.stdin.readline().strip()
+
+            # Parse response (could be text or JSON)
+            answer = None
+            if line.startswith('{'):
+                try:
+                    data = json.loads(line)
+                    answer = data.get('answer')
+                except:
+                    pass
+            else:
+                answer = line
+
+            if answer == "done":
+                received += 1
+            elif answer == "error":
+                return False
+            elif answer == "shutdown":
+                raise SystemExit(0)
+        else:
+            time.sleep(0.1)
+
+    return True
+
+# Send command
+sys.stdout.write("announce route 100.64.1.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Wait for ACK (with polling loop)
+if not wait_for_ack():
+    sys.exit(1)  # Command failed
 ```
 
-**Solution:** Check ExaBGP version (`exabgp --version`). Use 5.x if you need ACK.
+**✅ Solution 2 - Disable ACK (simpler but no error feedback):**
+```bash
+export exabgp.api.ack=false
+exabgp /etc/exabgp/exabgp.conf
+```
+
+**See:** [ACK Feature Documentation](API-API-Overview#command-acknowledgment-ack-feature) for details.
 
 ---
 

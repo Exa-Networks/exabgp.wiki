@@ -21,17 +21,17 @@ ExaBGP is a pure BGP protocol implementation that:
 - **Does NOT** install routes into the kernel routing table
 - **Does NOT** modify forwarding tables
 
-If you need FIB manipulation, consider alternatives like [BIRD](http://bird.network.cz/), [FRRouting](https://frrouting.org/), or [Quagga](http://www.quagga.net/).
+If you need FIB manipulation, consider alternatives like [BIRD](http://bird.network.cz/) or [FRRouting](https://frrouting.org/).
 
 ## Version Compatibility
 
 ExaBGP has different major versions with important differences:
 
-- **4.x (Recommended):** Current stable release. All documentation examples work as-is.
-- **5.x/main (Development):** Adds ACK feature. Requires configuration changes for 4.x code. See [Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences).
-- **3.x (Deprecated):** No longer maintained. [Migration guide available](Migration-from-3.4-to-4.x).
+- **4.x (Recommended):** Current stable release. Production-ready. ACK enabled by default.
+- **5.x/main (Development):** Same API and config as 4.x. Use for testing new features only.
+- **3.x (Deprecated):** No longer maintained. See [Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences) for upgrade guidance.
 
-**New users:** Start with ExaBGP 4.x unless you specifically need 5.x features.
+**New users:** Start with ExaBGP 4.x for production use. 4.x and 5.x are fully compatible (no breaking changes).
 
 ## Quick Navigation
 
@@ -151,7 +151,10 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 - **[Glossary](Reference-Glossary)** - Technical terms and definitions
 
 ### Migration
-- **[From 3.4 to 4.x](Migration-from-3.4-to-4.x)** - 3.4 to 4.x migration guide
+- **[Migration Guide](Migration-Migration-Guide)** - Complete upgrade guide for all versions
+- **[From 3.x to 4.x](Migration-From-3.4-to-4.x)** - Major breaking changes (configuration, JSON, ACK)
+- **[From 4.x to 5.x](Migration-From-4.x-to-5.x)** - Understanding the differences (no breaking changes)
+- **[Breaking Changes](Migration-Breaking-Changes)** - Complete breaking changes reference
 - **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.x comparison
 
 ### Community

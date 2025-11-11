@@ -630,32 +630,65 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 
 ### Command Acknowledgment (ACK)
 
-**ExaBGP 5.x/main feature** - Sends ACK after executing commands.
+**ExaBGP 4.x and 5.x feature** (enabled by default) - Sends ACK after executing commands.
 
 **Responses:**
 - `done` - Command executed successfully
 - `error <message>` - Command failed with error
 - `shutdown` - ExaBGP is shutting down
 
-**Example Flow (5.x):**
+**Example Flow:**
 ```python
 import sys
 import select
+import time
+
+def wait_for_ack(expected_count=1, timeout=30):
+    """Wait for ACK with polling loop. Handles text and JSON formats."""
+    import json
+    received = 0
+    start_time = time.time()
+
+    while received < expected_count:
+        if time.time() - start_time >= timeout:
+            return False
+
+        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
+        if ready:
+            line = sys.stdin.readline().strip()
+
+            # Parse response (could be text or JSON)
+            answer = None
+            if line.startswith('{'):
+                try:
+                    data = json.loads(line)
+                    answer = data.get('answer')
+                except:
+                    pass
+            else:
+                answer = line
+
+            if answer == "done":
+                received += 1
+            elif answer == "error":
+                return False
+            elif answer == "shutdown":
+                raise SystemExit(0)
+        else:
+            time.sleep(0.1)
+
+    return True
 
 # Send command
 sys.stdout.write("announce route 10.0.0.0/24 next-hop 192.0.2.1\n")
 sys.stdout.flush()
 
-# Wait for ACK (with timeout)
-if select.select([sys.stdin], [], [], 5.0)[0]:
-    ack = sys.stdin.readline().strip()
-    if ack == "done":
-        print("Command succeeded")
-    elif ack.startswith("error"):
-        print(f"Command failed: {ack}")
+# Wait for ACK (with polling)
+if not wait_for_ack():
+    sys.exit(1)  # Command failed
 ```
 
-**Not available in 4.x:** Commands are silent (no response).
+**Available in both 4.x and 5.x** (enabled by default).
 
 **See also:** [API Overview - ACK Feature](API-API-Overview#command-acknowledgment-ack-feature)
 

@@ -51,8 +51,8 @@ sys.stdout.flush()  # CRITICAL: Always flush!
 - ✅ Always end commands with `\n`
 - ✅ Always call `sys.stdout.flush()` after writing
 - ✅ Commands are **case-sensitive**
-- ⚠️ ExaBGP 4.x does NOT send ACK (silent)
-- ✅ ExaBGP 5.x/main sends ACK (`done`, `error`, `shutdown`)
+- ✅ ExaBGP 4.x and 5.x send ACK responses by default (`done`, `error`, `shutdown`)
+- ℹ️ ACK can be disabled with `exabgp.api.ack=false` for simpler programs
 
 ---
 

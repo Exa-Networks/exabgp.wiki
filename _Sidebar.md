@@ -53,7 +53,14 @@
 - [BGP Ecosystem](Reference-BGP-Ecosystem)
 - [Capabilities (AFI/SAFI)](Reference-Capabilities)
 - [RFC Support](RFC-Information)
-- [Migration (3.4→4.x)](Migration-from-3.4-to-4.x)
+
+---
+
+**🔄 Migration**
+- [Migration Guide](Migration-Migration-Guide)
+- [3.x → 4.x](Migration-From-3.4-to-4.x)
+- [4.x → 5.x](Migration-From-4.x-to-5.x)
+- [Breaking Changes](Migration-Breaking-Changes)
 
 ---
 

@@ -10,6 +10,7 @@
 - [Command Syntax](#command-syntax)
 - [IPv4/IPv6 Unicast](#ipv4ipv6-unicast)
 - [Route Attributes](#route-attributes)
+- [Bulk Announcements (announce attributes ... nlri)](#bulk-announcements-announce-attributes--nlri)
 - [FlowSpec](#flowspec)
 - [L3VPN](#l3vpn)
 - [EVPN](#evpn)
@@ -248,6 +249,200 @@ print("announce route 100.10.0.0/24 next-hop self "
       "community [ 65001:100 65001:200 ] "
       "as-path [ 65001 ]")
 ```
+
+---
+
+## Bulk Announcements (announce attributes ... nlri)
+
+> **Version Availability**: ExaBGP 4.0+
+
+**Purpose**: Announce multiple prefixes with the same attributes in a single command, reducing parsing overhead and improving performance.
+
+**Syntax**:
+```
+announce attribute[s] <attributes> nlri <prefix1> <prefix2> <prefix3> ...
+announce attributes <attributes> nlri <prefix1> <prefix2> ...
+```
+
+**Both singular `attribute` and plural `attributes` work identically.**
+
+### Basic Usage
+
+**Announce multiple prefixes with same next-hop and MED**:
+```python
+# Two prefixes with same attributes
+print("announce attributes med 100 next-hop 101.1.101.1 nlri 1.0.0.1/32 1.0.0.2/32")
+```
+
+**Multiple prefixes with AS-PATH and local-preference**:
+```python
+print("announce attributes local-preference 200 as-path [ 1 2 3 4 ] next-hop 202.2.202.2 nlri 2.0.0.1/32 2.0.0.2/32")
+```
+
+### Advanced: VPN with Labels
+
+```python
+# L3VPN with route-distinguisher and label
+print("announce attribute route-distinguisher 63333:100 "
+      "label [ 110 ] "
+      "next-hop 10.0.99.12 "
+      "origin igp "
+      "as-path [100, 500] "
+      "local-preference 100 "
+      "extended-community 0:0 "
+      "originator-id 10.0.99.12 "
+      "nlri 128.0.64.0/18 128.0.0.0/18")
+```
+
+### Bulk Announcements (Hundreds of Prefixes)
+
+**Efficient for announcing many prefixes**:
+```python
+#!/usr/bin/env python3
+import sys
+
+# Build list of prefixes
+prefixes = []
+for ip in range(0, 224):
+    prefixes.append(f"{ip}.0.0.0/8")
+
+# Announce all prefixes with same attributes in ONE command
+nlri_list = ' '.join(prefixes)
+command = f"announce attribute next-hop 1.2.3.4 med 100 as-path [ 100 101 102 ] nlri {nlri_list}"
+
+sys.stdout.write(command + "\n")
+sys.stdout.flush()
+```
+
+**This announces 224 prefixes in a single command** instead of 224 separate `announce route` commands.
+
+### Performance Benefits
+
+**Without bulk announcement (slow)**:
+```python
+# 1000 separate commands
+for i in range(1000):
+    print(f"announce route 10.{i//256}.{i%256}.0/24 next-hop 192.0.2.1 med 100")
+    sys.stdout.flush()
+```
+
+**With bulk announcement (fast)**:
+```python
+# 1 command for 1000 prefixes
+prefixes = [f"10.{i//256}.{i%256}.0/24" for i in range(1000)]
+print(f"announce attributes next-hop 192.0.2.1 med 100 nlri {' '.join(prefixes)}")
+sys.stdout.flush()
+```
+
+**Performance gain**: ~10-100x faster for bulk operations (reduces parsing overhead, fewer command round-trips).
+
+### Withdrawal (Bulk)
+
+**Syntax**:
+```
+withdraw attribute[s] <attributes> nlri <prefix1> <prefix2> ...
+```
+
+**Withdraw multiple prefixes**:
+```python
+# Withdraw multiple prefixes
+print("withdraw attributes nlri 1.0.0.1/32 1.0.0.2/32")
+```
+
+**With next-hop (if required)**:
+```python
+# Some configurations require next-hop for withdrawal
+print("withdraw attributes next-hop 101.1.101.1 nlri 2.0.0.1/32 2.0.0.2/32")
+```
+
+### When to Use Bulk Announcements
+
+✅ **Use bulk announcements when**:
+- Announcing 10+ prefixes with identical attributes
+- Building initial full BGP table (thousands of routes)
+- Performance-critical applications
+- High route churn environments
+
+❌ **Use individual `announce route` when**:
+- Prefixes have different attributes
+- Announcing 1-5 routes
+- Attributes differ per prefix
+- Debugging (easier to see individual commands)
+
+### Examples
+
+**Example 1: Anycast service announcement**:
+```python
+# Announce service IPs from multiple PoPs with same attributes
+service_ips = [
+    "100.64.1.1/32",
+    "100.64.1.2/32",
+    "100.64.1.3/32",
+    "100.64.1.4/32",
+]
+
+print(f"announce attributes next-hop self community [ 65001:100 ] nlri {' '.join(service_ips)}")
+```
+
+**Example 2: DDoS blackhole (bulk)**:
+```python
+# Blackhole multiple attacking IPs
+attackers = [
+    "203.0.113.10/32",
+    "203.0.113.20/32",
+    "203.0.113.30/32",
+]
+
+# Blackhole community + no-export
+print(f"announce attributes next-hop 192.0.2.1 community [ 65001:666 no-export ] nlri {' '.join(attackers)}")
+```
+
+**Example 3: Load balancer pool (dynamic)**:
+```python
+# Announce healthy backends only
+healthy_backends = check_health()  # Returns list of IPs
+
+if healthy_backends:
+    prefixes = [f"{ip}/32" for ip in healthy_backends]
+    print(f"announce attributes next-hop self local-preference 200 nlri {' '.join(prefixes)}")
+```
+
+### Common Errors
+
+**❌ Wrong: Mixing attributes per prefix**
+```python
+# This does NOT work - all prefixes get same attributes
+print("announce attributes next-hop 1.2.3.4 nlri 10.0.0.0/24 next-hop 5.6.7.8 20.0.0.0/24")
+# ERROR: Syntax error
+```
+
+**✅ Correct: Use separate commands for different attributes**
+```python
+# Different attributes = different commands
+print("announce route 10.0.0.0/24 next-hop 1.2.3.4")
+print("announce route 20.0.0.0/24 next-hop 5.6.7.8")
+```
+
+**❌ Wrong: Forgetting `nlri` keyword**
+```python
+# Missing 'nlri' keyword
+print("announce attributes next-hop 1.2.3.4 10.0.0.0/24 20.0.0.0/24")
+# ERROR: Will fail to parse
+```
+
+**✅ Correct: Include `nlri` keyword**
+```python
+print("announce attributes next-hop 1.2.3.4 nlri 10.0.0.0/24 20.0.0.0/24")
+```
+
+### Compatibility
+
+| Feature | ExaBGP 3.x | ExaBGP 4.x | ExaBGP 5.x |
+|---------|-----------|-----------|-----------|
+| `announce attribute[s] ... nlri` | ❌ Not available | ✅ Available | ✅ Available |
+| `withdraw attribute[s] ... nlri` | ❌ Not available | ✅ Available | ✅ Available |
+
+**Migration note**: If upgrading from 3.x, you can now use bulk announcements to improve performance.
 
 ---
 
@@ -888,6 +1083,12 @@ print("withdraw route 100.10.0.0/24")
 ```python
 announce route <prefix> next-hop self [attributes]
 withdraw route <prefix>
+```
+
+### Bulk Announcements (4.0+)
+```python
+announce attributes <attributes> nlri <prefix1> <prefix2> ...
+withdraw attributes nlri <prefix1> <prefix2> ...
 ```
 
 ### FlowSpec

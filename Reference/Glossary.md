@@ -16,7 +16,7 @@ Comprehensive definitions of terms, acronyms, and concepts used in BGP routing a
 ## A
 
 ### ACK (Acknowledgment)
-**ExaBGP 5.x feature** that sends command acknowledgments (`done`, `error`, `shutdown`) back to API processes after executing commands. Not available in ExaBGP 4.x.
+Feature in **ExaBGP 4.x and 5.x** (enabled by default) that sends command acknowledgments (`done`, `error`, `shutdown`) back to API processes after executing commands.
 
 **See also:** [API Overview - ACK Feature](API-API-Overview#command-acknowledgment-ack-feature)
 
