@@ -17,6 +17,9 @@
 - [BGP-LS](#bgp-ls)
 - [VPLS](#vpls)
 - [Operational Commands](#operational-commands)
+  - [Refresh Routes](#refresh-routes)
+  - [Operational Messages](#operational-messages)
+  - [ACK Control Commands (ExaBGP 5.x/main)](#ack-control-commands-exabgp-5xmain)
 - [Examples by Use Case](#examples-by-use-case)
 - [Common Errors](#common-errors)
 
@@ -882,6 +885,90 @@ Send operational messages:
 # Query operational state
 print("operational afi ipv4 safi unicast advisory rib in")
 ```
+
+### ACK Control Commands (ExaBGP 5.x/main)
+
+Dynamically control command acknowledgment behavior at runtime:
+
+```python
+# Re-enable ACK responses (sends "done" for this command, then enables ACK for future commands)
+print("enable-ack")
+
+# Disable ACK responses gracefully (sends final "done" for this command, then disables ACK)
+print("disable-ack")
+
+# Disable ACK immediately (NO response for this command, immediate silence)
+print("silence-ack")
+```
+
+**Use cases:**
+- `enable-ack`: Re-enable error checking after fire-and-forget mode
+- `disable-ack`: Graceful transition to high-performance mode (final ACK confirms the change)
+- `silence-ack`: Maximum performance (no overhead, immediate silence)
+
+**Example: Optimize bulk announcements**
+```python
+import sys
+import time
+
+# Step 1: Verify ExaBGP is ready (with ACK)
+sys.stdout.write("announce route 10.0.0.1/32 next-hop self\n")
+sys.stdout.flush()
+# Check for "done" response...
+
+# Step 2: Disable ACK for bulk operation (10,000 routes)
+sys.stdout.write("silence-ack\n")  # Immediate silence for max performance
+sys.stdout.flush()
+
+# Step 3: Bulk announce without ACK overhead
+for i in range(10000):
+    prefix = f"10.{i//256}.{i%256}.0/24"
+    sys.stdout.write(f"announce route {prefix} next-hop self\n")
+    sys.stdout.flush()
+
+# Step 4: Re-enable ACK to verify completion
+sys.stdout.write("enable-ack\n")
+sys.stdout.flush()
+# Check for "done" to confirm ExaBGP is responsive
+```
+
+**Version compatibility:**
+- ExaBGP 4.x: Commands are ignored with warning (safe, no harm)
+- ExaBGP 5.x/main: ACK can be controlled dynamically at runtime with these commands
+
+**Best practice for non-ACK-aware programs:**
+
+Use `disable-ack` at the start of your program when running on ExaBGP 5.x/main:
+
+```python
+#!/usr/bin/env python3
+import sys
+import time
+
+# Best practice: Safe on all ExaBGP versions
+# - ExaBGP 5.x/main: Disables ACK (works as intended)
+# - ExaBGP 4.x: Prints warning but continues (no harm)
+sys.stdout.write("disable-ack\n")
+sys.stdout.flush()
+time.sleep(0.1)  # Brief pause for processing
+
+# Your legacy code works without modification
+while True:
+    sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
+    sys.stdout.flush()
+    time.sleep(5)
+```
+
+**For maximum compatibility** across ExaBGP 4.x and 5.x:
+```bash
+# Combine environment variable + disable-ack command
+export exabgp.api.ack=false  # Works on 4.x and 5.x
+exabgp /etc/exabgp/exabgp.conf
+```
+
+See also:
+- [API Overview - Dynamic ACK Control](API-Overview#dynamic-ack-control-runtime-commands)
+- [API Overview - Best Practice: Non-ACK-Aware Programs](API-Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
 
 ---
 

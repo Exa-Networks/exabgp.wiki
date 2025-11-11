@@ -13,6 +13,10 @@
 - [Withdraw Commands](#withdraw-commands)
 - [Operational Commands](#operational-commands)
 - [Control Commands](#control-commands)
+  - [flush](#flush)
+  - [enable-ack](#enable-ack)
+  - [disable-ack](#disable-ack)
+  - [silence-ack](#silence-ack)
 - [Quick Reference Table](#quick-reference-table)
 - [Command Acknowledgment (ACK)](#command-acknowledgment-ack)
 - [Common Errors](#common-errors)
@@ -475,6 +479,142 @@ sys.stdout.flush()
 
 ---
 
+### enable-ack
+
+**Re-enable ACK responses (ExaBGP 5.x/main, safe on 4.x)**
+
+```python
+enable-ack
+```
+
+**Behavior:**
+- ✅ **ExaBGP 5.x/main**: Sends "done" ACK, re-enables ACK for future commands
+- ⚠️ **ExaBGP 4.x**: Prints warning but continues (safe, no harm)
+- ✅ All future commands will receive ACK responses (`done` or `error`)
+
+**Use case:**
+```python
+# Re-enable error checking after fire-and-forget mode
+sys.stdout.write("enable-ack\n")
+sys.stdout.flush()
+
+# Check for "done" response to confirm ACK is re-enabled
+# Now all future commands will receive ACK
+```
+
+---
+
+### disable-ack
+
+**Disable ACK responses gracefully (ExaBGP 5.x/main, safe on 4.x)**
+
+```python
+disable-ack
+```
+
+**Behavior:**
+- ✅ **ExaBGP 5.x/main**: Sends final "done" ACK, then disables future ACKs
+- ⚠️ **ExaBGP 4.x**: Prints warning but continues (safe, no harm)
+- ❌ Future commands will NOT receive ACK responses (fire-and-forget mode)
+
+**Use cases:**
+1. **Transition to high-performance mode**
+2. **Best practice for non-ACK-aware programs on ExaBGP 5.x/main**
+
+**Example:**
+```python
+# Transition to high-performance mode
+sys.stdout.write("disable-ack\n")
+sys.stdout.flush()
+
+# Receive final "done" ACK confirming ACK is now disabled
+# Future commands are fire-and-forget (no ACK overhead)
+
+for i in range(10000):
+    prefix = f"10.{i//256}.{i%256}.0/24"
+    sys.stdout.write(f"announce route {prefix} next-hop self\n")
+    sys.stdout.flush()
+    # No ACK expected - maximum performance
+```
+
+---
+
+### silence-ack
+
+**Disable ACK responses immediately (ExaBGP 5.x/main, safe on 4.x)**
+
+```python
+silence-ack
+```
+
+**Behavior:**
+- ❌ **ExaBGP 5.x/main**: Does NOT send ACK for this command (immediate silence)
+- ⚠️ **ExaBGP 4.x**: Prints warning but continues (safe, no harm)
+- ❌ Future commands will NOT receive ACK responses (fire-and-forget mode)
+
+**Use case:**
+```python
+# Maximum performance - skip even the final ACK
+sys.stdout.write("silence-ack\n")
+sys.stdout.flush()
+
+# No ACK expected for silence-ack itself
+# All future commands are fire-and-forget (no ACK overhead)
+
+for i in range(10000):
+    prefix = f"10.{i//256}.{i%256}.0/24"
+    sys.stdout.write(f"announce route {prefix} next-hop self\n")
+    sys.stdout.flush()
+```
+
+**Comparison:**
+
+| Command | Sends ACK for itself? | Future commands ACKed? |
+|---------|----------------------|------------------------|
+| `enable-ack` | ✅ Yes ("done") | ✅ Yes |
+| `disable-ack` | ✅ Yes (final "done") | ❌ No |
+| `silence-ack` | ❌ No (immediate silence) | ❌ No |
+
+**Version compatibility:**
+- ExaBGP 4.x: Commands are ignored with warning (safe, no harm)
+- ExaBGP 5.x/main: ACK can be controlled dynamically with these runtime commands
+
+**Best practice for non-ACK-aware programs:**
+
+If you're using ExaBGP 5.x/main with API programs that don't handle ACK responses, send `disable-ack` at startup:
+
+```python
+#!/usr/bin/env python3
+import sys
+import time
+
+# Safe on all ExaBGP versions (5.x disables, 4.x warns but continues)
+sys.stdout.write("disable-ack\n")
+sys.stdout.flush()
+time.sleep(0.1)
+
+# Your legacy code works without modification
+while True:
+    sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
+    sys.stdout.flush()
+    time.sleep(5)
+```
+
+For maximum compatibility across ExaBGP 4.x and 5.x, combine both methods:
+```bash
+# Set environment variable (works on 4.x and 5.x)
+export exabgp.api.ack=false
+
+# AND send disable-ack in your program (defense-in-depth)
+```
+
+**See also:**
+- [API Overview - Dynamic ACK Control](API-Overview#dynamic-ack-control-runtime-commands)
+- [API Overview - Best Practice: Non-ACK-Aware Programs](API-Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
+- [Text API Reference - ACK Control Commands](API-Text-API-Reference#ack-control-commands-exabgp-5xmain)
+
+---
+
 ## Quick Reference Table
 
 | Command | Purpose | Example |
@@ -497,6 +637,9 @@ sys.stdout.flush()
 | `reload` | Reload configuration | `reload` |
 | `version` | Query version | `version` |
 | `flush` | Flush pending updates | `flush` |
+| `enable-ack` | Re-enable ACK responses (5.x/main, safe on 4.x) | `enable-ack` |
+| `disable-ack` | Disable ACK gracefully (5.x/main, safe on 4.x) | `disable-ack` |
+| `silence-ack` | Disable ACK immediately (5.x/main, safe on 4.x) | `silence-ack` |
 
 ---
 

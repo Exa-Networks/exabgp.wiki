@@ -14,6 +14,11 @@
 - [Basic Examples](#basic-examples)
 - [Process Lifecycle](#process-lifecycle)
 - [Communication Flow](#communication-flow)
+- [Command Acknowledgment (ACK Feature)](#command-acknowledgment-ack-feature)
+  - [What is ACK?](#what-is-ack)
+  - [Why Use ACK?](#why-use-ack)
+  - [Using ACK in Your Program](#using-ack-in-your-program)
+  - [Dynamic ACK Control (Runtime Commands)](#dynamic-ack-control-runtime-commands)
 - [Error Handling](#error-handling)
 - [Best Practices](#best-practices)
 - [Next Steps](#next-steps)
@@ -891,6 +896,314 @@ python -m exabgp healthcheck --no-ack --cmd "curl -sf http://localhost/health"
 - Testing/development with manual verification
 - Programs that don't need error feedback
 - Simpler code without response handling
+
+---
+
+### Dynamic ACK Control (Runtime Commands)
+
+> ✅ **Available in ExaBGP 5.x/main** - Control ACK behavior dynamically at runtime
+
+In addition to the startup configuration (`exabgp.api.ack=true/false`), ExaBGP 5.x/main provides **three API commands** to dynamically control ACK behavior during runtime:
+
+#### The Three ACK Control Commands
+
+**1. `enable-ack` - Re-enable ACK Responses**
+```
+enable-ack
+```
+- Re-enables ACK responses for this API connection
+- **Sends "done" ACK** for the `enable-ack` command itself
+- All future commands will receive ACK responses (`done` or `error`)
+- Use case: Re-enable error checking after disabling it
+
+**2. `disable-ack` - Disable ACK with Final Response**
+```
+disable-ack
+```
+- Disables ACK responses for this API connection
+- **Sends "done" ACK** for the `disable-ack` command itself (final ACK)
+- Future commands will NOT receive ACK responses (fire-and-forget mode)
+- Use case: Disable ACK gracefully after receiving confirmation
+
+**3. `silence-ack` - Immediate Silence (No Response)**
+```
+silence-ack
+```
+- Disables ACK responses immediately
+- **Does NOT send ACK** for the `silence-ack` command itself
+- Future commands will NOT receive ACK responses (fire-and-forget mode)
+- Use case: Disable ACK immediately without waiting for final response
+
+---
+
+#### Comparison: disable-ack vs silence-ack
+
+| Command | Sends ACK for itself? | Future commands ACKed? | Use Case |
+|---------|----------------------|------------------------|----------|
+| `enable-ack` | ✅ Yes ("done") | ✅ Yes | Re-enable error checking |
+| `disable-ack` | ✅ Yes ("done", final ACK) | ❌ No | Graceful transition to fire-and-forget |
+| `silence-ack` | ❌ No (immediate silence) | ❌ No | Immediate transition to fire-and-forget |
+
+**Key difference:**
+- `disable-ack`: Sends one final "done" response, THEN stops ACKing
+- `silence-ack`: Stops ACKing immediately (no response to this command)
+
+---
+
+#### Example: Dynamic ACK Control
+
+```python
+#!/usr/bin/env python3
+"""
+dynamic_ack_control.py - Demonstrate runtime ACK control
+"""
+import sys
+import select
+import time
+
+def wait_for_ack(timeout=2):
+    """Wait for ACK response (returns True if 'done', False otherwise)"""
+    ready, _, _ = select.select([sys.stdin], [], [], timeout)
+    if ready:
+        response = sys.stdin.readline().strip()
+        return response == "done"
+    return False
+
+def send_command(command, expect_ack=True):
+    """Send command with optional ACK verification"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+
+    if expect_ack:
+        if wait_for_ack():
+            sys.stderr.write(f"[OK] {command}\n")
+            return True
+        else:
+            sys.stderr.write(f"[FAIL] {command}\n")
+            return False
+    else:
+        sys.stderr.write(f"[SENT] {command} (no ACK expected)\n")
+        return True
+
+# Initial state: ACK is enabled by default
+time.sleep(0.2)  # Wait for BGP session establishment
+
+# Step 1: Send command with ACK (baseline)
+send_command("announce route 100.10.0.0/24 next-hop self", expect_ack=True)
+
+# Step 2: Disable ACK gracefully (receive final "done")
+send_command("disable-ack", expect_ack=True)  # Gets final ACK
+
+# Step 3: Send commands without ACK (fire-and-forget mode)
+send_command("announce route 100.20.0.0/24 next-hop self", expect_ack=False)
+send_command("announce route 100.30.0.0/24 next-hop self", expect_ack=False)
+
+# Step 4: Re-enable ACK
+send_command("enable-ack", expect_ack=True)  # ACK is back
+
+# Step 5: Verify ACK is working again
+send_command("announce route 100.40.0.0/24 next-hop self", expect_ack=True)
+
+# Keep running
+while True:
+    time.sleep(60)
+```
+
+**Output:**
+```
+[OK] announce route 100.10.0.0/24 next-hop self
+[OK] disable-ack
+[SENT] announce route 100.20.0.0/24 next-hop self (no ACK expected)
+[SENT] announce route 100.30.0.0/24 next-hop self (no ACK expected)
+[OK] enable-ack
+[OK] announce route 100.40.0.0/24 next-hop self
+```
+
+---
+
+#### Example: silence-ack (Immediate Silence)
+
+```python
+#!/usr/bin/env python3
+"""
+silence_ack_example.py - Demonstrate immediate ACK silencing
+"""
+import sys
+import select
+import time
+
+def wait_for_ack(timeout=1):
+    """Wait for ACK response"""
+    ready, _, _ = select.select([sys.stdin], [], [], timeout)
+    if ready:
+        response = sys.stdin.readline().strip()
+        return response == "done"
+    return False
+
+time.sleep(0.2)
+
+# Step 1: Send command with ACK
+sys.stdout.write("announce route 200.10.0.0/24 next-hop self\n")
+sys.stdout.flush()
+if wait_for_ack():
+    sys.stderr.write("[OK] Route announced with ACK\n")
+
+# Step 2: Use silence-ack (NO ACK for this command itself)
+sys.stdout.write("silence-ack\n")
+sys.stdout.flush()
+
+# Note: No ACK expected for silence-ack itself
+if wait_for_ack():
+    sys.stderr.write("[ERROR] Unexpected ACK for silence-ack\n")
+else:
+    sys.stderr.write("[OK] silence-ack executed (no ACK as expected)\n")
+
+# Step 3: Send commands without expecting ACK
+sys.stdout.write("announce route 200.20.0.0/24 next-hop self\n")
+sys.stdout.flush()
+sys.stderr.write("[SENT] Route announced (no ACK expected)\n")
+
+# Keep running
+while True:
+    time.sleep(60)
+```
+
+---
+
+#### Use Cases for Dynamic ACK Control
+
+**When to use `enable-ack`:**
+- Re-enable error checking after a batch of fire-and-forget commands
+- Switch from performance mode to reliability mode
+- Debugging: Enable ACK temporarily to verify commands
+
+**When to use `disable-ack`:**
+- High-performance bulk announcements where ACK overhead is too high
+- Graceful transition to fire-and-forget mode
+- You still want confirmation that ACK was disabled successfully
+- **Best practice**: Using ExaBGP 5.x/main with non-ACK-aware API programs
+
+**When to use `silence-ack`:**
+- Maximum performance: Skip even the final ACK response
+- Immediate transition to fire-and-forget mode
+- Bulk operations where even one ACK adds latency
+
+---
+
+#### Best Practice: Non-ACK-Aware Programs on ExaBGP 5.x/main
+
+If you're running ExaBGP 5.x/main with legacy API programs that don't handle ACK responses, use `disable-ack` at the start of your program:
+
+```python
+#!/usr/bin/env python3
+"""
+legacy_program.py - Old API program that doesn't handle ACK
+"""
+import sys
+import time
+
+# Best practice: Disable ACK at startup (safe on all ExaBGP versions)
+# - ExaBGP 5.x/main: Disables ACK after sending final "done"
+# - ExaBGP 4.x: Prints warning but continues (no harm)
+sys.stdout.write("disable-ack\n")
+sys.stdout.flush()
+time.sleep(0.1)  # Give ExaBGP time to process
+
+# Now your legacy code works without modification
+while True:
+    # Legacy code that doesn't expect ACK responses
+    sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
+    sys.stdout.flush()
+
+    # No ACK handling needed - fire-and-forget mode
+    time.sleep(5)
+```
+
+**Why this works:**
+- ✅ **ExaBGP 5.x/main**: ACK is disabled, your program works normally
+- ⚠️ **ExaBGP 4.x**: Command is ignored with warning, but `exabgp.api.ack=true` default still applies (your program may hang if it doesn't handle ACK)
+- 💡 **Solution**: Also set `exabgp.api.ack=false` in environment for ExaBGP 4.x compatibility
+
+**For maximum compatibility across all ExaBGP versions:**
+
+```bash
+# Run your program with both methods:
+# 1. Environment variable (works on 4.x and 5.x)
+# 2. disable-ack command (works on 5.x, ignored on 4.x)
+
+export exabgp.api.ack=false
+exabgp /etc/exabgp/exabgp.conf
+```
+
+Then in your program, still send `disable-ack` as defense-in-depth:
+```python
+# Send disable-ack even if environment variable is set
+# (no harm, ensures ACK is off regardless of config)
+sys.stdout.write("disable-ack\n")
+sys.stdout.flush()
+time.sleep(0.1)
+```
+
+**Example: Bulk Announcement Optimization**
+```python
+#!/usr/bin/env python3
+"""
+bulk_with_ack_control.py - Optimize bulk announcements
+"""
+import sys
+import time
+
+time.sleep(0.2)
+
+# Step 1: Verify ExaBGP is ready (with ACK)
+sys.stdout.write("announce route 10.0.0.1/32 next-hop self\n")
+sys.stdout.flush()
+# Check ACK...
+
+# Step 2: Disable ACK for bulk operation (10,000 routes)
+sys.stdout.write("silence-ack\n")  # Immediate silence for max performance
+sys.stdout.flush()
+
+# Step 3: Bulk announce without ACK overhead
+for i in range(10000):
+    prefix = f"10.{i//256}.{i%256}.0/24"
+    sys.stdout.write(f"announce route {prefix} next-hop self\n")
+    sys.stdout.flush()
+
+# Step 4: Re-enable ACK to verify completion
+sys.stdout.write("enable-ack\n")
+sys.stdout.flush()
+# Check ACK to confirm ExaBGP processed everything
+
+# Step 5: Send verification command
+sys.stdout.write("announce route 10.255.255.0/24 next-hop self\n")
+sys.stdout.flush()
+# Check ACK to confirm ExaBGP is still responsive
+
+while True:
+    time.sleep(60)
+```
+
+---
+
+#### Version Compatibility
+
+| Feature | ExaBGP 4.x | ExaBGP 5.x/main |
+|---------|-----------|-----------------|
+| `exabgp.api.ack=true/false` (startup config) | ✅ Yes | ✅ Yes |
+| `enable-ack` (runtime command) | ⚠️ Ignored (warning) | ✅ Yes |
+| `disable-ack` (runtime command) | ⚠️ Ignored (warning) | ✅ Yes |
+| `silence-ack` (runtime command) | ⚠️ Ignored (warning) | ✅ Yes |
+
+**Backward Compatibility:**
+- ✅ **Safe to send to older versions**: These commands are safe to send to ExaBGP 4.x
+- ⚠️ **Warning only**: Older versions will print a warning but will NOT crash or fail
+- 🎯 **Best practice**: Safe to include in API programs that may run on different ExaBGP versions
+
+**Migration notes:**
+- ExaBGP 4.x: ACK behavior can only be set at startup via environment variable
+- ExaBGP 5.x/main: ACK behavior can be changed dynamically at runtime via API commands
+- **Recommended**: Use `disable-ack` at the start of your API program if you don't want to handle ACK responses
 
 ---
 
