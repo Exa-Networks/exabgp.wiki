@@ -2,7 +2,7 @@
 
 **Compiling ExaBGP and Creating Distribution Packages**
 
-This guide covers building ExaBGP from source code, creating Debian (.deb) packages, and creating RPM packages. Most users should install via pip or package managers (see [Installation Guide](Getting-Started-Installation-Guide)), but building from source is useful for development, testing unreleased versions, or packaging for internal distribution.
+This guide covers building ExaBGP from source code, creating Debian (.deb) packages, and creating RPM packages. Most users should install via pip or package managers (see [Installation Guide](Installation-Guide)), but building from source is useful for development, testing unreleased versions, or packaging for internal distribution.
 
 ---
 
@@ -569,10 +569,10 @@ sudo dnf install python3-rpm-generators
 
 ## See Also
 
-- [Installation Guide](Getting-Started-Installation-Guide) - Standard installation methods
-- [Quick Start](Getting-Started-Quick-Start) - Getting started with ExaBGP
-- [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration file format
-- [Debugging](Operations-Debugging) - Troubleshooting ExaBGP issues
+- [Installation Guide](Installation-Guide) - Standard installation methods
+- [Quick Start](Quick-Start) - Getting started with ExaBGP
+- [Configuration Syntax](Configuration-Syntax) - Configuration file format
+- [Debugging](Debugging) - Troubleshooting ExaBGP issues
 
 ---
 

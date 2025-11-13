@@ -1231,23 +1231,23 @@ ping 192.168.1.10
 
 ### Learn More
 
-- **[BGP-LS Overview](Address-Families-BGP-LS-Overview)** - BGP-LS details
-- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - Advanced BGP control
-- **[Load Balancing](Use-Cases-Load-Balancing)** - Load distribution
+- **[BGP-LS Overview](Overview)** - BGP-LS details
+- **[Traffic Engineering](Traffic-Engineering)** - Advanced BGP control
+- **[Load Balancing](Load-Balancing)** - Load distribution
 
 ### Operations
 
-- **[Monitoring](Operations-Monitoring)** - Monitoring setup
-- **[Debugging](Operations-Debugging)** - Troubleshooting guide
+- **[Monitoring](Monitoring)** - Monitoring setup
+- **[Debugging](Debugging)** - Troubleshooting guide
 
 ### Configuration
 
-- **[API Overview](API-API-Overview)** - API patterns
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Config reference
+- **[API Overview](API-Overview)** - API patterns
+- **[Configuration Syntax](Configuration-Syntax)** - Config reference
 
 ---
 
-**Ready to integrate SDN?** See [Quick Start](Getting-Started-Quick-Start) →
+**Ready to integrate SDN?** See [Quick Start](Quick-Start) →
 
 ---
 

@@ -809,25 +809,25 @@ neighbor 2001:db8::1 {
 ### ExaBGP Documentation
 
 - [IPv4 Unicast](IPv4-Unicast) - IPv4 routing
-- [Configuration Syntax](Configuration-Configuration-Syntax) - Configuration reference
-- [Text API Reference](API-Text-API-Reference#ipv4ipv6-unicast) - API commands
-- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [Configuration Syntax](Configuration-Syntax) - Configuration reference
+- [Text API Reference](Text-API-Reference#ipv4ipv6-unicast) - API commands
+- [JSON API Reference](JSON-API-Reference) - JSON message format
 
 ### Use Cases
 
-- [Anycast Management](Use-Cases-Anycast-Management) - Anycast service IPs
-- [Service High Availability](Use-Cases-Service-High-Availability) - HA with health checks
-- [Load Balancing](Use-Cases-Load-Balancing) - BGP-based load distribution
+- [Anycast Management](Anycast-Management) - Anycast service IPs
+- [Service High Availability](Service-High-Availability) - HA with health checks
+- [Load Balancing](Load-Balancing) - BGP-based load distribution
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting BGP issues
-- [Monitoring](Operations-Monitoring) - Monitoring BGP sessions
+- [Debugging](Debugging) - Troubleshooting BGP issues
+- [Monitoring](Monitoring) - Monitoring BGP sessions
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

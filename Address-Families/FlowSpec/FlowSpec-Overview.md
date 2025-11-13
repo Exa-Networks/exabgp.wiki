@@ -442,7 +442,7 @@ then {
 - Limiting specific protocols
 - Throttling rather than blocking
 
-See [Actions Reference](Address-Families-FlowSpec-Actions-Reference) for detailed vendor differences.
+See [Actions Reference](Actions-Reference) for detailed vendor differences.
 
 ---
 
@@ -1020,23 +1020,23 @@ FlowSpec filters at the router, **after** packets arrive.
 
 ### Learn More
 
-- **[Match Conditions Reference](Address-Families-FlowSpec-Match-Conditions)** - All match types detailed
-- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - All actions detailed
-- **[DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation)** - Complete DDoS mitigation workflow
+- **[Match Conditions Reference](Match-Conditions)** - All match types detailed
+- **[Actions Reference](Actions-Reference)** - All actions detailed
+- **[DDoS Mitigation Guide](DDoS-Mitigation)** - Complete DDoS mitigation workflow
 
 ### Examples
 
-- **[Text API Reference](API-Text-API-Reference)** - FlowSpec API commands
-- **[JSON API Reference](API-JSON-API-Reference)** - Receiving FlowSpec messages
+- **[Text API Reference](Text-API-Reference)** - FlowSpec API commands
+- **[JSON API Reference](JSON-API-Reference)** - Receiving FlowSpec messages
 
 ### Integration
 
-- **[FastNetMon Integration](Integration-FastNetMon)** - DDoS detection integration
-- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
+- **[FastNetMon Integration](FastNetMon)** - DDoS detection integration
+- **[Production Best Practices](Production-Best-Practices)** - Production deployment
 
 ---
 
-**Ready for DDoS protection?** See [DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation) →
+**Ready for DDoS protection?** See [DDoS Mitigation Guide](DDoS-Mitigation) →
 
 ---
 

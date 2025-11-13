@@ -773,7 +773,7 @@ pip3 install exabgp
 exabgp --version
 ```
 
-See [Installation Guide](Getting-Started-Installation-Guide) for details.
+See [Installation Guide](Installation-Guide) for details.
 
 ---
 
@@ -1349,24 +1349,24 @@ show bgp neighbor 192.168.1.2
 
 ### Learn More
 
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec fundamentals
-- **[Match Conditions](Address-Families-FlowSpec-Match-Conditions)** - All match types
-- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - All actions
+- **[FlowSpec Overview](FlowSpec-Overview)** - FlowSpec fundamentals
+- **[Match Conditions](Match-Conditions)** - All match types
+- **[Actions Reference](Actions-Reference)** - All actions
 
 ### API Documentation
 
-- **[Text API Reference](API-Text-API-Reference)** - FlowSpec commands
-- **[API Commands](API-API-Commands)** - Command reference
-- **[API Overview](API-API-Overview)** - API architecture
+- **[Text API Reference](Text-API-Reference)** - FlowSpec commands
+- **[API Commands](API-Commands)** - Command reference
+- **[API Overview](API-Overview)** - API architecture
 
 ### Operations
 
-- **[Debugging](Operations-Debugging)** - Troubleshooting guide
-- **[Monitoring](Operations-Monitoring)** - Monitoring setup
+- **[Debugging](Debugging)** - Troubleshooting guide
+- **[Monitoring](Monitoring)** - Monitoring setup
 
 ---
 
-**Ready to deploy DDoS mitigation?** See [Quick Start](Getting-Started-Quick-Start) to begin →
+**Ready to deploy DDoS mitigation?** See [Quick Start](Quick-Start) to begin →
 
 ---
 

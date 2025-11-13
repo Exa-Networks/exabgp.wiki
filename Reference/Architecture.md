@@ -216,7 +216,7 @@ Auto-restart ──────┘
 Continue
 ```
 
-**See also:** [Process Configuration](Configuration-Process)
+**See also:** [Process Configuration](Process)
 
 ---
 
@@ -272,7 +272,7 @@ Execute Command
 Send ACK (5.x only)
 ```
 
-**See also:** [Text API Reference](API-Text-API-Reference), [JSON API Reference](API-JSON-API-Reference)
+**See also:** [Text API Reference](Text-API-Reference), [JSON API Reference](JSON-API-Reference)
 
 ---
 
@@ -327,7 +327,7 @@ neighbor 192.0.2.1 192.0.2.2 received update route 10.0.0.0/24 \
 - `state` - BGP session state changes
 - `connected` / `down` - Session events
 
-**See also:** [API Overview](API-API-Overview)
+**See also:** [API Overview](API-Overview)
 
 ---
 
@@ -373,7 +373,7 @@ process healthcheck {
 - Environment variable expansion
 - Syntax validation
 
-**See also:** [Configuration Syntax](Configuration-Configuration-Syntax)
+**See also:** [Configuration Syntax](Configuration-Syntax)
 
 ---
 
@@ -445,7 +445,7 @@ ExaBGP implements all BGP-4 message types:
 - Route Refresh
 - Extended Message Support
 
-**See also:** [Capabilities](../Features/Capabilities/)
+**See also:** [Capabilities]()
 
 ---
 
@@ -478,7 +478,7 @@ ExaBGP implements all BGP-4 message types:
 **Multiprotocol (MP-BGP):**
 For non-IPv4 unicast, routes are carried in MP_REACH_NLRI and MP_UNREACH_NLRI attributes.
 
-**See also:** [Attribute Reference](Reference-Attribute-Reference)
+**See also:** [Attribute Reference](Attribute-Reference)
 
 ---
 
@@ -496,7 +496,7 @@ For non-IPv4 unicast, routes are carried in MP_REACH_NLRI and MP_UNREACH_NLRI at
 
 **Subcodes:** Specific error within each code
 
-**See also:** [Debugging Guide](Operations-Debugging)
+**See also:** [Debugging Guide](Debugging)
 
 ---
 
@@ -546,7 +546,7 @@ Send to Neighbor
 - IPv4 Unicast (traditional NLRI)
 - IPv6, VPN, FlowSpec, EVPN, BGP-LS (MP_REACH_NLRI)
 
-**See also:** [Address Families](../Address-Families/)
+**See also:** [Address Families]()
 
 ---
 
@@ -590,7 +590,7 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 3. Intersection of capabilities is used
 4. Unsupported capabilities are ignored
 
-**See also:** [Capabilities](../Features/Capabilities/), [RFC Compliance](RFC-Information)
+**See also:** [Capabilities](), [RFC Compliance](RFC-Information)
 
 ---
 
@@ -690,7 +690,7 @@ if not wait_for_ack():
 
 **Available in both 4.x and 5.x** (enabled by default).
 
-**See also:** [API Overview - ACK Feature](API-API-Overview#command-acknowledgment-ack-feature)
+**See also:** [API Overview - ACK Feature](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -823,7 +823,7 @@ Message (abstract)
 - ORIGINATOR_ID, CLUSTER_LIST
 - And 20+ more
 
-**See also:** [Attribute Reference](Reference-Attribute-Reference)
+**See also:** [Attribute Reference](Attribute-Reference)
 
 ---
 
@@ -865,7 +865,7 @@ ExaBGP is designed to be extended. Here are the main extension points:
 3. Add to attribute registry
 4. Update configuration parser
 
-**See also:** [Generic Attribute Support](Reference-Attribute-Reference#generic-attribute-support)
+**See also:** [Generic Attribute Support](Attribute-Reference#generic-attribute-support)
 
 ---
 
@@ -959,7 +959,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 **Configuration:** Environment variables + config file
 
-**See also:** [Migration from 3.4 to 4.x](Migration-From-3.4-to-4.x)
+**See also:** [Migration from 3.4 to 4.x](From-3.4-to-4.x)
 
 ---
 
@@ -975,31 +975,31 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 - ACK changes API behavior (must handle responses)
 - Some configuration syntax updates
 
-**See also:** [Migration from 4.2 to 5.0](Migration-From-4.2-to-5.0), [API Overview - ACK](API-API-Overview#command-acknowledgment-ack-feature)
+**See also:** [Migration from 4.2 to 5.0](From-4.2-to-5.0), [API Overview - ACK](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
 ## See Also
 
 ### Documentation
-- [Configuration Syntax](Configuration-Configuration-Syntax) - Config file format
-- [API Overview](API-API-Overview) - API architecture
-- [Text API Reference](API-Text-API-Reference) - Text API commands
-- [JSON API Reference](API-JSON-API-Reference) - JSON API format
+- [Configuration Syntax](Configuration-Syntax) - Config file format
+- [API Overview](API-Overview) - API architecture
+- [Text API Reference](Text-API-Reference) - Text API commands
+- [JSON API Reference](JSON-API-Reference) - JSON API format
 
 ### Implementation Details
 - [BGP State Machine](BGP-state-machine) - FSM implementation
-- [Attribute Reference](Reference-Attribute-Reference) - All BGP attributes
-- [Command Reference](Reference-Command-Reference) - All commands
+- [Attribute Reference](Attribute-Reference) - All BGP attributes
+- [Command Reference](Command-Reference) - All commands
 
 ### Use Cases
-- [DDoS Mitigation](Use-Cases-DDoS-Mitigation) - FlowSpec architecture
-- [Service High Availability](Use-Cases-Service-High-Availability) - Health check integration
-- [Anycast Management](Use-Cases-Anycast-Management) - Anycast architecture
+- [DDoS Mitigation](DDoS-Mitigation) - FlowSpec architecture
+- [Service High Availability](Service-High-Availability) - Health check integration
+- [Anycast Management](Anycast-Management) - Anycast architecture
 
 ### Development
 - [RFC Compliance](RFC-Information) - Implemented RFCs
-- [Examples Index](Reference-Examples-Index) - 86 configuration examples
+- [Examples Index](Examples-Index) - 86 configuration examples
 
 ---
 

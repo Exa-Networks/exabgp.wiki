@@ -696,9 +696,9 @@ protocols {
 
 ### ExaBGP Documentation
 
-- [L3VPN Configuration](Configuration-Configuration-Syntax#l3vpn) - Detailed configuration syntax
-- [Text API Reference](API-Text-API-Reference#l3vpn) - Text API commands for L3VPN
-- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [L3VPN Configuration](Configuration-Syntax#l3vpn) - Detailed configuration syntax
+- [Text API Reference](Text-API-Reference#l3vpn) - Text API commands for L3VPN
+- [JSON API Reference](JSON-API-Reference) - JSON message format
 - [EVPN Overview](EVPN-Overview) - Layer 2 VPN comparison
 
 ### Use Cases
@@ -709,13 +709,13 @@ protocols {
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting L3VPN issues
-- [Monitoring](Operations-Monitoring) - Monitoring VPN routes
+- [Debugging](Debugging) - Troubleshooting L3VPN issues
+- [Monitoring](Monitoring) - Monitoring VPN routes
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

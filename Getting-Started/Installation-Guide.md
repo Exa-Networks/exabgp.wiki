@@ -81,7 +81,7 @@ export PATH=$PATH:~/.local/bin
 
 For development, testing, or running the latest unreleased features.
 
-> 📚 **Comprehensive Guide**: See [Building From Source](Getting-Started-Building-From-Source) for complete instructions on building ExaBGP from source, creating Debian/RPM packages, and development workflow.
+> 📚 **Comprehensive Guide**: See [Building From Source](Building-From-Source) for complete instructions on building ExaBGP from source, creating Debian/RPM packages, and development workflow.
 
 #### Quick Start - Clone and Install
 
@@ -108,9 +108,9 @@ pip3 install -e .
 ```
 
 **For more advanced options:**
-- Creating .deb packages → [Building From Source](Getting-Started-Building-From-Source#creating-debian-packages)
-- Creating RPM packages → [Building From Source](Getting-Started-Building-From-Source#creating-rpm-packages)
-- Development workflow → [Building From Source](Getting-Started-Building-From-Source#development-workflow)
+- Creating .deb packages → [Building From Source](Building-From-Source#creating-debian-packages)
+- Creating RPM packages → [Building From Source](Building-From-Source#creating-rpm-packages)
+- Development workflow → [Building From Source](Building-From-Source#development-workflow)
 
 #### Run Without Installing
 
@@ -524,7 +524,7 @@ You should see available options for health checks, IP management, metrics, and 
 exabgp healthcheck --cmd "curl -sf http://localhost" --ip 10.0.0.1/32 --interval 5
 ```
 
-See [Healthcheck Module](Tools-Healthcheck-Module) for complete documentation.
+See [Healthcheck Module](Healthcheck-Module) for complete documentation.
 
 ### Run in Debug Mode
 
@@ -772,11 +772,11 @@ sudo rm -rf /var/log/exabgp
 
 Now that ExaBGP is installed, continue to:
 
-- **[Quick Start](Getting-Started-Quick-Start)** - Get running in 5 minutes
-- **[Healthcheck Module](Tools-Healthcheck-Module)** - ⭐ Production-ready health checks (zero code!)
-- **[First BGP Session](Getting-Started-First-BGP-Session)** - Detailed BGP fundamentals
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete configuration reference
-- **[API Overview](API-API-Overview)** - Learn the API
+- **[Quick Start](Quick-Start)** - Get running in 5 minutes
+- **[Healthcheck Module](Healthcheck-Module)** - ⭐ Production-ready health checks (zero code!)
+- **[First BGP Session](First-BGP-Session)** - Detailed BGP fundamentals
+- **[Configuration Syntax](Configuration-Syntax)** - Complete configuration reference
+- **[API Overview](API-Overview)** - Learn the API
 
 ---
 
@@ -789,7 +789,7 @@ Now that ExaBGP is installed, continue to:
 
 ---
 
-**Installation complete?** Continue to [Quick Start Guide](Getting-Started-Quick-Start) →
+**Installation complete?** Continue to [Quick Start Guide](Quick-Start) →
 
 ---
 

@@ -1261,9 +1261,9 @@ echo "=== Audit Complete ==="
 
 ### Learn More
 
-- **[Performance Tuning](Operations-Performance-Tuning)** - Optimize ExaBGP
-- **[Monitoring](Operations-Monitoring)** - Monitor security events
-- **[Debugging](Operations-Debugging)** - Troubleshooting guide
+- **[Performance Tuning](Performance-Tuning)** - Optimize ExaBGP
+- **[Monitoring](Monitoring)** - Monitor security events
+- **[Debugging](Debugging)** - Troubleshooting guide
 
 ### Security Resources
 

@@ -1366,26 +1366,26 @@ def announce_route(prefix, nexthop="self"):
 
 ### Detailed References
 
-- **[Text API Reference](API-Text-API-Reference)** - All text commands
-- **[JSON API Reference](API-JSON-API-Reference)** - JSON message format
-- **[API Commands](API-API-Commands)** - Complete command reference
-- **[Writing API Programs](API-Writing-API-Programs)** - Best practices guide
-- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
+- **[Text API Reference](Text-API-Reference)** - All text commands
+- **[JSON API Reference](JSON-API-Reference)** - JSON message format
+- **[API Commands](API-Commands)** - Complete command reference
+- **[Writing API Programs](Writing-API-Programs)** - Best practices guide
+- **[Production Best Practices](Production-Best-Practices)** - Production deployment
 
 ### Examples
 
-- **[Quick Start](Getting-Started-Quick-Start)** - Basic examples
-- **[High Availability](Use-Cases-Service-High-Availability)** - Health check patterns
-- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - FlowSpec automation
+- **[Quick Start](Quick-Start)** - Basic examples
+- **[High Availability](Service-High-Availability)** - Health check patterns
+- **[DDoS Mitigation](DDoS-Mitigation)** - FlowSpec automation
 
 ### Configuration
 
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
-- **[Environment Variables](Configuration-Environment-Variables)** - API environment
+- **[Configuration Syntax](Configuration-Syntax)** - Process configuration
+- **[Environment Variables](Environment-Variables)** - API environment
 
 ---
 
-**Ready to dive deeper?** Continue to [Text API Reference](API-Text-API-Reference) →
+**Ready to dive deeper?** Continue to [Text API Reference](Text-API-Reference) →
 
 ---
 

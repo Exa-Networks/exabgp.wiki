@@ -2,7 +2,7 @@
 
 **A-Z alphabetical reference for all ExaBGP API commands**
 
-> 📚 **For detailed examples and patterns**, see [Text API Reference](API-Text-API-Reference) and [JSON API Reference](API-JSON-API-Reference)
+> 📚 **For detailed examples and patterns**, see [Text API Reference](Text-API-Reference) and [JSON API Reference](JSON-API-Reference)
 
 ---
 
@@ -84,8 +84,8 @@ announce route 100.10.0.100/32 next-hop self med 50
 - `origin igp|egp|incomplete` - Origin attribute
 
 **See also:**
-- [Text API Reference - IPv4 Unicast](API-Text-API-Reference#ipv4-unicast)
-- [Text API Reference - IPv6 Unicast](API-Text-API-Reference#ipv6-unicast)
+- [Text API Reference - IPv4 Unicast](Text-API-Reference#ipv4-unicast)
+- [Text API Reference - IPv6 Unicast](Text-API-Reference#ipv6-unicast)
 
 ---
 
@@ -134,10 +134,10 @@ announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001
 - `community [ <communities> ]` - Tag with community
 
 **See also:**
-- [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
-- [Text API Reference - FlowSpec](API-Text-API-Reference#flowspec-ipv4ipv6)
-- [Match Conditions Reference](Address-Families-FlowSpec-Match-Conditions)
-- [Actions Reference](Address-Families-FlowSpec-Actions-Reference)
+- [FlowSpec Overview](FlowSpec-Overview)
+- [Text API Reference - FlowSpec](Text-API-Reference#flowspec-ipv4ipv6)
+- [Match Conditions Reference](Match-Conditions)
+- [Actions Reference](Actions-Reference)
 
 ---
 
@@ -160,7 +160,7 @@ announce vpnv4 10.0.0.0/24 next-hop 192.168.1.2 route-distinguisher 65001:100 la
 ```
 
 **See also:**
-- [Text API Reference - L3VPN](API-Text-API-Reference#l3vpn-vpnv4vpnv6)
+- [Text API Reference - L3VPN](Text-API-Reference#l3vpn-vpnv4vpnv6)
 
 ---
 
@@ -180,7 +180,7 @@ announce vpnv6 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 
 ```
 
 **See also:**
-- [Text API Reference - L3VPN](API-Text-API-Reference#l3vpn-vpnv4vpnv6)
+- [Text API Reference - L3VPN](Text-API-Reference#l3vpn-vpnv4vpnv6)
 
 ---
 
@@ -201,7 +201,7 @@ announce evpn multicast 192.168.1.1 rd 65001:100 route-target [ target:65001:100
 ```
 
 **See also:**
-- [Text API Reference - EVPN](API-Text-API-Reference#evpn)
+- [Text API Reference - EVPN](Text-API-Reference#evpn)
 
 ---
 
@@ -220,7 +220,7 @@ announce vpls 192.168.1.1 10 8 rd 65001:100 route-target [ target:65001:100 ]
 ```
 
 **See also:**
-- [Text API Reference - VPLS](API-Text-API-Reference#vpls)
+- [Text API Reference - VPLS](Text-API-Reference#vpls)
 
 ---
 
@@ -275,7 +275,7 @@ withdraw route 100.10.0.100/32
 **Important:** Withdrawal must match announcement (prefix + next-hop + attributes).
 
 **See also:**
-- [Text API Reference - IPv4 Unicast](API-Text-API-Reference#ipv4-unicast)
+- [Text API Reference - IPv4 Unicast](Text-API-Reference#ipv4-unicast)
 
 ---
 
@@ -310,7 +310,7 @@ threading.Thread(target=auto_withdraw, args=(rule,)).start()
 ```
 
 **See also:**
-- [FlowSpec Overview - Best Practices](Address-Families-FlowSpec-FlowSpec-Overview#best-practices)
+- [FlowSpec Overview - Best Practices](FlowSpec-Overview#best-practices)
 
 ---
 
@@ -609,9 +609,9 @@ export exabgp.api.ack=false
 ```
 
 **See also:**
-- [API Overview - Dynamic ACK Control](API-Overview#dynamic-ack-control-runtime-commands)
-- [API Overview - Best Practice: Non-ACK-Aware Programs](API-Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
-- [Text API Reference - ACK Control Commands](API-Text-API-Reference#ack-control-commands-exabgp-5xmain)
+- [API Overview - Dynamic ACK Control](Overview#dynamic-ack-control-runtime-commands)
+- [API Overview - Best Practice: Non-ACK-Aware Programs](Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
+- [Text API Reference - ACK Control Commands](Text-API-Reference#ack-control-commands-exabgp-5xmain)
 
 ---
 
@@ -726,7 +726,7 @@ ack = true  # Default in 5.x/main
 ```
 
 **See also:**
-- [API Overview - Command Acknowledgment](API-API-Overview#command-acknowledgment-ack-feature)
+- [API Overview - Command Acknowledgment](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -894,20 +894,20 @@ sys.stdout.flush()
 
 ### Learn More
 
-- **[Text API Reference](API-Text-API-Reference)** - Detailed examples for all address families
-- **[JSON API Reference](API-JSON-API-Reference)** - Receiving BGP messages from ExaBGP
-- **[API Overview](API-API-Overview)** - API architecture and patterns
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
+- **[Text API Reference](Text-API-Reference)** - Detailed examples for all address families
+- **[JSON API Reference](JSON-API-Reference)** - Receiving BGP messages from ExaBGP
+- **[API Overview](API-Overview)** - API architecture and patterns
+- **[Configuration Syntax](Configuration-Syntax)** - Process configuration
 
 ### Examples
 
-- **[Quick Start](Getting-Started-Quick-Start)** - First API script
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec examples
+- **[Quick Start](Quick-Start)** - First API script
+- **[FlowSpec Overview](FlowSpec-Overview)** - FlowSpec examples
 
 ### Production
 
-- **[Production Best Practices](API-Production-Best-Practices)** - Error handling, logging, monitoring
-- **[Health Checks Guide](Operations-Health-Checks)** - Health check patterns
+- **[Production Best Practices](Production-Best-Practices)** - Error handling, logging, monitoring
+- **[Health Checks Guide](Health-Checks)** - Health check patterns
 
 ---
 

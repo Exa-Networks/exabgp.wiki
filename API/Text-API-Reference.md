@@ -967,8 +967,8 @@ exabgp /etc/exabgp/exabgp.conf
 ```
 
 See also:
-- [API Overview - Dynamic ACK Control](API-Overview#dynamic-ack-control-runtime-commands)
-- [API Overview - Best Practice: Non-ACK-Aware Programs](API-Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
+- [API Overview - Dynamic ACK Control](Overview#dynamic-ack-control-runtime-commands)
+- [API Overview - Best Practice: Non-ACK-Aware Programs](Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
 
 ---
 
@@ -1200,15 +1200,15 @@ withdraw evpn mac-ip <mac> route-distinguisher <rd>
 
 ## See Also
 
-- **[API Overview](API-API-Overview)** - API architecture and concepts
-- **[JSON API Reference](API-JSON-API-Reference)** - JSON message format
-- **[API Commands](API-API-Commands)** - Complete command reference
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec detailed guide
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
+- **[API Overview](API-Overview)** - API architecture and concepts
+- **[JSON API Reference](JSON-API-Reference)** - JSON message format
+- **[API Commands](API-Commands)** - Complete command reference
+- **[FlowSpec Overview](FlowSpec-Overview)** - FlowSpec detailed guide
+- **[Configuration Syntax](Configuration-Syntax)** - Process configuration
 
 ---
 
-**Need JSON format?** See [JSON API Reference](API-JSON-API-Reference) →
+**Need JSON format?** See [JSON API Reference](JSON-API-Reference) →
 
 ---
 

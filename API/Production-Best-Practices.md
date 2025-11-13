@@ -1569,12 +1569,12 @@ If issue persists after 15 minutes:
 
 ## See Also
 
-- **[API Overview](API-API-Overview)** - API architecture
-- **[Writing API Programs](API-Writing-API-Programs)** - Program development
-- **[Error Handling](API-Error-Handling)** - Error handling strategies
-- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA patterns
-- **[Monitoring](Operations-Monitoring)** - Monitoring guide
-- **[Debugging](Operations-Debugging)** - Debugging techniques
+- **[API Overview](API-Overview)** - API architecture
+- **[Writing API Programs](Writing-API-Programs)** - Program development
+- **[Error Handling](Error-Handling)** - Error handling strategies
+- **[Service High Availability](Service-High-Availability)** - HA patterns
+- **[Monitoring](Monitoring)** - Monitoring guide
+- **[Debugging](Debugging)** - Debugging techniques
 
 ---
 

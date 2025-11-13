@@ -516,7 +516,7 @@ blackhole = (
 3. Upstream provider discards traffic to 1.2.3.4
 4. DDoS mitigated
 
-**See**: [DDoS Mitigation use case](Use-Cases-DDoS-Mitigation)
+**See**: [DDoS Mitigation use case](DDoS-Mitigation)
 
 ---
 
@@ -1216,11 +1216,11 @@ grep -i "large" /var/log/exabgp.log
 ## See Also
 
 - [Extended Communities](Extended-Communities) - Legacy extended communities documentation
-- [FlowSpec Actions](Address-Families-FlowSpec-Actions-Reference) - FlowSpec extended communities
-- [L3VPN Overview](Address-Families-L3VPN-Overview) - Route Target communities
-- [EVPN Overview](Address-Families-EVPN-Overview) - EVPN extended communities
-- [DDoS Mitigation](Use-Cases-DDoS-Mitigation) - BLACKHOLE community usage
-- [Configuration Syntax](Configuration-Configuration-Syntax) - Community configuration
+- [FlowSpec Actions](Actions-Reference) - FlowSpec extended communities
+- [L3VPN Overview](Overview) - Route Target communities
+- [EVPN Overview](Overview) - EVPN extended communities
+- [DDoS Mitigation](DDoS-Mitigation) - BLACKHOLE community usage
+- [Configuration Syntax](Configuration-Syntax) - Community configuration
 
 ---
 

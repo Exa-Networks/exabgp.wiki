@@ -1001,11 +1001,11 @@ routes_announced = Gauge(
 
 ## See Also
 
-- [Monitoring Operations](Operations-Monitoring) - General monitoring guide
-- [Debugging](Operations-Debugging) - Troubleshooting ExaBGP
-- [Docker Integration](Integration-Docker) - Docker deployment
-- [Kubernetes Integration](Integration-Kubernetes) - Kubernetes monitoring
-- [High Availability](Use-Cases-Service-High-Availability) - HA patterns
+- [Monitoring Operations](Monitoring) - General monitoring guide
+- [Debugging](Debugging) - Troubleshooting ExaBGP
+- [Docker Integration](Docker) - Docker deployment
+- [Kubernetes Integration](Kubernetes) - Kubernetes monitoring
+- [High Availability](Service-High-Availability) - HA patterns
 
 ## References
 

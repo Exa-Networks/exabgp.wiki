@@ -1044,25 +1044,25 @@ ExaBGP's BGP-LS support is **receive-only**:
 ### ExaBGP Documentation
 
 - [BGP-LS Support (Legacy)](BGP-LS-support) - Original BGP-LS documentation
-- [Configuration Syntax](Configuration-Configuration-Syntax#bgp-ls) - BGP-LS configuration
-- [JSON API Reference](API-JSON-API-Reference) - JSON output format
-- [Segment Routing](Features-Segment-Routing) - SR overview
+- [Configuration Syntax](Configuration-Syntax#bgp-ls) - BGP-LS configuration
+- [JSON API Reference](JSON-API-Reference) - JSON output format
+- [Segment Routing](Segment-Routing) - SR overview
 
 ### Use Cases
 
-- [Traffic Engineering](Use-Cases-Traffic-Engineering) - MPLS-TE and SR-TE
-- [SDN Integration](Use-Cases-SDN-Integration) - SDN controller integration
+- [Traffic Engineering](Traffic-Engineering) - MPLS-TE and SR-TE
+- [SDN Integration](SDN-Integration) - SDN controller integration
 - [Network Monitoring](Use-Cases-Network-Monitoring) - Topology monitoring
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting BGP-LS issues
-- [Monitoring](Operations-Monitoring) - Monitoring BGP sessions
+- [Debugging](Debugging) - Troubleshooting BGP-LS issues
+- [Monitoring](Monitoring) - Monitoring BGP sessions
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

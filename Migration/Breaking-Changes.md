@@ -46,7 +46,7 @@ A **breaking change** is a modification that requires users to update their:
 
 **Key point**: The ACK feature is **not** a 5.x-only feature. It has been available in ExaBGP 4.x since at least version 4.0/4.1 with the same default (enabled).
 
-See [ExaBGP 4.x vs 5.x/main](Migration-From-4.x-to-5.x) for details on the differences (which are primarily code quality improvements, not breaking changes).
+See [ExaBGP 4.x vs 5.x/main](From-4.x-to-5.x) for details on the differences (which are primarily code quality improvements, not breaking changes).
 
 ---
 
@@ -117,7 +117,7 @@ JSON encoder output format changed between 3.x and 4.x.
 **Upgrade path**: 3.x → 4.2.x (latest stable) → 5.x (if needed)
 
 **Resources**:
-- [Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences) - Detailed 3.x vs 4.x comparison
+- [Version Differences](First-BGP-Session#exabgp-version-differences) - Detailed 3.x vs 4.x comparison
 - Configuration examples in `/etc/exabgp/` directory use 4.x syntax
 
 > **Note**: ExaBGP 3.x is deprecated and no longer maintained. All users should upgrade to 4.x.
@@ -173,8 +173,8 @@ JSON encoder output format changed between 3.x and 4.x.
 5. **Deploy to production**
 
 **Resources**:
-- **[3.x → 4.x Migration Guide](Migration-From-3.4-to-4.x)** - Complete step-by-step guide
-- [Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences) - Detailed comparison
+- **[3.x → 4.x Migration Guide](From-3.4-to-4.x)** - Complete step-by-step guide
+- [Version Differences](First-BGP-Session#exabgp-version-differences) - Detailed comparison
 
 ---
 
@@ -188,7 +188,7 @@ JSON encoder output format changed between 3.x and 4.x.
 
 **Note**: 5.x/main is a development branch. For production, stay on 4.x (stable).
 
-**Resources**: [ExaBGP 4.x vs 5.x/main](Migration-From-4.x-to-5.x)
+**Resources**: [ExaBGP 4.x vs 5.x/main](From-4.x-to-5.x)
 
 ---
 
@@ -273,19 +273,19 @@ ExaBGP follows **semantic versioning** principles:
 
 ### Migration Guides
 
-- **[Migration Guide](Migration-Migration-Guide)** - Main migration entry page
-- **[Migration from 4.x to 5.x](Migration-From-4.x-to-5.x)** - ACK feature migration
-- **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Complete version comparison
+- **[Migration Guide](Migration-Guide)** - Main migration entry page
+- **[Migration from 4.x to 5.x](From-4.x-to-5.x)** - ACK feature migration
+- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Complete version comparison
 
 ### API Documentation
 
-- **[API Overview](API-API-Overview)** - API architecture and ACK feature
-- **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Common mistakes (including version issues)
+- **[API Overview](API-Overview)** - API architecture and ACK feature
+- **[Common Pitfalls](Common-Pitfalls)** - Common mistakes (including version issues)
 
 ### Operations
 
-- **[Debugging Guide](Operations-Debugging)** - Troubleshooting after upgrades
-- **[Production Best Practices](API-Production-Best-practices)** - Safe deployment strategies
+- **[Debugging Guide](Debugging)** - Troubleshooting after upgrades
+- **[Production Best Practices](Production-Best-practices)** - Safe deployment strategies
 
 ---
 

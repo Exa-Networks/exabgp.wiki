@@ -32,7 +32,7 @@ ExaBGP has evolved through several major versions, each introducing important ch
 
 ### ExaBGP 4.x → 5.x (Current Development)
 
-**[Migration from 4.x to 5.x](Migration-From-4.x-to-5.x)** - Understanding the differences
+**[Migration from 4.x to 5.x](From-4.x-to-5.x)** - Understanding the differences
 
 **No Breaking Changes**: ExaBGP 4.x and 5.x/main are **fully compatible**.
 
@@ -40,13 +40,13 @@ ExaBGP has evolved through several major versions, each introducing important ch
 - ✅ **API commands**: 100% compatible, same syntax
 - ✅ **ACK feature**: Available in BOTH 4.x and 5.x (default=true in both)
 - ✅ **No migration required**: Existing programs work on both versions
-- 📖 **Full Details**: See [4.x → 5.x Comparison](Migration-From-4.x-to-5.x)
+- 📖 **Full Details**: See [4.x → 5.x Comparison](From-4.x-to-5.x)
 
 **Recommendation**: Stay on 4.x for production unless you need specific features from main/5.x.
 
 ### ExaBGP 3.x → 4.x
 
-**[Migration from 3.x to 4.x](Migration-From-3.4-to-4.x)** - Complete migration guide with breaking changes
+**[Migration from 3.x to 4.x](From-3.4-to-4.x)** - Complete migration guide with breaking changes
 
 **Major Breaking Changes**:
 - ⚠️ Configuration syntax changes (manual updates required)
@@ -57,14 +57,14 @@ ExaBGP has evolved through several major versions, each introducing important ch
 **This is the primary breaking change in ExaBGP's history.** 3.x is deprecated and no longer maintained.
 
 **Resources**:
-- **[3.x → 4.x Migration Guide](Migration-From-3.4-to-4.x)** - Step-by-step upgrade guide
-- **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Detailed comparison
+- **[3.x → 4.x Migration Guide](From-3.4-to-4.x)** - Step-by-step upgrade guide
+- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Detailed comparison
 
 ---
 
 ## Breaking Changes Reference
 
-**[All Breaking Changes](Migration-Breaking-Changes)** - Complete historical reference
+**[All Breaking Changes](Breaking-Changes)** - Complete historical reference
 
 Quick reference document listing ALL breaking changes across ExaBGP versions:
 - API protocol changes
@@ -120,10 +120,10 @@ announce route 100.64.1.0/24 next-hop 192.0.2.1
 
 ### Migration Resources
 
-- **[Quick Start Guide](Getting-Started-Quick-Start)** - Get started with ExaBGP 4.x
-- **[First BGP Session](Getting-Started-First-BGP-Session)** - Version differences explained
-- **[API Overview](API-API-Overview)** - API architecture and ACK feature
-- **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - 25+ common mistakes and solutions
+- **[Quick Start Guide](Quick-Start)** - Get started with ExaBGP 4.x
+- **[First BGP Session](First-BGP-Session)** - Version differences explained
+- **[API Overview](API-Overview)** - API architecture and ACK feature
+- **[Common Pitfalls](Common-Pitfalls)** - 25+ common mistakes and solutions
 
 ### Community Support
 
@@ -135,10 +135,10 @@ announce route 100.64.1.0/24 next-hop 192.0.2.1
 
 ## See Also
 
-- **[Installation Guide](Getting-Started-Installation-Guide)** - Install/upgrade ExaBGP
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete configuration reference
-- **[API Overview](API-API-Overview)** - API architecture and features
-- **[Debugging Guide](Operations-Debugging)** - Troubleshooting migrations
+- **[Installation Guide](Installation-Guide)** - Install/upgrade ExaBGP
+- **[Configuration Syntax](Configuration-Syntax)** - Complete configuration reference
+- **[API Overview](API-Overview)** - API architecture and features
+- **[Debugging Guide](Debugging)** - Troubleshooting migrations
 
 ---
 

@@ -4,7 +4,7 @@
 
 BGP Extended Communities are 64-bit values that provide structured, typed community attributes for specialized use cases like MPLS VPNs, Traffic Engineering, FlowSpec, and EVPN. This document covers the **RFC specifications and encoding** of Extended Communities.
 
-> 💡 **For ExaBGP Usage**: See [Features: Communities](Features-Communities) for ExaBGP configuration and API syntax.
+> 💡 **For ExaBGP Usage**: See [Features: Communities](Communities) for ExaBGP configuration and API syntax.
 
 ---
 
@@ -313,7 +313,7 @@ BW:       Bandwidth in bytes/sec (32 bits, IEEE floating point)
 rate-limit 1000000
 ```
 
-> ⚠️ **Vendor Differences**: RFC 5575 specifies bytes/sec, but Juniper converts to bits/sec (×8). See [FlowSpec: Actions Reference](Address-Families-FlowSpec-Actions-Reference).
+> ⚠️ **Vendor Differences**: RFC 5575 specifies bytes/sec, but Juniper converts to bits/sec (×8). See [FlowSpec: Actions Reference](Actions-Reference).
 
 ### Traffic Action (Sub-Type 0x07)
 
@@ -457,11 +457,11 @@ Sequence: Move sequence number (32 bits)
 
 ## See Also
 
-- [Reference: Communities](Reference-Communities) - BGP communities fundamentals
-- [Features: Communities](Features-Communities) - **ExaBGP community configuration**
-- [Address Families: FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview) - FlowSpec uses Extended Communities for actions
-- [Address Families: EVPN](Address-Families-EVPN-Overview) - EVPN Extended Communities
-- [Address Families: L3VPN](Address-Families-L3VPN-Overview) - Route Targets in L3VPN
+- [Reference: Communities](Communities) - BGP communities fundamentals
+- [Features: Communities](Communities) - **ExaBGP community configuration**
+- [Address Families: FlowSpec](FlowSpec-Overview) - FlowSpec uses Extended Communities for actions
+- [Address Families: EVPN](Overview) - EVPN Extended Communities
+- [Address Families: L3VPN](Overview) - Route Targets in L3VPN
 
 ---
 

@@ -885,7 +885,7 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 ### Migrating from 3.x to 4.x
 
-See **[Migration Guide: 3.4 to 4.x](Migration-From-3.4-to-4.x)** for complete migration instructions.
+See **[Migration Guide: 3.4 to 4.x](From-3.4-to-4.x)** for complete migration instructions.
 
 **Quick summary:**
 
@@ -1009,10 +1009,10 @@ Python : 3.9.16
 
 ### Further Reading
 
-- **[Migration: 3.4 to 4.x](Migration-From-3.4-to-4.x)** - Complete migration guide
-- **[Migration: 4.2 to 5.0](Migration-From-4.2-to-5.0)** - When 5.0 releases
-- **[Breaking Changes](Migration-Breaking-Changes)** - All breaking changes across versions
-- **[Version Comparison](Migration-Version-Comparison)** - Feature matrix
+- **[Migration: 3.4 to 4.x](From-3.4-to-4.x)** - Complete migration guide
+- **[Migration: 4.2 to 5.0](From-4.2-to-5.0)** - When 5.0 releases
+- **[Breaking Changes](Breaking-Changes)** - All breaking changes across versions
+- **[Version Comparison](Version-Comparison)** - Feature matrix
 
 ---
 
@@ -1020,21 +1020,21 @@ Python : 3.9.16
 
 ### Learn More
 
-- **[API Overview](API-API-Overview)** - Complete API documentation
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - All configuration options
-- **[Text API Reference](API-Text-API-Reference)** - All API commands
+- **[API Overview](API-Overview)** - Complete API documentation
+- **[Configuration Syntax](Configuration-Syntax)** - All configuration options
+- **[Text API Reference](Text-API-Reference)** - All API commands
 
 ### Use Cases
 
-- **[High Availability](Use-Cases-Service-High-Availability)** - Health checks + anycast
-- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - FlowSpec automated blocking
-- **[Anycast Management](Use-Cases-Anycast-Management)** - Load balancing patterns
+- **[High Availability](Service-High-Availability)** - Health checks + anycast
+- **[DDoS Mitigation](DDoS-Mitigation)** - FlowSpec automated blocking
+- **[Anycast Management](Anycast-Management)** - Load balancing patterns
 
 ### Advanced Topics
 
-- **[FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview)** - Traffic filtering with BGP
-- **[Communities](Features-Communities-Standard-Communities)** - Route tagging and policies
-- **[Attributes](Features-Attributes-Well-Known-Attributes)** - BGP path attributes
+- **[FlowSpec](FlowSpec-Overview)** - Traffic filtering with BGP
+- **[Communities](Communities-Standard-Communities)** - Route tagging and policies
+- **[Attributes](Attributes-Well-Known-Attributes)** - BGP path attributes
 
 ---
 
@@ -1060,7 +1060,7 @@ Python : 3.9.16
 
 ---
 
-**Ready for more?** Continue to [API Overview](API-API-Overview) →
+**Ready for more?** Continue to [API Overview](API-Overview) →
 
 ---
 

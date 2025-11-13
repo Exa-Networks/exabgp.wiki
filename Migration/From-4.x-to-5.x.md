@@ -240,7 +240,7 @@ if not wait_for_ack():
     sys.exit(1)  # Command failed
 ```
 
-**See also**: [API Overview - ACK Feature](API-API-Overview#command-acknowledgment-ack-feature)
+**See also**: [API Overview - ACK Feature](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -335,10 +335,10 @@ If you find bugs, report them:
 
 ## See Also
 
-- **[Migration Guide](Migration-Migration-Guide)** - Main migration entry page
-- **[API Overview - ACK Feature](API-API-Overview#command-acknowledgment-ack-feature)** - Using ACK
-- **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Complete version comparison
-- **[Installation Guide](Getting-Started-Installation-Guide)** - Installing ExaBGP
+- **[Migration Guide](Migration-Guide)** - Main migration entry page
+- **[API Overview - ACK Feature](API-Overview#command-acknowledgment-ack-feature)** - Using ACK
+- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Complete version comparison
+- **[Installation Guide](Installation-Guide)** - Installing ExaBGP
 
 ---
 

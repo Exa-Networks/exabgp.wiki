@@ -1276,23 +1276,23 @@ tail -f /var/log/exabgp.log
 
 ### Learn More
 
-- **[Service High Availability](Use-Cases-Service-High-Availability)** - Complete HA guide
-- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns
-- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - Advanced traffic control
+- **[Service High Availability](Service-High-Availability)** - Complete HA guide
+- **[Anycast Management](Anycast-Management)** - Anycast patterns
+- **[Traffic Engineering](Traffic-Engineering)** - Advanced traffic control
 
 ### Operations
 
-- **[Monitoring](Operations-Monitoring)** - Monitoring setup
-- **[Debugging](Operations-Debugging)** - Troubleshooting guide
+- **[Monitoring](Monitoring)** - Monitoring setup
+- **[Debugging](Debugging)** - Troubleshooting guide
 
 ### Configuration
 
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Config reference
-- **[API Overview](API-API-Overview)** - API patterns
+- **[Configuration Syntax](Configuration-Syntax)** - Config reference
+- **[API Overview](API-Overview)** - API patterns
 
 ---
 
-**Ready to implement load balancing?** See [Quick Start](Getting-Started-Quick-Start) →
+**Ready to implement load balancing?** See [Quick Start](Quick-Start) →
 
 ---
 

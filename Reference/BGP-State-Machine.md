@@ -425,10 +425,10 @@ ps aux | grep your-api-program
 ## See Also
 
 - [RFC 4271 - BGP-4](RFC-Information#rfc-4271-bgp-4) - Complete BGP specification
-- [Operations: Debugging](Operations-Debugging) - Troubleshooting BGP sessions
-- [Configuration: Neighbor Configuration](Configuration-Neighbor-Configuration) - BGP timers
-- [API: Error Handling](API-Error-Handling) - Handling FSM state changes
-- [Features: Graceful Restart](Features-Graceful-Restart) - FSM extensions for restart
+- [Operations: Debugging](Debugging) - Troubleshooting BGP sessions
+- [Configuration: Neighbor Configuration](Neighbor-Configuration) - BGP timers
+- [API: Error Handling](Error-Handling) - Handling FSM state changes
+- [Features: Graceful Restart](Graceful-Restart) - FSM extensions for restart
 
 ---
 

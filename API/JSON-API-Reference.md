@@ -998,14 +998,14 @@ except json.JSONDecodeError:
 
 ## See Also
 
-- **[API Overview](API-API-Overview)** - API architecture
-- **[Text API Reference](API-Text-API-Reference)** - Sending commands
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec details
+- **[API Overview](API-Overview)** - API architecture
+- **[Text API Reference](Text-API-Reference)** - Sending commands
+- **[Configuration Syntax](Configuration-Syntax)** - Process configuration
+- **[FlowSpec Overview](FlowSpec-Overview)** - FlowSpec details
 
 ---
 
-**Need to send commands?** See [Text API Reference](API-Text-API-Reference) →
+**Need to send commands?** See [Text API Reference](Text-API-Reference) →
 
 ---
 

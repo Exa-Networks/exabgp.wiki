@@ -272,10 +272,10 @@ ExaBGP is **battle-tested** and **production-ready** for networks of all sizes.
 
 ## See Also
 
-- [Community Projects](Community-Projects) - Tools and integrations built with ExaBGP
-- [Use Cases: DDoS Mitigation](Use-Cases-DDoS-Mitigation) - FlowSpec implementation guide
-- [Use Cases: Service High Availability](Use-Cases-Service-High-Availability) - Health check patterns
-- [Integration: Kubernetes](Integration-Kubernetes) - K8s deployment guide
+- [Community Projects](Projects) - Tools and integrations built with ExaBGP
+- [Use Cases: DDoS Mitigation](DDoS-Mitigation) - FlowSpec implementation guide
+- [Use Cases: Service High Availability](Service-High-Availability) - Health check patterns
+- [Integration: Kubernetes](Kubernetes) - K8s deployment guide
 
 ---
 

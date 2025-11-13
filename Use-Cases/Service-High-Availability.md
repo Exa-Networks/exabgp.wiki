@@ -284,7 +284,7 @@ If Region B fails → all traffic to Region A
 > exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32 --rise 3 --fall 2
 > ```
 >
-> See [Healthcheck Module](Tools-Healthcheck-Module) for complete documentation with examples.
+> See [Healthcheck Module](Healthcheck-Module) for complete documentation with examples.
 >
 > **Custom scripts** (shown below) are only needed for complex logic (10% of use cases). For most deployments, **use the built-in module**.
 
@@ -1162,23 +1162,23 @@ router bgp 65000
 
 ### Learn More
 
-- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns
-- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - DDoS protection
-- **[Quick Start](Getting-Started-Quick-Start)** - Getting started
+- **[Anycast Management](Anycast-Management)** - Anycast patterns
+- **[DDoS Mitigation](DDoS-Mitigation)** - DDoS protection
+- **[Quick Start](Quick-Start)** - Getting started
 
 ### Operations
 
-- **[Debugging](Operations-Debugging)** - Troubleshooting
-- **[Monitoring](Operations-Monitoring)** - Monitoring setup
+- **[Debugging](Debugging)** - Troubleshooting
+- **[Monitoring](Monitoring)** - Monitoring setup
 
 ### Configuration
 
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Config reference
-- **[API Overview](API-API-Overview)** - API patterns
+- **[Configuration Syntax](Configuration-Syntax)** - Config reference
+- **[API Overview](API-Overview)** - API patterns
 
 ---
 
-**Ready to implement HA?** See [Quick Start](Getting-Started-Quick-Start) →
+**Ready to implement HA?** See [Quick Start](Quick-Start) →
 
 ---
 

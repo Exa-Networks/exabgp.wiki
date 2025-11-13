@@ -765,10 +765,10 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 
 ### ExaBGP Documentation
 
-- [IPv6 Multicast](Address-Families-Multicast-IPv6-Multicast) - IPv6 multicast address family
-- [Text API Reference](API-Text-API-Reference#multicast) - API commands for multicast
-- [JSON API Reference](API-JSON-API-Reference) - JSON message format
-- [Configuration Syntax](Configuration-Configuration-Syntax#address-families) - Family configuration
+- [IPv6 Multicast](IPv6-Multicast) - IPv6 multicast address family
+- [Text API Reference](Text-API-Reference#multicast) - API commands for multicast
+- [JSON API Reference](JSON-API-Reference) - JSON message format
+- [Configuration Syntax](Configuration-Syntax#address-families) - Family configuration
 
 ### Related Address Families
 
@@ -782,13 +782,13 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting multicast issues
-- [Monitoring](Operations-Monitoring) - Monitoring multicast routes
+- [Debugging](Debugging) - Troubleshooting multicast issues
+- [Monitoring](Monitoring) - Monitoring multicast routes
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

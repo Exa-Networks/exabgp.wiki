@@ -233,9 +233,9 @@ The BGP ecosystem offers a rich variety of open source implementations, each des
 **Recommendation**: **Best choice for automation, FlowSpec, anycast, and programmable BGP.**
 
 For complete ExaBGP documentation, see:
-- [Getting Started](Getting-Started/Quick-Start)
-- [API Documentation](API/API-Overview)
-- [FlowSpec Guide](Address-Families/FlowSpec/FlowSpec-Overview)
+- [Getting Started](Quick-Start)
+- [API Documentation](API-Overview)
+- [FlowSpec Guide](FlowSpec-Overview)
 
 ---
 
@@ -992,10 +992,10 @@ MRT/BGP data parser library written in Rust. **NOT a BGP daemon** - this is a li
 
 **ExaBGP Documentation**:
 - [Home](Home) - Main documentation hub
-- [Getting Started](Getting-Started/Quick-Start) - Quick start guide
-- [API Overview](API/API-Overview) - ExaBGP's unique API
-- [FlowSpec](Address-Families/FlowSpec/FlowSpec-Overview) - DDoS mitigation
-- [Use Cases](Use-Cases/Anycast-Management) - Real-world examples
+- [Getting Started](Quick-Start) - Quick start guide
+- [API Overview](API-Overview) - ExaBGP's unique API
+- [FlowSpec](FlowSpec-Overview) - DDoS mitigation
+- [Use Cases](Anycast-Management) - Real-world examples
 
 **External Resources**:
 - [BIRD Documentation](http://bird.network.cz/)

@@ -281,7 +281,7 @@ ExaBGP features prominently in several technical articles by Vincent Bernat:
 **URL**: https://github.com/YoshiyukiYamauchi/mrtparse
 **Description**: Convert MRT (Multi-Threaded Routing Toolkit) format dumps to ExaBGP configuration format.
 
-**Use Case**: Import BGP table snapshots from MRT dumps (see [MRT Format](Integration-MRT-Format))
+**Use Case**: Import BGP table snapshots from MRT dumps (see [MRT Format](MRT-Format))
 
 ### IOS2ExaBGP
 **URL**: https://github.com/lochiiconnectivity/ios2exa
@@ -316,10 +316,10 @@ ExaBGP features prominently in several technical articles by Vincent Bernat:
 
 ## See Also
 
-- [Production Users](Community-Production-Users) - Organizations using ExaBGP
-- [BGP Ecosystem](Reference-BGP-Ecosystem) - Alternative BGP implementations
-- [Integration: Docker](Integration-Docker) - Docker deployment patterns
-- [Integration: Kubernetes](Integration-Kubernetes) - Kubernetes deployment patterns
+- [Production Users](Production-Users) - Organizations using ExaBGP
+- [BGP Ecosystem](BGP-Ecosystem) - Alternative BGP implementations
+- [Integration: Docker](Docker) - Docker deployment patterns
+- [Integration: Kubernetes](Kubernetes) - Kubernetes deployment patterns
 
 ---
 

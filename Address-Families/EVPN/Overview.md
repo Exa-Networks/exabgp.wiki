@@ -730,9 +730,9 @@ label [ 10000 ]  # VNI for VXLAN
 
 ### ExaBGP Documentation
 
-- [EVPN Configuration](Configuration-Configuration-Syntax#evpn) - Detailed configuration syntax
-- [Text API Reference](API-Text-API-Reference#evpn) - Text API commands for EVPN
-- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [EVPN Configuration](Configuration-Syntax#evpn) - Detailed configuration syntax
+- [Text API Reference](Text-API-Reference#evpn) - Text API commands for EVPN
+- [JSON API Reference](JSON-API-Reference) - JSON message format
 - [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN comparison
 
 ### Use Cases
@@ -742,13 +742,13 @@ label [ 10000 ]  # VNI for VXLAN
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting EVPN issues
-- [Monitoring](Operations-Monitoring) - Monitoring EVPN routes
+- [Debugging](Debugging) - Troubleshooting EVPN issues
+- [Monitoring](Monitoring) - Monitoring EVPN routes
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

@@ -770,11 +770,11 @@ ff0e::/16  Global        (internet-wide)
 
 ### ExaBGP Documentation
 
-- [IPv4 Multicast](Address-Families-Multicast-IPv4-Multicast) - IPv4 multicast address family
+- [IPv4 Multicast](IPv4-Multicast) - IPv4 multicast address family
 - [IPv6 Unicast](IPv6-Unicast) - IPv6 unicast routing
-- [Text API Reference](API-Text-API-Reference#multicast) - API commands for multicast
-- [JSON API Reference](API-JSON-API-Reference) - JSON message format
-- [Configuration Syntax](Configuration-Configuration-Syntax#address-families) - Family configuration
+- [Text API Reference](Text-API-Reference#multicast) - API commands for multicast
+- [JSON API Reference](JSON-API-Reference) - JSON message format
+- [Configuration Syntax](Configuration-Syntax#address-families) - Family configuration
 
 ### Related Address Families
 
@@ -787,13 +787,13 @@ ff0e::/16  Global        (internet-wide)
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting IPv6 multicast issues
-- [Monitoring](Operations-Monitoring) - Monitoring IPv6 multicast routes
+- [Debugging](Debugging) - Troubleshooting IPv6 multicast issues
+- [Monitoring](Monitoring) - Monitoring IPv6 multicast routes
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

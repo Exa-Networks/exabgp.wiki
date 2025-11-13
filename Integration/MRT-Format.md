@@ -282,10 +282,10 @@ exabgp internet-table.conf
 
 ## See Also
 
-- [Community Projects](Community-Projects) - MRTparse and IOS2ExaBGP listed under Interoperability
-- [Configuration: Configuration Syntax](Configuration-Configuration-Syntax) - ExaBGP config format
-- [Reference: Examples Index](Reference-Examples-Index) - ExaBGP configuration examples
-- [Operations: Debugging](Operations-Debugging) - Testing configurations
+- [Community Projects](Projects) - MRTparse and IOS2ExaBGP listed under Interoperability
+- [Configuration: Configuration Syntax](Configuration-Syntax) - ExaBGP config format
+- [Reference: Examples Index](Examples-Index) - ExaBGP configuration examples
+- [Operations: Debugging](Debugging) - Testing configurations
 
 ---
 

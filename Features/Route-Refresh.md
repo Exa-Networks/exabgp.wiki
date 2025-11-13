@@ -793,10 +793,10 @@ refresher.request_refresh("ipv4", "unicast")
 
 ## See Also
 
-- [Graceful Restart](Features-Graceful-Restart) - Graceful restart capability
-- [API Commands](API-API-Commands) - All API commands including route-refresh
-- [Configuration Syntax](Configuration-Configuration-Syntax) - Complete configuration reference
-- [API Overview](API-API-Overview) - API architecture and integration
+- [Graceful Restart](Graceful-Restart) - Graceful restart capability
+- [API Commands](API-Commands) - All API commands including route-refresh
+- [Configuration Syntax](Configuration-Syntax) - Complete configuration reference
+- [API Overview](API-Overview) - API architecture and integration
 
 ---
 

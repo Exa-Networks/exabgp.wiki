@@ -1120,23 +1120,23 @@ then {
 
 ### Learn More
 
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Introduction to FlowSpec
-- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - What to do with matched traffic
-- **[DDoS Mitigation Guide](Use-Cases-DDoS-Mitigation)** - Complete mitigation workflow
+- **[FlowSpec Overview](FlowSpec-Overview)** - Introduction to FlowSpec
+- **[Actions Reference](Actions-Reference)** - What to do with matched traffic
+- **[DDoS Mitigation Guide](DDoS-Mitigation)** - Complete mitigation workflow
 
 ### API Reference
 
-- **[Text API Reference](API-Text-API-Reference)** - FlowSpec API commands
-- **[API Commands](API-API-Commands)** - Command reference
+- **[Text API Reference](Text-API-Reference)** - FlowSpec API commands
+- **[API Commands](API-Commands)** - Command reference
 
 ### Examples
 
-- **[Quick Start](Getting-Started-Quick-Start)** - First FlowSpec rule
-- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
+- **[Quick Start](Quick-Start)** - First FlowSpec rule
+- **[Production Best Practices](Production-Best-Practices)** - Production deployment
 
 ---
 
-**Ready to define actions?** See [Actions Reference](Address-Families-FlowSpec-Actions-Reference) →
+**Ready to define actions?** See [Actions Reference](Actions-Reference) →
 
 ---
 

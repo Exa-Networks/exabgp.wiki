@@ -6,7 +6,7 @@
 >
 > - **ExaBGP 4.x (Stable - Recommended):** Production-ready. All examples work as-is. ACK enabled by default.
 > - **ExaBGP 5.x/main (Development):** Same API and config as 4.x. ACK enabled by default (same as 4.x).
-> - **Version 3.x:** Deprecated. See [Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences) for upgrade guidance.
+> - **Version 3.x:** Deprecated. See [Version Differences](First-BGP-Session#exabgp-version-differences) for upgrade guidance.
 >
 > **New users:** Start with ExaBGP 4.x for production. Configuration and API are 100% compatible between 4.x and 5.x.
 
@@ -261,7 +261,7 @@ exabgp /etc/exabgp/exabgp.conf
 > - ✅ Execution hooks for alerts
 > - ✅ Configuration file support
 >
-> **See:** **[Built-in Healthcheck Module](Tools-Healthcheck-Module#built-in-healthcheck-module)** for complete documentation.
+> **See:** **[Built-in Healthcheck Module](Healthcheck-Module#built-in-healthcheck-module)** for complete documentation.
 >
 > **Custom scripts** (like above) are only needed for complex logic. For 90% of use cases, **use the built-in module**!
 
@@ -352,22 +352,22 @@ print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 200")
 
 ### 📚 Learn More
 
-- **[Installation Guide](Getting-Started-Installation-Guide)** - Detailed installation for all platforms
-- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step BGP fundamentals
-- **[API Overview](API-API-Overview)** - Complete API documentation
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Full configuration reference
+- **[Installation Guide](Installation-Guide)** - Detailed installation for all platforms
+- **[First BGP Session](First-BGP-Session)** - Step-by-step BGP fundamentals
+- **[API Overview](API-Overview)** - Complete API documentation
+- **[Configuration Syntax](Configuration-Syntax)** - Full configuration reference
 
 ### 🎯 Explore Use Cases
 
-- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - FlowSpec for automated DDoS response
-- **[High Availability](Use-Cases-Service-High-Availability)** - Health checks and anycast
-- **[Load Balancing](Use-Cases-Anycast-Management)** - BGP-based load distribution
+- **[DDoS Mitigation](DDoS-Mitigation)** - FlowSpec for automated DDoS response
+- **[High Availability](Service-High-Availability)** - Health checks and anycast
+- **[Load Balancing](Anycast-Management)** - BGP-based load distribution
 
 ### 🔧 Dive Deeper
 
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Traffic filtering with BGP
-- **[Text API Reference](API-Text-API-Reference)** - All API commands
-- **[98 Configuration Examples](Reference-Examples-Index)** - Real-world configs
+- **[FlowSpec Overview](FlowSpec-Overview)** - Traffic filtering with BGP
+- **[Text API Reference](Text-API-Reference)** - All API commands
+- **[98 Configuration Examples](Examples-Index)** - Real-world configs
 
 ### 🌐 Community
 
@@ -499,7 +499,7 @@ tail -f /var/log/exabgp.log
 
 **Need help?** Check the [FAQ](FAQ) or ask on [Slack](https://exabgp.slack.com).
 
-**Ready to learn more?** Continue to [Installation Guide](Getting-Started-Installation-Guide) →
+**Ready to learn more?** Continue to [Installation Guide](Installation-Guide) →
 
 ---
 

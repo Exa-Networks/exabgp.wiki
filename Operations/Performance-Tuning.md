@@ -635,7 +635,7 @@ sys.stdout.flush()
 
 **Performance gain**: 10-100x faster for bulk operations. Single command reduces parsing overhead significantly.
 
-**See also**: [Bulk Announcements Documentation](API-Text-API-Reference#bulk-announcements-announce-attributes--nlri)
+**See also**: [Bulk Announcements Documentation](Text-API-Reference#bulk-announcements-announce-attributes--nlri)
 
 **3. Use buffered I/O:**
 
@@ -1060,9 +1060,9 @@ hold-time 90;  # Down from 180
 
 ### Learn More
 
-- **[Monitoring](Operations-Monitoring)** - Monitor ExaBGP performance
-- **[Debugging](Operations-Debugging)** - Troubleshooting guide
-- **[Service HA](Use-Cases-Service-High-Availability)** - High availability patterns
+- **[Monitoring](Monitoring)** - Monitor ExaBGP performance
+- **[Debugging](Debugging)** - Troubleshooting guide
+- **[Service HA](Service-High-Availability)** - High availability patterns
 
 ### Tools
 

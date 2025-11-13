@@ -1623,17 +1623,17 @@ if __name__ == '__main__':
 
 ## See Also
 
-- **[API Overview](API-API-Overview)** - API architecture and concepts
-- **[Text API Reference](API-Text-API-Reference)** - Command syntax reference
-- **[JSON API Reference](API-JSON-API-Reference)** - JSON message format
-- **[Error Handling](API-Error-Handling)** - Comprehensive error handling guide
-- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
-- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA patterns
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Process configuration
+- **[API Overview](API-Overview)** - API architecture and concepts
+- **[Text API Reference](Text-API-Reference)** - Command syntax reference
+- **[JSON API Reference](JSON-API-Reference)** - JSON message format
+- **[Error Handling](Error-Handling)** - Comprehensive error handling guide
+- **[Production Best Practices](Production-Best-Practices)** - Production deployment
+- **[Service High Availability](Service-High-Availability)** - HA patterns
+- **[Configuration Syntax](Configuration-Syntax)** - Process configuration
 
 ---
 
-**Ready for production?** See [Production Best Practices](API-Production-Best-Practices) →
+**Ready for production?** See [Production Best Practices](Production-Best-Practices) →
 
 ---
 

@@ -4,7 +4,7 @@
 
 BGP Communities are optional transitive path attributes that enable policy-based routing and traffic engineering. This document explains **what communities are**, **how they work in BGP**, and **how they affect routing decisions** - independent of ExaBGP implementation.
 
-> 💡 **For ExaBGP Usage**: See [Features: Communities](Features-Communities) for ExaBGP configuration, API commands, and examples.
+> 💡 **For ExaBGP Usage**: See [Features: Communities](Communities) for ExaBGP configuration, API commands, and examples.
 
 ---
 
@@ -514,10 +514,10 @@ Router applies traffic filtering based on Extended Communities
 
 ## See Also
 
-- [Features: Communities](Features-Communities) - **ExaBGP community configuration and API usage**
-- [Reference: Extended Communities](Reference-Extended-Communities) - Extended community RFC specifications
-- [Address Families: FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview) - FlowSpec uses Extended Communities
-- [Use Cases: Traffic Engineering](Use-Cases-Traffic-Engineering) - Traffic engineering with communities
+- [Features: Communities](Communities) - **ExaBGP community configuration and API usage**
+- [Reference: Extended Communities](Extended-Communities) - Extended community RFC specifications
+- [Address Families: FlowSpec](FlowSpec-Overview) - FlowSpec uses Extended Communities
+- [Use Cases: Traffic Engineering](Traffic-Engineering) - Traffic engineering with communities
 
 ---
 

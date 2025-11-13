@@ -1239,23 +1239,23 @@ show ip bgp 203.0.113.0 bestpath
 
 ### Learn More
 
-- **[Load Balancing](Use-Cases-Load-Balancing)** - Load distribution patterns
-- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA architectures
-- **[SDN Integration](Use-Cases-SDN-Integration)** - SDN controller integration
+- **[Load Balancing](Load-Balancing)** - Load distribution patterns
+- **[Service High Availability](Service-High-Availability)** - HA architectures
+- **[SDN Integration](SDN-Integration)** - SDN controller integration
 
 ### Operations
 
-- **[Monitoring](Operations-Monitoring)** - Monitoring setup
-- **[Debugging](Operations-Debugging)** - Troubleshooting guide
+- **[Monitoring](Monitoring)** - Monitoring setup
+- **[Debugging](Debugging)** - Troubleshooting guide
 
 ### Configuration
 
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Config reference
-- **[API Overview](API-API-Overview)** - API patterns
+- **[Configuration Syntax](Configuration-Syntax)** - Config reference
+- **[API Overview](API-Overview)** - API patterns
 
 ---
 
-**Ready to implement traffic engineering?** See [Quick Start](Getting-Started-Quick-Start) →
+**Ready to implement traffic engineering?** See [Quick Start](Quick-Start) →
 
 ---
 

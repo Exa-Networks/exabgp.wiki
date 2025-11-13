@@ -778,9 +778,9 @@ For large-scale deployments (1000+ MACs, 50+ sites), consider migrating to EVPN 
 
 ### ExaBGP Documentation
 
-- [VPLS Configuration](Configuration-Configuration-Syntax#vpls) - Detailed VPLS configuration syntax
-- [Text API Reference](API-Text-API-Reference#vpls) - Text API commands for VPLS
-- [JSON API Reference](API-JSON-API-Reference) - JSON message format
+- [VPLS Configuration](Configuration-Syntax#vpls) - Detailed VPLS configuration syntax
+- [Text API Reference](Text-API-Reference#vpls) - Text API commands for VPLS
+- [JSON API Reference](JSON-API-Reference) - JSON message format
 - [EVPN Overview](EVPN-Overview) - Modern alternative to VPLS
 - [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN comparison
 
@@ -791,13 +791,13 @@ For large-scale deployments (1000+ MACs, 50+ sites), consider migrating to EVPN 
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting VPLS issues
-- [Monitoring](Operations-Monitoring) - Monitoring VPLS routes
+- [Debugging](Debugging) - Troubleshooting VPLS issues
+- [Monitoring](Monitoring) - Monitoring VPLS routes
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

@@ -840,9 +840,9 @@ Savings: 99.8% reduction in routes sent to PEs
 
 - [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN with RT usage
 - [EVPN Overview](EVPN-Overview) - EVPN with RT-Constraint
-- [Text API Reference](API-Text-API-Reference#rt-constraint) - API commands for RT-Constraint
-- [JSON API Reference](API-JSON-API-Reference) - JSON message format
-- [Configuration Syntax](Configuration-Configuration-Syntax#address-families) - Family configuration
+- [Text API Reference](Text-API-Reference#rt-constraint) - API commands for RT-Constraint
+- [JSON API Reference](JSON-API-Reference) - JSON message format
+- [Configuration Syntax](Configuration-Syntax#address-families) - Family configuration
 
 ### Use Cases
 
@@ -851,13 +851,13 @@ Savings: 99.8% reduction in routes sent to PEs
 
 ### Operations
 
-- [Debugging](Operations-Debugging) - Troubleshooting RT-Constraint issues
-- [Monitoring](Operations-Monitoring) - Monitoring RT-Constraint routes
+- [Debugging](Debugging) - Troubleshooting RT-Constraint issues
+- [Monitoring](Monitoring) - Monitoring RT-Constraint routes
 
 ### Getting Started
 
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic BGP setup
-- [Quick Start](Getting-Started-Quick-Start) - 5-minute tutorial
+- [First BGP Session](First-BGP-Session) - Basic BGP setup
+- [Quick Start](Quick-Start) - 5-minute tutorial
 
 ---
 

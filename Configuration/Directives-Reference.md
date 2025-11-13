@@ -2,7 +2,7 @@
 
 **A-Z alphabetical reference for all ExaBGP configuration directives**
 
-> 📚 **For complete configuration examples**, see [Configuration Syntax](Configuration-Configuration-Syntax)
+> 📚 **For complete configuration examples**, see [Configuration Syntax](Configuration-Syntax)
 
 ---
 
@@ -75,7 +75,7 @@ encoder = text      # Default encoder: text or json
 - `encoder`: `text` or `json`
 
 **See also:**
-- [API Overview - Command Acknowledgment](API-API-Overview#command-acknowledgment-ack-feature)
+- [API Overview - Command Acknowledgment](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -454,7 +454,7 @@ neighbor 192.168.1.1 {
 - Multiple processes can be specified
 
 **See also:**
-- [API Overview](API-API-Overview)
+- [API Overview](API-Overview)
 
 ---
 
@@ -527,8 +527,8 @@ encoder json;
 ```
 
 **See also:**
-- [Text API Reference](API-Text-API-Reference)
-- [JSON API Reference](API-JSON-API-Reference)
+- [Text API Reference](Text-API-Reference)
+- [JSON API Reference](JSON-API-Reference)
 
 ---
 
@@ -795,9 +795,9 @@ neighbor 192.168.1.1 {
 ```
 
 **See also:**
-- [FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)
-- [Match Conditions Reference](Address-Families-FlowSpec-Match-Conditions)
-- [Actions Reference](Address-Families-FlowSpec-Actions-Reference)
+- [FlowSpec Overview](FlowSpec-Overview)
+- [Match Conditions Reference](Match-Conditions)
+- [Actions Reference](Actions-Reference)
 
 ---
 
@@ -1101,20 +1101,20 @@ neighbor 192.168.1.3 {
 
 ### Learn More
 
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - Complete syntax guide
-- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step setup
-- **[API Overview](API-API-Overview)** - API architecture
+- **[Configuration Syntax](Configuration-Syntax)** - Complete syntax guide
+- **[First BGP Session](First-BGP-Session)** - Step-by-step setup
+- **[API Overview](API-Overview)** - API architecture
 
 ### Address Families
 
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - FlowSpec configuration
-- **[IPv4 Unicast](Address-Families-IPv4-Unicast)** - IPv4 unicast routes
-- **[L3VPN](Address-Families-L3VPN-Overview)** - MPLS L3VPN
+- **[FlowSpec Overview](FlowSpec-Overview)** - FlowSpec configuration
+- **[IPv4 Unicast](Unicast)** - IPv4 unicast routes
+- **[L3VPN](Overview)** - MPLS L3VPN
 
 ### Examples
 
-- **[Quick Start](Getting-Started-Quick-Start)** - First configuration
-- **[Installation Guide](Getting-Started-Installation-Guide)** - Install and configure
+- **[Quick Start](Quick-Start)** - First configuration
+- **[Installation Guide](Installation-Guide)** - Install and configure
 
 ---
 

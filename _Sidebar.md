@@ -3,70 +3,70 @@
 ---
 
 **🚀 Getting Started**
-- [Quick Start](Getting-Started-Quick-Start)
-- [Installation Guide](Getting-Started-Installation-Guide)
-- [Building From Source](Getting-Started-Building-From-Source)
-- [First BGP Session](Getting-Started-First-BGP-Session)
-- ⭐ **[Healthcheck Tool](Tools-Healthcheck-Module)**
+- [Quick Start](Quick-Start)
+- [Installation Guide](Installation-Guide)
+- [Building From Source](Building-From-Source)
+- [First BGP Session](First-BGP-Session)
+- ⭐ **[Healthcheck Tool](Healthcheck-Module)**
 
 ---
 
 **🔧 API**
-- [API Overview](API-API-Overview)
-- [Text API Reference](API-Text-API-Reference)
-- [JSON API Reference](API-JSON-API-Reference)
-- [Command Reference](API-API-Commands)
+- [API Overview](API-Overview)
+- [Text API Reference](Text-API-Reference)
+- [JSON API Reference](JSON-API-Reference)
+- [Command Reference](API-Commands)
 
 ---
 
 **🛡️ Use Cases**
-- [DDoS Mitigation](Use-Cases-DDoS-Mitigation)
-- [Anycast Management](Use-Cases-Anycast-Management)
-- [Service HA](Use-Cases-Service-High-Availability)
+- [DDoS Mitigation](DDoS-Mitigation)
+- [Anycast Management](Anycast-Management)
+- [Service HA](Service-High-Availability)
 
 ---
 
 **🌐 Address Families**
-- **[FlowSpec](Address-Families-FlowSpec-FlowSpec-Overview)**
-  - [Match Conditions](Address-Families-FlowSpec-Match-Conditions)
-  - [Actions Reference](Address-Families-FlowSpec-Actions-Reference)
+- **[FlowSpec](FlowSpec-Overview)**
+  - [Match Conditions](Match-Conditions)
+  - [Actions Reference](Actions-Reference)
 
 ---
 
 **⚙️ Configuration**
-- [Configuration Syntax](Configuration-Configuration-Syntax)
-- [Directives A-Z](Configuration-Directives-Reference)
+- [Configuration Syntax](Configuration-Syntax)
+- [Directives A-Z](Directives-Reference)
 
 ---
 
 **🔍 Operations**
-- [Debugging](Operations-Debugging)
-- [Monitoring](Operations-Monitoring)
+- [Debugging](Debugging)
+- [Monitoring](Monitoring)
 
 ---
 
 **📚 Reference**
-- [Architecture](Reference-Architecture)
-- [BGP State Machine](Reference-BGP-State-Machine)
-- [Communities (RFC)](Reference-Communities)
-- [Extended Communities](Reference-Extended-Communities)
-- [BGP Ecosystem](Reference-BGP-Ecosystem)
-- [Capabilities (AFI/SAFI)](Reference-Capabilities)
+- [Architecture](Architecture)
+- [BGP State Machine](BGP-State-Machine)
+- [Communities (RFC)](Communities)
+- [Extended Communities](Extended-Communities)
+- [BGP Ecosystem](BGP-Ecosystem)
+- [Capabilities (AFI/SAFI)](Capabilities)
 - [RFC Support](RFC-Information)
 
 ---
 
 **🔄 Migration**
-- [Migration Guide](Migration-Migration-Guide)
-- [3.x → 4.x](Migration-From-3.4-to-4.x)
-- [4.x → 5.x](Migration-From-4.x-to-5.x)
-- [Breaking Changes](Migration-Breaking-Changes)
+- [Migration Guide](Migration-Guide)
+- [3.x → 4.x](From-3.4-to-4.x)
+- [4.x → 5.x](From-4.x-to-5.x)
+- [Breaking Changes](Breaking-Changes)
 
 ---
 
 **🌍 Community**
-- [Community Projects](Community-Projects)
-- [Production Users](Community-Production-Users)
+- [Community Projects](Projects)
+- [Production Users](Production-Users)
 
 ---
 

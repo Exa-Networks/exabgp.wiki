@@ -13,7 +13,7 @@ Health checks are essential for reliable ExaBGP deployments, ensuring routes are
 >
 > **For production deployments:**
 > - **Option 1 (Simpler):** Disable ACK with `export exabgp.api.ack=false` - suitable for simple health checks
-> - **Option 2 (Recommended):** Read ACK responses for reliability - See [ACK Feature Guide](API-API-Overview#command-acknowledgment-ack-feature)
+> - **Option 2 (Recommended):** Read ACK responses for reliability - See [ACK Feature Guide](API-Overview#command-acknowledgment-ack-feature)
 >
 > **All examples work on both 4.x and 5.x** (you may want to disable ACK for simpler code).
 
@@ -1323,10 +1323,10 @@ logging.info("Health check passed", extra={'check': 'http', 'url': 'http://local
 
 ## See Also
 
-- [Service High Availability](Use-Cases-Service-High-Availability) - HA patterns
-- [Anycast Management](Use-Cases-Anycast-Management) - Anycast with health checks
-- [Production Best Practices](API-Production-Best-Practices) - Production deployment
-- [Common Pitfalls](Getting-Started-Common-Pitfalls) - Common mistakes to avoid
+- [Service High Availability](Service-High-Availability) - HA patterns
+- [Anycast Management](Anycast-Management) - Anycast with health checks
+- [Production Best Practices](Production-Best-Practices) - Production deployment
+- [Common Pitfalls](Common-Pitfalls) - Common mistakes to avoid
 
 ---
 

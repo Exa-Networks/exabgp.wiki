@@ -314,7 +314,7 @@ flush adj-rib out
 - **Option 1**: Update programs to read ACK responses (recommended)
 - **Option 2**: Disable ACK with `export exabgp.api.ack=false`
 
-See [ACK Feature Documentation](API-API-Overview#command-acknowledgment-ack-feature) for details.
+See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for details.
 
 ---
 
@@ -366,7 +366,7 @@ pip3 install .
 
 **Manual updates**:
 1. Read through your 3.x configuration
-2. Check configuration syntax in [Configuration Syntax Guide](Configuration-Configuration-Syntax)
+2. Check configuration syntax in [Configuration Syntax Guide](Configuration-Syntax)
 3. Update process blocks to use `api { }` structure
 4. Add `encoder` directive to process blocks
 5. Verify family statements
@@ -770,10 +770,10 @@ Once stable on 4.x:
 
 ### Resources
 
-- **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Complete 3.x vs 4.x comparison
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - 4.x configuration reference
-- **[API Overview](API-API-Overview)** - 4.x API documentation
-- **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Troubleshooting guide
+- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Complete 3.x vs 4.x comparison
+- **[Configuration Syntax](Configuration-Syntax)** - 4.x configuration reference
+- **[API Overview](API-Overview)** - 4.x API documentation
+- **[Common Pitfalls](Common-Pitfalls)** - Troubleshooting guide
 
 ### Community Support
 
@@ -785,9 +785,9 @@ Once stable on 4.x:
 
 ## See Also
 
-- **[Migration Guide](Migration-Migration-Guide)** - Main migration entry page
-- **[Breaking Changes Reference](Migration-Breaking-Changes)** - All breaking changes
-- **[4.x to 5.x Migration](Migration-From-4.x-to-5.x)** - Upgrading to development branch (optional)
+- **[Migration Guide](Migration-Guide)** - Main migration entry page
+- **[Breaking Changes Reference](Breaking-Changes)** - All breaking changes
+- **[4.x to 5.x Migration](From-4.x-to-5.x)** - Upgrading to development branch (optional)
 
 ---
 

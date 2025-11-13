@@ -790,7 +790,7 @@ export exabgp.api.ack=false
 exabgp /etc/exabgp/exabgp.conf
 ```
 
-**See:** [ACK Feature Documentation](API-API-Overview#command-acknowledgment-ack-feature) for details.
+**See:** [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for details.
 
 ---
 
@@ -798,10 +798,10 @@ exabgp /etc/exabgp/exabgp.conf
 
 ### Documentation
 
-- [Debugging Guide](Operations-Debugging) - Troubleshooting techniques
-- [First BGP Session](Getting-Started-First-BGP-Session) - Basic setup guide
-- [API Overview](API-API-Overview) - API programming guide
-- [Production Best Practices](API-Production-Best-Practices) - Production deployment
+- [Debugging Guide](Debugging) - Troubleshooting techniques
+- [First BGP Session](First-BGP-Session) - Basic setup guide
+- [API Overview](API-Overview) - API programming guide
+- [Production Best Practices](Production-Best-Practices) - Production deployment
 
 ### Getting Help
 

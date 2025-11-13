@@ -29,18 +29,18 @@ ExaBGP has different major versions with important differences:
 
 - **4.x (Recommended):** Current stable release. Production-ready. ACK enabled by default.
 - **5.x/main (Development):** Same API and config as 4.x. Use for testing new features only.
-- **3.x (Deprecated):** No longer maintained. See [Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences) for upgrade guidance.
+- **3.x (Deprecated):** No longer maintained. See [Version Differences](First-BGP-Session#exabgp-version-differences) for upgrade guidance.
 
 **New users:** Start with ExaBGP 4.x for production use. 4.x and 5.x are fully compatible (no breaking changes).
 
 ## Quick Navigation
 
 ### New to ExaBGP?
-- **[5-Minute Quick Start](Getting-Started-Quick-Start)** - Get your first BGP session running
-- **[Installation Guide](Getting-Started-Installation-Guide)** - Detailed installation instructions
-- **[Building From Source](Getting-Started-Building-From-Source)** - Compile ExaBGP, create .deb/.rpm packages
-- **[First BGP Session](Getting-Started-First-BGP-Session)** - Step-by-step walkthrough with version differences
-- **[Common Pitfalls](Getting-Started-Common-Pitfalls)** - Avoid frequent mistakes
+- **[5-Minute Quick Start](Quick-Start)** - Get your first BGP session running
+- **[Installation Guide](Installation-Guide)** - Detailed installation instructions
+- **[Building From Source](Building-From-Source)** - Compile ExaBGP, create .deb/.rpm packages
+- **[First BGP Session](First-BGP-Session)** - Step-by-step walkthrough with version differences
+- **[Common Pitfalls](Common-Pitfalls)** - Avoid frequent mistakes
 
 ### ⭐ Most Popular Feature: Health Checks
 
@@ -51,115 +51,115 @@ ExaBGP has different major versions with important differences:
 exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 ```
 
-- **[Healthcheck Module](Tools-Healthcheck-Module)** - **Built-in healthcheck tool (zero code required!)** ⭐
-- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA with automatic failover
-- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast with health-based route control
+- **[Healthcheck Module](Healthcheck-Module)** - **Built-in healthcheck tool (zero code required!)** ⭐
+- **[Service High Availability](Service-High-Availability)** - HA with automatic failover
+- **[Anycast Management](Anycast-Management)** - Anycast with health-based route control
 - **[Vincent Bernat's Health Check Guide](https://vincent.bernat.ch/en/blog/2013-exabgp-highavailability)** - Excellent real-world patterns
 
 **Why health checks matter:** ExaBGP's killer feature is automatic route announcement/withdrawal based on service health. Your application controls its own BGP routing - announce when healthy, withdraw when failing. No manual intervention, no external monitoring required.
 
 ### Configuration
-- **[Configuration Syntax](Configuration-Configuration-Syntax)** - File format and syntax
-- **[Neighbor Configuration](Configuration-Neighbor-Configuration)** - Neighbor settings
-- **[Templates & Inheritance](Configuration-Templates-and-Inheritance)** - Template system
-- **[Directives Reference](Configuration-Directives-Reference)** - A-Z directive listing
+- **[Configuration Syntax](Configuration-Syntax)** - File format and syntax
+- **[Neighbor Configuration](Neighbor-Configuration)** - Neighbor settings
+- **[Templates & Inheritance](Templates-and-Inheritance)** - Template system
+- **[Directives Reference](Directives-Reference)** - A-Z directive listing
 
 ### API Documentation
-- **[API Overview](API-API-Overview)** - API concepts, architecture, and ACK feature
-- **[Text API Reference](API-Text-API-Reference)** - Text format complete reference
-- **[JSON API Reference](API-JSON-API-Reference)** - JSON format complete reference
-- **[API Commands](API-API-Commands)** - All commands documented
-- **[Writing API Programs](API-Writing-API-Programs)** - Best practices for 4.x and 5.x
-- **[Error Handling](API-Error-Handling)** - API error handling
-- **[Production Best Practices](API-Production-Best-Practices)** - Production deployment
+- **[API Overview](API-Overview)** - API concepts, architecture, and ACK feature
+- **[Text API Reference](Text-API-Reference)** - Text format complete reference
+- **[JSON API Reference](JSON-API-Reference)** - JSON format complete reference
+- **[API Commands](API-Commands)** - All commands documented
+- **[Writing API Programs](Writing-API-Programs)** - Best practices for 4.x and 5.x
+- **[Error Handling](Error-Handling)** - API error handling
+- **[Production Best Practices](Production-Best-Practices)** - Production deployment
 
 ### Address Families
 
 #### Basic Address Families
-- **[IPv4 Unicast](Address-Families-IPv4-Unicast)** - IPv4 unicast routing
-- **[IPv6 Unicast](Address-Families-IPv6-Unicast)** - IPv6 unicast routing
+- **[IPv4 Unicast](Unicast)** - IPv4 unicast routing
+- **[IPv6 Unicast](Unicast)** - IPv6 unicast routing
 
 #### FlowSpec
-- **[FlowSpec Overview](Address-Families-FlowSpec-FlowSpec-Overview)** - Introduction to FlowSpec
-- **[Match Conditions](Address-Families-FlowSpec-Match-Conditions)** - All match types
-- **[Actions Reference](Address-Families-FlowSpec-Actions-Reference)** - All actions
+- **[FlowSpec Overview](FlowSpec-Overview)** - Introduction to FlowSpec
+- **[Match Conditions](Match-Conditions)** - All match types
+- **[Actions Reference](Actions-Reference)** - All actions
 
 #### L3VPN
-- **[L3VPN Overview](Address-Families-L3VPN-Overview)** - L3VPN/MPLS VPN introduction
+- **[L3VPN Overview](Overview)** - L3VPN/MPLS VPN introduction
 
 #### EVPN
-- **[EVPN Overview](Address-Families-EVPN-Overview)** - EVPN introduction and route types
+- **[EVPN Overview](Overview)** - EVPN introduction and route types
 
 #### BGP-LS
-- **[BGP-LS Overview](Address-Families-BGP-LS-Overview)** - Link-State introduction and topology collection
+- **[BGP-LS Overview](Overview)** - Link-State introduction and topology collection
 
 #### Other Address Families
-- **[VPLS](Address-Families-VPLS-Overview)** - VPLS/L2VPN guide
-- **[IPv4 Multicast](Address-Families-Multicast-IPv4-Multicast)** - IPv4 multicast routing
-- **[IPv6 Multicast](Address-Families-Multicast-IPv6-Multicast)** - IPv6 multicast routing
-- **[RT Constraint](Address-Families-RT-Constraint)** - Route Target filtering
+- **[VPLS](Overview)** - VPLS/L2VPN guide
+- **[IPv4 Multicast](IPv4-Multicast)** - IPv4 multicast routing
+- **[IPv6 Multicast](IPv6-Multicast)** - IPv6 multicast routing
+- **[RT Constraint](RT-Constraint)** - Route Target filtering
 
 ### Use Cases
-- **[DDoS Mitigation](Use-Cases-DDoS-Mitigation)** - Complete DDoS walkthrough with FlowSpec
-- **[Anycast Management](Use-Cases-Anycast-Management)** - Anycast patterns with health checks
-- **[Service High Availability](Use-Cases-Service-High-Availability)** - HA with health checks
-- **[Load Balancing](Use-Cases-Load-Balancing)** - BGP-based load balancing patterns
-- **[Traffic Engineering](Use-Cases-Traffic-Engineering)** - Traffic engineering patterns
-- **[SDN Integration](Use-Cases-SDN-Integration)** - SDN controller integration
+- **[DDoS Mitigation](DDoS-Mitigation)** - Complete DDoS walkthrough with FlowSpec
+- **[Anycast Management](Anycast-Management)** - Anycast patterns with health checks
+- **[Service High Availability](Service-High-Availability)** - HA with health checks
+- **[Load Balancing](Load-Balancing)** - BGP-based load balancing patterns
+- **[Traffic Engineering](Traffic-Engineering)** - Traffic engineering patterns
+- **[SDN Integration](SDN-Integration)** - SDN controller integration
 
 ### Features
 
 #### Capabilities
-- **[ADD-PATH](Features-ADD-PATH)** - Multi-path advertisement (RFC 7911)
-- **[Graceful Restart](Features-Graceful-Restart)** - Graceful restart implementation (RFC 4724)
-- **[Route Refresh](Features-Route-Refresh)** - Route refresh capability (RFC 2918)
+- **[ADD-PATH](ADD-PATH)** - Multi-path advertisement (RFC 7911)
+- **[Graceful Restart](Graceful-Restart)** - Graceful restart implementation (RFC 4724)
+- **[Route Refresh](Route-Refresh)** - Route refresh capability (RFC 2918)
 
 #### Communities
-- **[Communities](Features-Communities)** - Standard, Extended, and Large Communities (RFC 1997, 4360, 8092)
+- **[Communities](Communities)** - Standard, Extended, and Large Communities (RFC 1997, 4360, 8092)
 
 #### Attributes & Other
-- **[Segment Routing](Features-Segment-Routing)** - SRv6 and SR-MPLS support (RFC 9514)
+- **[Segment Routing](Segment-Routing)** - SRv6 and SR-MPLS support (RFC 9514)
 
 ### Tools
-- **[Healthcheck Module](Tools-Healthcheck-Module)** - **Built-in healthcheck tool (zero code!)** ⭐⭐⭐
-- **[Configuration Examples](Reference-Examples-Index#health-checks--high-availability)** - Health check configuration examples
+- **[Healthcheck Module](Healthcheck-Module)** - **Built-in healthcheck tool (zero code!)** ⭐⭐⭐
+- **[Configuration Examples](Examples-Index#health-checks--high-availability)** - Health check configuration examples
 
 ### Operations
-- **[Debugging](Operations-Debugging)** - Complete debugging and troubleshooting guide
-- **[Monitoring](Operations-Monitoring)** - Prometheus and Grafana integration
-- **[Performance Tuning](Operations-Performance-Tuning)** - Optimization guide
-- **[Security Hardening](Operations-Security-Hardening)** - Production security best practices
-- **[Log Analysis](Operations-Log-Analysis)** - Log interpretation and analysis
+- **[Debugging](Debugging)** - Complete debugging and troubleshooting guide
+- **[Monitoring](Monitoring)** - Prometheus and Grafana integration
+- **[Performance Tuning](Performance-Tuning)** - Optimization guide
+- **[Security Hardening](Security-Hardening)** - Production security best practices
+- **[Log Analysis](Log-Analysis)** - Log interpretation and analysis
 
 ### Integration
-- **[Docker](Integration-Docker)** - Docker deployment best practices
-- **[Kubernetes](Integration-Kubernetes)** - K8s deployment patterns and DaemonSets
-- **[Prometheus](Integration-Prometheus)** - Metrics and monitoring setup
-- **[Cloud Platforms](Integration-Cloud-Platforms)** - AWS, Azure, GCP integration
-- **[MRT Format](Integration-MRT-Format)** - Working with MRT BGP dumps (mrtparse, IOS2ExaBGP)
+- **[Docker](Docker)** - Docker deployment best practices
+- **[Kubernetes](Kubernetes)** - K8s deployment patterns and DaemonSets
+- **[Prometheus](Prometheus)** - Metrics and monitoring setup
+- **[Cloud Platforms](Cloud-Platforms)** - AWS, Azure, GCP integration
+- **[MRT Format](MRT-Format)** - Working with MRT BGP dumps (mrtparse, IOS2ExaBGP)
 
 ### Reference
-- **[Architecture](Reference-Architecture)** - ExaBGP architecture deep-dive
-- **[BGP State Machine](Reference-BGP-State-Machine)** - RFC 4271 Finite State Machine
-- **[BGP Communities](Reference-Communities)** - RFC fundamentals (how communities affect BGP)
-- **[Extended Communities](Reference-Extended-Communities)** - RFC 4360 specifications and encoding
-- **[BGP Ecosystem](Reference-BGP-Ecosystem)** - Alternative BGP implementations comparison
-- **[Capabilities](Reference-Capabilities)** - AFI/SAFI support (IPv4/IPv6, Unicast/FlowSpec/EVPN/etc.)
-- **[Command Reference](Reference-Command-Reference)** - Complete command reference
-- **[Attribute Reference](Reference-Attribute-Reference)** - All BGP attributes
-- **[Examples Index](Reference-Examples-Index)** - Browse 98 configuration examples
-- **[Glossary](Reference-Glossary)** - Technical terms and definitions
+- **[Architecture](Architecture)** - ExaBGP architecture deep-dive
+- **[BGP State Machine](BGP-State-Machine)** - RFC 4271 Finite State Machine
+- **[BGP Communities](Communities)** - RFC fundamentals (how communities affect BGP)
+- **[Extended Communities](Extended-Communities)** - RFC 4360 specifications and encoding
+- **[BGP Ecosystem](BGP-Ecosystem)** - Alternative BGP implementations comparison
+- **[Capabilities](Capabilities)** - AFI/SAFI support (IPv4/IPv6, Unicast/FlowSpec/EVPN/etc.)
+- **[Command Reference](Command-Reference)** - Complete command reference
+- **[Attribute Reference](Attribute-Reference)** - All BGP attributes
+- **[Examples Index](Examples-Index)** - Browse 98 configuration examples
+- **[Glossary](Glossary)** - Technical terms and definitions
 
 ### Migration
-- **[Migration Guide](Migration-Migration-Guide)** - Complete upgrade guide for all versions
-- **[From 3.x to 4.x](Migration-From-3.4-to-4.x)** - Major breaking changes (configuration, JSON, ACK)
-- **[From 4.x to 5.x](Migration-From-4.x-to-5.x)** - Understanding the differences (no breaking changes)
-- **[Breaking Changes](Migration-Breaking-Changes)** - Complete breaking changes reference
-- **[Version Differences](Getting-Started-First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.x comparison
+- **[Migration Guide](Migration-Guide)** - Complete upgrade guide for all versions
+- **[From 3.x to 4.x](From-3.4-to-4.x)** - Major breaking changes (configuration, JSON, ACK)
+- **[From 4.x to 5.x](From-4.x-to-5.x)** - Understanding the differences (no breaking changes)
+- **[Breaking Changes](Breaking-Changes)** - Complete breaking changes reference
+- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.x comparison
 
 ### Community
-- **[Community Projects](Community-Projects)** - Third-party tools and integrations
-- **[Production Users](Community-Production-Users)** - Organizations using ExaBGP (Facebook, Cloudflare, BBC, etc.)
+- **[Community Projects](Projects)** - Third-party tools and integrations
+- **[Production Users](Production-Users)** - Organizations using ExaBGP (Facebook, Cloudflare, BBC, etc.)
 
 ## External Resources
 
@@ -171,7 +171,7 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 
 ## Configuration Examples
 
-Browse **[98 configuration examples](Reference-Examples-Index)** organized by:
+Browse **[98 configuration examples](Examples-Index)** organized by:
 - User experience level (Beginner/Intermediate/Advanced)
 - Use case (DDoS/Anycast/VPN/etc)
 - Feature (FlowSpec/EVPN/BGP-LS/etc)
