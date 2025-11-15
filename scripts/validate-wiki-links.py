@@ -58,6 +58,44 @@ class WikiLinkValidator:
 
         return pages
 
+    def _remove_code_blocks(self, content: str) -> str:
+        """
+        Remove code blocks from markdown content to avoid false positives.
+        Removes both fenced code blocks (```) and indented code blocks.
+        """
+        # Remove fenced code blocks (``` or ~~~)
+        # Pattern matches:
+        # - ``` or ~~~ (opening fence)
+        # - optional language identifier
+        # - any content (including newlines)
+        # - closing fence
+        content = re.sub(r'^```[^\n]*\n.*?^```', '', content, flags=re.MULTILINE | re.DOTALL)
+        content = re.sub(r'^~~~[^\n]*\n.*?^~~~', '', content, flags=re.MULTILINE | re.DOTALL)
+
+        # Remove inline code (backticks)
+        # This prevents `[link](url)` from being validated
+        content = re.sub(r'`[^`]+`', '', content)
+
+        # Remove indented code blocks (4 spaces or 1 tab)
+        # This is more complex as we need to handle consecutive lines
+        lines = content.split('\n')
+        result_lines = []
+        in_code_block = False
+
+        for line in lines:
+            # Check if line is indented (starts with 4 spaces or tab)
+            if line.startswith('    ') or line.startswith('\t'):
+                in_code_block = True
+                continue
+            elif line.strip() == '' and in_code_block:
+                # Blank line might be part of code block, skip it
+                continue
+            else:
+                in_code_block = False
+                result_lines.append(line)
+
+        return '\n'.join(result_lines)
+
     def _extract_wiki_style_links(self, content: str) -> List[Tuple[str, str, str]]:
         """
         Extract [[wiki-style]] links from markdown content.
@@ -216,8 +254,11 @@ class WikiLinkValidator:
 
         has_errors = False
 
+        # Remove code blocks to avoid false positives
+        content_without_code = self._remove_code_blocks(content)
+
         # Check wiki-style links [[Page-Name]]
-        wiki_links = self._extract_wiki_style_links(content)
+        wiki_links = self._extract_wiki_style_links(content_without_code)
         for full_match, page_name, anchor in wiki_links:
             # Check if page exists
             target_file = self._resolve_page_path(file_path, page_name)
@@ -236,7 +277,7 @@ class WikiLinkValidator:
                     )
 
         # Check markdown-style links [text](url)
-        md_links = self._extract_markdown_links(content)
+        md_links = self._extract_markdown_links(content_without_code)
         for full_match, link_text, url, anchor in md_links:
             # Check if page exists
             target_file = self._resolve_page_path(file_path, url)
