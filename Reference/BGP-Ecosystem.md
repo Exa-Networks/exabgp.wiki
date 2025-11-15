@@ -2,6 +2,8 @@
 
 > **Note**: This page compares OTHER BGP implementations in the open source ecosystem. For ExaBGP documentation, see the [Home](Home) page.
 
+> **⚠️ Disclaimer**: This ecosystem overview and implementation analysis was written by Claude (AI assistant), not by the ExaBGP maintainer. The information is based on publicly available documentation and should be independently verified for your specific use case. Implementation choices and recommendations reflect the AI's analysis, not official endorsements.
+
 ## Table of Contents
 
 - [Overview](#overview)
@@ -65,11 +67,11 @@ The BGP ecosystem offers a rich variety of open source implementations, each des
 | **Full Routing Daemon** | FRRouting, BIRD, OpenBGPD | Complete protocol suites with different focuses |
 | **DDoS Mitigation** | ExaBGP, FRRouting, BIRD, GoBGP | FlowSpec support available in multiple implementations |
 | **Anycast Services** | ExaBGP, GoBGP | Simple API integration, health check support |
-| **Kubernetes/Cloud** | GoBGP, ExaBGP | Cloud-native design options (gRPC or STDIN/STDOUT) |
+| **Kubernetes/Cloud** | GoBGP | Cloud-native design with gRPC API |
 | **Security Focus** | OpenBGPD | OpenBSD security focus, auditable codebase |
 | **Network Automation** | ExaBGP, GoBGP, CoreBGP | Programmable interfaces, scriptable |
 | **BGP Monitoring** | pmacct/pmbmpd, YABGP | BMP collection and BGP message analysis |
-| **Java Environment** | freeRouter | Full-featured router in Java |
+| **Java Environment** | freeRouter | Full-featured router application with CLI |
 
 ---
 
@@ -379,11 +381,12 @@ Rust implementations available:
 ### If You Are a Java Person
 
 **freeRouter** - http://www.freertr.org/
-- Full routing protocol suite
-- BGP4, BGP6, OSPF, ISIS, and more
+- Full-featured router application with CLI
+- Complete routing protocol suite (BGP4, BGP6, OSPF, ISIS, and more)
 - P4 integration
 - DPDK support
 - OS-independent packet handling
+- Functions as a complete router, not just a BGP library
 
 ---
 
