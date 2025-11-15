@@ -694,34 +694,47 @@ if not wait_for_ack():
 
 ---
 
-### Event-Driven Architecture
+### Event Loop Architecture
 
-**ExaBGP uses an event loop (reactor pattern):**
+**ExaBGP uses a polling-based event loop (reactor pattern):**
 
 ```
 ┌─────────────────────────────────┐
 │        Event Loop               │
 │                                 │
 │  ┌──────────────────────────┐  │
-│  │ Select() / Poll()        │  │
-│  │  - TCP sockets           │  │
-│  │  - Process pipes         │  │
-│  │  - Timers                │  │
+│  │ Loop with Small Sleep    │  │
+│  │  - Select() for I/O      │  │
+│  │    • TCP sockets         │  │
+│  │    • Process pipes       │  │
+│  │  - Check Timers          │  │
+│  │    • Hold timer          │  │
+│  │    • Keepalive timer     │  │
 │  └──────────────────────────┘  │
 │                                 │
-│  Event Ready?                   │
-│    ├─ TCP Data → Process BGP   │
-│    ├─ Process Data → Parse Cmd │
-│    ├─ Timer → Send KEEPALIVE   │
-│    └─ Signal → Reload Config   │
+│  Loop Iteration:                │
+│    ├─ Select(timeout) for I/O  │
+│    ├─ TCP Data? → Process BGP  │
+│    ├─ Process Data? → Parse    │
+│    ├─ Check Timers → Action    │
+│    ├─ Sleep briefly             │
+│    └─ Repeat                    │
 └─────────────────────────────────┘
 ```
 
-**Advantages:**
-- Single-threaded (simplicity)
-- Non-blocking I/O
-- Efficient resource usage
-- No complex locking
+**Implementation Details:**
+- **I/O:** Uses `select()` for non-blocking socket/pipe I/O
+- **Timers:** Implemented as **loop-based polling** - not event-driven
+  - Each iteration checks if timers have expired
+  - Small sleep between iterations (reduces CPU usage)
+  - Not using timer file descriptors (timerfd) or true event-driven timers
+- **Single-threaded:** Simplicity, no locking required
+- **Non-blocking I/O:** Efficient resource usage
+
+**Why Polling for Timers?**
+- Simplicity: No platform-specific timer APIs
+- Portability: Works consistently across OS platforms
+- Sufficient: BGP timers are typically seconds/minutes (not milliseconds)
 
 ---
 
