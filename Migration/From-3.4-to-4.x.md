@@ -2,6 +2,12 @@
 
 **Complete guide for upgrading from ExaBGP 3.x to 4.x**
 
+> ⚠️ **CRITICAL: You MUST Upgrade from 3.x**
+>
+> **ExaBGP 3.x uses Python 2, which is deprecated and no longer supported.** Python 2 reached end-of-life on January 1, 2020 and receives no security updates.
+>
+> **All users must upgrade to ExaBGP 4.x or 5.x immediately** for security and compatibility.
+
 > ⚠️ **Breaking Changes**: ExaBGP 3.x → 4.x includes **significant breaking changes** requiring configuration and code updates.
 
 ---
@@ -34,15 +40,23 @@
 
 ## Should You Upgrade?
 
-### Yes, Upgrade If:
+### ✅ YES - You MUST Upgrade
 
-✅ You need security updates (3.x no longer maintained)
-✅ You want new features (FlowSpec improvements, EVPN, BGP-LS, etc.)
-✅ You need Python 3.6+ support
-✅ You want better performance and stability
-✅ You need modern BGP features (ADD-PATH, extended next-hop, etc.)
+**ExaBGP 3.x is built on Python 2, which is:**
+- ❌ **End-of-life since January 1, 2020**
+- ❌ **No security patches or updates**
+- ❌ **Removed from most modern Linux distributions**
+- ❌ **Incompatible with modern Python packages**
 
-### Plan Carefully:
+**All ExaBGP 3.x users must upgrade immediately for:**
+- ✅ Security updates and patches
+- ✅ Python 3 support (Python 2 is dead)
+- ✅ New features (FlowSpec improvements, EVPN, BGP-LS, etc.)
+- ✅ Better performance and stability
+- ✅ Modern BGP features (ADD-PATH, extended next-hop, etc.)
+- ✅ Continued maintenance and support
+
+### Plan Your Migration:
 
 ⚠️ Configuration files need manual updates
 ⚠️ JSON output format changed (if using JSON parser)

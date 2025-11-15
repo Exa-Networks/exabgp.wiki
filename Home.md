@@ -2,6 +2,20 @@
 
 Welcome to the comprehensive ExaBGP documentation. This wiki covers everything from beginner setup to advanced features and production deployments.
 
+> **🚨 CRITICAL: Common Script Error - Pipe Filling**
+>
+> **Many online ExaBGP script examples DO NOT read ACK responses ("done") from the API.** This is a critical bug that will cause:
+> - The STDIN pipe to fill up
+> - ExaBGP to block and stop processing
+> - Your BGP session to hang
+>
+> **ExaBGP 4.x and 5.x have ACK enabled by default.** Your scripts MUST either:
+> 1. **Read ACK responses** with `select()` or equivalent (recommended)
+> 2. **Disable ACK** via `export exabgp.api.ack=false` (simpler but less reliable)
+> 3. **Use runtime control** (5.x only): `disable-ack`, `enable-ack`, `silence-ack`
+>
+> See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for correct implementation patterns.
+
 > **⚠️ Documentation Status**
 >
 > This wiki was authored by Claude (Anthropic AI) and has **not yet been fully reviewed by Thomas Mangin** (ExaBGP author).
