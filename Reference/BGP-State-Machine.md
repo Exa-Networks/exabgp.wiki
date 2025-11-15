@@ -28,7 +28,7 @@ The BGP FSM consists of **six states** that a BGP session transitions through:
 
 ```
 ┌──────┐  Start  ┌─────────┐  TCP Success  ┌──────────┐  OPEN Sent  ┌──────────┐
-│ Idle │────────>│ Connect │─────────────>│ Active   │────────────>│ OpenSent │
+│ Idle │────────>│ Connect │──────────────>│ Active   │────────────>│ OpenSent │
 └──────┘         └─────────┘               └──────────┘             └──────────┘
    ^                  │                          │                        │
    │                  │ TCP Fail                 │                        │
@@ -36,13 +36,13 @@ The BGP FSM consists of **six states** that a BGP session transitions through:
    │              ┌─────────┐                    │                        │
    │              │  Idle   │<───────────────────┘                        │
    │              └─────────┘                                             │
-   │                                                                       │
-   │                                      ┌────────────┐  KA Received  ┌─────────────┐
-   │                                      │ OpenConfirm│<──────────────│ Established │
-   │<─────────────────────────────────────└────────────┘               └─────────────┘
-                  (Any error)                                                │
-                                                                             │
-                                                                      (Routes exchanged)
+   │                                                                      │
+   │                                     ┌────────────┐  KA Received  ┌─────────────┐
+   │                                     │ OpenConfirm│<──────────────│ Established │
+   │<────────────────────────────────────└────────────┘               └─────────────┘
+                  (Any error)                                              │
+                                                                           │
+                                                                   (Routes exchanged)
 ```
 
 ---
