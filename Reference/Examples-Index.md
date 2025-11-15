@@ -32,37 +32,37 @@ Perfect for your first ExaBGP deployment.
 
 | Example | Description | Link |
 |---------|-------------|------|
-| `parse-simple-v4.conf` | Minimal IPv4 static routes | [View](parse-simple-v4.conf) |
-| `parse-simple-v6.conf` | Minimal IPv6 static routes | [View](parse-simple-v6.conf) |
-| `example-healthcheck.conf` | Health check with service monitoring | [View](example-healthcheck.conf) |
-| `api-ipv4.conf` | Basic IPv4 API announcements | [View](api-ipv4.conf) |
-| `api-ipv6.conf` | Basic IPv6 API announcements | [View](api-ipv6.conf) |
+| `parse-simple-v4.conf` | Minimal IPv4 static routes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-simple-v4.conf) |
+| `parse-simple-v6.conf` | Minimal IPv6 static routes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-simple-v6.conf) |
+| `example-healthcheck.conf` | Health check with service monitoring | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/example-healthcheck.conf) |
+| `api-ipv4.conf` | Basic IPv4 API announcements | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-ipv4.conf) |
+| `api-ipv6.conf` | Basic IPv6 API announcements | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-ipv6.conf) |
 
 #### 🟡 Intermediate (Common Use Cases)
 Standard production patterns.
 
 | Example | Description | Link |
 |---------|-------------|------|
-| `api-flow.conf` | FlowSpec DDoS mitigation via API | [View](api-flow.conf) |
-| `conf-flow.conf` | FlowSpec static configuration | [View](conf-flow.conf) |
-| `api-announce.conf` | Dynamic route announcements | [View](api-announce.conf) |
-| `api-add-remove.conf` | Add/remove routes dynamically | [View](api-add-remove.conf) |
-| `conf-template.conf` | Configuration templates | [View](conf-template.conf) |
-| `parse-md5.conf` | MD5 authentication | [View](parse-md5.conf) |
-| `parse-ttl.conf` | TTL security | [View](parse-ttl.conf) |
+| `api-flow.conf` | FlowSpec DDoS mitigation via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-flow.conf) |
+| `conf-flow.conf` | FlowSpec static configuration | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow.conf) |
+| `api-announce.conf` | Dynamic route announcements | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-announce.conf) |
+| `api-add-remove.conf` | Add/remove routes dynamically | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-add-remove.conf) |
+| `conf-template.conf` | Configuration templates | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-template.conf) |
+| `parse-md5.conf` | MD5 authentication | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-md5.conf) |
+| `parse-ttl.conf` | TTL security | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-ttl.conf) |
 
 #### 🔴 Advanced (Complex Deployments)
 Advanced features and multi-service scenarios.
 
 | Example | Description | Link |
 |---------|-------------|------|
-| `conf-bgpls.conf` | BGP-LS topology collection | [View](conf-bgpls.conf) |
-| `conf-srv6-mup.conf` | SRv6 Mobile User Plane | [View](conf-srv6-mup.conf) |
-| `conf-mvpn.conf` | Multicast VPN (MVPN) | [View](conf-mvpn.conf) |
-| `api-mvpn.conf` | MVPN via API | [View](api-mvpn.conf) |
-| `conf-l2vpn.conf` | L2VPN/VPLS | [View](conf-l2vpn.conf) |
-| `api-vpls.conf` | VPLS via API | [View](api-vpls.conf) |
-| `api-multi-neighbor.conf` | Multiple BGP neighbors | [View](api-multi-neighbor.conf) |
+| `conf-bgpls.conf` | BGP-LS topology collection | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-bgpls.conf) |
+| `conf-srv6-mup.conf` | SRv6 Mobile User Plane | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-srv6-mup.conf) |
+| `conf-mvpn.conf` | Multicast VPN (MVPN) | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-mvpn.conf) |
+| `api-mvpn.conf` | MVPN via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-mvpn.conf) |
+| `conf-l2vpn.conf` | L2VPN/VPLS | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-l2vpn.conf) |
+| `api-vpls.conf` | VPLS via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpls.conf) |
+| `api-multi-neighbor.conf` | Multiple BGP neighbors | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-multi-neighbor.conf) |
 
 ---
 
@@ -73,12 +73,12 @@ FlowSpec-based traffic filtering and security.
 
 | Example | Description | Address Family | Link |
 |---------|-------------|----------------|------|
-| `conf-flow.conf` | Comprehensive FlowSpec rules | IPv4/IPv6 FlowSpec | [View](conf-flow.conf) |
-| `api-flow.conf` | Dynamic FlowSpec via API | IPv4 FlowSpec | [View](api-flow.conf) |
-| `api-flow-merge.conf` | Merge multiple FlowSpec rules | IPv4 FlowSpec | [View](api-flow-merge.conf) |
-| `conf-flow-redirect.conf` | FlowSpec traffic redirect | IPv4 FlowSpec | [View](conf-flow-redirect.conf) |
-| `api-broken-flow.conf` | FlowSpec error testing | IPv4 FlowSpec | [View](api-broken-flow.conf) |
-| `api-blocklist.conf` | IP blocklist announcements | IPv4 Unicast | [View](api-blocklist.conf) |
+| `conf-flow.conf` | Comprehensive FlowSpec rules | IPv4/IPv6 FlowSpec | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow.conf) |
+| `api-flow.conf` | Dynamic FlowSpec via API | IPv4 FlowSpec | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-flow.conf) |
+| `api-flow-merge.conf` | Merge multiple FlowSpec rules | IPv4 FlowSpec | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-flow-merge.conf) |
+| `conf-flow-redirect.conf` | FlowSpec traffic redirect | IPv4 FlowSpec | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow-redirect.conf) |
+| `api-broken-flow.conf` | FlowSpec error testing | IPv4 FlowSpec | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-broken-flow.conf) |
+| `api-blocklist.conf` | IP blocklist announcements | IPv4 Unicast | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-blocklist.conf) |
 
 **Use case**: Block DDoS attacks, implement traffic filtering, redirect malicious traffic.
 
@@ -91,10 +91,10 @@ Service monitoring and failover.
 
 | Example | Description | Link |
 |---------|-------------|------|
-| `example-healthcheck.conf` | Built-in health check module | [View](example-healthcheck.conf) |
-| `api-check.conf` | Custom health check script | [View](api-check.conf) |
-| `api-watchdog.conf` | Watchdog process monitoring | [View](api-watchdog.conf) |
-| `api-fast.conf` | Fast failover configuration | [View](api-fast.conf) |
+| `example-healthcheck.conf` | Built-in health check module | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/example-healthcheck.conf) |
+| `api-check.conf` | Custom health check script | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-check.conf) |
+| `api-watchdog.conf` | Watchdog process monitoring | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-watchdog.conf) |
+| `api-fast.conf` | Fast failover configuration | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-fast.conf) |
 
 **Use case**: Anycast service availability, automatic failover, service health monitoring.
 
@@ -107,13 +107,13 @@ L2VPN, L3VPN, and VPLS configurations.
 
 | Example | Description | Type | Link |
 |---------|-------------|------|------|
-| `conf-vpn.conf` | L3VPN/VPNv4 static routes | L3VPN | [View](conf-vpn.conf) |
-| `api-vpnv4.conf` | VPNv4 via API | L3VPN | [View](api-vpnv4.conf) |
-| `conf-l2vpn.conf` | L2VPN/VPLS configuration | L2VPN | [View](conf-l2vpn.conf) |
-| `api-vpls.conf` | VPLS via API | L2VPN | [View](api-vpls.conf) |
-| `conf-mvpn.conf` | Multicast VPN | MVPN | [View](conf-mvpn.conf) |
-| `api-mvpn.conf` | MVPN via API | MVPN | [View](api-mvpn.conf) |
-| `api-attributes-vpn.conf` | VPN attributes via API | L3VPN | [View](api-attributes-vpn.conf) |
+| `conf-vpn.conf` | L3VPN/VPNv4 static routes | L3VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-vpn.conf) |
+| `api-vpnv4.conf` | VPNv4 via API | L3VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpnv4.conf) |
+| `conf-l2vpn.conf` | L2VPN/VPLS configuration | L2VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-l2vpn.conf) |
+| `api-vpls.conf` | VPLS via API | L2VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpls.conf) |
+| `conf-mvpn.conf` | Multicast VPN | MVPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-mvpn.conf) |
+| `api-mvpn.conf` | MVPN via API | MVPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-mvpn.conf) |
+| `api-attributes-vpn.conf` | VPN attributes via API | L3VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-attributes-vpn.conf) |
 
 **Use case**: Enterprise WAN, service provider MPLS networks, data center interconnect.
 
@@ -126,9 +126,9 @@ Route reflection and IBGP configurations.
 
 | Example | Description | Link |
 |---------|-------------|------|
-| `api-rr.conf` | Route reflector | [View](api-rr.conf) |
-| `api-rr-rib.conf` | Route reflector with RIB | [View](api-rr-rib.conf) |
-| `api-rib.conf` | RIB-only mode (receive routes) | [View](api-rib.conf) |
+| `api-rr.conf` | Route reflector | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-rr.conf) |
+| `api-rr-rib.conf` | Route reflector with RIB | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-rr-rib.conf) |
+| `api-rib.conf` | RIB-only mode (receive routes) | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-rib.conf) |
 
 **Use case**: IBGP scaling, route reflection, topology collection.
 
@@ -141,7 +141,7 @@ BGP-LS for SDN controllers and network visualization.
 
 | Example | Description | Link |
 |---------|-------------|------|
-| `conf-bgpls.conf` | BGP-LS topology collection | [View](conf-bgpls.conf) |
+| `conf-bgpls.conf` | BGP-LS topology collection | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-bgpls.conf) |
 
 **Use case**: SDN controllers, network topology visualization, traffic engineering.
 
@@ -154,12 +154,12 @@ Segment Routing, SRv6, and advanced path attributes.
 
 | Example | Description | Link |
 |---------|-------------|------|
-| `conf-prefix-sid.conf` | Prefix SID (Segment Routing) | [View](conf-prefix-sid.conf) |
-| `conf-prefix-sid-srv6.conf` | SRv6 Prefix SID | [View](conf-prefix-sid-srv6.conf) |
-| `conf-srv6-mup.conf` | SRv6 Mobile User Plane (draft-03) | [View](conf-srv6-mup.conf) |
-| `conf-srv6-mup-v3.conf` | SRv6 MUP v3 | [View](conf-srv6-mup-v3.conf) |
-| `conf-addpath.conf` | ADD-PATH capability | [View](conf-addpath.conf) |
-| `conf-path-information.conf` | Path information attribute | [View](conf-path-information.conf) |
+| `conf-prefix-sid.conf` | Prefix SID (Segment Routing) | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-prefix-sid.conf) |
+| `conf-prefix-sid-srv6.conf` | SRv6 Prefix SID | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-prefix-sid-srv6.conf) |
+| `conf-srv6-mup.conf` | SRv6 Mobile User Plane (draft-03) | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-srv6-mup.conf) |
+| `conf-srv6-mup-v3.conf` | SRv6 MUP v3 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-srv6-mup-v3.conf) |
+| `conf-addpath.conf` | ADD-PATH capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-addpath.conf) |
+| `conf-path-information.conf` | Path information attribute | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-path-information.conf) |
 
 **Use case**: Traffic engineering, 5G mobile networks, segment routing deployments.
 
@@ -172,12 +172,12 @@ Segment Routing, SRv6, and advanced path attributes.
 #### IPv4 Unicast
 | Example | Type | Description | Link |
 |---------|------|-------------|------|
-| `parse-simple-v4.conf` | Static | Minimal IPv4 routes | [View](parse-simple-v4.conf) |
-| `api-ipv4.conf` | API | IPv4 via API | [View](api-ipv4.conf) |
-| `api-blocklist.conf` | API | IP blocklist | [View](api-blocklist.conf) |
-| `api-announce.conf` | API | Dynamic announcements | [View](api-announce.conf) |
-| `conf-new-v4.conf` | Static | New-style IPv4 config | [View](conf-new-v4.conf) |
-| `conf-ipself4.conf` | Static | Next-hop self IPv4 | [View](conf-ipself4.conf) |
+| `parse-simple-v4.conf` | Static | Minimal IPv4 routes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-simple-v4.conf) |
+| `api-ipv4.conf` | API | IPv4 via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-ipv4.conf) |
+| `api-blocklist.conf` | API | IP blocklist | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-blocklist.conf) |
+| `api-announce.conf` | API | Dynamic announcements | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-announce.conf) |
+| `conf-new-v4.conf` | Static | New-style IPv4 config | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-new-v4.conf) |
+| `conf-ipself4.conf` | Static | Next-hop self IPv4 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipself4.conf) |
 
 **See also**: [IPv4 Unicast](Unicast)
 
@@ -186,12 +186,12 @@ Segment Routing, SRv6, and advanced path attributes.
 #### IPv6 Unicast
 | Example | Type | Description | Link |
 |---------|------|-------------|------|
-| `parse-simple-v6.conf` | Static | Minimal IPv6 routes | [View](parse-simple-v6.conf) |
-| `api-ipv6.conf` | API | IPv6 via API | [View](api-ipv6.conf) |
-| `conf-new-v6.conf` | Static | New-style IPv6 config | [View](conf-new-v6.conf) |
-| `conf-ipself6.conf` | Static | Next-hop self IPv6 | [View](conf-ipself6.conf) |
-| `conf-ipv6grouping.conf` | Static | IPv6 route grouping | [View](conf-ipv6grouping.conf) |
-| `extended-nexthop.conf` | Static | Extended next-hop | [View](extended-nexthop.conf) |
+| `parse-simple-v6.conf` | Static | Minimal IPv6 routes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-simple-v6.conf) |
+| `api-ipv6.conf` | API | IPv6 via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-ipv6.conf) |
+| `conf-new-v6.conf` | Static | New-style IPv6 config | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-new-v6.conf) |
+| `conf-ipself6.conf` | Static | Next-hop self IPv6 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipself6.conf) |
+| `conf-ipv6grouping.conf` | Static | IPv6 route grouping | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipv6grouping.conf) |
+| `extended-nexthop.conf` | Static | Extended next-hop | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/extended-nexthop.conf) |
 
 **See also**: [IPv6 Unicast](Unicast)
 
@@ -200,11 +200,11 @@ Segment Routing, SRv6, and advanced path attributes.
 #### FlowSpec (IPv4/IPv6)
 | Example | FlowSpec Version | Description | Link |
 |---------|------------------|-------------|------|
-| `conf-flow.conf` | IPv4/IPv6 | Comprehensive FlowSpec examples | [View](conf-flow.conf) |
-| `api-flow.conf` | IPv4 | FlowSpec via API | [View](api-flow.conf) |
-| `api-flow-merge.conf` | IPv4 | Merge multiple rules | [View](api-flow-merge.conf) |
-| `conf-flow-redirect.conf` | IPv4 | Traffic redirect | [View](conf-flow-redirect.conf) |
-| `api-broken-flow.conf` | IPv4 | Error testing | [View](api-broken-flow.conf) |
+| `conf-flow.conf` | IPv4/IPv6 | Comprehensive FlowSpec examples | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow.conf) |
+| `api-flow.conf` | IPv4 | FlowSpec via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-flow.conf) |
+| `api-flow-merge.conf` | IPv4 | Merge multiple rules | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-flow-merge.conf) |
+| `conf-flow-redirect.conf` | IPv4 | Traffic redirect | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow-redirect.conf) |
+| `api-broken-flow.conf` | IPv4 | Error testing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-broken-flow.conf) |
 
 **See also**: [FlowSpec Overview](FlowSpec-Overview)
 
@@ -213,9 +213,9 @@ Segment Routing, SRv6, and advanced path attributes.
 #### L3VPN/VPNv4/VPNv6
 | Example | Type | Description | Link |
 |---------|------|-------------|------|
-| `conf-vpn.conf` | Static | L3VPN static routes | [View](conf-vpn.conf) |
-| `api-vpnv4.conf` | API | VPNv4 via API | [View](api-vpnv4.conf) |
-| `api-attributes-vpn.conf` | API | VPN attributes | [View](api-attributes-vpn.conf) |
+| `conf-vpn.conf` | Static | L3VPN static routes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-vpn.conf) |
+| `api-vpnv4.conf` | API | VPNv4 via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpnv4.conf) |
+| `api-attributes-vpn.conf` | API | VPN attributes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-attributes-vpn.conf) |
 
 **See also**: [L3VPN Overview](Overview)
 
@@ -224,8 +224,8 @@ Segment Routing, SRv6, and advanced path attributes.
 #### L2VPN/VPLS
 | Example | Type | Description | Link |
 |---------|------|-------------|------|
-| `conf-l2vpn.conf` | Static | L2VPN/VPLS configuration | [View](conf-l2vpn.conf) |
-| `api-vpls.conf` | API | VPLS via API | [View](api-vpls.conf) |
+| `conf-l2vpn.conf` | Static | L2VPN/VPLS configuration | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-l2vpn.conf) |
+| `api-vpls.conf` | API | VPLS via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpls.conf) |
 
 **See also**: [VPLS Configuration](vpls)
 
@@ -234,7 +234,7 @@ Segment Routing, SRv6, and advanced path attributes.
 #### BGP-LS (Link State)
 | Example | Description | Link |
 |---------|-------------|------|
-| `conf-bgpls.conf` | BGP-LS topology collection | [View](conf-bgpls.conf) |
+| `conf-bgpls.conf` | BGP-LS topology collection | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-bgpls.conf) |
 
 **See also**: [BGP-LS Overview](Overview)
 
@@ -243,8 +243,8 @@ Segment Routing, SRv6, and advanced path attributes.
 #### MVPN (Multicast VPN)
 | Example | Type | Description | Link |
 |---------|------|-------------|------|
-| `conf-mvpn.conf` | Static | Multicast VPN | [View](conf-mvpn.conf) |
-| `api-mvpn.conf` | API | MVPN via API | [View](api-mvpn.conf) |
+| `conf-mvpn.conf` | Static | Multicast VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-mvpn.conf) |
+| `api-mvpn.conf` | API | MVPN via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-mvpn.conf) |
 
 ---
 
@@ -253,14 +253,14 @@ Segment Routing, SRv6, and advanced path attributes.
 #### 🔌 API & Process Control
 | Feature | Example | Description | Link |
 |---------|---------|-------------|------|
-| Basic API | `api-api.conf` | Multiple API processes | [View](api-api.conf) |
-| Process matching | `api-announce-processes-match.conf` | Selective announcements | [View](api-announce-processes-match.conf) |
-| Multiple processes | `parse-multiple-process.conf` | Multiple process config | [View](parse-multiple-process.conf) |
-| Multi-session | `api-multisession.conf` | Multiple BGP sessions | [View](api-multisession.conf) |
-| EOR | `api-eor.conf` | End-of-RIB marker | [View](api-eor.conf) |
-| Manual EOR | `api-manual-eor.conf` | Manual EOR control | [View](api-manual-eor.conf) |
-| No respawn | `api-no-respawn.conf` | Disable process respawn | [View](api-no-respawn.conf) |
-| Reload | `api-reload.1.conf`, `api-reload.2.conf` | Config reload testing | [View](api-reload.1.conf) |
+| Basic API | `api-api.conf` | Multiple API processes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-api.conf) |
+| Process matching | `api-announce-processes-match.conf` | Selective announcements | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-announce-processes-match.conf) |
+| Multiple processes | `parse-multiple-process.conf` | Multiple process config | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-multiple-process.conf) |
+| Multi-session | `api-multisession.conf` | Multiple BGP sessions | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-multisession.conf) |
+| EOR | `api-eor.conf` | End-of-RIB marker | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-eor.conf) |
+| Manual EOR | `api-manual-eor.conf` | Manual EOR control | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-manual-eor.conf) |
+| No respawn | `api-no-respawn.conf` | Disable process respawn | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-no-respawn.conf) |
+| Reload | `api-reload.1.conf`, `api-reload.2.conf` | Config reload testing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-reload.1.conf) |
 
 **See also**: [API Overview](API-Overview), [Process Configuration](Process)
 
@@ -269,14 +269,14 @@ Segment Routing, SRv6, and advanced path attributes.
 #### 🏷️ BGP Attributes & Communities
 | Feature | Example | Description | Link |
 |---------|---------|-------------|------|
-| All attributes | `conf-attributes.conf` | Complete attribute showcase | [View](conf-attributes.conf) |
-| API attributes | `api-attributes.conf` | Attributes via API | [View](api-attributes.conf) |
-| Path attributes | `api-attributes-path.conf` | AS path attributes | [View](api-attributes-path.conf) |
-| Communities | `parse-community.conf` | BGP communities | [View](parse-community.conf) |
-| Large communities | `conf-largecommunity.conf` | RFC 8092 large communities | [View](conf-largecommunity.conf) |
-| Extended attributes | `conf-extended-attributes.conf` | Extended communities | [View](conf-extended-attributes.conf) |
-| Generic attributes | `conf-generic-attribute.conf` | Generic attribute support | [View](conf-generic-attribute.conf) |
-| Aggregator | `conf-aggregator.conf` | AGGREGATOR attribute | [View](conf-aggregator.conf) |
+| All attributes | `conf-attributes.conf` | Complete attribute showcase | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-attributes.conf) |
+| API attributes | `api-attributes.conf` | Attributes via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-attributes.conf) |
+| Path attributes | `api-attributes-path.conf` | AS path attributes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-attributes-path.conf) |
+| Communities | `parse-community.conf` | BGP communities | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-community.conf) |
+| Large communities | `conf-largecommunity.conf` | RFC 8092 large communities | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-largecommunity.conf) |
+| Extended attributes | `conf-extended-attributes.conf` | Extended communities | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-extended-attributes.conf) |
+| Generic attributes | `conf-generic-attribute.conf` | Generic attribute support | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-generic-attribute.conf) |
+| Aggregator | `conf-aggregator.conf` | AGGREGATOR attribute | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-aggregator.conf) |
 
 **See also**: [BGP Attributes](), [Communities]()
 
@@ -285,11 +285,11 @@ Segment Routing, SRv6, and advanced path attributes.
 #### ⚙️ BGP Capabilities
 | Feature | Example | Description | Link |
 |---------|---------|-------------|------|
-| ADD-PATH | `conf-addpath.conf` | Multiple paths advertisement | [View](conf-addpath.conf) |
-| 4-byte ASN | `conf-no-asn4.conf` | Disable 4-byte ASN | [View](conf-no-asn4.conf) |
-| Software version | `conf-cap-software-version.conf` | Software version capability | [View](conf-cap-software-version.conf) |
-| Unknown capability | `conf-unknowncap.conf` | Unknown capability handling | [View](conf-unknowncap.conf) |
-| Hostname | `conf-hostname.conf` | Hostname capability | [View](conf-hostname.conf) |
+| ADD-PATH | `conf-addpath.conf` | Multiple paths advertisement | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-addpath.conf) |
+| 4-byte ASN | `conf-no-asn4.conf` | Disable 4-byte ASN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-no-asn4.conf) |
+| Software version | `conf-cap-software-version.conf` | Software version capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-cap-software-version.conf) |
+| Unknown capability | `conf-unknowncap.conf` | Unknown capability handling | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-unknowncap.conf) |
+| Hostname | `conf-hostname.conf` | Hostname capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-hostname.conf) |
 
 **See also**: [Capabilities]()
 
@@ -298,8 +298,8 @@ Segment Routing, SRv6, and advanced path attributes.
 #### 🔐 Security & Authentication
 | Feature | Example | Description | Link |
 |---------|---------|-------------|------|
-| MD5 authentication | `parse-md5.conf` | TCP MD5 authentication | [View](parse-md5.conf) |
-| TTL security | `parse-ttl.conf` | TTL security (GTSM) | [View](parse-ttl.conf) |
+| MD5 authentication | `parse-md5.conf` | TCP MD5 authentication | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-md5.conf) |
+| TTL security | `parse-ttl.conf` | TTL security (GTSM) | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-ttl.conf) |
 
 **See also**: [Security Best Practices](Security-Best-Practices)
 
@@ -308,20 +308,20 @@ Segment Routing, SRv6, and advanced path attributes.
 #### 🎯 Next-Hop & Routing
 | Feature | Example | Description | Link |
 |---------|---------|-------------|------|
-| Next-hop self | `api-nexthop-self.conf` | Next-hop self via API | [View](api-nexthop-self.conf) |
-| Next-hop control | `api-nexthop.conf` | Next-hop manipulation | [View](api-nexthop.conf) |
-| Extended next-hop | `extended-nexthop.conf` | Extended next-hop capability | [View](extended-nexthop.conf) |
+| Next-hop self | `api-nexthop-self.conf` | Next-hop self via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-nexthop-self.conf) |
+| Next-hop control | `api-nexthop.conf` | Next-hop manipulation | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-nexthop.conf) |
+| Extended next-hop | `extended-nexthop.conf` | Extended next-hop capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/extended-nexthop.conf) |
 
 ---
 
 #### 📝 Configuration Management
 | Feature | Example | Description | Link |
 |---------|---------|-------------|------|
-| Templates | `conf-template.conf` | Configuration templates | [View](conf-template.conf) |
-| Groups | `conf-group.conf` | Neighbor groups | [View](conf-group.conf) |
-| Group limits | `conf-group-limit.conf` | Group with limits | [View](conf-group-limit.conf) |
-| Split config | `conf-split.conf` | Split configuration | [View](conf-split.conf) |
-| Names | `conf-name.conf` | Named configurations | [View](conf-name.conf) |
+| Templates | `conf-template.conf` | Configuration templates | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-template.conf) |
+| Groups | `conf-group.conf` | Neighbor groups | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-group.conf) |
+| Group limits | `conf-group-limit.conf` | Group with limits | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-group-limit.conf) |
+| Split config | `conf-split.conf` | Split configuration | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-split.conf) |
+| Names | `conf-name.conf` | Named configurations | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-name.conf) |
 
 **See also**: [Templates and Inheritance](Templates-and-Inheritance)
 
@@ -330,12 +330,12 @@ Segment Routing, SRv6, and advanced path attributes.
 #### 🧪 Testing & Debugging
 | Feature | Example | Description | Link |
 |---------|---------|-------------|------|
-| EBGP testing | `conf-ebgp.conf` | EBGP session | [View](conf-ebgp.conf) |
-| Parity testing | `conf-parity.conf` | Configuration parity | [View](conf-parity.conf) |
-| OPEN messages | `api-open.conf` | OPEN message testing | [View](api-open.conf) |
-| NOTIFICATION | `api-notification.conf` | NOTIFICATION messages | [View](api-notification.conf) |
-| Teardown | `api-teardown.conf` | Session teardown | [View](api-teardown.conf) |
-| Unknown messages | `unknown-message.conf` | Unknown message handling | [View](unknown-message.conf) |
+| EBGP testing | `conf-ebgp.conf` | EBGP session | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ebgp.conf) |
+| Parity testing | `conf-parity.conf` | Configuration parity | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-parity.conf) |
+| OPEN messages | `api-open.conf` | OPEN message testing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-open.conf) |
+| NOTIFICATION | `api-notification.conf` | NOTIFICATION messages | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-notification.conf) |
+| Teardown | `api-teardown.conf` | Session teardown | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-teardown.conf) |
+| Unknown messages | `unknown-message.conf` | Unknown message handling | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/unknown-message.conf) |
 
 **See also**: [Debugging Guide](Debugging)
 
@@ -372,43 +372,43 @@ All API examples require a companion process script (usually in `/etc/exabgp/run
 
 | File | Category | Description | Link |
 |------|----------|-------------|------|
-| `api-add-remove.conf` | Basic | Add and remove routes dynamically | [View](api-add-remove.conf) |
-| `api-announce.conf` | Basic | Dynamic route announcements | [View](api-announce.conf) |
-| `api-announce-star.conf` | Advanced | Wildcard announcements | [View](api-announce-star.conf) |
-| `api-announce-processes-match.conf` | Advanced | Selective process matching | [View](api-announce-processes-match.conf) |
-| `api-announcement.conf` | Basic | Basic announcement structure | [View](api-announcement.conf) |
-| `api-api.conf` | Advanced | Multiple API processes | [View](api-api.conf) |
-| `api-attributes.conf` | Intermediate | BGP attributes via API | [View](api-attributes.conf) |
-| `api-attributes-path.conf` | Intermediate | AS path attributes | [View](api-attributes-path.conf) |
-| `api-attributes-vpn.conf` | Advanced | VPN attributes | [View](api-attributes-vpn.conf) |
-| `api-blocklist.conf` | Intermediate | IP blocklist management | [View](api-blocklist.conf) |
-| `api-broken-flow.conf` | Testing | FlowSpec error testing | [View](api-broken-flow.conf) |
-| `api-check.conf` | Intermediate | Custom health check | [View](api-check.conf) |
-| `api-eor.conf` | Advanced | End-of-RIB marker | [View](api-eor.conf) |
-| `api-fast.conf` | Intermediate | Fast failover | [View](api-fast.conf) |
-| `api-flow.conf` | Intermediate | FlowSpec via API | [View](api-flow.conf) |
-| `api-flow-merge.conf` | Advanced | Merge FlowSpec rules | [View](api-flow-merge.conf) |
-| `api-ipv4.conf` | Basic | IPv4 unicast via API | [View](api-ipv4.conf) |
-| `api-ipv6.conf` | Basic | IPv6 unicast via API | [View](api-ipv6.conf) |
-| `api-manual-eor.conf` | Advanced | Manual EOR control | [View](api-manual-eor.conf) |
-| `api-multi-neighbor.conf` | Advanced | Multiple BGP neighbors | [View](api-multi-neighbor.conf) |
-| `api-multiple-api.conf` | Advanced | Multiple API endpoints | [View](api-multiple-api.conf) |
-| `api-multisession.conf` | Advanced | Multiple BGP sessions | [View](api-multisession.conf) |
-| `api-mvpn.conf` | Advanced | Multicast VPN | [View](api-mvpn.conf) |
-| `api-nexthop.conf` | Intermediate | Next-hop manipulation | [View](api-nexthop.conf) |
-| `api-nexthop-self.conf` | Intermediate | Next-hop self | [View](api-nexthop-self.conf) |
-| `api-no-respawn.conf` | Advanced | Disable process respawn | [View](api-no-respawn.conf) |
-| `api-notification.conf` | Testing | NOTIFICATION messages | [View](api-notification.conf) |
-| `api-open.conf` | Testing | OPEN message testing | [View](api-open.conf) |
-| `api-reload.1.conf` | Testing | Config reload test 1 | [View](api-reload.1.conf) |
-| `api-reload.2.conf` | Testing | Config reload test 2 | [View](api-reload.2.conf) |
-| `api-rib.conf` | Advanced | RIB-only mode | [View](api-rib.conf) |
-| `api-rr.conf` | Advanced | Route reflector | [View](api-rr.conf) |
-| `api-rr-rib.conf` | Advanced | Route reflector with RIB | [View](api-rr-rib.conf) |
-| `api-teardown.conf` | Testing | Session teardown | [View](api-teardown.conf) |
-| `api-vpls.conf` | Advanced | VPLS via API | [View](api-vpls.conf) |
-| `api-vpnv4.conf` | Advanced | VPNv4 via API | [View](api-vpnv4.conf) |
-| `api-watchdog.conf` | Intermediate | Watchdog monitoring | [View](api-watchdog.conf) |
+| `api-add-remove.conf` | Basic | Add and remove routes dynamically | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-add-remove.conf) |
+| `api-announce.conf` | Basic | Dynamic route announcements | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-announce.conf) |
+| `api-announce-star.conf` | Advanced | Wildcard announcements | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-announce-star.conf) |
+| `api-announce-processes-match.conf` | Advanced | Selective process matching | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-announce-processes-match.conf) |
+| `api-announcement.conf` | Basic | Basic announcement structure | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-announcement.conf) |
+| `api-api.conf` | Advanced | Multiple API processes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-api.conf) |
+| `api-attributes.conf` | Intermediate | BGP attributes via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-attributes.conf) |
+| `api-attributes-path.conf` | Intermediate | AS path attributes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-attributes-path.conf) |
+| `api-attributes-vpn.conf` | Advanced | VPN attributes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-attributes-vpn.conf) |
+| `api-blocklist.conf` | Intermediate | IP blocklist management | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-blocklist.conf) |
+| `api-broken-flow.conf` | Testing | FlowSpec error testing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-broken-flow.conf) |
+| `api-check.conf` | Intermediate | Custom health check | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-check.conf) |
+| `api-eor.conf` | Advanced | End-of-RIB marker | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-eor.conf) |
+| `api-fast.conf` | Intermediate | Fast failover | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-fast.conf) |
+| `api-flow.conf` | Intermediate | FlowSpec via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-flow.conf) |
+| `api-flow-merge.conf` | Advanced | Merge FlowSpec rules | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-flow-merge.conf) |
+| `api-ipv4.conf` | Basic | IPv4 unicast via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-ipv4.conf) |
+| `api-ipv6.conf` | Basic | IPv6 unicast via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-ipv6.conf) |
+| `api-manual-eor.conf` | Advanced | Manual EOR control | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-manual-eor.conf) |
+| `api-multi-neighbor.conf` | Advanced | Multiple BGP neighbors | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-multi-neighbor.conf) |
+| `api-multiple-api.conf` | Advanced | Multiple API endpoints | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-multiple-api.conf) |
+| `api-multisession.conf` | Advanced | Multiple BGP sessions | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-multisession.conf) |
+| `api-mvpn.conf` | Advanced | Multicast VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-mvpn.conf) |
+| `api-nexthop.conf` | Intermediate | Next-hop manipulation | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-nexthop.conf) |
+| `api-nexthop-self.conf` | Intermediate | Next-hop self | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-nexthop-self.conf) |
+| `api-no-respawn.conf` | Advanced | Disable process respawn | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-no-respawn.conf) |
+| `api-notification.conf` | Testing | NOTIFICATION messages | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-notification.conf) |
+| `api-open.conf` | Testing | OPEN message testing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-open.conf) |
+| `api-reload.1.conf` | Testing | Config reload test 1 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-reload.1.conf) |
+| `api-reload.2.conf` | Testing | Config reload test 2 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-reload.2.conf) |
+| `api-rib.conf` | Advanced | RIB-only mode | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-rib.conf) |
+| `api-rr.conf` | Advanced | Route reflector | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-rr.conf) |
+| `api-rr-rib.conf` | Advanced | Route reflector with RIB | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-rr-rib.conf) |
+| `api-teardown.conf` | Testing | Session teardown | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-teardown.conf) |
+| `api-vpls.conf` | Advanced | VPLS via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpls.conf) |
+| `api-vpnv4.conf` | Advanced | VPNv4 via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpnv4.conf) |
+| `api-watchdog.conf` | Intermediate | Watchdog monitoring | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-watchdog.conf) |
 
 **Total API examples**: 37
 
@@ -422,41 +422,41 @@ All API examples require a companion process script (usually in `/etc/exabgp/run
 
 | File | Category | Description | Link |
 |------|----------|-------------|------|
-| `conf-addpath.conf` | Capabilities | ADD-PATH capability | [View](conf-addpath.conf) |
-| `conf-aggregator.conf` | Attributes | AGGREGATOR attribute | [View](conf-aggregator.conf) |
-| `conf-attributes.conf` | Attributes | Complete attributes showcase | [View](conf-attributes.conf) |
-| `conf-bgpls.conf` | BGP-LS | BGP-LS topology collection | [View](conf-bgpls.conf) |
-| `conf-cap-software-version.conf` | Capabilities | Software version capability | [View](conf-cap-software-version.conf) |
-| `conf-ebgp.conf` | Basic | EBGP session | [View](conf-ebgp.conf) |
-| `conf-extended-attributes.conf` | Attributes | Extended communities | [View](conf-extended-attributes.conf) |
-| `conf-flow.conf` | FlowSpec | Comprehensive FlowSpec examples | [View](conf-flow.conf) |
-| `conf-flow-redirect.conf` | FlowSpec | FlowSpec traffic redirect | [View](conf-flow-redirect.conf) |
-| `conf-generic-attribute.conf` | Attributes | Generic attribute support | [View](conf-generic-attribute.conf) |
-| `conf-group.conf` | Templates | Neighbor groups | [View](conf-group.conf) |
-| `conf-group-limit.conf` | Templates | Group with limits | [View](conf-group-limit.conf) |
-| `conf-hostname.conf` | Capabilities | Hostname capability | [View](conf-hostname.conf) |
-| `conf-ipself4.conf` | IPv4 | Next-hop self IPv4 | [View](conf-ipself4.conf) |
-| `conf-ipself6.conf` | IPv6 | Next-hop self IPv6 | [View](conf-ipself6.conf) |
-| `conf-ipv46routes4family.conf` | Mixed | IPv4/IPv6 routes, IPv4 family | [View](conf-ipv46routes4family.conf) |
-| `conf-ipv46routes6family.conf` | Mixed | IPv4/IPv6 routes, IPv6 family | [View](conf-ipv46routes6family.conf) |
-| `conf-ipv6grouping.conf` | IPv6 | IPv6 route grouping | [View](conf-ipv6grouping.conf) |
-| `conf-l2vpn.conf` | L2VPN | L2VPN/VPLS | [View](conf-l2vpn.conf) |
-| `conf-largecommunity.conf` | Communities | Large communities (RFC 8092) | [View](conf-largecommunity.conf) |
-| `conf-mvpn.conf` | MVPN | Multicast VPN | [View](conf-mvpn.conf) |
-| `conf-name.conf` | Templates | Named configurations | [View](conf-name.conf) |
-| `conf-new-v4.conf` | IPv4 | New-style IPv4 config | [View](conf-new-v4.conf) |
-| `conf-new-v6.conf` | IPv6 | New-style IPv6 config | [View](conf-new-v6.conf) |
-| `conf-no-asn4.conf` | Capabilities | Disable 4-byte ASN | [View](conf-no-asn4.conf) |
-| `conf-parity.conf` | Testing | Configuration parity testing | [View](conf-parity.conf) |
-| `conf-path-information.conf` | Attributes | Path information attribute | [View](conf-path-information.conf) |
-| `conf-prefix-sid.conf` | Segment Routing | Prefix SID | [View](conf-prefix-sid.conf) |
-| `conf-prefix-sid-srv6.conf` | SRv6 | SRv6 Prefix SID | [View](conf-prefix-sid-srv6.conf) |
-| `conf-split.conf` | Templates | Split configuration | [View](conf-split.conf) |
-| `conf-srv6-mup.conf` | SRv6 | SRv6 Mobile User Plane | [View](conf-srv6-mup.conf) |
-| `conf-srv6-mup-v3.conf` | SRv6 | SRv6 MUP v3 | [View](conf-srv6-mup-v3.conf) |
-| `conf-template.conf` | Templates | Configuration templates | [View](conf-template.conf) |
-| `conf-unknowncap.conf` | Capabilities | Unknown capability handling | [View](conf-unknowncap.conf) |
-| `conf-vpn.conf` | L3VPN | L3VPN/VPNv4 | [View](conf-vpn.conf) |
+| `conf-addpath.conf` | Capabilities | ADD-PATH capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-addpath.conf) |
+| `conf-aggregator.conf` | Attributes | AGGREGATOR attribute | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-aggregator.conf) |
+| `conf-attributes.conf` | Attributes | Complete attributes showcase | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-attributes.conf) |
+| `conf-bgpls.conf` | BGP-LS | BGP-LS topology collection | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-bgpls.conf) |
+| `conf-cap-software-version.conf` | Capabilities | Software version capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-cap-software-version.conf) |
+| `conf-ebgp.conf` | Basic | EBGP session | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ebgp.conf) |
+| `conf-extended-attributes.conf` | Attributes | Extended communities | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-extended-attributes.conf) |
+| `conf-flow.conf` | FlowSpec | Comprehensive FlowSpec examples | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow.conf) |
+| `conf-flow-redirect.conf` | FlowSpec | FlowSpec traffic redirect | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow-redirect.conf) |
+| `conf-generic-attribute.conf` | Attributes | Generic attribute support | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-generic-attribute.conf) |
+| `conf-group.conf` | Templates | Neighbor groups | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-group.conf) |
+| `conf-group-limit.conf` | Templates | Group with limits | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-group-limit.conf) |
+| `conf-hostname.conf` | Capabilities | Hostname capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-hostname.conf) |
+| `conf-ipself4.conf` | IPv4 | Next-hop self IPv4 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipself4.conf) |
+| `conf-ipself6.conf` | IPv6 | Next-hop self IPv6 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipself6.conf) |
+| `conf-ipv46routes4family.conf` | Mixed | IPv4/IPv6 routes, IPv4 family | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipv46routes4family.conf) |
+| `conf-ipv46routes6family.conf` | Mixed | IPv4/IPv6 routes, IPv6 family | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipv46routes6family.conf) |
+| `conf-ipv6grouping.conf` | IPv6 | IPv6 route grouping | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-ipv6grouping.conf) |
+| `conf-l2vpn.conf` | L2VPN | L2VPN/VPLS | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-l2vpn.conf) |
+| `conf-largecommunity.conf` | Communities | Large communities (RFC 8092) | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-largecommunity.conf) |
+| `conf-mvpn.conf` | MVPN | Multicast VPN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-mvpn.conf) |
+| `conf-name.conf` | Templates | Named configurations | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-name.conf) |
+| `conf-new-v4.conf` | IPv4 | New-style IPv4 config | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-new-v4.conf) |
+| `conf-new-v6.conf` | IPv6 | New-style IPv6 config | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-new-v6.conf) |
+| `conf-no-asn4.conf` | Capabilities | Disable 4-byte ASN | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-no-asn4.conf) |
+| `conf-parity.conf` | Testing | Configuration parity testing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-parity.conf) |
+| `conf-path-information.conf` | Attributes | Path information attribute | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-path-information.conf) |
+| `conf-prefix-sid.conf` | Segment Routing | Prefix SID | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-prefix-sid.conf) |
+| `conf-prefix-sid-srv6.conf` | SRv6 | SRv6 Prefix SID | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-prefix-sid-srv6.conf) |
+| `conf-split.conf` | Templates | Split configuration | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-split.conf) |
+| `conf-srv6-mup.conf` | SRv6 | SRv6 Mobile User Plane | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-srv6-mup.conf) |
+| `conf-srv6-mup-v3.conf` | SRv6 | SRv6 MUP v3 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-srv6-mup-v3.conf) |
+| `conf-template.conf` | Templates | Configuration templates | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-template.conf) |
+| `conf-unknowncap.conf` | Capabilities | Unknown capability handling | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-unknowncap.conf) |
+| `conf-vpn.conf` | L3VPN | L3VPN/VPNv4 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-vpn.conf) |
 
 **Total static configuration examples**: 35
 
@@ -468,17 +468,17 @@ All API examples require a companion process script (usually in `/etc/exabgp/run
 
 | File | Purpose | Description | Link |
 |------|---------|-------------|------|
-| `parse-simple-v4.conf` | Validation | Minimal IPv4 parsing | [View](parse-simple-v4.conf) |
-| `parse-simple-v6.conf` | Validation | Minimal IPv6 parsing | [View](parse-simple-v6.conf) |
-| `parse-community.conf` | Validation | Community parsing | [View](parse-community.conf) |
-| `parse-dual-neighbor.conf` | Validation | Dual neighbor parsing | [View](parse-dual-neighbor.conf) |
-| `parse-md5.conf` | Validation | MD5 authentication | [View](parse-md5.conf) |
-| `parse-multiple-process.conf` | Validation | Multiple processes | [View](parse-multiple-process.conf) |
-| `parse-multisession.conf` | Validation | Multi-session parsing | [View](parse-multisession.conf) |
-| `parse-process.conf` | Validation | Process parsing | [View](parse-process.conf) |
-| `parse-ttl.conf` | Validation | TTL security | [View](parse-ttl.conf) |
-| `unknown-message.conf` | Testing | Unknown message handling | [View](unknown-message.conf) |
-| `extended-nexthop.conf` | Testing | Extended next-hop capability | [View](extended-nexthop.conf) |
+| `parse-simple-v4.conf` | Validation | Minimal IPv4 parsing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-simple-v4.conf) |
+| `parse-simple-v6.conf` | Validation | Minimal IPv6 parsing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-simple-v6.conf) |
+| `parse-community.conf` | Validation | Community parsing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-community.conf) |
+| `parse-dual-neighbor.conf` | Validation | Dual neighbor parsing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-dual-neighbor.conf) |
+| `parse-md5.conf` | Validation | MD5 authentication | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-md5.conf) |
+| `parse-multiple-process.conf` | Validation | Multiple processes | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-multiple-process.conf) |
+| `parse-multisession.conf` | Validation | Multi-session parsing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-multisession.conf) |
+| `parse-process.conf` | Validation | Process parsing | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-process.conf) |
+| `parse-ttl.conf` | Validation | TTL security | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-ttl.conf) |
+| `unknown-message.conf` | Testing | Unknown message handling | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/unknown-message.conf) |
+| `extended-nexthop.conf` | Testing | Extended next-hop capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/extended-nexthop.conf) |
 
 **Total parsing/testing examples**: 11
 

@@ -771,14 +771,14 @@ ff0e::/16  Global        (internet-wide)
 ### ExaBGP Documentation
 
 - [IPv4 Multicast](IPv4-Multicast) - IPv4 multicast address family
-- [IPv6 Unicast](IPv6-Unicast) - IPv6 unicast routing
+- [IPv6 Unicast](Unicast) - IPv6 unicast routing
 - [Text API Reference](Text-API-Reference#multicast) - API commands for multicast
 - [JSON API Reference](JSON-API-Reference) - JSON message format
 - [Configuration Syntax](Configuration-Syntax#address-families) - Family configuration
 
 ### Related Address Families
 
-- [L3VPN](L3VPN-Overview) - Multicast VPN (MVPN) for IPv6
+- [L3VPN](Overview) - Multicast VPN (MVPN) for IPv6
 
 ### Use Cases
 

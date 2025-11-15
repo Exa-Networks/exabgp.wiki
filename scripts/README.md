@@ -13,8 +13,8 @@ The validation system ensures that all internal wiki links point to existing fil
 Validates all internal wiki links in markdown files.
 
 **Features:**
-- ✅ Checks wiki-style links: `[[Page-Name]]`, `[[Page-Name#anchor]]`, `[[Text|Page-Name]]`
-- ✅ Checks markdown links: `[text](Page-Name)`, `[text](Page-Name#anchor)`
+- ✅ Checks wiki-style links: ``[[Page-Name]]``, ``[[Page-Name#anchor]]``, ``[[Text|Page-Name]]``
+- ✅ Checks markdown links: ``[text](Page-Name)``, ``[text](Page-Name#anchor)``
 - ✅ Validates that target files exist
 - ✅ Validates that anchors exist in target files
 - ✅ Skips external links (http, https, mailto, etc.)
@@ -43,7 +43,7 @@ Validating 72 markdown files in /Users/thomas/wiki
 ⚠️  WARNINGS:
 
   Reference/BGP-State-Machine.md:
-    • Markdown link [RFC 4271](RFC-Info#rfc-4271) - anchor '#rfc-4271' not found in RFC-Info.md
+    • Markdown link [RFC 4271](RFC-Information#rfc-4271) - anchor '#rfc-4271' not found in RFC-Info.md
 
 ────────────────────────────────────────────────────────────
 Files with errors: 1
@@ -60,7 +60,7 @@ Automatically fixes common wiki link format issues.
 - Removes directory prefixes from links (GitHub wiki doesn't use paths)
 - Converts `[Text](Text-API-Reference)` → `[Text](Text-API-Reference)`
 - Converts `[Text](Text-API-Reference)` → `[Text](Text-API-Reference)`
-- Preserves anchors: `[Text](Page#anchor)` → `[Text](Page#anchor)`
+- Preserves anchors: ``[Text](Page#anchor)`` → ``[Text](Page#anchor)``
 
 **Usage:**
 ```bash
@@ -119,15 +119,15 @@ GitHub wikis use a specific link format that differs from regular markdown:
 
 **Wiki-style links (recommended):**
 ```markdown
-[[Page-Name]]                    # Links to Page-Name.md
-[[Page-Name#anchor]]              # Links to anchor in Page-Name.md
-[[Custom Text|Page-Name]]         # Links with custom text
+`[[Page-Name]]`                    # Links to Page-Name.md
+`[[Page-Name#anchor]]`              # Links to anchor in Page-Name.md
+``[[Custom Text|Page-Name]]``         # Links with custom text
 ```
 
 **Markdown links:**
 ```markdown
-[Text](Page-Name)                 # Links to Page-Name.md
-[Text](Page-Name#anchor)          # Links to anchor
+`[Text](Page-Name)`                 # Links to Page-Name.md
+`[Text](Page-Name#anchor)`          # Links to anchor
 ```
 
 ### Common mistakes:

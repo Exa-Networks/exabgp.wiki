@@ -733,7 +733,7 @@ label [ 10000 ]  # VNI for VXLAN
 - [EVPN Configuration](Configuration-Syntax#evpn) - Detailed configuration syntax
 - [Text API Reference](Text-API-Reference#evpn) - Text API commands for EVPN
 - [JSON API Reference](JSON-API-Reference) - JSON message format
-- [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN comparison
+- [L3VPN Overview](Overview) - Layer 3 VPN comparison
 
 ### Use Cases
 

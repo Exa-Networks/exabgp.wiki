@@ -285,7 +285,7 @@ ExaBGP follows **semantic versioning** principles:
 ### Operations
 
 - **[Debugging Guide](Debugging)** - Troubleshooting after upgrades
-- **[Production Best Practices](Production-Best-practices)** - Safe deployment strategies
+- **[Production Best Practices](Production-Best-Practices)** - Safe deployment strategies
 
 ---
 

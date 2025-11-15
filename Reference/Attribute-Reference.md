@@ -357,7 +357,7 @@ announce route 10.0.0.0/16 next-hop 192.0.2.1 aggregator 65001:192.168.1.2
 announce route 10.0.0.0/16 next-hop 192.0.2.1 aggregator 4200000000:192.168.1.2
 ```
 
-**See also**: [RFC 4271 Section 5.1.7](https://tools.ietf.org/html/rfc4271#section-5.1.7), [Configuration Example](conf-aggregator.conf)
+**See also**: [RFC 4271 Section 5.1.7](https://tools.ietf.org/html/rfc4271#section-5.1.7), [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-aggregator.conf)
 
 ---
 
@@ -424,7 +424,7 @@ announce route 10.0.3.0/24 next-hop 192.0.2.1 community [ 65001:100 no-advertise
 announce route 10.0.0.1/32 next-hop 192.0.2.1 community [ 65535:666 ]
 ```
 
-**See also**: [RFC 1997](https://tools.ietf.org/html/rfc1997), [Configuration Example](parse-community.conf)
+**See also**: [RFC 1997](https://tools.ietf.org/html/rfc1997), [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-community.conf)
 
 ---
 
@@ -538,7 +538,7 @@ announce route 10.0.1.0/24 next-hop 192.0.2.1 large-community [ 4200000000:1:2 ]
 - Need more than 65535 community values
 - Encoding additional metadata (location, customer ID, service tier)
 
-**See also**: [RFC 8092](https://tools.ietf.org/html/rfc8092), [Configuration Example](conf-largecommunity.conf)
+**See also**: [RFC 8092](https://tools.ietf.org/html/rfc8092), [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-largecommunity.conf)
 
 ---
 
@@ -746,7 +746,7 @@ flow {
 }
 ```
 
-**See also**: [RFC 6514](https://tools.ietf.org/html/rfc6514), [MVPN Configuration](conf-mvpn.conf)
+**See also**: [RFC 6514](https://tools.ietf.org/html/rfc6514), [MVPN Configuration](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-mvpn.conf)
 
 ---
 
@@ -796,7 +796,7 @@ static {
 }
 ```
 
-**See also**: [SRv6 and MUP](Address-Families-SRv6-and-MUP), [Configuration Example](conf-prefix-sid.conf)
+**See also**: [SRv6 and MUP](Address-Families-SRv6-and-MUP), [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-prefix-sid.conf)
 
 ---
 
@@ -821,7 +821,7 @@ static {
 announce route 10.0.0.0/24 next-hop 192.0.2.1 attribute [ generic 255 0x01020304 ]
 ```
 
-**See also**: [Configuration Example](conf-generic-attribute.conf)
+**See also**: [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-generic-attribute.conf)
 
 ---
 
@@ -957,9 +957,9 @@ static {
 - [RFC Compliance](RFC-Information) - Complete RFC implementation list
 
 ### Examples
-- [conf-attributes.conf](conf-attributes.conf) - All attributes showcase
-- [conf-largecommunity.conf](conf-largecommunity.conf) - Large communities
-- [parse-community.conf](parse-community.conf) - Standard communities
+- [conf-attributes.conf](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-attributes.conf) - All attributes showcase
+- [conf-largecommunity.conf](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-largecommunity.conf) - Large communities
+- [parse-community.conf](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-community.conf) - Standard communities
 - [Examples Index](Examples-Index) - Browse all 86 examples
 
 ---

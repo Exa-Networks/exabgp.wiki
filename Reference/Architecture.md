@@ -418,7 +418,7 @@ process healthcheck {
 - **OpenConfirm → Established** - KEEPALIVE received
 - **Established → Idle** - Error, NOTIFICATION, or manual shutdown
 
-**See also:** [BGP State Machine](BGP-state-machine)
+**See also:** [BGP State Machine](BGP-State-Machine)
 
 ---
 
@@ -975,7 +975,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 - ACK changes API behavior (must handle responses)
 - Some configuration syntax updates
 
-**See also:** [Migration from 4.2 to 5.0](From-4.2-to-5.0), [API Overview - ACK](API-Overview#command-acknowledgment-ack-feature)
+**See also:** [Migration from 4.2 to 5.0](From-4.x-to-5.x), [API Overview - ACK](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -988,7 +988,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 - [JSON API Reference](JSON-API-Reference) - JSON API format
 
 ### Implementation Details
-- [BGP State Machine](BGP-state-machine) - FSM implementation
+- [BGP State Machine](BGP-State-Machine) - FSM implementation
 - [Attribute Reference](Attribute-Reference) - All BGP attributes
 - [Command Reference](Command-Reference) - All commands
 

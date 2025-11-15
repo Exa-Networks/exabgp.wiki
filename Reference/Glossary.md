@@ -25,7 +25,7 @@ Feature in **ExaBGP 4.x and 5.x** (enabled by default) that sends command acknow
 ### ADD-PATH
 **RFC 7911** - BGP capability that allows advertising multiple paths for the same prefix without opening new BGP sessions. Useful for path diversity and multipath routing.
 
-**See also:** [ADD-PATH Capability](Capabilities-ADD-PATH)
+**See also:** [ADD-PATH Capability](ADD-PATH)
 
 ---
 
@@ -137,7 +137,7 @@ The state machine that governs BGP session establishment and maintenance.
 5. **OpenConfirm** - OPEN message received and validated
 6. **Established** - BGP session active, exchanging routes
 
-**See also:** [BGP State Machine](BGP-state-machine)
+**See also:** [BGP State Machine](BGP-State-Machine)
 
 ---
 
@@ -330,7 +330,7 @@ The act of sending packets from one interface to another based on routing table 
 ### Graceful Restart
 **RFC 4724** - BGP capability allowing session restart without losing forwarding state. Minimizes traffic disruption during control plane restarts.
 
-**See also:** [Graceful Restart Capability](Capabilities-Graceful-Restart)
+**See also:** [Graceful Restart Capability](Graceful-Restart)
 
 ---
 
@@ -356,7 +356,7 @@ Mechanism to monitor service availability and announce/withdraw routes based on 
 python3 -m exabgp healthcheck --cmd "curl http://localhost"
 ```
 
-**See also:** [Service High Availability](Service-High-Availability), [Example](example-healthcheck.conf)
+**See also:** [Service High Availability](Service-High-Availability), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/example-healthcheck.conf)
 
 ---
 
@@ -502,7 +502,7 @@ Forwarding mechanism using labels instead of IP addresses. Foundation for L3VPN,
 ### MRT (Multi-Threaded Routing Toolkit)
 File format for storing BGP messages and routing table snapshots. ExaBGP can output MRT format.
 
-**See also:** [MRT Documentation](MRT)
+**See also:** [MRT Documentation](MRT-Format)
 
 ---
 
@@ -511,7 +511,7 @@ File format for storing BGP messages and routing table snapshots. ExaBGP can out
 
 **ExaBGP support:** MVPN route announcements.
 
-**See also:** [Configuration Example](conf-mvpn.conf)
+**See also:** [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-mvpn.conf)
 
 ---
 
@@ -727,7 +727,7 @@ Router that reflects IBGP routes to route reflector clients. Avoids IBGP full me
 
 **Enhanced Route Refresh (RFC 7313):** Adds BoRR and EoRR markers.
 
-**See also:** [Route Refresh Capability](Capabilities-Route-Refresh)
+**See also:** [Route Refresh Capability](Route-Refresh)
 
 ---
 
@@ -832,7 +832,7 @@ See **MD5 Authentication**
 ### Template
 **ExaBGP feature** - Configuration inheritance for reducing duplication.
 
-**See also:** [Templates and Inheritance](Templates-and-Inheritance), [Example](conf-template.conf)
+**See also:** [Templates and Inheritance](Templates-and-Inheritance), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-template.conf)
 
 ---
 

@@ -386,7 +386,7 @@ ExaBGP is battle-tested at scale:
 - **Charter Communications**: ISP routing automation
 - **PowerDNS**: Anycast DNS high availability
 
-See [Users](Users) for more production stories.
+See [Users](Production-Users) for more production stories.
 
 ---
 

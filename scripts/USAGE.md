@@ -129,7 +129,7 @@ git commit --no-verify
 
 ### "target not found" errors
 
-**Problem**: `[Text](Page-Name)` but `Page-Name.md` doesn't exist.
+**Problem**: ``[Text](Page-Name)`` but `Page-Name.md` doesn't exist.
 
 **Solutions**:
 1. Check actual file name: `find . -name "*Page*"`
@@ -138,7 +138,7 @@ git commit --no-verify
 
 ### "anchor not found" warnings
 
-**Problem**: `[Text](Page#section)` but Page.md doesn't have that header.
+**Problem**: ``[Text](Page#section)`` but Page.md doesn't have that header.
 
 **Solutions**:
 1. Check exact header text in target file

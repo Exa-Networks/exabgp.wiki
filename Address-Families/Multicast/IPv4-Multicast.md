@@ -772,8 +772,8 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 
 ### Related Address Families
 
-- [IPv4 Unicast](IPv4-Unicast) - IPv4 unicast routing
-- [L3VPN](L3VPN-Overview) - Multicast VPN (MVPN) via SAFI 129
+- [IPv4 Unicast](Unicast) - IPv4 unicast routing
+- [L3VPN](Overview) - Multicast VPN (MVPN) via SAFI 129
 
 ### Use Cases
 

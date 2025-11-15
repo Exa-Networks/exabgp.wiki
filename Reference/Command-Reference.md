@@ -388,7 +388,7 @@ eor
 
 **Automatic EoR:** ExaBGP normally sends EoR automatically. Use manual EoR when you need fine-grained control (e.g., staggered announcements).
 
-**See also:** [Configuration Example](api-eor.conf), [Manual EOR Example](api-manual-eor.conf)
+**See also:** [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-eor.conf), [Manual EOR Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-manual-eor.conf)
 
 ---
 
@@ -619,7 +619,7 @@ md5-password <password>
 md5-password "MySecretPassword123";
 ```
 
-**See also:** [Security Best Practices](Security-Best-Practices), [Example](parse-md5.conf)
+**See also:** [Security Best Practices](Security-Best-Practices), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-md5.conf)
 
 ---
 
@@ -639,7 +639,7 @@ ttl-security 1;   # Direct connection
 ttl-security 255; # Disable TTL security
 ```
 
-**See also:** [Security Best Practices](Security-Best-Practices), [Example](parse-ttl.conf)
+**See also:** [Security Best Practices](Security-Best-Practices), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-ttl.conf)
 
 ---
 
@@ -825,7 +825,7 @@ flow {
 }
 ```
 
-**See also:** [FlowSpec Overview](FlowSpec-Overview), [Configuration Example](conf-flow.conf)
+**See also:** [FlowSpec Overview](FlowSpec-Overview), [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-flow.conf)
 
 ---
 
@@ -1002,7 +1002,7 @@ All basic commands supported:
 - Command acknowledgment (ACK) feature
 - Enhanced JSON API format
 
-**See also:** [Migration from 4.x to 5.x](From-4.2-to-5.0)
+**See also:** [Migration from 4.x to 5.x](From-4.x-to-5.x)
 
 ---
 
