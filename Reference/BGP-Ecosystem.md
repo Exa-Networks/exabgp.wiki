@@ -7,15 +7,15 @@
 - [Overview](#overview)
 - [When to Use What - Quick Decision Guide](#when-to-use-what---quick-decision-guide)
 - [Production-Ready Implementations](#production-ready-implementations)
-  - [BIRD - Speed King for IXPs](#bird---speed-king-for-ixps)
-  - [FRRouting - Modern Full Stack](#frrouting---modern-full-stack)
-  - [ExaBGP - Automation Specialist](#exabgp---automation-specialist)
-  - [GoBGP - Cloud Native](#gobgp---cloud-native)
-  - [OpenBGPD - Security First](#openbgpd---security-first)
+  - [BIRD for IXPs](#bird---speed-king-for-ixps)
+  - [FRRouting](#frrouting---modern-full-stack)
+  - [ExaBGP](#exabgp---automation-specialist)
+  - [GoBGP](#gobgp---cloud-native)
+  - [OpenBGPD](#openbgpd---security-first)
 - [Emerging Implementations](#emerging-implementations)
-  - [RustyBGP - Rust Safety](#rustybgp---rust-safety)
-  - [bio-routing - Multi-Protocol](#bio-routing---multi-protocol)
-  - [CoreBGP - Go Library](#corebgp---go-library)
+  - [RustyBGP](#rustybgp---rust-safety)
+  - [bio-routing](#bio-routing---multi-protocol)
+  - [CoreBGP](#corebgp---go-library)
 - [Language-Specific Options](#language-specific-options)
   - [If You Are a Go Person](#if-you-are-a-go-person)
   - [If You Are a C Person](#if-you-are-a-c-person)
@@ -59,31 +59,29 @@ The BGP ecosystem offers a rich variety of open source implementations, each des
 
 ## When to Use What - Quick Decision Guide
 
-| Your Need | Choose | Why |
-|-----------|--------|-----|
-| **IXP Route Server** | **BIRD** | Fastest performance, powerful policy language, industry standard |
-| **Full Routing Daemon** | **FRRouting** | Modern, actively developed, complete protocol suite |
-| **DDoS Mitigation** | **ExaBGP** | Pioneered open source FlowSpec, proven at scale |
-| **Anycast Services** | **ExaBGP** | Simple API, health check integration, Facebook-scale proven |
-| **Kubernetes/Cloud** | **GoBGP** or **ExaBGP** | Cloud-native design with gRPC or simple STDIN/STDOUT API |
-| **Maximum Performance** | **BIRD** | Fastest implementation, lowest memory usage |
-| **Security First** | **OpenBGPD** | OpenBSD security focus, auditable codebase |
-| **Network Automation** | **ExaBGP** | Scriptable, any language, flexible |
-| **BGP Monitoring** | **pmacct/pmbmpd** | Production-grade BMP collector |
-| **Java Environment** | **freeRouter** | Full-featured router in Java |
+| Your Need | Options | Characteristics |
+|-----------|---------|-----------------|
+| **IXP Route Server** | BIRD | Powerful policy language, widely used in IXPs |
+| **Full Routing Daemon** | FRRouting, BIRD, OpenBGPD | Complete protocol suites with different focuses |
+| **DDoS Mitigation** | ExaBGP, FRRouting, BIRD, GoBGP | FlowSpec support available in multiple implementations |
+| **Anycast Services** | ExaBGP, GoBGP | Simple API integration, health check support |
+| **Kubernetes/Cloud** | GoBGP, ExaBGP | Cloud-native design options (gRPC or STDIN/STDOUT) |
+| **Security Focus** | OpenBGPD | OpenBSD security focus, auditable codebase |
+| **Network Automation** | ExaBGP, GoBGP, CoreBGP | Programmable interfaces, scriptable |
+| **BGP Monitoring** | pmacct/pmbmpd, YABGP | BMP collection and BGP message analysis |
+| **Java Environment** | freeRouter | Full-featured router in Java |
 
 ---
 
 ## Production-Ready Implementations
 
-### BIRD - Speed King for IXPs
+### BIRD
 
 **Language**: C
 **Website**: http://bird.network.cz/
 **Status**: Mature, Active
-**Rating**: ⭐⭐⭐⭐⭐
 
-**Description**: Offers unparalleled efficiency and a powerful filtering language for high-performance, policy-heavy environments like IXPs and route servers.
+**Description**: A routing daemon offering powerful filtering capabilities and designed for policy-heavy environments like IXPs and route servers.
 
 **Key Features**:
 - Multiple routing tables
@@ -91,43 +89,22 @@ The BGP ecosystem offers a rich variety of open source implementations, each des
 - IPv4 and IPv6 support
 - BGP, OSPF, RIP, Babel, BFD, RPKI
 - Route server capabilities
-- Extremely fast performance
 - FlowSpec support (modern versions)
 
-**Performance Highlights**:
-- Fastest BGP implementation in benchmarks
-- ~25% faster than FRR
-- Lowest memory usage (1M IPv4 routes in 128MB)
-- ~30ns lookup time with 1M routes
-
 **Use Cases**:
-- IXP route servers (most popular choice)
-- High-performance routing
+- IXP route servers
 - Large routing tables
 - Policy-heavy environments
 
-**Strengths**:
-- ✅ Fastest performance
-- ✅ Lowest memory usage
-- ✅ Powerful policy language
-- ✅ Industry standard for IXPs
-
-**Weaknesses**:
-- ❌ Steeper learning curve
-- ❌ Configuration syntax differs from Cisco
-
-**Recommendation**: **Best choice for IXPs, route servers, and performance-critical environments.**
-
 ---
 
-### FRRouting - Modern Full Stack
+### FRRouting
 
 **Language**: C
 **Website**: https://frrouting.org
 **Status**: Mature, Active
-**Rating**: ⭐⭐⭐⭐⭐
 
-**Description**: The undisputed modern champion and spiritual successor to the legacy Quagga project, now the standard recommendation for a full-featured open-source routing solution.
+**Description**: A full-featured open-source routing solution, successor to the Quagga project.
 
 **History**:
 - GNU Zebra (abandoned 2005) → Quagga → FRRouting (April 2017 fork)
@@ -143,40 +120,19 @@ The BGP ecosystem offers a rich variety of open source implementations, each des
 - Graceful restart
 - Route maps and prefix lists
 
-**Performance Highlights**:
-- Single process/core architecture
-- Competitive with BIRD (~25% slower in some tests)
-- Lower memory usage than GoBGP
-- Faster than OpenBGPD
-
 **Use Cases**:
 - Enterprise routers
 - Data center networking
 - ISP routing infrastructure
 - Linux-based routers
-- Full routing stack replacement
-
-**Strengths**:
-- ✅ Full-featured routing daemon
-- ✅ Active development and community
-- ✅ Excellent documentation
-- ✅ Wide protocol support
-- ✅ Industry adoption
-
-**Weaknesses**:
-- ❌ C codebase (harder to contribute than Go/Rust)
-- ❌ Slightly slower than BIRD
-
-**Recommendation**: **Default choice for full routing daemon deployments.**
 
 ---
 
-### ExaBGP - Automation Specialist
+### ExaBGP
 
 **Language**: Python
 **Website**: https://github.com/Exa-Networks/exabgp
 **Status**: Mature, Active
-**Rating**: ⭐⭐⭐⭐⭐
 
 **Description**: A unique, Python-based tool focused on programmatic BGP peering and network automation, rather than being a full routing daemon. "The BGP swiss army knife of networking."
 
@@ -195,42 +151,22 @@ The BGP ecosystem offers a rich variety of open source implementations, each des
 - Language-agnostic integration (Python, Bash, Go, Ruby, any language)
 
 **Performance Characteristics**:
-- Slower than compiled implementations (Python)
+- Python implementation
 - Not designed for full routing table
-- Efficient for route injection/collection
-- Lightweight resource usage
+- Designed for route injection/collection
 - Scales to Facebook/Meta level (Katran L4LB)
 
 **Use Cases**:
-- **DDoS mitigation with FlowSpec** ⭐
+- DDoS mitigation with FlowSpec
 - Anycast service announcement and management
 - Dynamic load balancing
 - Route injection and advertisement
 - Network automation
 - BGP testing and simulation
 - Route monitoring and collection
-
-**Strengths**:
-- ✅ **Pioneered open source FlowSpec** (first implementation)
-- ✅ Simple API accessible from any language
-- ✅ Easy deployment (Python only dependency)
-- ✅ Flexible and scriptable
-- ✅ Proven at Facebook/Meta scale (Katran)
-- ✅ Active development and community
-
-**Weaknesses**:
-- ❌ Slower than C/Go/Rust implementations
-- ❌ Not a full routing daemon
-- ❌ No RIB/FIB manipulation
-
-**When to Choose ExaBGP**:
 - Automation and orchestration
-- FlowSpec DDoS mitigation
-- Anycast health checks
 - BGP as an API
 - Integration with existing infrastructure
-
-**Recommendation**: **Best choice for automation, FlowSpec, anycast, and programmable BGP.**
 
 For complete ExaBGP documentation, see:
 - [Getting Started](Quick-Start)
@@ -239,12 +175,11 @@ For complete ExaBGP documentation, see:
 
 ---
 
-### GoBGP - Cloud Native
+### GoBGP
 
 **Language**: Go
 **Website**: https://osrg.github.io/gobgp/
 **Status**: Mature, Active
-**Rating**: ⭐⭐⭐⭐
 
 **Description**: An open source BGP implementation designed from scratch for modern environments and implemented in Go. Supports modern BGP features and cloud-native deployments.
 
@@ -259,11 +194,8 @@ For complete ExaBGP documentation, see:
 - Can be used as library or daemon
 
 **Performance Characteristics**:
-- Slower than BIRD/FRR in benchmarks
 - Multi-core support
-- Higher memory usage (~2x more than BIRD/FRR)
-- Higher CPU usage
-- Performance acceptable for most cloud use cases
+- Cloud-native design
 
 **Use Cases**:
 - Cloud-native environments
@@ -272,29 +204,13 @@ For complete ExaBGP documentation, see:
 - Automation via gRPC API
 - Modern application integration
 
-**Strengths**:
-- ✅ Modern language (Go)
-- ✅ gRPC API
-- ✅ Easy to contribute
-- ✅ Cloud-native design
-- ✅ Multi-core support
-- ✅ Active development
-
-**Weaknesses**:
-- ❌ Slower than BIRD/FRR
-- ❌ Higher memory usage
-- ❌ Higher CPU usage
-
-**Recommendation**: **Good choice for cloud/Kubernetes deployments, but consider performance requirements.**
-
 ---
 
-### OpenBGPD - Security First
+### OpenBGPD
 
 **Language**: C
 **Website**: https://www.openbgpd.org/
 **Status**: Mature, Active (OpenBSD project)
-**Rating**: ⭐⭐⭐⭐
 
 **Description**: The routing daemon developed and supported by the OpenBSD project, known for its focus on security, simplicity, and clear configuration.
 
@@ -308,40 +224,23 @@ For complete ExaBGP documentation, see:
 - Portable to other BSDs and Linux
 
 **Performance Characteristics**:
-- Slower with >10 neighbors (2-3x slower than BIRD)
-- Higher memory usage
 - Single process architecture
-- Focus on correctness over speed
+- Focus on correctness and security
 
 **Use Cases**:
 - Security-conscious deployments
 - OpenBSD systems
 - Simple BGP setups
-- Small to medium deployments
-
-**Strengths**:
-- ✅ Security-focused
-- ✅ Simple configuration
-- ✅ OpenBSD quality and code review
-- ✅ Clean, auditable codebase
-
-**Weaknesses**:
-- ❌ Slower performance (2-3x slower than BIRD)
-- ❌ Higher memory usage
-- ❌ Limited features vs. FRR/BIRD
-
-**Recommendation**: **Good choice for security-focused or small deployments where OpenBSD quality matters.**
 
 ---
 
 ## Emerging Implementations
 
-### RustyBGP - Rust Safety
+### RustyBGP
 
 **Language**: Rust
 **Website**: https://github.com/osrg/rustybgp
 **Status**: Experimental
-**Rating**: ⭐⭐⭐
 
 **Description**: Mission to develop a high-performance and safe BGP implementation. An experiment to implement aged and rusty BGP protocol in a modern language.
 
@@ -351,33 +250,23 @@ For complete ExaBGP documentation, see:
 - gRPC APIs (GoBGP compatible)
 - High performance potential
 
-**Performance Characteristics** (2021-2022 benchmarks):
-- Slower than BIRD/FRR in current state
-- Uses all CPU cores efficiently
-- Lowest memory usage in high-neighbor tests
-- May have improved significantly since benchmarks
+**Performance Characteristics**:
+- Uses all CPU cores
+- Multi-core utilization
 
-**Strengths**:
-- ✅ Rust memory safety
-- ✅ Multi-core utilization
-- ✅ Low memory usage
-- ✅ GoBGP API compatible
-
-**Weaknesses**:
-- ❌ Not yet fully formed BGP stack
-- ❌ Limited policy support
-- ❌ Experimental status
-
-**Recommendation**: **Promising but not production-ready. Monitor for future development.**
+**Key Characteristics**:
+- Rust memory safety
+- GoBGP API compatible
+- Experimental status
+- Limited policy support
 
 ---
 
-### bio-routing - Multi-Protocol
+### bio-routing
 
 **Language**: Go
 **Website**: https://github.com/bio-routing/bio-rd
 **Status**: Active
-**Rating**: ⭐⭐⭐
 
 **Description**: A project to create a versatile, fast and reliable routing daemon in Go. bio = BGP + IS-IS + OSPF.
 
@@ -387,27 +276,19 @@ For complete ExaBGP documentation, see:
 - Designed for performance
 - Modular architecture
 
-If you are a Go person, this is for you! The developers really put thought into the implementation.
-
-**Strengths**:
-- ✅ Modern Go codebase
-- ✅ Multi-protocol support
-- ✅ Well-architected
-
-**Weaknesses**:
-- ❌ Less mature than FRR/BIRD
-- ❌ Limited production adoption
-
-**Recommendation**: **Interesting project, but consider maturity needs.**
+**Key Characteristics**:
+- Modern Go codebase
+- Multi-protocol support
+- Well-architected design
+- Active development
 
 ---
 
-### CoreBGP - Go Library
+### CoreBGP
 
 **Language**: Go
 **Website**: https://github.com/jwhited/corebgp
 **Status**: Active
-**Rating**: ⭐⭐⭐
 
 **Description**: A BGP library written in Go that implements the BGP FSM with an event-driven, pluggable model.
 
@@ -421,16 +302,11 @@ If you are a Go person, this is for you! The developers really put thought into 
 - BGP-enabled services
 - Research and experimentation
 
-**Strengths**:
-- ✅ Pluggable architecture
-- ✅ Full control for developers
-- ✅ Modern Go library
-
-**Weaknesses**:
-- ❌ Not a ready-to-use daemon
-- ❌ Requires custom implementation
-
-**Recommendation**: **For developers building custom BGP applications.**
+**Key Characteristics**:
+- Pluggable architecture
+- Full control for developers
+- Modern Go library
+- Requires custom implementation
 
 ---
 
@@ -438,10 +314,10 @@ If you are a Go person, this is for you! The developers really put thought into 
 
 ### If You Are a Go Person
 
-Then these are for you! (We really like bio-routing implementation)
+Go implementations available:
 
 1. **GoBGP** - https://github.com/osrg/gobgp
-   - Production-ready daemon with gRPC API
+   - Daemon with gRPC API
    - Full BGP feature set
    - Cloud-native design
 
@@ -458,17 +334,16 @@ Then these are for you! (We really like bio-routing implementation)
 
 ### If You Are a C Person
 
-Use one of these production-grade implementations:
+C implementations available:
 
 1. **BIRD** - http://bird.network.cz/
-   - Fastest performance
-   - Best for IXPs and route servers
+   - IXPs and route servers
    - Powerful policy language
 
 2. **FRRouting** - https://frrouting.org
    - Full routing protocol suite
    - Modern development
-   - Best for enterprise/ISP
+   - Enterprise/ISP use
 
 3. **OpenBGPD** - https://www.openbgpd.org/
    - Security-focused
@@ -479,12 +354,11 @@ Use one of these production-grade implementations:
 
 ### If You Are a Rust Person
 
-The Rust ecosystem is emerging:
+Rust implementations available:
 
 1. **RustyBGP** - https://github.com/osrg/rustybgp
-   - Most complete implementation
    - Multi-core support
-   - Experimental but promising
+   - Experimental
 
 2. **bgpd-rs** - https://github.com/thepacketgeek/bgpd-rs
    - Educational/experimental
@@ -565,7 +439,6 @@ There are implementations here:
 ### ExaBGP - The Swiss Army Knife
 
 **Website**: https://github.com/Exa-Networks/exabgp
-**Rating**: ⭐⭐⭐⭐⭐
 
 The most popular Python BGP implementation, focused on automation and programmability.
 
@@ -583,7 +456,6 @@ See [ExaBGP documentation](Home) for complete details.
 ### YABGP - Analysis Focus
 
 **Website**: https://github.com/smartbgp/yabgp
-**Rating**: ⭐⭐⭐
 
 You could have a look at YABGP (which came after ExaBGP):
 
@@ -604,7 +476,7 @@ You could have a look at YABGP (which came after ExaBGP):
 - Network testing
 - Research and learning
 
-**Recommendation**: Good for analysis and testing, but consider ExaBGP for production.
+**Note**: Analysis and testing focused.
 
 ---
 
@@ -612,7 +484,6 @@ You could have a look at YABGP (which came after ExaBGP):
 
 **Website**: https://github.com/Orange-OpenSource/bagpipe-bgp
 **Organization**: Orange
-**Rating**: ⭐⭐⭐
 
 If you want something which works with OpenStack:
 
@@ -624,7 +495,7 @@ In 2014, multiple projects started experimenting with BGP for OpenStack. Orange 
 - Based on ExaBGP classes
 - EVPN support
 
-**Recommendation**: For OpenStack deployments.
+**Note**: Designed for OpenStack deployments.
 
 ---
 
@@ -632,7 +503,6 @@ In 2014, multiple projects started experimenting with BGP for OpenStack. Orange 
 
 **Website**: https://github.com/osrg/ryu
 **Organization**: NTT
-**Rating**: ⭐⭐⭐
 
 If you want something which works with OpenStack but NOT ExaBGP based:
 
@@ -643,7 +513,7 @@ Ok... we got it... no point in getting agitated :-) NTT supports the development
 - BGP support
 - OpenFlow integration
 
-**Recommendation**: For SDN use cases.
+**Note**: For SDN use cases.
 
 ---
 
@@ -651,7 +521,6 @@ Ok... we got it... no point in getting agitated :-) NTT supports the development
 
 **Website**: git.wikimedia.org/tree/operations/debs/pybal.git
 **Organization**: Wikimedia Foundation
-**Rating**: ⭐⭐
 
 If you want something for your website resilience:
 
@@ -663,14 +532,13 @@ You should look at healthcheck in ExaBGP but as you insist on not using it, the 
 - Service announcement
 - Production use at Wikimedia
 
-**Recommendation**: Niche use case specific to Wikimedia patterns.
+**Note**: Specific to Wikimedia patterns.
 
 ---
 
 ### pybgp - Twisted Framework
 
 **Website**: https://code.launchpad.net/pybgp
-**Rating**: ⭐⭐
 
 ExaBGP is not what I am looking for?
 
@@ -686,7 +554,7 @@ I am not sure if this project existed when I started ExaBGP or not but I clearly
 - IPv4 and VPNv4/MPLS support
 - Limited RFC support
 
-**Recommendation**: Consider ExaBGP or YABGP instead.
+**Note**: Limited RFC support.
 
 ---
 
@@ -695,7 +563,6 @@ I am not sure if this project existed when I started ExaBGP or not but I clearly
 ### pmacct / pmbmpd - BMP Monitoring
 
 **Website**: https://github.com/pmacct/pmacct
-**Rating**: ⭐⭐⭐⭐
 
 I am looking for a BMP daemon in another language than Python:
 
@@ -714,7 +581,7 @@ We used to have one but... not anymore. The pmbmpd daemon of pmacct can be used 
 - BGP data collection
 - ISP-scale monitoring
 
-**Recommendation**: Essential tool for BGP monitoring.
+**Note**: Widely used for BGP monitoring.
 
 ---
 
@@ -722,7 +589,6 @@ We used to have one but... not anymore. The pmbmpd daemon of pmacct can be used 
 
 **Website**: https://github.com/de-cix/pbgp-parser
 **Organization**: DE-CIX
-**Rating**: ⭐⭐⭐
 
 I have some PCAP files I need parsing:
 
@@ -738,7 +604,6 @@ You could surely do something with ExaBGP but otherwise pbgp-parser will help yo
 ### Piranha - Network Monitoring
 
 **Website**: https://github.com/spale75/piranha
-**Rating**: ⭐⭐
 
 I want to know what is happening on my network:
 
@@ -766,127 +631,29 @@ MRT/BGP data parser library written in Rust. **NOT a BGP daemon** - this is a li
 
 ---
 
-## Performance Comparison
+## Performance Notes
 
-> ⚠️ **Important**: These benchmarks are from 2021-2022 and may not reflect current performance. Software changes significantly over 3-4 years. Use as historical reference only.
+> ⚠️ **Important**: Performance benchmarks referenced in this document are from 2021-2022 and may not reflect current performance. Software performance can change significantly over 3-4 years. Use as historical reference only.
 
-### Speed Ranking (Fastest to Slowest)
+Different implementations have different performance characteristics:
 
-1. **BIRD** - ⚡⚡⚡⚡⚡ Fastest
-2. **FRRouting** - ⚡⚡⚡⚡ Very fast (25% slower than BIRD)
-3. **RustyBGP** - ⚡⚡⚡ Moderate (improving)
-4. **OpenBGPD** - ⚡⚡ Slow (2-3x slower than BIRD with >10 neighbors)
-5. **GoBGP** - ⚡ Very slow (24s vs 3-4s in older benchmarks)
-6. **ExaBGP** - ⚡ Python overhead (not designed for full table)
+**Multi-Core Support**:
+- RustyBGP, GoBGP: Multi-core utilization
+- BIRD, FRRouting, OpenBGPD, ExaBGP: Single-core architecture
 
-### Memory Usage Ranking (Lowest to Highest)
-
-1. **RustyBGP** - Lowest (high neighbor count)
-2. **BIRD** - Very low (1M routes in 128MB)
-3. **FRRouting** - Low
-4. **GoBGP** - ~2x more than BIRD/FRR
-5. **OpenBGPD** - Highest in tests
-
-### Multi-Core Support
-
-- **Multi-core**: RustyBGP, GoBGP
-- **Single-core**: BIRD, FRRouting, OpenBGPD, ExaBGP
-
-### Performance Summary Table
-
-| Implementation | Language | Speed | Memory | Cores | Rating |
-|---------------|----------|-------|--------|-------|--------|
-| **BIRD** | C | ⚡⚡⚡⚡⚡ | Low | Single | ⭐⭐⭐⭐⭐ |
-| **FRRouting** | C | ⚡⚡⚡⚡ | Low | Single | ⭐⭐⭐⭐⭐ |
-| **ExaBGP** | Python | ⚡⚡ | Low | Single | ⭐⭐⭐⭐⭐ |
-| **GoBGP** | Go | ⚡ | High | Multi | ⭐⭐⭐⭐ |
-| **OpenBGPD** | C | ⚡⚡ | High | Single | ⭐⭐⭐⭐ |
-| **RustyBGP** | Rust | ⚡⚡⚡ | Lowest | Multi | ⭐⭐⭐ |
+**Memory and CPU Considerations**:
+- Each implementation has different memory and CPU requirements
+- Performance varies based on use case (full table, route injection, monitoring)
+- Benchmark your specific use case before choosing
 
 ---
 
-## Decision Matrix
+## Implementation Characteristics
 
-### By Use Case
+### By Language
 
-#### IXP Route Servers
-**Winner**: **BIRD** ⭐⭐⭐⭐⭐
-- Fastest performance
-- Powerful policy language
-- Industry standard
-- Lowest memory usage
-
----
-
-#### Full Routing Daemon (Enterprise/ISP)
-**Winner**: **FRRouting** ⭐⭐⭐⭐⭐
-- Modern, actively developed
-- Full protocol suite
-- Good performance
-- Wide adoption
-- Excellent documentation
-
----
-
-#### DDoS Mitigation / FlowSpec
-**Winner**: **ExaBGP** ⭐⭐⭐⭐⭐
-- Pioneered open source FlowSpec (now also in GoBGP, FRR, BIRD)
-- Simple API for automation
-- Proven at Facebook/Meta scale
-- Easy integration with mitigation systems
-
-**Note**: Modern versions of BIRD, FRR, and GoBGP also support FlowSpec, but ExaBGP's API makes automation easier.
-
----
-
-#### Network Automation / Anycast
-**Winner**: **ExaBGP** ⭐⭐⭐⭐⭐
-- STDIN/STDOUT API
-- Any language integration
-- Python flexibility
-- Health check integration
-- Facebook Katran uses it
-
----
-
-#### Cloud-Native / Kubernetes
-**Winners**:
-1. **GoBGP** ⭐⭐⭐⭐ - gRPC API, modern design
-2. **ExaBGP** ⭐⭐⭐⭐ - Simple integration, container-friendly
-3. **bio-routing** ⭐⭐⭐ - Go-native
-
----
-
-#### Security-Focused Deployments
-**Winner**: **OpenBGPD** ⭐⭐⭐⭐
-- OpenBSD security focus
-- Simple, auditable code
-- Clear configuration
-- Proven security track record
-
----
-
-#### High-Performance Environments
-**Winner**: **BIRD** ⭐⭐⭐⭐⭐
-- Fastest BGP implementation
-- Lowest memory usage
-- Handles full routing tables efficiently
-- Industry proven
-
----
-
-#### Research / Experimentation
-**Winners**:
-1. **freeRouter** ⭐⭐⭐⭐ - Full features, P4 support
-2. **RustyBGP** ⭐⭐⭐ - Modern Rust
-3. **YABGP** ⭐⭐⭐ - Analysis focus
-
----
-
-### By Language Preference
-
-| Language | Production | Experimental | Libraries |
-|----------|-----------|--------------|-----------|
+| Language | Production-Ready | Experimental | Libraries |
+|----------|-----------------|--------------|-----------|
 | **C** | BIRD, FRR, OpenBGPD | - | - |
 | **Python** | ExaBGP | YABGP, PyBal, pybgp | BaGPipe, Ryu |
 | **Go** | GoBGP | bio-routing | CoreBGP |
@@ -896,28 +663,24 @@ MRT/BGP data parser library written in Rust. **NOT a BGP daemon** - this is a li
 | **Erlang** | - | eggpd, erlang-bgp | - |
 | **Haskell** | - | hBGP | - |
 
----
-
 ### ExaBGP vs. Full Routing Daemons
 
-**Choose ExaBGP when**:
-- You need automation and programmability
-- FlowSpec DDoS mitigation is your focus
-- Anycast with health checks
-- BGP as an API for applications
-- Integration with existing infrastructure
-- Python ecosystem preference
+**ExaBGP Characteristics**:
+- Pure BGP protocol implementation (no RIB/FIB manipulation)
+- API-driven architecture (STDIN/STDOUT)
+- Focus on automation and programmability
+- Python ecosystem
+- FlowSpec support (pioneered open source implementation)
+- Health check integration
+- Language-agnostic (any language can use the API)
 
-**Choose BIRD/FRR when**:
-- You need a full routing daemon
-- RIB/FIB manipulation required
+**Full Routing Daemons (BIRD/FRR/OpenBGPD)**:
+- Complete routing stack with RIB/FIB management
+- Kernel integration and route installation
 - Traditional router replacement
 - Multi-protocol support (OSPF, ISIS, etc.)
-- Maximum performance with full routing tables
-
-**Key Difference**:
-- **ExaBGP**: Pure BGP protocol, no RIB/FIB, API-driven, automation focus
-- **BIRD/FRR**: Full routing stack, kernel integration, traditional daemon
+- Optimized for full routing tables
+- System-level integration
 
 ---
 
@@ -969,22 +732,34 @@ MRT/BGP data parser library written in Rust. **NOT a BGP daemon** - this is a li
 
 ---
 
-### Key Takeaways
+### Key Characteristics Summary
 
-1. **No single "best" implementation** - depends on use case
-2. **BIRD = Performance king** for IXPs and route servers
-3. **FRRouting = Default choice** for full routing daemon
-4. **ExaBGP = Automation specialist** for FlowSpec/anycast/programmability
-5. **GoBGP = Cloud-native** but slower
-6. **OpenBGPD = Security focus** but slower
-7. **Rust/Go = Future** but not yet fully mature
+**BIRD**:
+- IXPs and route servers
+- Powerful policy language
 
-**ExaBGP's Unique Value**:
+**FRRouting**:
+- Full routing daemon
+- Multi-protocol support
+
+**ExaBGP**:
+- Automation and programmability
 - Pioneered open source FlowSpec (first implementation, now also in GoBGP/FRR/BIRD)
-- Simplest automation API (STDIN/STDOUT, any language)
+- Simple automation API (STDIN/STDOUT, any language)
 - Proven at hyperscale (Facebook/Meta Katran)
 - Pure BGP protocol focus (no RIB/FIB)
-- Network automation and orchestration specialist
+
+**GoBGP**:
+- Cloud-native design
+- gRPC API
+
+**OpenBGPD**:
+- Security focus
+- Simple configuration
+
+**RustyBGP**:
+- Rust memory safety
+- Experimental status
 
 ---
 
