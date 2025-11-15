@@ -786,8 +786,12 @@ if not wait_for_ack():
 
 **✅ Solution 2 - Disable ACK (simpler but no error feedback):**
 ```bash
+# Option A: Environment variable (4.x and 5.x)
 export exabgp.api.ack=false
 exabgp /etc/exabgp/exabgp.conf
+
+# Option B: Runtime command (5.x/main only)
+# Send: disable-ack or silence-ack
 ```
 
 **See:** [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for details.

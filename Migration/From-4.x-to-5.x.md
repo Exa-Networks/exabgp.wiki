@@ -179,12 +179,15 @@ No changes needed.
 - ✅ ACK feature available (since 4.0 or 4.1)
 - ✅ Default: `exabgp.api.ack = true`
 - ✅ Sends `done\n` or `error\n` responses
+- ℹ️ Control: Environment variable only (`exabgp.api.ack=false`)
 
 ### ACK in ExaBGP main/5.x
 
 - ✅ ACK feature available
 - ✅ Default: `exabgp.api.ack = true`
 - ✅ Sends `done\n` or `error\n` responses
+- ✨ **NEW**: Runtime control commands (`enable-ack`, `disable-ack`, `silence-ack`)
+- ℹ️ Control: Environment variable (`exabgp.api.ack=false`) OR runtime commands
 
 ### Same Behavior
 

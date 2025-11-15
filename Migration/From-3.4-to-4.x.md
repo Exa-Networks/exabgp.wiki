@@ -312,7 +312,9 @@ flush adj-rib out
 
 **Migration Note**: If your 3.x programs don't read STDIN, they will hang in 4.x unless you:
 - **Option 1**: Update programs to read ACK responses (recommended)
-- **Option 2**: Disable ACK with `export exabgp.api.ack=false`
+- **Option 2**: Disable ACK (choose based on ExaBGP version):
+  - Environment variable: `export exabgp.api.ack=false` (4.x and 5.x)
+  - Runtime command: Send `disable-ack` or `silence-ack` (5.x/main only)
 
 See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for details.
 
@@ -461,8 +463,12 @@ def parse_4x(line):
 
 **Option 1 - Disable ACK (simpler, but no error feedback):**
 ```bash
+# Environment variable (works on 4.x and 5.x)
 export exabgp.api.ack=false
 exabgp /etc/exabgp/exabgp.conf
+
+# OR runtime command (5.x/main only)
+# Send: disable-ack or silence-ack
 ```
 
 **Option 2 - Update programs to read ACK (recommended):**
@@ -656,8 +662,12 @@ ERROR: Syntax error at line X
 
 **Option 1 - Disable ACK:**
 ```bash
+# Environment variable (works on 4.x and 5.x)
 export exabgp.api.ack=false
 exabgp /etc/exabgp/exabgp.conf
+
+# OR runtime command (5.x/main only)
+# Send: disable-ack or silence-ack
 ```
 
 **Option 2 - Read ACK responses:**

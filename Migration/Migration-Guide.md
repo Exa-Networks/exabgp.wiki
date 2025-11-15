@@ -91,11 +91,15 @@ This document is useful for:
 announce route 100.64.1.0/24 next-hop 192.0.2.1
 # ExaBGP sends: done
 
-# To disable ACK (both versions):
+# To disable ACK:
+# Option 1: Environment variable (4.x and 5.x)
 # Set exabgp.api.ack = false in environment
+
+# Option 2: Runtime commands (5.x/main only)
+# Send: disable-ack or silence-ack
 ```
 
-**Note**: The ACK feature is available in both 4.x and 5.x with the same default behavior (enabled).
+**Note**: The ACK feature is available in both 4.x and 5.x with the same default behavior (enabled). ExaBGP 5.x/main adds runtime control commands.
 
 ### Feature Comparison
 
