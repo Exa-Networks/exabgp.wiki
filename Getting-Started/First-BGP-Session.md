@@ -846,40 +846,64 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 ---
 
-#### ExaBGP 4.x → 5.x/main (Development)
+#### ExaBGP 4.x → 5.0.0 (Current Stable)
 
-**Status:** ExaBGP 5.x is in active development on `main` branch.
+**Status:** ExaBGP 5.0.0 released November 2024 (871 commits, largest release in history).
 
-**Expected changes:**
-- Python 3.9+ required (dropping 3.7/3.8 support)
-- Further API refinements
-- Performance improvements
-- New address family support
+**⚠️ Breaking Changes from 4.x:**
+- **Python 3.8+** required (3.9+ recommended, Python 2 completely removed)
+- **JSON API**: AS-PATH format changed (array → string)
+- **BGP-LS**: Field names changed (sr_capability_flags → sr-capability-flags, etc.)
+- **Config syntax**: route-refresh, FlowSpec fragments, tcp.attempts
+- **Removed**: Prefix-SID Type-2/4, tcp.once directive
+- **New defaults**: Hostname capability not sent by default
 
-**Recommendation:** Use **ExaBGP 4.2.x** for production. Only use `main` branch for testing new features.
+**New Features:**
+- ✅ **SRv6** - Complete Segment Routing over IPv6 support
+- ✅ **BGP-MUP** - Mobile User Plane SAFI
+- ✅ **RFC 9072** - Extended Optional Parameters Length
+- ✅ **ACK runtime control** - disable-ack, enable-ack, silence-ack
+- ✅ **Security fixes** - TOCTOU vulnerability patched
+
+**Recommendation:** See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x) for upgrade planning. ExaBGP 4.x remains supported as LTS.
 
 ---
 
 ### Which Version Should You Use?
 
-**ExaBGP 4.2.x (Stable - Recommended)**
-- ✅ Production-ready
-- ✅ Well-documented
-- ✅ LTS support
-- ✅ All major features
-- ✅ This documentation targets 4.x
+**ExaBGP 5.0.0 (Current Stable - Recommended for New Deployments)**
+- ✅ Latest stable release (November 2024)
+- ✅ All newest features (SRv6, BGP-MUP, etc.)
+- ✅ Security fixes (TOCTOU vulnerability)
+- ✅ Python 3.8-3.13 support
+- ⚠️ **Breaking changes from 4.x** - See [migration guide](From-4.x-to-5.x)
+- ✅ This documentation covers 5.0.0
 
-**ExaBGP 3.x (Legacy - Avoid)**
-- ❌ Deprecated
-- ❌ Old API (incompatible with 4.x)
-- ❌ No new features
-- ❌ Use only if stuck on old deployment
+**ExaBGP 4.2.x (LTS - Recommended for Stability)**
+- ✅ Long-Term Support
+- ✅ Production-proven
+- ✅ No breaking changes
+- ✅ Python 2.7 + 3.6+ support
+- ✅ Best for existing deployments
+- ✅ This documentation covers 4.x
 
-**ExaBGP 5.x/main (Development - Experimental)**
+**ExaBGP 3.x (Legacy - Deprecated)**
+- ❌ No longer maintained
+- ❌ Python 2 only (end-of-life)
+- ❌ Security vulnerabilities
+- ❌ Must upgrade - See [3.x → 4.x migration](From-3.4-to-4.x)
+
+**ExaBGP main (Development - Bleeding Edge)**
 - ⚠️ Active development
-- ⚠️ API may change
+- ⚠️ May have regressions
 - ⚠️ For testing only
 - ⚠️ Not for production
+
+**Decision Guide:**
+- **New deployment + want latest features?** → Use 5.0.0
+- **New deployment + prioritize stability?** → Use 4.2.x
+- **Existing 4.x deployment?** → Stay on 4.x (or migrate carefully to 5.0.0)
+- **Still on 3.x?** → Upgrade to 4.x immediately (Python 2 EOL)
 
 ---
 

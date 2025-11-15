@@ -778,12 +778,15 @@ fragment [ <flags> ]
 
 **Available flags:**
 
-| Flag | Meaning |
-|------|---------|
-| `is-fragment` | Any fragment |
-| `first-fragment` | First fragment only |
-| `last-fragment` | Last fragment only |
-| `not-a-fragment` | Not fragmented |
+| Flag | Meaning | Version |
+|------|---------|---------|
+| `is-fragment` | Any fragment | All versions |
+| `first-fragment` | First fragment only | All versions |
+| `last-fragment` | Last fragment only | All versions |
+| `not-a-fragment` | Not fragmented | ⚠️ **4.x only** (deprecated) |
+| `!is-fragment` | Not fragmented | ✅ **5.0.0+** (replaces not-a-fragment) |
+
+> ⚠️ **Breaking Change in 5.0.0**: The `not-a-fragment` syntax has been replaced with `!is-fragment`. Update your configurations when upgrading from 4.x to 5.0.0.
 
 **Examples:**
 
@@ -797,8 +800,11 @@ fragment [ first-fragment ]
 # Last fragment
 fragment [ last-fragment ]
 
-# Not fragmented
+# Not fragmented (ExaBGP 4.x syntax - deprecated in 5.0.0)
 fragment [ not-a-fragment ]
+
+# Not fragmented (ExaBGP 5.0.0+ syntax - NEW)
+fragment [ !is-fragment ]
 ```
 
 **Use cases:**
@@ -819,9 +825,33 @@ announce flow route {
 }
 ```
 
-**Example - Allow only non-fragmented:**
+**Example - Allow only non-fragmented (4.x):**
 
 ```python
+announce flow route {
+    match {
+        fragment [ not-a-fragment ];  # 4.x syntax
+    }
+    then {
+        accept;
+    }
+}
+```
+
+**Example - Allow only non-fragmented (5.0.0+):**
+
+```python
+# Method 1: Direct match (NEW 5.0.0+ syntax)
+announce flow route {
+    match {
+        fragment [ !is-fragment ];  # 5.0.0+ syntax: Match non-fragmented
+    }
+    then {
+        accept;
+    }
+}
+
+# Method 2: Inverse match (works on all versions)
 announce flow route {
     match {
         fragment [ is-fragment ];   # Match fragments

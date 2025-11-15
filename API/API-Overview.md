@@ -901,9 +901,9 @@ python -m exabgp healthcheck --no-ack --cmd "curl -sf http://localhost/health"
 
 ### Dynamic ACK Control (Runtime Commands)
 
-> ✅ **Available in ExaBGP 5.x/main** - Control ACK behavior dynamically at runtime
+> ✅ **Available in ExaBGP 5.0.0+** - Control ACK behavior dynamically at runtime
 
-In addition to the startup configuration (`exabgp.api.ack=true/false`), ExaBGP 5.x/main provides **three API commands** to dynamically control ACK behavior during runtime:
+In addition to the startup configuration (`exabgp.api.ack=true/false`), ExaBGP 5.0.0+ provides **three API commands** to dynamically control ACK behavior during runtime:
 
 #### The Three ACK Control Commands
 

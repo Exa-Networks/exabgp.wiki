@@ -6,9 +6,11 @@
 >
 > **ExaBGP 3.x uses Python 2, which is deprecated and no longer supported.** Python 2 reached end-of-life on January 1, 2020 and receives no security updates.
 >
-> **All users must upgrade to ExaBGP 4.x or 5.x** for security and compatibility.
+> **All users must upgrade to ExaBGP 4.x or 5.0.0** for security and compatibility.
 
 > ⚠️ **Breaking Changes**: ExaBGP 3.x → 4.x includes **breaking changes** requiring configuration and code updates.
+
+> ℹ️ **About ExaBGP 5.0.0**: If you're considering upgrading beyond 4.x, note that **ExaBGP 5.0.0 introduces additional breaking changes** from 4.x (Python 3.8+, JSON API changes). See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x) for details. Most users should upgrade to 4.x first, then decide if 5.0.0 is needed.
 
 ---
 

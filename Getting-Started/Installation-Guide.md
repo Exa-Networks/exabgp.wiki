@@ -28,7 +28,10 @@
 
 ### System Requirements
 
-- **Python**: 3.7 or later (3.9+ recommended)
+- **Python**:
+  - ExaBGP 5.0.0+: Python 3.8 or later (3.9+ recommended, 3.13 tested)
+  - ExaBGP 4.x: Python 3.6 or later (also supports Python 2.7, deprecated)
+  - ⚠️ Python 2 completely removed in ExaBGP 5.0.0
 - **OS**: Linux, macOS, *BSD, Windows
 - **Memory**: Minimum 512MB RAM (1GB+ for production)
 - **Disk**: 50MB for installation

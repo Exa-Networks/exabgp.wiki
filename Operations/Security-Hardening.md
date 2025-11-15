@@ -24,6 +24,19 @@
 
 ## Overview
 
+### Version-Specific Security Improvements
+
+> ✅ **ExaBGP 5.0.0 Security Fix**: TOCTOU (Time-of-Check-Time-of-Use) vulnerability fixed in configuration parser. Upgrading to 5.0.0 is **recommended** for security-conscious deployments.
+
+**ExaBGP 5.0.0 Security Enhancements:**
+- ✅ **TOCTOU Fix**: Fixed race condition in configuration file parsing that could allow unauthorized config modifications
+- ✅ **Configuration Reload Fix**: Improved API process state consistency during reload operations (#1340)
+- ✅ **Python 3.8+ Only**: Removed Python 2 support (Python 2 has known security vulnerabilities and no updates)
+
+**Recommendation**: Upgrade to ExaBGP 5.0.0 for latest security fixes. See [4.x → 5.0.0 Migration Guide](../Migration/From-4.x-to-5.x).
+
+---
+
 ### Security Principles
 
 **ExaBGP security follows these principles:**

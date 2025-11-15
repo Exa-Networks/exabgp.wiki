@@ -41,10 +41,10 @@ sys.stdout.flush()  # CRITICAL: Always flush!
 - ✅ Always end commands with `\n`
 - ✅ Always call `sys.stdout.flush()` after writing
 - ✅ Commands are **case-sensitive**
-- ✅ ExaBGP 4.x and 5.x send ACK responses by default (`done`/`error`/`shutdown`)
+- ✅ ExaBGP 4.x and 5.0.0+ send ACK responses by default (`done`/`error`/`shutdown`)
 - ℹ️ ACK can be disabled:
-  - Environment variable: `exabgp.api.ack=false` (4.x and 5.x)
-  - Runtime commands: `disable-ack` or `silence-ack` (5.x/main only)
+  - Environment variable: `exabgp.api.ack=false` (4.x and 5.0.0+)
+  - Runtime commands: `disable-ack` or `silence-ack` (5.0.0+ only)
 
 ---
 
@@ -483,14 +483,14 @@ sys.stdout.flush()
 
 ### enable-ack
 
-**Re-enable ACK responses (ExaBGP 5.x/main, safe on 4.x)**
+**Re-enable ACK responses (ExaBGP 5.0.0+, safe on 4.x)**
 
 ```python
 enable-ack
 ```
 
 **Behavior:**
-- ✅ **ExaBGP 5.x/main**: Sends "done" ACK, re-enables ACK for future commands
+- ✅ **ExaBGP 5.0.0+**: Sends "done" ACK, re-enables ACK for future commands
 - ⚠️ **ExaBGP 4.x**: Prints warning but continues (safe, no harm)
 - ✅ All future commands will receive ACK responses (`done` or `error`)
 
@@ -508,20 +508,20 @@ sys.stdout.flush()
 
 ### disable-ack
 
-**Disable ACK responses gracefully (ExaBGP 5.x/main, safe on 4.x)**
+**Disable ACK responses gracefully (ExaBGP 5.0.0+, safe on 4.x)**
 
 ```python
 disable-ack
 ```
 
 **Behavior:**
-- ✅ **ExaBGP 5.x/main**: Sends final "done" ACK, then disables future ACKs
+- ✅ **ExaBGP 5.0.0+**: Sends final "done" ACK, then disables future ACKs
 - ⚠️ **ExaBGP 4.x**: Prints warning but continues (safe, no harm)
 - ❌ Future commands will NOT receive ACK responses (fire-and-forget mode)
 
 **Use cases:**
 1. **Transition to high-performance mode**
-2. **Best practice for non-ACK-aware programs on ExaBGP 5.x/main**
+2. **Best practice for non-ACK-aware programs on ExaBGP 5.0.0+**
 
 **Example:**
 ```python
@@ -543,14 +543,14 @@ for i in range(10000):
 
 ### silence-ack
 
-**Disable ACK responses immediately (ExaBGP 5.x/main, safe on 4.x)**
+**Disable ACK responses immediately (ExaBGP 5.0.0+, safe on 4.x)**
 
 ```python
 silence-ack
 ```
 
 **Behavior:**
-- ❌ **ExaBGP 5.x/main**: Does NOT send ACK for this command (immediate silence)
+- ❌ **ExaBGP 5.0.0+**: Does NOT send ACK for this command (immediate silence)
 - ⚠️ **ExaBGP 4.x**: Prints warning but continues (safe, no harm)
 - ❌ Future commands will NOT receive ACK responses (fire-and-forget mode)
 

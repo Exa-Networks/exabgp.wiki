@@ -18,10 +18,10 @@ Welcome to the comprehensive ExaBGP documentation. This wiki covers everything f
 > - ExaBGP will block and stop processing
 > - Your BGP session will hang
 >
-> **ExaBGP 4.x and 5.x have ACK enabled by default.** Your scripts MUST either:
+> **ExaBGP 4.x and 5.0.0+ have ACK enabled by default.** Your scripts MUST either:
 > 1. **Read ACK responses** with `select()` or equivalent (recommended)
 > 2. **Disable ACK** via `export exabgp.api.ack=false` (simpler but less reliable)
-> 3. **Use runtime control** (5.x only): `disable-ack`, `enable-ack`, `silence-ack`
+> 3. **Use runtime control** (5.0.0+ only): `disable-ack`, `enable-ack`, `silence-ack`
 >
 > See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for correct implementation patterns.
 
@@ -43,11 +43,14 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 
 ExaBGP has different major versions with important differences:
 
-- **4.x (Recommended):** Current stable release. Production-ready. ACK enabled by default.
-- **5.x/main (Development):** Same API and config as 4.x. Use for testing new features only.
-- **3.x (Deprecated):** No longer maintained. See [Version Differences](First-BGP-Session#exabgp-version-differences) for upgrade guidance.
+- **5.0.0 (Current Stable):** Latest release (Nov 2024). ⚠️ **Breaking changes from 4.x** - See [Migration Guide](From-4.x-to-5.x). New features: SRv6, BGP-MUP, security fixes.
+- **4.x (LTS):** Long-term support. Production-ready. Recommended if you need stability without breaking changes.
+- **main (Development):** Active development branch. Use for testing upcoming features only.
+- **3.x (Deprecated):** No longer maintained. Python 2 only. Must upgrade. See [3.x → 4.x Migration](From-3.4-to-4.x).
 
-**New users:** Start with ExaBGP 4.x for production use. 4.x and 5.x are fully compatible (no breaking changes).
+**New users:** Start with ExaBGP **5.0.0** for latest features, or **4.x** for maximum stability.
+
+⚠️ **Important:** 5.0.0 has **breaking changes** from 4.x (Python 3.8+, JSON API changes, config syntax). See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x) before upgrading.
 
 ## Quick Navigation
 
@@ -85,7 +88,7 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 - **[Text API Reference](Text-API-Reference)** - Text format complete reference
 - **[JSON API Reference](JSON-API-Reference)** - JSON format complete reference
 - **[API Commands](API-Commands)** - All commands documented
-- **[Writing API Programs](Writing-API-Programs)** - Best practices for 4.x and 5.x
+- **[Writing API Programs](Writing-API-Programs)** - Best practices for all versions
 - **[Error Handling](Error-Handling)** - API error handling
 - **[Production Best Practices](Production-Best-Practices)** - Production deployment
 
@@ -169,9 +172,9 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 ### Migration
 - **[Migration Guide](Migration-Guide)** - Complete upgrade guide for all versions
 - **[From 3.x to 4.x](From-3.4-to-4.x)** - Major breaking changes (configuration, JSON, ACK)
-- **[From 4.x to 5.x](From-4.x-to-5.x)** - Understanding the differences (no breaking changes)
+- **[From 4.x to 5.0.0](From-4.x-to-5.x)** - ⚠️ **Breaking changes** (Python 3.8+, JSON API, config syntax)
 - **[Breaking Changes](Breaking-Changes)** - Complete breaking changes reference
-- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.x comparison
+- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.0.0 comparison
 
 ### Community
 - **[Community Projects](Projects)** - Third-party tools and integrations
@@ -206,7 +209,7 @@ Every document includes:
 - Practical examples from the 98 configuration files
 - Cross-references to related docs
 - Common errors and solutions
-- Version compatibility notes (4.x vs 5.x)
+- Version compatibility notes (3.x, 4.x, 5.0.0)
 
 ## RFC Compliance
 
