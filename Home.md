@@ -2,12 +2,21 @@
 
 Welcome to the comprehensive ExaBGP documentation. This wiki covers everything from beginner setup to advanced features and production deployments.
 
-> **🚨 CRITICAL: Common Script Error - Pipe Filling**
+## Documentation Status
+
+> This wiki was authored by Claude (Anthropic AI) and has **not yet been fully reviewed by Thomas Mangin** (ExaBGP author).
 >
-> **Many online ExaBGP script examples DO NOT read ACK responses ("done") from the API.** This is a critical bug that will cause:
-> - The STDIN pipe to fill up
-> - ExaBGP to block and stop processing
-> - Your BGP session to hang
+> While comprehensive and based on ExaBGP source code, RFCs, and community resources, this documentation may contain errors or inaccuracies. Use with appropriate caution and verify critical details against the source code and official RFCs.
+>
+> Found an issue? Please report it: https://github.com/Exa-Networks/exabgp/issues
+
+## 🚨 Common Problem - Pipe Filling
+
+> **Many online ExaBGP script examples DO NOT read ACK responses ("done") from the API.**
+> Your own code MUST read the response message to your command as otherwise:
+> - The STDIN pipe will fill up
+> - ExaBGP will block and stop processing
+> - Your BGP session will hang
 >
 > **ExaBGP 4.x and 5.x have ACK enabled by default.** Your scripts MUST either:
 > 1. **Read ACK responses** with `select()` or equivalent (recommended)
@@ -16,13 +25,6 @@ Welcome to the comprehensive ExaBGP documentation. This wiki covers everything f
 >
 > See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for correct implementation patterns.
 
-> **⚠️ Documentation Status**
->
-> This wiki was authored by Claude (Anthropic AI) and has **not yet been fully reviewed by Thomas Mangin** (ExaBGP author).
->
-> While comprehensive and based on ExaBGP source code, RFCs, and community resources, this documentation may contain errors or inaccuracies. Use with appropriate caution and verify critical details against the source code and official RFCs.
->
-> Found an issue? Please report it: https://github.com/Exa-Networks/exabgp/issues
 
 ## Important Notice
 
