@@ -11,9 +11,23 @@ Health checks are essential for reliable ExaBGP deployments, ensuring routes are
 > - **ExaBGP 4.x and 5.x:** ACK is **enabled by default** in both versions.
 > - **Health check scripts:** Most examples in this guide are simple and don't read ACK responses for brevity.
 >
-> **For production deployments:**
-> - **Option 1 (Simpler):** Disable ACK with `export exabgp.api.ack=false` - suitable for simple health checks
-> - **Option 2 (Recommended):** Read ACK responses for reliability - See [ACK Feature Guide](API-Overview#command-acknowledgment-ack-feature)
+> **For production deployments, you have three options:**
+>
+> 1. **Option 1 (Simpler):** Disable ACK using environment variable - suitable for simple health checks
+>    ```bash
+>    export exabgp.api.ack=false
+>    ```
+>
+> 2. **Option 2 (ExaBGP 5.x/main - Runtime Control):** Control ACK behavior dynamically via API commands:
+>    - `disable-ack` - Turn off ACK responses at runtime
+>    - `enable-ack` - Turn on ACK responses at runtime
+>    - `silence-ack` - Suppress ACK success messages (only show errors)
+>
+>    See [ACK Runtime Control](API-Overview#ack-runtime-control-exabgp-5xmain)
+>
+> 3. **Option 3 (Recommended for reliability):** Read ACK responses in your health check script
+>
+>    See [ACK Feature Guide](API-Overview#command-acknowledgment-ack-feature)
 >
 > **All examples work on both 4.x and 5.x** (you may want to disable ACK for simpler code).
 
