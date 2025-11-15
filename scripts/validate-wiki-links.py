@@ -200,12 +200,18 @@ class WikiLinkValidator:
         return None
 
     def _extract_anchors(self, file_path: Path) -> Set[str]:
-        """Extract all anchor IDs from a markdown file (headers)."""
+        """Extract all anchor IDs from a markdown file (headers and HTML anchors)."""
         anchors = set()
 
         try:
             with open(file_path, 'r', encoding='utf-8') as f:
                 content = f.read()
+
+            # Extract HTML anchor tags: <a name="anchor-id"></a> or <a id="anchor-id"></a>
+            html_anchor_pattern = r'<a\s+(?:name|id)=["\']([^"\']+)["\']'
+            for match in re.finditer(html_anchor_pattern, content, re.IGNORECASE):
+                anchor_id = match.group(1)
+                anchors.add(anchor_id)
 
             # Extract markdown headers
             header_pattern = r'^#{1,6}\s+(.+)$'

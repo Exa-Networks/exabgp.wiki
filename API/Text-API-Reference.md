@@ -81,6 +81,8 @@ sys.stdout.flush()
 
 ## IPv4/IPv6 Unicast
 
+### IPv4 Unicast
+
 ### Basic Announcement
 
 **IPv4:**
@@ -91,6 +93,8 @@ print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
 # /32 host route
 print("announce route 100.10.0.100/32 next-hop 192.0.2.1")
 ```
+
+### IPv6 Unicast
 
 **IPv6:**
 ```python
@@ -255,7 +259,7 @@ print("announce route 100.10.0.0/24 next-hop self "
 
 ---
 
-## Bulk Announcements (announce attributes ... nlri)
+## <a name="bulk-announcements-announce-attributes--nlri"></a>Bulk Announcements (announce attributes ... nlri)
 
 > **Version Availability**: ExaBGP 4.0+
 
@@ -449,7 +453,7 @@ print("announce attributes next-hop 1.2.3.4 nlri 10.0.0.0/24 20.0.0.0/24")
 
 ---
 
-## FlowSpec
+## FlowSpec (IPv4/IPv6)
 
 FlowSpec allows BGP-based traffic filtering. ExaBGP **pioneered open-source FlowSpec support** (now also in GoBGP, FRRouting, BIRD).
 
@@ -724,7 +728,7 @@ print("announce flow route { "
 
 ---
 
-## L3VPN
+## L3VPN (VPNv4/VPNv6)
 
 Layer 3 VPN (RFC 4364) for MPLS VPNs.
 
@@ -866,6 +870,89 @@ print("withdraw vpls route-distinguisher 65001:100")
 
 ---
 
+## Multicast
+
+Multicast routing (IPv4 and IPv6 multicast).
+
+### IPv4 Multicast
+
+```python
+# Announce IPv4 multicast route
+print("announce route 239.1.1.0/24 next-hop self")
+
+# With source (S,G multicast)
+print("announce route 239.1.1.0/24 next-hop self")
+```
+
+### IPv6 Multicast
+
+```python
+# Announce IPv6 multicast route
+print("announce route ff02::1/128 next-hop 2001:db8::1")
+```
+
+**Note**: Multicast configuration requires appropriate address family configuration in ExaBGP config file.
+
+---
+
+## RT-Constraint
+
+Route Target Constraint (RFC 4684) for efficient VPN route distribution.
+
+### Announcement
+
+```python
+# Announce RT membership (I'm interested in routes with this RT)
+print("announce rtc 65001:100 next-hop self")
+
+# Withdraw RT membership
+print("withdraw rtc 65001:100")
+```
+
+**Use case**: Reduces unnecessary VPN route advertisements by signaling which route targets you're interested in.
+
+---
+
+## Withdraw Commands
+
+### IPv4/IPv6 Unicast Withdrawal
+
+```python
+# IPv4
+print("withdraw route 100.10.0.0/24")
+
+# IPv6
+print("withdraw route 2001:db8::/32")
+```
+
+### FlowSpec Withdrawal
+
+```python
+# Withdraw FlowSpec rule by match conditions
+print("withdraw flow route { match { destination 100.10.0.0/24; } }")
+```
+
+### L3VPN Withdrawal
+
+```python
+print("withdraw vpn 100.10.0.0/24 route-distinguisher 65001:100")
+```
+
+### EVPN Withdrawal
+
+```python
+print("withdraw evpn mac-ip aa:bb:cc:dd:ee:ff route-distinguisher 65001:100")
+```
+
+### Bulk Withdrawal
+
+```python
+# Withdraw multiple prefixes at once
+print("withdraw attributes nlri 100.10.0.0/24 100.20.0.0/24 100.30.0.0/24")
+```
+
+---
+
 ## Operational Commands
 
 ### Refresh Routes
@@ -967,8 +1054,8 @@ exabgp /etc/exabgp/exabgp.conf
 ```
 
 See also:
-- [API Overview - Dynamic ACK Control](Overview#dynamic-ack-control-runtime-commands)
-- [API Overview - Best Practice: Non-ACK-Aware Programs](Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
+- [API Overview - Dynamic ACK Control](API-Overview#dynamic-ack-control-runtime-commands)
+- [API Overview - Best Practice: Non-ACK-Aware Programs](API-Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
 
 ---
 

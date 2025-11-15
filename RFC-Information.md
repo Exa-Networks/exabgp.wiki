@@ -22,7 +22,7 @@ This document lists all RFC (Request for Comments) specifications implemented in
 
 ## Core BGP Protocol
 
-### RFC 4271 - A Border Gateway Protocol 4 (BGP-4)
+### <a name="rfc-4271-bgp-4"></a>RFC 4271 - A Border Gateway Protocol 4 (BGP-4)
 **Status**: Fully Implemented
 
 The foundational BGP-4 specification defining:

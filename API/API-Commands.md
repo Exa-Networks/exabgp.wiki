@@ -611,8 +611,8 @@ export exabgp.api.ack=false
 ```
 
 **See also:**
-- [API Overview - Dynamic ACK Control](Overview#dynamic-ack-control-runtime-commands)
-- [API Overview - Best Practice: Non-ACK-Aware Programs](Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
+- [API Overview - Dynamic ACK Control](API-Overview#dynamic-ack-control-runtime-commands)
+- [API Overview - Best Practice: Non-ACK-Aware Programs](API-Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
 - [Text API Reference - ACK Control Commands](Text-API-Reference#ack-control-commands-exabgp-5xmain)
 
 ---

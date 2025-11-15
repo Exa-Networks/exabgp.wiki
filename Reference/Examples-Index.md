@@ -86,7 +86,7 @@ FlowSpec-based traffic filtering and security.
 
 ---
 
-#### 🏥 Health Checks & High Availability
+#### <a name="health-checks--high-availability"></a>🏥 Health Checks & High Availability
 Service monitoring and failover.
 
 | Example | Description | Link |

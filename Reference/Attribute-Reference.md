@@ -136,7 +136,7 @@ announce route 10.0.1.0/24 next-hop 192.0.2.1 origin incomplete
 
 ---
 
-### AS_PATH (Type 2)
+### <a name="as_path-type-2"></a>AS_PATH (Type 2)
 
 **Category**: Well-Known Mandatory
 **RFC**: 4271, 4893 (4-byte ASN)
@@ -194,7 +194,7 @@ announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [ 4200000000 65001 ]
 
 ---
 
-### NEXT_HOP (Type 3)
+### <a name="next_hop-type-3"></a>NEXT_HOP (Type 3)
 
 **Category**: Well-Known Mandatory (for IPv4 unicast)
 **RFC**: 4271
@@ -244,7 +244,7 @@ announce route 2001:db8:1::/64 next-hop 2001:db8::1
 
 These attributes are well-known but not required in every UPDATE.
 
-### LOCAL_PREF (Type 5)
+### <a name="local_pref-type-5"></a>LOCAL_PREF (Type 5)
 
 **Category**: Well-Known Discretionary
 **RFC**: 4271
@@ -290,7 +290,7 @@ announce route 10.0.1.0/24 next-hop 192.0.2.1 local-preference 50
 
 ---
 
-### ATOMIC_AGGREGATE (Type 6)
+### <a name="atomic_aggregate-type-6"></a>ATOMIC_AGGREGATE (Type 6)
 
 **Category**: Well-Known Discretionary
 **RFC**: 4271
@@ -428,7 +428,7 @@ announce route 10.0.0.1/32 next-hop 192.0.2.1 community [ 65535:666 ]
 
 ---
 
-### EXTENDED_COMMUNITY (Type 16)
+### <a name="extended_community-type-16"></a>EXTENDED_COMMUNITY (Type 16)
 
 **Category**: Optional Transitive
 **RFC**: 4360, 5668
@@ -497,7 +497,7 @@ announce flow route { match { source 10.0.0.0/8; } then { redirect 65001:100; } 
 
 ---
 
-### LARGE_COMMUNITY (Type 32)
+### <a name="large_community-type-32"></a>LARGE_COMMUNITY (Type 32)
 
 **Category**: Optional Transitive
 **RFC**: 8092
@@ -546,7 +546,7 @@ announce route 10.0.1.0/24 next-hop 192.0.2.1 large-community [ 4200000000:1:2 ]
 
 Not propagated to neighbors.
 
-### MULTI_EXIT_DISC (MED, Type 4)
+### <a name="multi_exit_disc-med-type-4"></a>MULTI_EXIT_DISC (MED, Type 4)
 
 **Category**: Optional Non-Transitive
 **RFC**: 4271
@@ -592,7 +592,7 @@ announce route 10.0.1.0/24 next-hop 192.0.2.1 med 100
 
 ---
 
-### ORIGINATOR_ID (Type 9)
+### <a name="originator_id-type-9"></a>ORIGINATOR_ID (Type 9)
 
 **Category**: Optional Non-Transitive
 **RFC**: 4456
@@ -623,7 +623,7 @@ neighbor 192.168.1.1 {
 
 ---
 
-### CLUSTER_LIST (Type 10)
+### <a name="cluster_list-type-10"></a>CLUSTER_LIST (Type 10)
 
 **Category**: Optional Non-Transitive
 **RFC**: 4456
