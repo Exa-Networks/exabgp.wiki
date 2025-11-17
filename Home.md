@@ -43,14 +43,14 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 
 ExaBGP has different major versions with important differences:
 
-- **5.0.0 (Current Stable):** Latest release (Nov 2024). ⚠️ **Breaking changes from 4.x** - See [Migration Guide](From-4.x-to-5.x). New features: SRv6, BGP-MUP, security fixes.
-- **4.x (LTS):** Long-term support. Production-ready. Recommended if you need stability without breaking changes.
+- **5.0.0 (LTS - Recommended):** Latest stable release (Nov 2024). New features: SRv6, BGP-MUP, security fixes. Python 3.8+.
+- **4.x (Stable):** Previous stable. Production-ready. Python 2.7/3.6+. ⚠️ **Will not receive new features**, only critical fixes.
 - **main (Development):** Active development branch. Use for testing upcoming features only.
 - **3.x (Deprecated):** No longer maintained. Python 2 only. Must upgrade. See [3.x → 4.x Migration](From-3.4-to-4.x).
 
-**New users:** Start with ExaBGP **5.0.0** for latest features, or **4.x** for maximum stability.
+**New users:** Start with ExaBGP **5.0.0** (new LTS).
 
-⚠️ **Important:** 5.0.0 has **breaking changes** from 4.x (Python 3.8+, JSON API changes, config syntax). See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x) before upgrading.
+**Existing 4.x users:** Plan migration to 5.0.0 when ready. ⚠️ **Breaking changes** (Python 3.8+, JSON API, config syntax). See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x).
 
 ## Quick Navigation
 

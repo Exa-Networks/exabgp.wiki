@@ -871,39 +871,39 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 ### Which Version Should You Use?
 
-**ExaBGP 5.0.0 (Current Stable - Recommended for New Deployments)**
-- ✅ Latest stable release (November 2024)
+**ExaBGP 5.0.0 (LTS - Recommended)**
+- ✅ Latest LTS release (November 2024)
 - ✅ All newest features (SRv6, BGP-MUP, etc.)
 - ✅ Security fixes (TOCTOU vulnerability)
 - ✅ Python 3.8-3.13 support
+- ✅ Recommended for all new deployments
 - ⚠️ **Breaking changes from 4.x** - See [migration guide](From-4.x-to-5.x)
 - ✅ This documentation covers 5.0.0
 
-**ExaBGP 4.2.x (LTS - Recommended for Stability)**
-- ✅ Long-Term Support
+**ExaBGP 4.2.x (Previous Stable)**
 - ✅ Production-proven
-- ✅ No breaking changes
+- ✅ No breaking changes within 4.x series
 - ✅ Python 2.7 + 3.6+ support
-- ✅ Best for existing deployments
+- ⚠️ **Maintenance mode** - Only critical fixes, no new features
+- ℹ️ Suitable for existing deployments not yet ready to migrate
 - ✅ This documentation covers 4.x
 
-**ExaBGP 3.x (Legacy - Deprecated)**
+**ExaBGP 3.x (Deprecated)**
 - ❌ No longer maintained
 - ❌ Python 2 only (end-of-life)
 - ❌ Security vulnerabilities
 - ❌ Must upgrade - See [3.x → 4.x migration](From-3.4-to-4.x)
 
-**ExaBGP main (Development - Bleeding Edge)**
+**ExaBGP main (Development)**
 - ⚠️ Active development
 - ⚠️ May have regressions
 - ⚠️ For testing only
 - ⚠️ Not for production
 
 **Decision Guide:**
-- **New deployment + want latest features?** → Use 5.0.0
-- **New deployment + prioritize stability?** → Use 4.2.x
-- **Existing 4.x deployment?** → Stay on 4.x (or migrate carefully to 5.0.0)
-- **Still on 3.x?** → Upgrade to 4.x immediately (Python 2 EOL)
+- **New deployment?** → Use **5.0.0** (new LTS)
+- **Existing 4.x deployment?** → Plan migration to 5.0.0 (test thoroughly first)
+- **Still on 3.x?** → Upgrade to 5.0.0 (via 4.x if needed for staged migration)
 
 ---
 

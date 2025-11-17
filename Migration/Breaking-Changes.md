@@ -349,7 +349,7 @@ JSON encoder output format changed between 3.x and 4.x.
 - Better to isolate issues and test separately
 - Easier rollback if problems occur
 
-**Alternative**: Upgrade to 4.x and stay there (LTS support continues).
+**Recommended**: Upgrade directly to 5.0.0 (new LTS) or via 4.x for staged migration.
 
 ---
 
@@ -357,8 +357,8 @@ JSON encoder output format changed between 3.x and 4.x.
 
 ### ExaBGP Development Policy
 
-- **4.x branch**: LTS (Long-Term Support), no breaking changes planned
-- **5.0.0**: Current stable release (breaking changes from 4.x documented above)
+- **5.0.0**: LTS (Long-Term Support) - new features, bug fixes, security updates
+- **4.x branch**: Maintenance mode - critical fixes only, no new features
 - **main branch**: Development branch, may introduce changes before next release
 - **Major versions**: Reserved for breaking changes (5.0.0 introduced breaking changes, next: 6.x if needed)
 
