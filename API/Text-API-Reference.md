@@ -101,7 +101,7 @@ neighbor <ip> [selector-options] <command>
 | `local-as <asn>` | Filter by local ASN | `local-as 65001` |
 | `peer-as <asn>` | Filter by peer ASN | `peer-as 65000` |
 | `router-id <id>` | Filter by router ID | `router-id 192.168.1.1` |
-| `family-allowed` | Filter by address family | `family-allowed` |
+| `family-allowed <families>` | Filter by address family capabilities | `family-allowed ipv4-unicast/ipv6-unicast` |
 
 ### Examples
 
@@ -140,6 +140,22 @@ print("neighbor 127.0.0.1 local-as 65001 announce route 10.0.0.0/24 next-hop sel
 # Combine multiple selectors (AND logic)
 print("neighbor 127.0.0.1 local-as 65001 peer-as 65000 announce route 10.0.0.0/24 next-hop self")
 ```
+
+**Filter by address family capabilities:**
+```python
+# Target neighbors with FlowSpec support
+print("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }")
+
+# Target multi-session neighbors with dual-stack
+print("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self")
+
+# Target single-session neighbors
+print("neighbor * family-allowed in-open announce route 10.0.0.0/24 next-hop self")
+```
+
+**Note:** The `family-allowed` value is:
+- `in-open` for single-session neighbors (default - all families in BGP OPEN)
+- Slash-separated families for multi-session neighbors (e.g., `ipv4-unicast/ipv6-unicast/ipv4-flowspec`)
 
 ### Complete Example
 

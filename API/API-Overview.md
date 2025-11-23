@@ -168,7 +168,7 @@ You can use these selectors to differentiate between multiple peers:
 - **`local-as <asn>`** - Filter by local ASN (for multi-AS setups)
 - **`peer-as <asn>`** - Filter by peer ASN
 - **`router-id <id>`** - Filter by router ID
-- **`family-allowed`** - Filter by address family capability
+- **`family-allowed <families>`** - Filter by address family capabilities (e.g., `ipv4-unicast/ipv6-unicast` for multi-session, or `in-open` for single-session)
 
 ### Common Use Cases
 
@@ -197,6 +197,17 @@ sys.stdout.flush()
 ```python
 # Only announce specific routes to peers in AS 65000
 sys.stdout.write("neighbor * peer-as 65000 announce route 10.0.0.0/8 next-hop self\n")
+sys.stdout.flush()
+```
+
+**Address Family Filtering:**
+```python
+# Send FlowSpec rules only to neighbors with FlowSpec capability
+sys.stdout.write("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }\n")
+sys.stdout.flush()
+
+# Target multi-session neighbors with dual-stack capability
+sys.stdout.write("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
 sys.stdout.flush()
 ```
 

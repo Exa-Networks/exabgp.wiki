@@ -72,7 +72,7 @@ Use these optional filters to differentiate between multiple peers with the same
 | `local-as <asn>` | Filter by local ASN | `local-as 65001` |
 | `peer-as <asn>` | Filter by peer ASN | `peer-as 65000` |
 | `router-id <id>` | Filter by router ID | `router-id 192.168.1.1` |
-| `family-allowed` | Filter by address family capability | `family-allowed` |
+| `family-allowed <families>` | Filter by address family capabilities | `family-allowed ipv4-unicast/ipv6-unicast` |
 
 ### Special Syntax
 
@@ -134,6 +134,21 @@ sys.stdout.write("neighbor 127.0.0.1 local-as 65000 peer-as 65001 announce route
 sys.stdout.flush()
 ```
 
+**Filter by address family:**
+```python
+# Target neighbors that support IPv4 unicast
+sys.stdout.write("neighbor * family-allowed ipv4-unicast announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Target neighbors supporting both IPv4 and IPv6 unicast (multi-session)
+sys.stdout.write("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Target neighbors with FlowSpec capability
+sys.stdout.write("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }\n")
+sys.stdout.flush()
+```
+
 ### Complete Example: Multi-Peer Announcement
 
 ```python
@@ -166,6 +181,49 @@ sys.stdout.flush()
 while True:
     time.sleep(60)
 ```
+
+### Understanding family-allowed
+
+The `family-allowed` selector filters neighbors based on their negotiated address family capabilities. The value format depends on the neighbor configuration:
+
+**Single-session neighbors** (default):
+- Value: `in-open`
+- All address families are negotiated in the BGP OPEN message
+- Example: `family-allowed in-open`
+
+**Multi-session neighbors** (when `multi-session` capability is enabled):
+- Value: Slash-separated list of address families
+- Format: `<afi>-<safi>/<afi>-<safi>/...`
+- Example: `family-allowed ipv4-unicast/ipv6-unicast/ipv4-flowspec`
+
+**Common address family values:**
+- `ipv4-unicast` - IPv4 unicast routes
+- `ipv6-unicast` - IPv6 unicast routes
+- `ipv4-flowspec` - IPv4 FlowSpec rules
+- `ipv6-flowspec` - IPv6 FlowSpec rules
+- `ipv4-mpls-vpn` - IPv4 L3VPN (VPNv4)
+- `ipv6-mpls-vpn` - IPv6 L3VPN (VPNv6)
+- `l2vpn-evpn` - EVPN routes
+- `ipv4-multicast` - IPv4 multicast
+- `ipv6-multicast` - IPv6 multicast
+
+**Examples:**
+
+```python
+# Target only neighbors with FlowSpec capability (multi-session)
+sys.stdout.write("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }\n")
+sys.stdout.flush()
+
+# Target neighbors with dual-stack unicast capability
+sys.stdout.write("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Target single-session neighbors (all families negotiated in OPEN)
+sys.stdout.write("neighbor * family-allowed in-open announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+```
+
+**Use case:** Send FlowSpec rules only to neighbors that support FlowSpec, avoiding errors on neighbors that don't support it.
 
 ### Use Cases
 
