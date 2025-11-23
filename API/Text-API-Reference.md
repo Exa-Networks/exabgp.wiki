@@ -90,7 +90,7 @@ When ExaBGP is configured with **multiple BGP neighbors**, you can use **neighbo
 neighbor <ip> [selector-options] <command>
 ```
 
-**The `neighbor` keyword is mandatory** - every API command must specify which neighbor(s) to target.
+**By default, commands apply to all configured neighbors.** Use the `neighbor` keyword to target specific peer(s) instead of broadcasting to all neighbors.
 
 ### Available Selectors
 
@@ -204,9 +204,10 @@ print("neighbor 10.0.0.1,10.0.0.2 withdraw route 100.10.0.0/24")
 
 ### Important Notes
 
-- ⚠️ **`neighbor` is mandatory** - All API commands must start with a neighbor selector
+- 💡 **Default behavior**: Commands without `neighbor` selector apply to **all configured neighbors**
+- 💡 **Selective targeting**: Use `neighbor` keyword to target specific peer(s)
 - 💡 Selectors use **AND logic** - all specified selectors must match
-- 💡 `neighbor *` targets **all configured neighbors**
+- 💡 `neighbor *` explicitly targets **all configured neighbors** (same as omitting selector)
 - 💡 If no neighbor matches your selectors, the command is silently ignored
 - 💡 Comma-separated IPs are treated as **OR** - any match succeeds
 

@@ -133,7 +133,7 @@ When ExaBGP starts:
 
 ## Targeting Specific Neighbors
 
-When ExaBGP is configured with **multiple BGP neighbors**, all API commands must specify which neighbor(s) to target using **neighbor selectors**.
+When ExaBGP is configured with **multiple BGP neighbors**, you can use **neighbor selectors** to target specific peers with your API commands.
 
 ### Basic Syntax
 
@@ -141,7 +141,7 @@ When ExaBGP is configured with **multiple BGP neighbors**, all API commands must
 neighbor <ip> [selector-options] <command>
 ```
 
-**The `neighbor` keyword is mandatory** for all API commands.
+**By default, commands apply to all configured neighbors.** Use the `neighbor` keyword to target specific peer(s) instead of broadcasting to all neighbors.
 
 ### Quick Examples
 
@@ -236,8 +236,9 @@ With this configuration, `my-program` can selectively announce routes to either 
 
 ### Important Notes
 
-- ⚠️ **Mandatory**: The `neighbor` keyword is required for all API commands
-- 💡 **Wildcard**: Use `neighbor *` to target all configured neighbors
+- 💡 **Default behavior**: Commands without `neighbor` selector apply to **all configured neighbors**
+- 💡 **Selective targeting**: Use `neighbor` keyword to target specific peer(s) instead of all neighbors
+- 💡 **Wildcard**: `neighbor *` explicitly targets all configured neighbors (same as default)
 - 💡 **Multiple IPs**: Use comma-separated IPs (`neighbor 10.0.0.1,10.0.0.2`) to target multiple specific neighbors
 - 💡 **AND Logic**: When combining selectors, all must match (e.g., `neighbor 127.0.0.1 peer-as 65000` requires both IP and ASN to match)
 - 💡 **No Match = Silent**: If no neighbor matches your selectors, the command is silently ignored

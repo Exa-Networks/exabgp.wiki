@@ -59,7 +59,7 @@ When you have **multiple BGP peers** configured with the same API process, you c
 neighbor <ip> [<selector-options>] <command>
 ```
 
-**The `neighbor` keyword is mandatory** - all API commands must specify which neighbor(s) to target.
+**By default, commands apply to all configured neighbors** (equivalent to `neighbor *`). Use the `neighbor` keyword when you want to target specific peer(s) instead of broadcasting to all neighbors.
 
 ### Selector Options
 
@@ -199,9 +199,9 @@ sys.stdout.flush()
 
 ### Important Notes
 
-- ⚠️ **`neighbor` is mandatory** - You cannot send a command without specifying at least one neighbor
+- 💡 **Default behavior**: Commands without `neighbor` selector apply to **all configured neighbors** (equivalent to `neighbor *`)
+- 💡 **Selective targeting**: Use `neighbor` keyword to target specific peer(s) instead of all neighbors
 - 💡 The `neighbor` selector always comes **before** the command (announce/withdraw)
-- 💡 When using `neighbor *`, the command is sent to **all configured neighbors**
 - 💡 Selectors are evaluated as **AND logic** - all specified selectors must match
 - 💡 If no neighbor matches your selectors, the command is silently ignored
 
