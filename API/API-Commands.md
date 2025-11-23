@@ -9,6 +9,7 @@
 ## Table of Contents
 
 - [Command Format](#command-format)
+- [Neighbor Selectors (Targeting Specific Peers)](#neighbor-selectors-targeting-specific-peers)
 - [Announce Commands](#announce-commands)
 - [Withdraw Commands](#withdraw-commands)
 - [Operational Commands](#operational-commands)
@@ -45,6 +46,197 @@ sys.stdout.flush()  # CRITICAL: Always flush!
 - ℹ️ ACK can be disabled:
   - Environment variable: `exabgp.api.ack=false` (4.x and 5.0.0+)
   - Runtime commands: `disable-ack` or `silence-ack` (5.0.0+ only)
+
+---
+
+## Neighbor Selectors (Targeting Specific Peers)
+
+When you have **multiple BGP peers** configured with the same API process, you can use **neighbor selectors** to target specific peers with your announce/withdraw commands.
+
+### Syntax
+
+```
+neighbor <ip> [<selector-options>] <command>
+```
+
+**The `neighbor` keyword is mandatory** - all API commands must specify which neighbor(s) to target.
+
+### Selector Options
+
+Use these optional filters to differentiate between multiple peers with the same IP or to target groups of peers:
+
+| Selector | Purpose | Example |
+|----------|---------|---------|
+| `neighbor <ip>` | **Required**: Target specific neighbor by IP | `neighbor 127.0.0.1` |
+| `local-ip <ip>` | Filter by local IP address | `local-ip 192.168.1.2` |
+| `local-as <asn>` | Filter by local ASN | `local-as 65001` |
+| `peer-as <asn>` | Filter by peer ASN | `peer-as 65000` |
+| `router-id <id>` | Filter by router ID | `router-id 192.168.1.1` |
+| `family-allowed` | Filter by address family capability | `family-allowed` |
+
+### Special Syntax
+
+**Multiple neighbors (comma-separated):**
+```python
+# Target multiple specific neighbors
+neighbor 127.0.0.1,192.168.1.1 announce route 10.0.0.0/24 next-hop self
+```
+
+**Wildcard (all neighbors):**
+```python
+# Target ALL configured neighbors
+neighbor * announce route 10.0.0.0/24 next-hop self
+```
+
+### Basic Examples
+
+**Simple single neighbor:**
+```python
+# Announce to specific neighbor
+sys.stdout.write("neighbor 127.0.0.1 announce route 10.0.0.0/24 next-hop 192.168.1.1\n")
+sys.stdout.flush()
+```
+
+**Target all neighbors:**
+```python
+# Announce to all neighbors
+sys.stdout.write("neighbor * announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+```
+
+**Multiple neighbors:**
+```python
+# Announce to two specific neighbors
+sys.stdout.write("neighbor 10.0.0.1,10.0.0.2 announce route 100.10.0.0/24 next-hop self\n")
+sys.stdout.flush()
+```
+
+### Advanced Examples with Filters
+
+**Differentiate by local ASN:**
+```python
+# If you have multiple neighbors at same IP but different local-as
+sys.stdout.write("neighbor 127.0.0.1 local-as 65000 announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+```
+
+**Differentiate by peer ASN:**
+```python
+# Target specific peer-as
+sys.stdout.write("neighbor 127.0.0.1 peer-as 65001 announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+```
+
+**Multiple selectors:**
+```python
+# Combine multiple selectors for precise targeting
+sys.stdout.write("neighbor 127.0.0.1 local-as 65000 peer-as 65001 announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+```
+
+### Complete Example: Multi-Peer Announcement
+
+```python
+#!/usr/bin/env python3
+"""
+multi_peer_announce.py - Announce different routes to different peers
+"""
+import sys
+import time
+
+time.sleep(2)  # Wait for BGP sessions
+
+# Announce to all neighbors
+sys.stdout.write("neighbor * announce route 100.10.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Announce specific route to specific neighbor
+sys.stdout.write("neighbor 192.168.1.1 announce route 100.20.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Announce to multiple neighbors
+sys.stdout.write("neighbor 192.168.1.1,192.168.1.2 announce route 100.30.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Target by peer AS
+sys.stdout.write("neighbor 192.168.1.1 peer-as 65000 announce route 100.40.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Keep running
+while True:
+    time.sleep(60)
+```
+
+### Use Cases
+
+**1. Per-Peer Route Customization:**
+```python
+# Announce different routes to different transit providers
+sys.stdout.write("neighbor 10.0.1.1 announce route 100.10.0.0/24 next-hop self as-path [65001 65001]\n")  # Provider A
+sys.stdout.flush()
+
+sys.stdout.write("neighbor 10.0.2.1 announce route 100.10.0.0/24 next-hop self\n")  # Provider B (preferred)
+sys.stdout.flush()
+```
+
+**2. Geographic Load Balancing:**
+```python
+# US datacenter announces to US peers
+sys.stdout.write("neighbor 192.168.1.1 announce route 100.10.0.100/32 next-hop self local-preference 200\n")
+sys.stdout.flush()
+
+# EU datacenter announces to EU peers
+sys.stdout.write("neighbor 192.168.2.1 announce route 100.10.0.100/32 next-hop self local-preference 100\n")
+sys.stdout.flush()
+```
+
+**3. ASN-Based Filtering:**
+```python
+# Only announce to peers in specific AS
+sys.stdout.write("neighbor * peer-as 65000 announce route 10.0.0.0/8 next-hop self\n")
+sys.stdout.flush()
+```
+
+### Important Notes
+
+- ⚠️ **`neighbor` is mandatory** - You cannot send a command without specifying at least one neighbor
+- 💡 The `neighbor` selector always comes **before** the command (announce/withdraw)
+- 💡 When using `neighbor *`, the command is sent to **all configured neighbors**
+- 💡 Selectors are evaluated as **AND logic** - all specified selectors must match
+- 💡 If no neighbor matches your selectors, the command is silently ignored
+
+### Configuration Example
+
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    api {
+        processes [ my-program ];
+    }
+}
+
+neighbor 192.168.2.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65002;
+
+    api {
+        processes [ my-program ];
+    }
+}
+
+process my-program {
+    run /etc/exabgp/api/announce.py;
+    encoder text;
+}
+```
+
+With this configuration, your API program can selectively target either neighbor using selectors.
 
 ---
 

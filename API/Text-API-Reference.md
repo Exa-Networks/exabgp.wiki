@@ -8,6 +8,7 @@
 
 - [Overview](#overview)
 - [Command Syntax](#command-syntax)
+- [Neighbor Selectors](#neighbor-selectors)
 - [IPv4/IPv6 Unicast](#ipv4ipv6-unicast)
 - [Route Attributes](#route-attributes)
 - [Bulk Announcements (announce attributes ... nlri)](#bulk-announcements-announce-attributes--nlri)
@@ -76,6 +77,138 @@ sys.stdout.flush()
 2. **Always flush after write** (`sys.stdout.flush()`)
 3. **One command per line**
 4. **Case-sensitive** (`announce` not `ANNOUNCE`)
+
+---
+
+## Neighbor Selectors
+
+When ExaBGP is configured with **multiple BGP neighbors**, you can use **neighbor selectors** to target specific peers with your API commands.
+
+### Syntax
+
+```
+neighbor <ip> [selector-options] <command>
+```
+
+**The `neighbor` keyword is mandatory** - every API command must specify which neighbor(s) to target.
+
+### Available Selectors
+
+| Selector | Description | Example |
+|----------|-------------|---------|
+| `neighbor <ip>` | **Required**: Target neighbor by IP | `neighbor 127.0.0.1` |
+| `local-ip <ip>` | Filter by local IP address | `local-ip 192.168.1.2` |
+| `local-as <asn>` | Filter by local ASN | `local-as 65001` |
+| `peer-as <asn>` | Filter by peer ASN | `peer-as 65000` |
+| `router-id <id>` | Filter by router ID | `router-id 192.168.1.1` |
+| `family-allowed` | Filter by address family | `family-allowed` |
+
+### Examples
+
+**Single neighbor:**
+```python
+# Announce to one specific neighbor
+print("neighbor 127.0.0.1 announce route 10.0.0.0/24 next-hop 192.168.1.1")
+```
+
+**All neighbors (wildcard):**
+```python
+# Announce to ALL configured neighbors
+print("neighbor * announce route 10.0.0.0/24 next-hop self")
+```
+
+**Multiple neighbors (comma-separated):**
+```python
+# Announce to specific set of neighbors
+print("neighbor 10.0.0.1,10.0.0.2,10.0.0.3 announce route 100.10.0.0/24 next-hop self")
+```
+
+**With peer-as filter:**
+```python
+# Only announce to neighbors with peer-as 65000
+print("neighbor 127.0.0.1 peer-as 65000 announce route 10.0.0.0/24 next-hop self")
+```
+
+**With local-as filter:**
+```python
+# Differentiate when multiple neighbors share same IP but different local-as
+print("neighbor 127.0.0.1 local-as 65001 announce route 10.0.0.0/24 next-hop self")
+```
+
+**Multiple selectors:**
+```python
+# Combine multiple selectors (AND logic)
+print("neighbor 127.0.0.1 local-as 65001 peer-as 65000 announce route 10.0.0.0/24 next-hop self")
+```
+
+### Complete Example
+
+```python
+#!/usr/bin/env python3
+"""
+selective_announcement.py - Announce routes to specific neighbors
+"""
+import sys
+import time
+
+time.sleep(2)  # Wait for BGP sessions
+
+# Announce to all neighbors
+sys.stdout.write("neighbor * announce route 100.10.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Announce specific route to peer in AS 65000
+sys.stdout.write("neighbor * peer-as 65000 announce route 100.20.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Announce with AS path prepending to one neighbor
+sys.stdout.write("neighbor 192.168.1.1 announce route 100.30.0.0/24 next-hop self as-path [65001 65001 65001]\n")
+sys.stdout.flush()
+
+# Announce different routes to different providers
+sys.stdout.write("neighbor 10.0.1.1 announce route 100.40.0.0/24 next-hop self community [65001:100]\n")  # Provider A
+sys.stdout.flush()
+
+sys.stdout.write("neighbor 10.0.2.1 announce route 100.40.0.0/24 next-hop self community [65001:200]\n")  # Provider B
+sys.stdout.flush()
+
+while True:
+    time.sleep(60)
+```
+
+### FlowSpec with Neighbor Selectors
+
+```python
+# Announce FlowSpec rule to specific neighbor
+print("neighbor 192.168.1.1 announce flow route { match { destination 10.0.0.0/8; } then { discard; } }")
+
+# Announce FlowSpec to all neighbors
+print("neighbor * announce flow route { match { source 203.0.113.0/24; destination-port =80; protocol =tcp; } then { discard; } }")
+
+# Target specific peer-as for DDoS mitigation
+print("neighbor * peer-as 65000 announce flow route { match { destination 100.10.0.0/24; } then { rate-limit 1000000; } }")
+```
+
+### Withdraw with Neighbor Selectors
+
+```python
+# Withdraw from specific neighbor
+print("neighbor 192.168.1.1 withdraw route 10.0.0.0/24")
+
+# Withdraw from all neighbors
+print("neighbor * withdraw route 10.0.0.0/24")
+
+# Withdraw from multiple neighbors
+print("neighbor 10.0.0.1,10.0.0.2 withdraw route 100.10.0.0/24")
+```
+
+### Important Notes
+
+- ⚠️ **`neighbor` is mandatory** - All API commands must start with a neighbor selector
+- 💡 Selectors use **AND logic** - all specified selectors must match
+- 💡 `neighbor *` targets **all configured neighbors**
+- 💡 If no neighbor matches your selectors, the command is silently ignored
+- 💡 Comma-separated IPs are treated as **OR** - any match succeeds
 
 ---
 

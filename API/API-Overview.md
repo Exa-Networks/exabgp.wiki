@@ -9,6 +9,7 @@
 - [What is the ExaBGP API?](#what-is-the-exabgp-api)
 - [Why This API Design?](#why-this-api-design)
 - [How It Works](#how-it-works)
+- [Targeting Specific Neighbors](#targeting-specific-neighbors)
 - [Text vs JSON Encoders](#text-vs-json-encoders)
 - [API Architecture](#api-architecture)
 - [Basic Examples](#basic-examples)
@@ -127,6 +128,123 @@ When ExaBGP starts:
                                        │ Router  │
                                        └─────────┘
 ```
+
+---
+
+## Targeting Specific Neighbors
+
+When ExaBGP is configured with **multiple BGP neighbors**, all API commands must specify which neighbor(s) to target using **neighbor selectors**.
+
+### Basic Syntax
+
+```
+neighbor <ip> [selector-options] <command>
+```
+
+**The `neighbor` keyword is mandatory** for all API commands.
+
+### Quick Examples
+
+```python
+# Target single neighbor
+print("neighbor 127.0.0.1 announce route 10.0.0.0/24 next-hop self")
+
+# Target all neighbors
+print("neighbor * announce route 10.0.0.0/24 next-hop self")
+
+# Target multiple neighbors
+print("neighbor 10.0.0.1,10.0.0.2 announce route 10.0.0.0/24 next-hop self")
+
+# Filter by peer ASN
+print("neighbor 127.0.0.1 peer-as 65000 announce route 10.0.0.0/24 next-hop self")
+```
+
+### Available Selectors
+
+You can use these selectors to differentiate between multiple peers:
+
+- **`neighbor <ip>`** - Required: Target neighbor by IP address
+- **`local-ip <ip>`** - Filter by local IP address (when multiple local IPs)
+- **`local-as <asn>`** - Filter by local ASN (for multi-AS setups)
+- **`peer-as <asn>`** - Filter by peer ASN
+- **`router-id <id>`** - Filter by router ID
+- **`family-allowed`** - Filter by address family capability
+
+### Common Use Cases
+
+**Multi-Provider Setup:**
+```python
+# Announce different routes to different providers
+sys.stdout.write("neighbor 10.0.1.1 announce route 100.10.0.0/24 next-hop self as-path [65001 65001]\n")  # Provider A (de-preference)
+sys.stdout.flush()
+
+sys.stdout.write("neighbor 10.0.2.1 announce route 100.10.0.0/24 next-hop self\n")  # Provider B (preferred)
+sys.stdout.flush()
+```
+
+**Geographic Load Balancing:**
+```python
+# US datacenter announces to US peers with high preference
+sys.stdout.write("neighbor 192.168.1.1 announce route 100.10.0.100/32 next-hop self local-preference 200\n")
+sys.stdout.flush()
+
+# EU datacenter announces to EU peers with high preference
+sys.stdout.write("neighbor 192.168.2.1 announce route 100.10.0.100/32 next-hop self local-preference 200\n")
+sys.stdout.flush()
+```
+
+**ASN-Based Filtering:**
+```python
+# Only announce specific routes to peers in AS 65000
+sys.stdout.write("neighbor * peer-as 65000 announce route 10.0.0.0/8 next-hop self\n")
+sys.stdout.flush()
+```
+
+### Configuration Example
+
+```ini
+# Multiple neighbors sharing one API process
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    api {
+        processes [ my-program ];
+    }
+}
+
+neighbor 192.168.2.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65002;
+
+    api {
+        processes [ my-program ];
+    }
+}
+
+process my-program {
+    run /etc/exabgp/api/announce.py;
+    encoder text;
+}
+```
+
+With this configuration, `my-program` can selectively announce routes to either neighbor using neighbor selectors.
+
+### Important Notes
+
+- ⚠️ **Mandatory**: The `neighbor` keyword is required for all API commands
+- 💡 **Wildcard**: Use `neighbor *` to target all configured neighbors
+- 💡 **Multiple IPs**: Use comma-separated IPs (`neighbor 10.0.0.1,10.0.0.2`) to target multiple specific neighbors
+- 💡 **AND Logic**: When combining selectors, all must match (e.g., `neighbor 127.0.0.1 peer-as 65000` requires both IP and ASN to match)
+- 💡 **No Match = Silent**: If no neighbor matches your selectors, the command is silently ignored
+
+**For detailed examples and more selector options**, see:
+- [API Commands - Neighbor Selectors](API-Commands#neighbor-selectors-targeting-specific-peers)
+- [Text API Reference - Neighbor Selectors](Text-API-Reference#neighbor-selectors)
 
 ---
 
