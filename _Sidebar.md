@@ -58,8 +58,9 @@
 
 **🔄 Migration**
 - [Migration Guide](Migration-Guide)
-- [3.x → 4.x](From-3.4-to-4.x)
+- [5.x → 6.x](From-5.x-to-6.x) ⚠️ **NEW**
 - [4.x → 5.x](From-4.x-to-5.x)
+- [3.x → 4.x](From-3.4-to-4.x)
 - [Breaking Changes](Breaking-Changes)
 
 ---

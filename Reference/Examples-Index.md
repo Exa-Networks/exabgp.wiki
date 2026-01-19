@@ -635,8 +635,8 @@ vim /etc/exabgp/myconfig.conf
 # - Router ID
 # - Routes to announce
 
-# Test configuration
-exabgp /etc/exabgp/myconfig.conf --test
+# Validate configuration (ExaBGP 5.x)
+exabgp validate /etc/exabgp/myconfig.conf
 
 # Run ExaBGP
 exabgp /etc/exabgp/myconfig.conf
@@ -649,11 +649,11 @@ exabgp /etc/exabgp/myconfig.conf
 **Validate syntax before running:**
 
 ```bash
-# Check configuration syntax
-exabgp /etc/exabgp/myconfig.conf --test
+# Check configuration syntax (ExaBGP 5.x)
+exabgp validate /etc/exabgp/myconfig.conf
 
 # Check with verbose output
-exabgp /etc/exabgp/myconfig.conf --test -d
+exabgp validate -v /etc/exabgp/myconfig.conf
 ```
 
 **See also**: [Debugging Guide](Debugging)

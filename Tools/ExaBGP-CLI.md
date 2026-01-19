@@ -7,9 +7,12 @@ The ExaBGP command-line interface (CLI) provides tools for running, testing, and
 - [Overview](#overview)
 - [Basic Usage](#basic-usage)
 - [Command-Line Arguments](#command-line-arguments)
+- [Shell Completion (6.0.0+)](#shell-completion-600)
 - [Configuration Validation](#configuration-validation)
+- [Configuration Migration (6.0.0+)](#configuration-migration-600)
 - [Environment Variables](#environment-variables)
 - [Interactive Mode](#interactive-mode)
+- [Enhanced CLI (exabgpcli 6.0.0+)](#enhanced-cli-exabgpcli-600)
 - [Operational Commands](#operational-commands)
 - [Debugging Options](#debugging-options)
 - [Best Practices](#best-practices)
@@ -28,9 +31,9 @@ exabgp [options] <configuration-file>
 ### Common Use Cases
 
 - **Start ExaBGP**: `exabgp /etc/exabgp/exabgp.conf`
-- **Validate config**: `exabgp --test /etc/exabgp/exabgp.conf`
+- **Validate config**: `exabgp validate /etc/exabgp/exabgp.conf` (5.x)
 - **Enable debugging**: `exabgp --debug /etc/exabgp/exabgp.conf`
-- **Check version**: `exabgp --version`
+- **Check version**: `exabgp version`
 
 ## Basic Usage
 
@@ -73,7 +76,7 @@ sudo journalctl -u exabgp -f
 docker run -v /etc/exabgp:/etc/exabgp:ro \
            -v /var/run/exabgp:/var/run/exabgp \
            --net=host \
-           exa-networks/exabgp:latest \
+           ghcr.io/exa-networks/exabgp:latest \
            /etc/exabgp/exabgp.conf
 ```
 
@@ -110,17 +113,24 @@ export EXABGP_CONF=/etc/exabgp/exabgp.conf
 exabgp $EXABGP_CONF
 ```
 
-### Test Mode
+### Validation Mode
 
 ```bash
-# Validate configuration without starting ExaBGP
-exabgp --test /etc/exabgp/exabgp.conf
+# Validate configuration without starting ExaBGP (ExaBGP 5.x)
+exabgp validate /etc/exabgp/exabgp.conf
 
-# Output on success:
-# configuration validated
+# No output on success (exit code 0)
+# Error messages printed to stderr on failure (exit code 1)
 
-# Output on error:
-# Error: syntax error in configuration file
+# Check exit code
+if exabgp validate /etc/exabgp/exabgp.conf; then
+    echo "Configuration valid"
+else
+    echo "Configuration invalid"
+fi
+
+# For ExaBGP 4.x, use:
+# exabgp --test /etc/exabgp/exabgp.conf
 ```
 
 ### Debug Mode
@@ -155,6 +165,187 @@ env exabgp.daemon.daemonize=false exabgp /etc/exabgp/exabgp.conf
 # Disable privileges drop (not recommended)
 env exabgp.daemon.user='' exabgp /etc/exabgp/exabgp.conf
 ```
+
+## Shell Completion (6.0.0+)
+
+ExaBGP 6.0.0 introduces dynamic shell completion for Bash, Zsh, and Fish shells.
+
+### Installation
+
+```bash
+# Auto-detect shell and install
+exabgp shell install
+
+# Install for specific shell
+exabgp shell install bash
+exabgp shell install zsh
+exabgp shell install fish
+```
+
+### Manual Installation
+
+```bash
+# Bash
+exabgp shell completion bash > ~/.local/share/bash-completion/completions/exabgp
+
+# Zsh
+exabgp shell completion zsh > ~/.zsh/completions/_exabgp
+
+# Fish
+exabgp shell completion fish > ~/.config/fish/completions/exabgp.fish
+```
+
+### Features
+
+After installation, you can:
+
+- Tab-complete subcommands: `exabgp <TAB>`
+- Tab-complete options: `exabgp --<TAB>`
+- Tab-complete configuration files: `exabgp /etc/exabgp/<TAB>.conf`
+
+### Example
+
+```bash
+$ exabgp <TAB>
+validate   shell      migrate    healthcheck   version
+
+$ exabgp shell <TAB>
+install    completion
+
+$ exabgp validate /etc/exa<TAB>
+/etc/exabgp/exabgp.conf
+```
+
+---
+
+## Configuration Migration (6.0.0+)
+
+ExaBGP 6.0.0 includes a built-in migration tool for converting configurations and API commands.
+
+### Configuration Migration
+
+```bash
+# Migrate configuration from 5.0 to 6.0 (main)
+exabgp migrate conf -f 5 -t main /etc/exabgp/exabgp.conf
+
+# Show what would change (dry run)
+exabgp migrate conf -f 5 -t main --dry-run /etc/exabgp/exabgp.conf
+
+# Migrate from 4.x to 5.x
+exabgp migrate conf -f 4 -t 5 /etc/exabgp/exabgp.conf
+
+# Migrate in place (creates backup with timestamp)
+exabgp migrate conf -f 4 -t main -i /etc/exabgp/exabgp.conf
+# Creates: exabgp.conf.20250119-143022.bak
+
+# Show verbose transformation details
+exabgp migrate conf -f 4 -t main -v /etc/exabgp/exabgp.conf
+```
+
+### API Command Migration
+
+```bash
+# Interactive API command conversion
+exabgp migrate api -f 5 -t main
+
+# Enter 5.x commands, get 6.x equivalents:
+> announce route 10.0.0.0/24 next-hop 1.2.3.4
+peer * announce route 10.0.0.0/24 next-hop 1.2.3.4
+
+> neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+
+> show neighbor
+peer show
+```
+
+### Bridge Mode for Legacy Scripts (--exec)
+
+The `--exec` option allows **legacy scripts to run unchanged** with ExaBGP 6.0.0 by providing bidirectional API transformation:
+
+```bash
+# Run legacy v4 script with automatic transformation
+exabgp migrate api -f 4 -t main --exec /path/to/legacy-script.py
+```
+
+**How it works**:
+1. Script outputs v4 commands → Bridge transforms to v6 → ExaBGP receives v6
+2. ExaBGP sends v6 JSON → Bridge transforms to v4 → Script receives v4
+
+```
+ExaBGP (v6) ←→ [Bridge] ←→ Legacy Script (v4)
+```
+
+**Example**: A legacy script that outputs:
+```python
+print('announce route 10.0.0.0/24 next-hop 1.2.3.4')
+print('shutdown')
+```
+
+Gets transformed to:
+```
+peer * announce route 10.0.0.0/24 next-hop 1.2.3.4
+daemon shutdown
+```
+
+### Automatic Script Wrapping (--wrap-api)
+
+When migrating configurations, use `--wrap-api` to automatically wrap `run` commands with the bridge:
+
+```bash
+# Migrate config AND wrap scripts with bridge
+exabgp migrate conf -f 4 -t main --wrap-api old-config.conf
+```
+
+This transforms:
+```
+# Before
+run /path/to/script.py;
+
+# After
+run exabgp migrate api -f 4 -t main --exec /path/to/script.py;
+```
+
+**Complete migration workflow**:
+```bash
+# Migrate config with script wrapping and pipe directly to ExaBGP
+exabgp migrate conf -f 4 -t main --wrap-api old-config.conf | exabgp server -
+```
+
+### Command Migration Examples
+
+| 5.x Format | 6.0.0 Format |
+|------------|--------------|
+| `announce route ...` | `peer * announce route ...` |
+| `neighbor <ip> announce ...` | `peer <ip> announce ...` |
+| `shutdown` | `daemon shutdown` |
+| `enable-ack` | `session ack enable` |
+| `show neighbor` | `peer show` |
+
+### Migration Tool Options Summary
+
+**`exabgp migrate conf`** - Configuration file migration:
+```
+Options:
+  -f, --from      Source version (3.4, 4, 5)
+  -t, --to        Target version (4, 5, main)
+  -o, --output    Output file (default: stdout)
+  -i, --inplace   Modify in place (creates .YYYYMMDD-HHMMSS.bak)
+  -n, --dry-run   Show changes without applying
+  -v, --verbose   Show each transformation
+  -w, --wrap-api  Wrap run commands with API migration bridge
+```
+
+**`exabgp migrate api`** - API command migration:
+```
+Options:
+  -f, --from      Source API version (4, 5)
+  -t, --to        Target API version (5, main)
+  -v, --verbose   Show each transformation
+  -e, --exec      Execute command with bidirectional transformation
+```
+
+---
 
 ## Configuration Validation
 
@@ -341,6 +532,114 @@ mkfifo /var/run/exabgp/commands
 # Send commands
 echo "announce route 198.51.100.0/24 next-hop self" > /var/run/exabgp/commands
 ```
+
+## Enhanced CLI (exabgpcli 6.0.0+)
+
+ExaBGP 6.0.0 significantly improves the `exabgpcli` interactive command-line tool.
+
+### Features
+
+- **Intelligent Tab Completion** - Complete commands and neighbor addresses
+- **JSON Pretty-Printing** - Formatted JSON output for responses
+- **Command Descriptions** - Help text for all commands
+- **Dual Transport Support** - Unix sockets and named pipes
+- **Inline Help** - Press `?` for context-sensitive help
+- **Graceful Signal Handling** - Clean exit with Ctrl+C
+
+### Starting exabgpcli
+
+```bash
+# Connect to running ExaBGP (default socket)
+exabgpcli
+
+# Connect with specific pipe name
+exabgpcli --pipename my-instance
+
+# Show help
+exabgpcli --help
+```
+
+### Interactive Commands
+
+```bash
+$ exabgpcli
+ExaBGP CLI - Type '?' for help, TAB for completion
+
+# Show daemon status
+> daemon status
+ExaBGP Daemon Status
+====================
+Version: 6.0.0
+UUID: abc123-def456
+PID: 12345
+Uptime: 2h 30m 15s
+Peers: 2
+  - 192.0.2.1: established
+  - 192.0.2.2: established
+
+# Health check ping
+> session ping
+{"pong": "abc123-def456", "active": true}
+
+# Show RIB
+> rib show in
+...
+
+# Send route announcement
+> peer * announce route 10.0.0.0/24 next-hop self
+done
+
+# Get help
+> system help
+Available API commands (v6 format):
+- peer *|<ip> announce|withdraw route ...
+- peer show|list
+- rib show in|out
+- daemon shutdown|status
+- session ping|ack enable|disable|silence
+```
+
+### Tab Completion Examples
+
+```bash
+# Complete commands
+> peer <TAB>
+*   192.0.2.1   192.0.2.2   show
+
+# Complete subcommands
+> peer * <TAB>
+announce   withdraw
+
+# Complete peer addresses
+> peer 192.<TAB>
+192.0.2.1   192.0.2.2
+```
+
+### Multiple CLI Instances
+
+ExaBGP 6.0.0 supports multiple CLI instances with different named pipes:
+
+```bash
+# Start ExaBGP with custom pipe name
+exabgp --pipename production /etc/exabgp/exabgp.conf
+
+# Connect with that pipe name
+exabgpcli --pipename production
+```
+
+### Transport Options
+
+The CLI supports both Unix sockets (preferred) and named pipes:
+
+```bash
+# Unix socket (default, faster)
+exabgpcli
+
+# Named pipe (legacy compatibility)
+exabgpcli --transport pipe
+```
+
+---
 
 ## Operational Commands
 

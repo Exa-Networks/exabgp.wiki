@@ -29,9 +29,11 @@
 ### System Requirements
 
 - **Python**:
-  - ExaBGP 5.0.0+: Python 3.8 or later (3.9+ recommended, 3.13 tested)
+  - ExaBGP 6.0.0+ (main): Python 3.12 or later (3.13, 3.14 tested)
+  - ExaBGP 5.x: Python 3.8 or later (3.9+ recommended, 3.13 tested)
   - ExaBGP 4.x: Python 3.6 or later (also supports Python 2.7, deprecated)
   - ⚠️ Python 2 completely removed in ExaBGP 5.0.0
+  - ⚠️ Python 3.7-3.11 dropped in ExaBGP 6.0.0
 - **OS**: Linux, macOS, *BSD, Windows
 - **Memory**: Minimum 512MB RAM (1GB+ for production)
 - **Disk**: 50MB for installation
@@ -235,17 +237,22 @@ pip3 install exabgp
 
 ### Docker
 
-Official Docker images for containerized deployments.
+Official Docker images for containerized deployments via GitHub Container Registry.
 
 #### Pull Image
 
 ```bash
-docker pull exa networks/exabgp:latest
+# ExaBGP 6.0.0+ (main branch) - Latest development
+docker pull ghcr.io/exa-networks/exabgp:latest
+
+# ExaBGP 5.x - Stable LTS
+docker pull ghcr.io/exa-networks/exabgp:5.0.0
 ```
 
 **Specific version:**
 ```bash
-docker pull exanetworks/exabgp:4.2.25
+docker pull ghcr.io/exa-networks/exabgp:5.0.0
+docker pull ghcr.io/exa-networks/exabgp:4.2.25
 ```
 
 #### Run Container
@@ -255,7 +262,7 @@ docker run -it --rm \
   -v /path/to/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
   -v /path/to/api-scripts:/etc/exabgp/api:ro \
   --network host \
-  exanetworks/exabgp:latest \
+  ghcr.io/exa-networks/exabgp:latest \
   exabgp /etc/exabgp/exabgp.conf
 ```
 
@@ -272,7 +279,7 @@ Create `docker-compose.yml`:
 version: '3'
 services:
   exabgp:
-    image: exanetworks/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     container_name: exabgp
     network_mode: host
     volumes:
@@ -487,7 +494,9 @@ exabgp --version
 
 Expected output:
 ```
-ExaBGP 4.2.25
+ExaBGP 5.0.0
+# or for main branch:
+ExaBGP 6.0.0
 ```
 
 ### Check Installation Path
@@ -503,13 +512,37 @@ pip3 show exabgp
 ### Test Configuration Syntax
 
 ```bash
-exabgp --test /etc/exabgp/exabgp.conf
+# ExaBGP 5.x and 6.x
+exabgp validate /etc/exabgp/exabgp.conf
+
+# Check exit code
+echo $?
+# 0 = valid configuration (no output)
+# 1 = invalid configuration (error messages printed)
 ```
 
-Expected output if valid:
+**Note:** The `validate` command produces no output on success, only sets exit code to 0. Errors are printed to stderr.
+
+**ExaBGP 4.x:** Use `exabgp --test /etc/exabgp/exabgp.conf`
+
+### Install Shell Completion (ExaBGP 6.0.0+)
+
+ExaBGP 6.0.0 includes dynamic shell completion for Bash, Zsh, and Fish:
+
+```bash
+# Auto-detect shell and install
+exabgp shell install
+
+# Or specify shell explicitly
+exabgp shell install bash
+exabgp shell install zsh
+exabgp shell install fish
+
+# Manual installation
+exabgp shell completion bash > ~/.local/share/bash-completion/completions/exabgp
 ```
-OK
-```
+
+After installation, restart your shell or source the completion file.
 
 ### Test Built-in Healthcheck Module
 
@@ -690,7 +723,7 @@ ImportError: No module named 'exabgp'
 
 Check Python version:
 ```bash
-python3 --version  # Must be 3.7+
+python3 --version  # Must be 3.8+ for 5.x, 3.12+ for 6.0.0
 ```
 
 Reinstall:
@@ -787,8 +820,9 @@ Now that ExaBGP is installed, continue to:
 
 - **GitHub**: https://github.com/Exa-Networks/exabgp
 - **PyPI**: https://pypi.org/project/exabgp/
-- **Docker Hub**: https://hub.docker.com/r/exanetworks/exabgp
+- **Container Registry**: https://ghcr.io/exa-networks/exabgp
 - **Documentation**: [Home](Home)
+- **Migration Guide**: [5.x → 6.0.0 Migration](../Migration/From-5.x-to-6.x)
 
 ---
 

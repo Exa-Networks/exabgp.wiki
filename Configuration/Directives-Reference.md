@@ -66,16 +66,36 @@ process announce-routes {
 
 ```ini
 [exabgp.api]
-ack = true          # Enable command acknowledgment (5.x/main only)
+ack = true          # Enable command acknowledgment (4.x, 5.x, 6.x)
 encoder = text      # Default encoder: text or json
 ```
 
 **Values:**
-- `ack`: `true` or `false` (default: `true` in 5.x/main, not available in 4.x)
+- `ack`: `true` or `false` (default: `true`)
 - `encoder`: `text` or `json`
 
 **See also:**
 - [API Overview - Command Acknowledgment](API-Overview#command-acknowledgment-ack-feature)
+
+---
+
+### [exabgp.reactor] (6.0.0+)
+
+**Reactor configuration section (ExaBGP 6.0.0+ only)**
+
+```ini
+[exabgp.reactor]
+speed = 1.0
+```
+
+**Values:**
+- `speed`: Reactor loop time (default: `1.0`)
+  - Only modify if you understand the code
+
+**Note:** ExaBGP 6.0.0 uses the async/await reactor as the only mode. The legacy generator-based reactor has been removed.
+
+**See also:**
+- [Migration from 5.x to 6.x](From-5.x-to-6.x#async-reactor-now-default)
 
 ---
 
@@ -144,7 +164,10 @@ message = true
 [exabgp.tcp]
 bind = ''           # Local IP to bind (empty = all)
 port = 179          # BGP port
+attempts = 0        # ⚠️ (internal/debug) Connection attempts (0=infinite). Not for production use.
 ```
+
+⚠️ **Note**: The `attempts` option is an internal/debugging feature and is **not recommended for production use**. It controls the number of TCP connection attempts (0 = infinite retries). This replaced the deprecated `once` option from ExaBGP 4.x.
 
 ---
 

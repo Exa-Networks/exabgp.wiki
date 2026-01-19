@@ -42,9 +42,10 @@ This guide covers building ExaBGP from source code, creating Debian (.deb) packa
 ### All Platforms
 
 **Python Version:**
-- **Minimum**: Python 3.7
-- **Recommended**: Python 3.9+
-- **Latest**: Python 3.11+ (best performance)
+- **ExaBGP 6.0.0+ (main)**: Python 3.12+ required
+- **ExaBGP 5.x (LTS)**: Python 3.8+ required
+- **ExaBGP 4.x**: Python 3.6+ (also Python 2.7, deprecated)
+- **Recommended for 6.0.0**: Python 3.12 or 3.13
 
 **Required Tools:**
 ```bash
@@ -405,8 +406,8 @@ sudo dnf install ~/rpmbuild/RPMS/noarch/python3-exabgp-*.rpm
 # Check version
 exabgp --version
 
-# Validate configuration syntax
-exabgp --test /etc/exabgp/exabgp.conf
+# Validate configuration syntax (ExaBGP 5.x)
+exabgp validate /etc/exabgp/exabgp.conf
 
 # Run in foreground (test mode)
 exabgp --debug /etc/exabgp/exabgp.conf

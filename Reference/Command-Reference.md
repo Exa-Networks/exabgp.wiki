@@ -31,7 +31,7 @@ ExaBGP has three types of commands:
 |------|------------|---------|---------|
 | **API Commands** | Process STDOUT → ExaBGP STDIN | Dynamic route control | `announce route 10.0.0.0/24 next-hop self` |
 | **Configuration Directives** | Config file | Static configuration | `neighbor 192.168.1.1 { }` |
-| **CLI Commands** | Terminal/shell | ExaBGP operation | `exabgp --test /etc/exabgp/exabgp.conf` |
+| **CLI Commands** | Terminal/shell | ExaBGP operation | `exabgp validate /etc/exabgp/exabgp.conf` |
 
 ---
 
@@ -389,6 +389,196 @@ eor
 **Automatic EoR:** ExaBGP normally sends EoR automatically. Use manual EoR when you need fine-grained control (e.g., staggered announcements).
 
 **See also:** [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-eor.conf), [Manual EOR Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-manual-eor.conf)
+
+---
+
+### ExaBGP 6.0.0 Target-First Commands
+
+ExaBGP 6.0.0 introduces a new "target-first" command format. The old format is still supported for backward compatibility.
+
+#### peer * announce/withdraw
+
+**Announce or withdraw to ALL neighbors (6.0.0+ recommended)**
+
+**Syntax:**
+```
+peer * announce route <prefix> next-hop <ip> [attributes]
+peer * withdraw route <prefix>
+```
+
+**Examples:**
+
+```python
+# 6.0.0 format (recommended)
+peer * announce route 10.0.0.0/24 next-hop self
+peer * withdraw route 10.0.0.0/24
+
+# 5.x format (still works)
+announce route 10.0.0.0/24 next-hop self
+```
+
+---
+
+#### peer <ip> announce/withdraw
+
+**Announce or withdraw to specific neighbor (6.0.0+ recommended)**
+
+**Syntax:**
+```
+peer <ip> announce route <prefix> next-hop <ip> [attributes]
+peer <ip> withdraw route <prefix>
+```
+
+**Examples:**
+
+```python
+# 6.0.0 format (recommended)
+peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+peer 192.0.2.1 withdraw route 10.0.0.0/24
+
+# 5.x format (still works)
+neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+```
+
+---
+
+#### peer show
+
+**Show neighbor status (6.0.0)**
+
+**Syntax:**
+```
+peer show
+```
+
+**Examples:**
+
+```python
+# 6.0.0 format
+peer show
+
+# 5.x format (still works)
+show neighbor
+```
+
+---
+
+#### rib show in/out
+
+**Show RIB contents (6.0.0)**
+
+**Syntax:**
+```
+rib show in
+rib show out
+```
+
+**Examples:**
+
+```python
+# 6.0.0 format
+rib show in
+rib show out
+
+# 5.x format (still works)
+show adj-rib in
+show adj-rib out
+```
+
+---
+
+#### daemon shutdown/status
+
+**Daemon control commands (6.0.0)**
+
+**Syntax:**
+```
+daemon shutdown
+daemon status
+```
+
+**Examples:**
+
+```python
+# 6.0.0 format
+daemon shutdown
+daemon status
+
+# 5.x format (still works)
+shutdown
+status
+```
+
+---
+
+#### session ping
+
+**Health check ping command (6.0.0)**
+
+**Syntax:**
+```
+session ping
+```
+
+**Examples:**
+
+```python
+# Health check ping - responds with pong + daemon UUID
+session ping
+# Response (JSON): {"pong": "abc123-uuid", "active": true}
+# Response (text): pong abc123-uuid active=true
+```
+
+**Availability:** ExaBGP 6.0.0+ only
+
+**Note:** Use `daemon status` for full daemon information (version, uptime, peers).
+
+---
+
+#### session ack enable/disable/silence
+
+**ACK control commands (6.0.0 format)**
+
+**Syntax:**
+```
+session ack enable
+session ack disable
+session ack silence
+```
+
+**Examples:**
+
+```python
+# 6.0.0 format
+session ack enable
+session ack disable
+session ack silence
+
+# 5.x format (still works)
+enable-ack
+disable-ack
+silence-ack
+```
+
+---
+
+### Command Format Comparison (5.x vs 6.0.0)
+
+| 5.x Command | 6.0.0 Command | Notes |
+|-------------|---------------|-------|
+| `announce route ...` | `peer * announce route ...` | All neighbors |
+| `neighbor <ip> announce ...` | `peer <ip> announce ...` | Specific neighbor |
+| `shutdown` | `daemon shutdown` | Daemon control |
+| `status` | `daemon status` | Daemon status |
+| `enable-ack` | `session ack enable` | ACK control |
+| `disable-ack` | `session ack disable` | ACK control |
+| `silence-ack` | `session ack silence` | ACK control |
+| `show neighbor` | `peer show` | Peer status |
+| `show adj-rib in` | `rib show in` | RIB view |
+| `show adj-rib out` | `rib show out` | RIB view |
+| `ping` | `session ping` | Health check |
+
+**Note:** The 5.x format is still supported in 6.0.0 for backward compatibility, but the 6.0.0 target-first format is recommended for new implementations.
 
 ---
 
@@ -851,18 +1041,23 @@ exabgp /etc/exabgp/exabgp.conf
 # Run in foreground with debug output
 exabgp /etc/exabgp/exabgp.conf -d
 
-# Test configuration (syntax check)
-exabgp /etc/exabgp/exabgp.conf --test
+# Validate configuration (ExaBGP 5.x syntax check)
+exabgp validate /etc/exabgp/exabgp.conf
 
 # Run with specific environment file
 env exabgp.env.config=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
 ```
 
-**Options:**
-- `-d, --debug` - Enable debug output
-- `--test` - Test configuration and exit
-- `-h, --help` - Show help message
-- `-v, --version` - Show version
+**Main Subcommands (ExaBGP 5.x):**
+- `validate` - Validate configuration and exit
+- `server` - Run ExaBGP server (default if config file provided)
+- `version` - Show version information
+- `cli` - ExaBGP CLI for controlling running instance
+- `healthcheck` - Health check mode
+- `env` - Show environment configuration
+- `decode` - Decode BGP packets
+
+**Note:** In ExaBGP 4.x, use `--test` flag. In ExaBGP 5.x, use `validate` subcommand.
 
 **See also:** [Installation Guide](Installation-Guide), [Quick Start](Quick-Start)
 

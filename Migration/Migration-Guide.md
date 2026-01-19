@@ -20,29 +20,71 @@ ExaBGP has evolved through several major versions, each introducing important ch
 
 | Version | Status | Recommendation |
 |---------|--------|----------------|
-| **5.x/main** | Development | Use for testing new features. Same API and config as 4.x. |
-| **4.x** | **Stable (Recommended)** | Production-ready. All documentation examples work as-is. |
-| **3.x** | Deprecated | No longer maintained. Upgrade to 4.x immediately. |
+| **6.0.0 (main)** | Development | Latest features: async reactor, shell completion, enhanced CLI. Requires Python 3.12+. |
+| **5.x** | **Stable LTS (Recommended)** | Production-ready. Long-Term Support. Requires Python 3.8+. |
+| **4.x** | Maintenance | Critical fixes only. Upgrade to 5.x recommended. |
+| **3.x** | Deprecated | No longer maintained. Upgrade immediately. |
 
-**New users**: Start with ExaBGP 4.x for production use.
+**New users**: Start with ExaBGP 5.x for production use.
+
+**Adventurous users**: Try 6.0.0 (main) for latest features, but test thoroughly.
 
 ---
 
 ## Migration Guides
 
-### ExaBGP 4.x → 5.x (Current Development)
+### ExaBGP 5.x → 6.0.0 (main branch)
 
-**[Migration from 4.x to 5.x](From-4.x-to-5.x)** - Understanding the differences
+**[Migration from 5.x to 6.x](From-5.x-to-6.x)** - Complete migration guide
 
-**No Breaking Changes**: ExaBGP 4.x and 5.x/main are **fully compatible**.
+**Breaking Changes**:
+- ❌ **Python 3.12+ required** (3.7-3.11 dropped)
+- ⚠️ **Async reactor only** (legacy reactor removed)
+- ⚠️ **BGP-LS JSON changes** (`ip`→`prefix`, `sr-adj`→`sr-adjs`, `remote-router-id`→`remote-router-ids`)
 
-- ✅ **Configuration files**: 100% compatible, no changes needed
-- ✅ **API commands**: 100% compatible, same syntax
-- ✅ **ACK feature**: Available in BOTH 4.x and 5.x (default=true in both)
-- ✅ **No migration required**: Existing programs work on both versions
-- 📖 **Full Details**: See [4.x → 5.x Comparison](From-4.x-to-5.x)
+**New Features**:
+- ✅ **Shell completion** for Bash, Zsh, Fish
+- ✅ **Enhanced CLI** with tab completion and JSON pretty-printing
+- ✅ **Health monitoring API** (`session ping`, `daemon status` commands)
+- ✅ **Migration tool** (`exabgp migrate conf`, `exabgp migrate api`)
+- ✅ **Bridge mode** - Run legacy v4/v5 scripts unchanged with `--exec`
 
-**Recommendation**: Stay on 4.x for production unless you need specific features from main/5.x.
+**Bridge Mode** (run legacy scripts unchanged):
+```bash
+# Legacy scripts work with 6.0.0 via bidirectional transformation
+exabgp migrate api -f 4 -t main --exec /path/to/legacy-script.py
+
+# Or wrap scripts automatically during config migration
+exabgp migrate conf -f 4 -t main --wrap-api old-config.conf | exabgp server -
+```
+
+**Resources**:
+- **[5.x → 6.0.0 Migration Guide](From-5.x-to-6.x)** - Step-by-step upgrade guide
+- **[Bridge Mode Documentation](From-5.x-to-6.x#bridge-mode---exec)** - Run legacy scripts unchanged
+
+---
+
+### ExaBGP 4.x → 5.x
+
+**[Migration from 4.x to 5.x](From-4.x-to-5.x)** - Complete migration guide
+
+**Breaking Changes**:
+- ❌ **Python 3.8+ required** (Python 2 removed)
+- ⚠️ **AS-PATH JSON format changed** (array → string)
+- ⚠️ **BGP-LS JSON field names changed**
+- ⚠️ **Configuration syntax** (`route refresh`→`route-refresh`, etc.)
+- ⚠️ **Prefix-SID Type-2/4 removed**
+
+**New Features**:
+- ✅ **SRv6** support
+- ✅ **BGP-MUP** support
+- ✅ **ACK runtime control** commands
+- ✅ **Neighbor wildcards** (`neighbor *`)
+
+**Resources**:
+- **[4.x → 5.x Migration Guide](From-4.x-to-5.x)** - Step-by-step upgrade guide
+
+---
 
 ### ExaBGP 3.x → 4.x
 
@@ -83,33 +125,42 @@ This document is useful for:
 
 ## Quick Version Comparison
 
-### API Behavior (Same in Both Versions)
-
-**ExaBGP 4.x and 5.x/main (ACK enabled by default in both)**:
-```python
-# API command (same syntax in both versions)
-announce route 100.64.1.0/24 next-hop 192.0.2.1
-# ExaBGP sends: done
-
-# To disable ACK:
-# Option 1: Environment variable (4.x and 5.x)
-# Set exabgp.api.ack = false in environment
-
-# Option 2: Runtime commands (5.x/main only)
-# Send: disable-ack or silence-ack
-```
-
-**Note**: The ACK feature is available in both 4.x and 5.x with the same default behavior (enabled). ExaBGP 5.x/main adds runtime control commands.
-
 ### Feature Comparison
 
-| Feature | 3.x | 4.x | 5.x/main |
-|---------|-----|-----|----------|
-| ACK responses | ❌ No | ✅ Yes (default=true) | ✅ Yes (default=true) |
-| JSON encoder | Basic | Full | Full |
-| FlowSpec | Limited | Full RFC 5575 | Full RFC 5575 + RFC 8955 |
-| Configuration | Different | Current | Current |
-| API compatibility | Different | ✅ Stable | ✅ Same as 4.x |
+| Feature | 3.x | 4.x | 5.x | 6.0.0 |
+|---------|-----|-----|-----|-------|
+| Python version | 2.7/3.6+ | 2.7/3.6+ | 3.8+ | **3.12+** |
+| ACK responses | ❌ No | ✅ Yes | ✅ Yes | ✅ Yes |
+| ACK runtime control | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
+| JSON encoder | Basic | Full | Full | Full |
+| FlowSpec | Limited | Full | Full + RFC 8955 | Full + RFC 8955 |
+| SRv6 | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
+| BGP-MUP | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
+| Async reactor | ❌ No | ❌ No | ❌ Optional | **✅ Default** |
+| Shell completion | ❌ No | ❌ No | ❌ No | **✅ Yes** |
+| Enhanced CLI | ❌ No | ❌ No | Basic | **✅ Full** |
+| Migration tool | - | - | - | **✅ Yes** |
+| Bridge mode (--exec) | - | - | - | **✅ Yes** |
+
+### API Command Format
+
+**ExaBGP 5.x and earlier**:
+```python
+# Action-first format
+announce route 100.64.1.0/24 next-hop 192.0.2.1
+neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+```
+
+**ExaBGP 6.0.0 (also supports 5.x format)**:
+```python
+# Target-first format (recommended)
+peer * announce route 100.64.1.0/24 next-hop 192.0.2.1
+peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+
+# New health monitoring
+session ping
+daemon status
+```
 
 ---
 

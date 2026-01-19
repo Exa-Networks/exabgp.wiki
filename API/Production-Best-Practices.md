@@ -715,7 +715,8 @@ export exabgp.daemon.daemonize=true
 export exabgp.log.packets=false  # Disable packet logging (high overhead)
 export exabgp.log.parser=false   # Disable parser logging
 export exabgp.tcp.bind=''        # Empty = listen on all interfaces
-export exabgp.tcp.once=false     # Keep listening after session established
+# Note: tcp.attempts is internal/debug only - not for production use
+# export exabgp.tcp.attempts=0   # (4.x: tcp.once=false) 0=infinite retries
 
 # Cache tuning
 export exabgp.cache.attributes=true
@@ -724,6 +725,31 @@ export exabgp.cache.nexthops=true
 # Performance mode
 export exabgp.profile.enable=false  # Disable profiling
 ```
+
+---
+
+### Async Reactor (ExaBGP 6.0.0+)
+
+ExaBGP 6.0.0 uses an async/await-based event loop as the **default** reactor, providing better performance and modern Python integration.
+
+**Async reactor (6.0.0):**
+```bash
+# 6.0.0 uses async reactor (only mode)
+exabgp /etc/exabgp/exabgp.conf
+```
+
+**Note**: The legacy reactor has been removed in 6.0.0. The async reactor is the only available mode.
+
+**Benefits of async reactor:**
+- Modern Python async/await patterns
+- Better event loop integration
+- Potential performance improvements
+- Comprehensive test coverage (72/72 functional tests)
+
+**If you encounter issues:**
+1. Report the issue on GitHub with detailed reproduction steps
+2. Include debug output: `exabgp --debug /etc/exabgp/exabgp.conf`
+3. Check for any blocking operations in your API scripts
 
 ---
 
@@ -1001,8 +1027,8 @@ systemctl stop exabgp
 # Restore config
 tar xzf "$BACKUP_FILE" -C /
 
-# Verify config
-exabgp --test /etc/exabgp/exabgp.conf
+# Verify config (ExaBGP 5.x)
+exabgp validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
     echo "Config valid, starting ExaBGP"
@@ -1055,7 +1081,7 @@ fi
 **Detection:** ExaBGP fails to start
 **Impact:** No BGP announcements
 **Recovery:**
-1. Validate config: `exabgp --test /etc/exabgp/exabgp.conf`
+1. Validate config: `exabgp validate /etc/exabgp/exabgp.conf` (5.x)
 2. Check syntax errors in logs
 3. Restore from backup: `/usr/local/bin/restore_exabgp.sh`
 4. Test restored config
@@ -1103,8 +1129,8 @@ git push -u origin master
 cd /etc/exabgp
 git pull origin master
 
-# Validate config
-exabgp --test /etc/exabgp/exabgp.conf
+# Validate config (ExaBGP 5.x)
+exabgp validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
     # Reload ExaBGP
@@ -1345,8 +1371,8 @@ while True:
 #!/bin/bash
 # test_bgp_session.sh
 
-# Start ExaBGP in test mode
-timeout 30 exabgp /etc/exabgp/exabgp.conf --test
+# Validate ExaBGP configuration (ExaBGP 5.x)
+timeout 30 exabgp validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
     echo "✓ Configuration valid"
@@ -1467,7 +1493,7 @@ ExaBGP can handle:
 
 **Before deploying to production:**
 
-- [ ] Configuration validated with `--test`
+- [ ] Configuration validated with `exabgp validate` (5.x)
 - [ ] MD5 authentication configured
 - [ ] Firewall rules applied
 - [ ] Monitoring configured (Prometheus)
@@ -1524,7 +1550,7 @@ iptables -L -n -v | grep 179
 ### 5. Verify Configuration
 ```bash
 grep <peer-ip> /etc/exabgp/exabgp.conf
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp validate /etc/exabgp/exabgp.conf
 ```
 
 ## Resolution

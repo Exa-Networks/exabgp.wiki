@@ -9,7 +9,8 @@ This document lists all breaking changes in ExaBGP's history to help you underst
 ## Table of Contents
 
 - [What is a Breaking Change?](#what-is-a-breaking-change)
-- [ExaBGP 5.x/main (Development)](#exabgp-5xmain-development)
+- [ExaBGP 6.0.0 (main branch)](#exabgp-600-main-branch)
+- [ExaBGP 5.0.0 (Current Stable/LTS)](#exabgp-500-current-stablelts)
 - [ExaBGP 4.x Series](#exabgp-4x-series)
 - [ExaBGP 3.x → 4.x](#exabgp-3x--4x)
 - [Summary Table](#summary-table)
@@ -33,7 +34,113 @@ A **breaking change** is a modification that requires users to update their:
 
 ---
 
-## ExaBGP 5.0.0 (Current Stable)
+## ExaBGP 6.0.0 (main branch)
+
+**Version**: ExaBGP 5.x → 6.0.0
+**Release**: Development (main branch)
+**Severity**: 🟡 **MEDIUM** - Breaking changes, but migration tools available
+
+### ⚠️ Breaking Changes in 6.0.0
+
+ExaBGP 6.0.0 brings modernization with the async reactor and Python 3.12+ requirement.
+
+#### 1. Python Version Requirements (CRITICAL)
+
+**ExaBGP 5.x**:
+- ✅ Python 3.8+ minimum
+
+**ExaBGP 6.0.0**:
+- ❌ **Python 3.7-3.11 dropped**
+- ✅ Python 3.12+ **minimum**
+- ✅ Python 3.13 and 3.14 supported
+
+**Who is affected**: Everyone running Python < 3.12
+
+**Migration required**: Upgrade Python before upgrading ExaBGP
+
+#### 2. Async Reactor Now Default (HIGH IMPACT)
+
+**ExaBGP 5.x**:
+- Generator-based reactor (default)
+
+**ExaBGP 6.0.0**:
+- **Async/await-based reactor** (only mode)
+- Legacy reactor has been removed
+
+**Who is affected**: All users (most won't notice)
+
+**Migration required**: Test workloads, report any issues on GitHub
+
+#### 3. BGP-LS JSON API Changes (HIGH IMPACT)
+
+##### IP Reachability TLV
+
+**ExaBGP 5.x**:
+```json
+{"bgp-ls": {"ip": "10.134.2.88"}}
+```
+
+**ExaBGP 6.0.0**:
+```json
+{"bgp-ls": {"prefix": "10.134.2.88/30"}}
+```
+
+**Changes**:
+- Key renamed from `ip` to `prefix`
+- Now includes prefix length in CIDR notation
+
+##### Adjacency SID
+
+**ExaBGP 5.x**:
+```json
+{"bgp-ls": {"sr-adj": {...}, "sr-adj": {...}}}
+```
+
+**ExaBGP 6.0.0**:
+```json
+{"bgp-ls": {"sr-adjs": [{...}, {...}]}}
+```
+
+**Changes**:
+- Key renamed from `sr-adj` to `sr-adjs`
+- Now outputs as array of objects (valid JSON)
+
+##### Remote Router ID
+
+**ExaBGP 5.x**:
+```json
+{"bgp-ls": {"remote-router-id": "192.0.2.1", "remote-router-id": "2001:db8::1"}}
+```
+
+**ExaBGP 6.0.0**:
+```json
+{"bgp-ls": {"remote-router-ids": ["192.0.2.1", "2001:db8::1"]}}
+```
+
+**Changes**:
+- Key renamed from `remote-router-id` to `remote-router-ids`
+- IPv4 and IPv6 merged into single array (valid JSON)
+
+**Who is affected**: Programs using JSON encoder with BGP-LS
+
+**Migration required**: Update field names in parsers
+
+### New Features (Non-Breaking)
+
+While not breaking changes, 6.0.0 adds major features:
+
+- ✅ **Async Reactor** - Modern async/await event loop
+- ✅ **Shell Completion** - Bash, Zsh, Fish support
+- ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing
+- ✅ **Health Monitoring** - `ping` and `status` API commands
+- ✅ **Migration Tool** - `exabgp migrate` for automatic conversion
+- ✅ **Type Annotations** - Better IDE support
+
+See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x) for complete details.
+
+---
+
+## ExaBGP 5.0.0 (Current Stable/LTS)
 
 **Version**: ExaBGP 4.x → 5.0.0
 **Release**: November 2024
@@ -121,12 +228,16 @@ This represents an AS_SET followed by an AS_SEQUENCE.
 
 ##### TCP Connection Attempts
 
-- **4.x**: `tcp.once true`
-- **5.0.0**: `tcp.attempts 1` (tcp.once removed)
+⚠️ **Note**: `tcp.attempts` is an internal/debugging option, not recommended for production use.
 
-**Who is affected**: Configuration files using these directives
+- **4.x**: Environment variable `exabgp.tcp.once=true`
+- **5.0.0**: Environment variable `exabgp.tcp.attempts=1` (tcp.once removed)
 
-**Migration required**: Update configuration syntax
+**Who is affected**: Users setting the `exabgp.tcp.once` environment variable
+
+**Migration required**: Update environment variable from `exabgp.tcp.once` to `exabgp.tcp.attempts`
+
+**Correct usage**: Set as environment variable (`export exabgp.tcp.attempts=1`) or in INI config `[exabgp.tcp]` section. **NOT** as a neighbor-level `tcp { }` block.
 
 #### 4. Deprecated Features Removed (MEDIUM IMPACT)
 
@@ -264,6 +375,11 @@ JSON encoder output format changed between 3.x and 4.x.
 
 | Version | Change | Type | Severity | Workaround Available? |
 |---------|--------|------|----------|----------------------|
+| **5.x→6.0.0** | Python 3.12+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
+| **5.x→6.0.0** | Async reactor only | Runtime | 🟡 Medium | ❌ No (legacy reactor removed) |
+| **5.x→6.0.0** | BGP-LS `ip` → `prefix` | API Output | 🔴 High | ❌ No (parser updates) |
+| **5.x→6.0.0** | BGP-LS `sr-adj` → `sr-adjs` | API Output | 🔴 High | ❌ No (parser updates) |
+| **5.x→6.0.0** | BGP-LS `remote-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |
 | **4.x→5.0.0** | Python 3.8+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
 | **4.x→5.0.0** | AS-PATH JSON format | API Output | 🔴 High | ❌ No (parser updates) |
 | **4.x→5.0.0** | BGP-LS field names | API Output | 🔴 High | ❌ No (parser updates) |
@@ -280,29 +396,58 @@ JSON encoder output format changed between 3.x and 4.x.
 
 ### API Program Compatibility
 
-| API Program Written For | Runs on 3.x | Runs on 4.x | Runs on 5.0.0 | Runs on main (dev) |
-|-------------------------|-------------|-------------|---------------|--------------------|
-| ExaBGP 3.x              | ✅ Yes       | ⚠️ Maybe     | ⚠️ Maybe       | ⚠️ Maybe            |
-| ExaBGP 4.x (Text API)   | ❌ No        | ✅ Yes       | ✅ Yes         | ✅ Yes              |
+| API Program Written For | Runs on 3.x | Runs on 4.x | Runs on 5.0.0 | Runs on 6.0.0 |
+|-------------------------|-------------|-------------|---------------|---------------|
+| ExaBGP 3.x              | ✅ Yes       | ⚠️ Maybe     | ⚠️ Maybe       | ⚠️ Maybe       |
+| ExaBGP 4.x (Text API)   | ❌ No        | ✅ Yes       | ✅ Yes         | ✅ Yes         |
 | ExaBGP 4.x (JSON API)   | ❌ No        | ✅ Yes       | ❌ No (AS-PATH changed) | ❌ No (AS-PATH changed) |
-| ExaBGP 5.0.0 (Text API) | ❌ No        | ✅ Yes       | ✅ Yes         | ✅ Yes              |
-| ExaBGP 5.0.0 (JSON API) | ❌ No        | ❌ No (AS-PATH incompatible) | ✅ Yes | ✅ Yes |
+| ExaBGP 5.x (Text API)   | ❌ No        | ✅ Yes       | ✅ Yes         | ✅ Yes         |
+| ExaBGP 5.x (JSON API)   | ❌ No        | ❌ No        | ✅ Yes         | ⚠️ BGP-LS changed |
+| ExaBGP 6.0.0 (Text API) | ❌ No        | ✅ Yes       | ✅ Yes         | ✅ Yes         |
+| ExaBGP 6.0.0 (JSON API) | ❌ No        | ❌ No        | ⚠️ BGP-LS incompatible | ✅ Yes |
 
-**Important**: JSON API programs from 4.x will NOT work on 5.0.0 without updates (AS-PATH format changed). Text API programs are compatible.
+**Important**:
+- JSON API programs from 4.x will NOT work on 5.0.0+ without updates (AS-PATH format changed)
+- JSON API programs from 5.x using BGP-LS will NOT work on 6.0.0 without updates (field names changed)
+- Text API programs are compatible across versions
 
 ### Configuration File Compatibility
 
-| Config Written For | Works on 3.x | Works on 4.x | Works on 5.0.0 | Works on main (dev) |
-|-------------------|--------------|--------------|----------------|---------------------|
-| ExaBGP 3.x        | ✅ Yes        | ❌ No         | ❌ No           | ❌ No                |
-| ExaBGP 4.x        | ❌ No         | ✅ Yes        | ⚠️ Mostly (minor syntax changes) | ⚠️ Mostly (minor syntax changes) |
-| ExaBGP 5.0.0      | ❌ No         | ⚠️ Mostly (reverse compat) | ✅ Yes | ✅ Yes |
+| Config Written For | Works on 3.x | Works on 4.x | Works on 5.0.0 | Works on 6.0.0 |
+|-------------------|--------------|--------------|----------------|----------------|
+| ExaBGP 3.x        | ✅ Yes        | ❌ No         | ❌ No           | ❌ No           |
+| ExaBGP 4.x        | ❌ No         | ✅ Yes        | ⚠️ Mostly       | ⚠️ Mostly       |
+| ExaBGP 5.x        | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ✅ Yes          |
+| ExaBGP 6.0.0      | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ✅ Yes          |
 
-**Important**: 4.x configs work on 5.0.0 with minor updates: `route refresh` → `route-refresh`, `not-a-fragment` → `!is-fragment`, `tcp.once` → `tcp.attempts`
+**Important**:
+- 4.x configs work on 5.0.0+ with minor updates: `route refresh` → `route-refresh`, `not-a-fragment` → `!is-fragment`
+- 5.x configs work on 6.0.0 without changes
+- Use `exabgp migrate conf` to automatically convert configurations
 
 ---
 
 ## Migration Paths
+
+### From 5.x to 6.0.0
+
+**Migration recommended** for new features. 6.0.0 has some breaking changes.
+
+1. **Verify Python version** (must be 3.12+)
+2. **Run migration tool** (`exabgp migrate conf -f 5 -t main`)
+3. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
+4. **Test async reactor** (only mode in 6.0.0)
+5. **Test thoroughly** in staging environment
+6. **Deploy to production** with rollback plan
+
+**Estimated effort**:
+- Text API only: 30 minutes (test async reactor)
+- JSON API (no BGP-LS): 30 minutes
+- JSON API (with BGP-LS): 2-4 hours (parser updates)
+
+**Resources**: **[ExaBGP 5.x → 6.0.0 Migration Guide](From-5.x-to-6.x)**
+
+---
 
 ### From 3.x to 4.x
 
@@ -323,17 +468,33 @@ JSON encoder output format changed between 3.x and 4.x.
 **Migration required**. 5.0.0 has breaking changes from 4.x.
 
 1. **Verify Python version** (must be 3.8+)
-2. **Update configuration syntax** (route-refresh, FlowSpec, tcp.attempts)
+2. **Update configuration syntax** (route-refresh, FlowSpec)
 3. **Update JSON API parsers** (AS-PATH, BGP-LS field names)
-4. **Check for deprecated features** (Prefix-SID Type-2/4, tcp.once)
-5. **Test thoroughly** in staging environment
-6. **Deploy to production** with rollback plan
+4. **Check for deprecated features** (Prefix-SID Type-2/4)
+5. **Update environment variables** (exabgp.tcp.once → exabgp.tcp.attempts, if used)
+6. **Test thoroughly** in staging environment
+7. **Deploy to production** with rollback plan
 
 **Estimated effort**:
 - Text API only: 1-2 hours (config updates)
 - JSON API: 4-8 hours (config + parser updates)
 
 **Resources**: [ExaBGP 4.x → 5.0.0 Migration Guide](From-4.x-to-5.x)
+
+---
+
+### From 3.x to 6.0.0 (Direct Upgrade)
+
+**Not recommended**. Use multi-step migration:
+
+1. **3.x → 4.x**: Update config, test thoroughly
+2. **4.x → 5.x**: Update Python to 3.8+, JSON parsers
+3. **5.x → 6.0.0**: Update Python to 3.12+, BGP-LS parsers
+
+**Why multi-step?**
+- Multiple breaking changes across versions
+- Better to isolate issues and test separately
+- Easier rollback if problems occur
 
 ---
 
@@ -357,10 +518,10 @@ JSON encoder output format changed between 3.x and 4.x.
 
 ### ExaBGP Development Policy
 
-- **5.0.0**: LTS (Long-Term Support) - new features, bug fixes, security updates
+- **6.0.0 (main branch)**: Development branch with latest features
+- **5.0.0**: LTS (Long-Term Support) - stable, production recommended
 - **4.x branch**: Maintenance mode - critical fixes only, no new features
-- **main branch**: Development branch, may introduce changes before next release
-- **Major versions**: Reserved for breaking changes (5.0.0 introduced breaking changes, next: 6.x if needed)
+- **Major versions**: Reserved for breaking changes
 
 ### How to Stay Updated
 
@@ -420,6 +581,7 @@ ExaBGP follows **semantic versioning** principles:
 ### Migration Guides
 
 - **[Migration Guide](Migration-Guide)** - Main migration entry page
+- **[Migration from 5.x to 6.0.0](From-5.x-to-6.x)** - Complete 6.0.0 migration guide
 - **[Migration from 4.x to 5.0.0](From-4.x-to-5.x)** - Complete 5.0.0 migration guide
 - **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Complete version comparison
 

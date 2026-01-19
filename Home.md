@@ -43,14 +43,18 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 
 ExaBGP has different major versions with important differences:
 
-- **5.0.0 (LTS - Recommended):** Latest stable release (Nov 2024). New features: SRv6, BGP-MUP, security fixes. Python 3.8+.
-- **4.x (Stable):** Previous stable. Production-ready. Python 2.7/3.6+. ⚠️ **Will not receive new features**, only critical fixes.
-- **main (Development):** Active development branch. Use for testing upcoming features only.
+- **6.0.0 (main - Development):** Latest development. New features: async reactor, shell completion, enhanced CLI, health monitoring API. ⚠️ **Python 3.12+ required**. See [5.x → 6.0.0 Migration](From-5.x-to-6.x).
+- **5.0.0 (LTS - Recommended):** Latest stable release. New features: SRv6, BGP-MUP, security fixes. Python 3.8+.
+- **4.x (Maintenance):** Previous stable. Production-ready. Python 2.7/3.6+. ⚠️ **Critical fixes only**, no new features.
 - **3.x (Deprecated):** No longer maintained. Python 2 only. Must upgrade. See [3.x → 4.x Migration](From-3.4-to-4.x).
 
-**New users:** Start with ExaBGP **5.0.0** (new LTS).
+**New users:** Start with ExaBGP **5.0.0** (LTS) for production stability.
+
+**Adventurous users:** Try **6.0.0** (main) for latest features, but test thoroughly first.
 
 **Existing 4.x users:** Plan migration to 5.0.0 when ready. ⚠️ **Breaking changes** (Python 3.8+, JSON API, config syntax). See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x).
+
+**Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON). See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x).
 
 ## Quick Navigation
 
@@ -171,10 +175,10 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 
 ### Migration
 - **[Migration Guide](Migration-Guide)** - Complete upgrade guide for all versions
+- **[From 5.x to 6.0.0](From-5.x-to-6.x)** - ⚠️ **Breaking changes** (Python 3.12+, async reactor, BGP-LS JSON)
+- **[From 4.x to 5.0.0](From-4.x-to-5.x)** - Breaking changes (Python 3.8+, JSON API, config syntax)
 - **[From 3.x to 4.x](From-3.4-to-4.x)** - Major breaking changes (configuration, JSON, ACK)
-- **[From 4.x to 5.0.0](From-4.x-to-5.x)** - ⚠️ **Breaking changes** (Python 3.8+, JSON API, config syntax)
 - **[Breaking Changes](Breaking-Changes)** - Complete breaking changes reference
-- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Comprehensive 3.x, 4.x, 5.0.0 comparison
 
 ### Community
 - **[Community Projects](Projects)** - Third-party tools and integrations

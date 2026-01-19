@@ -78,9 +78,10 @@
 | **Python** | 3.8+ required (2.x removed) | 🔴 **CRITICAL** - System upgrade needed |
 | **JSON API** | AS-PATH format changed | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | Field names changed | 🔴 **HIGH** - Parser updates required |
+| **CLI** | `--test` flag → `validate` subcommand | 🟡 **MEDIUM** - Scripts must be updated |
 | **Configuration** | route-refresh, FlowSpec syntax | 🟡 **MEDIUM** - Config updates needed |
 | **Prefix-SID** | Type-2/4 removed | 🟡 **MEDIUM** - Only if using these types |
-| **tcp.once** | Replaced by tcp.attempts | 🟢 **LOW** - Syntax change only |
+| **tcp.once** | Replaced by tcp.attempts | 🟢 **LOW** - Env var only, internal/debug |
 
 ### New Major Features
 
@@ -320,25 +321,46 @@ flow route {
 
 #### 3. TCP Connection Attempts
 
+⚠️ **Note**: `tcp.attempts` is an internal/debugging option. **Not recommended for production use.**
+
+**ExaBGP 4.x** (environment variable):
+```bash
+export exabgp.tcp.once=true  # Try to connect only once
+```
+
+**ExaBGP 5.0.0** (environment variable):
+```bash
+export exabgp.tcp.attempts=1  # Number of connection attempts (0 = infinite)
+```
+
+**Migration Action**: Replace environment variable `exabgp.tcp.once=true` with `exabgp.tcp.attempts=1`.
+
+**Correct Configuration Methods**:
+- **Environment variable**: `export exabgp.tcp.attempts=1`
+- **INI configuration**: `[exabgp.tcp]` section with `attempts = 1`
+- **NOT a neighbor-level option**: Do not use `neighbor { tcp { attempts } }` syntax
+
+---
+
+### CLI Breaking Changes
+
+#### Configuration Validation Command Changed
+
+⚠️ **BREAKING**: The `--test` flag no longer exists in ExaBGP 5.x.
+
 **ExaBGP 4.x**:
-```ini
-neighbor 192.168.1.1 {
-    tcp {
-        once true;  # Try to connect only once
-    }
-}
+```bash
+exabgp --test /etc/exabgp/exabgp.conf
 ```
 
 **ExaBGP 5.0.0**:
-```ini
-neighbor 192.168.1.1 {
-    tcp {
-        attempts 1;  # Number of connection attempts (0 = infinite)
-    }
-}
+```bash
+exabgp validate /etc/exabgp/exabgp.conf
 ```
 
-**Migration Action**: Replace `tcp.once` with `tcp.attempts`.
+**Migration Action**: Update all scripts and documentation that use `exabgp --test` to use `exabgp validate` instead.
+
+**Impact**: Any automation scripts, CI/CD pipelines, or documentation that references `--test` will fail and must be updated.
 
 ---
 
@@ -549,10 +571,14 @@ cp /etc/exabgp/exabgp.conf /etc/exabgp/exabgp.conf.4.x.bak
 # Update config syntax if needed:
 # - route refresh → route-refresh
 # - not-a-fragment → !is-fragment
-# - tcp.once → tcp.attempts
+# - tcp.once → tcp.attempts (env var only, internal/debug)
 
-# Test configuration
-exabgp --test /etc/exabgp/exabgp.conf
+# Validate configuration (ExaBGP 5.x - BREAKING CHANGE)
+exabgp validate /etc/exabgp/exabgp.conf
+
+# Note: --test flag from 4.x no longer exists in 5.x
+# 4.x: exabgp --test /etc/exabgp/exabgp.conf
+# 5.x: exabgp validate /etc/exabgp/exabgp.conf
 ```
 
 ### Step 3: Update JSON API Parsers
@@ -633,10 +659,11 @@ Only after thorough testing:
 
 ### Configuration Testing Checklist
 
-- [ ] Configuration syntax valid: `exabgp --test /etc/exabgp/exabgp.conf`
-- [ ] No deprecated syntax (route refresh, not-a-fragment, tcp.once)
+- [ ] Configuration syntax valid: `exabgp validate /etc/exabgp/exabgp.conf` (5.x)
+- [ ] No deprecated syntax (route refresh, not-a-fragment)
 - [ ] No Prefix-SID Type-2 or Type-4 usage
 - [ ] Hostname capability explicitly enabled if needed
+- [ ] Updated CLI from `--test` flag (4.x) to `validate` subcommand (5.x)
 
 ### API Testing Checklist
 
@@ -805,10 +832,31 @@ Error: Prefix-SID Type-2 not supported
 
 ---
 
+## Migrating Directly to 6.0.0
+
+If you're migrating from 4.x and want to go directly to 6.0.0 (main), you can use the **bridge mode** feature to run your legacy scripts unchanged:
+
+```bash
+# Run legacy v4 scripts with ExaBGP 6.0.0
+exabgp migrate api -f 4 -t main --exec /path/to/legacy-script.py
+
+# Or migrate config with automatic script wrapping
+exabgp migrate conf -f 4 -t main --wrap-api old-config.conf | exabgp server -
+```
+
+The bridge provides bidirectional transformation:
+- Script outputs v4 commands → transformed to v6 for ExaBGP
+- ExaBGP sends v6 JSON → transformed to v4 for the script
+
+**See**: [5.x → 6.x Migration Guide - Bridge Mode](From-5.x-to-6.x#bridge-mode---exec) for complete details.
+
+---
+
 ## See Also
 
 - **[Breaking Changes Reference](Breaking-Changes)** - Complete breaking changes list
 - **[Migration Guide](Migration-Guide)** - Main migration entry page
+- **[5.x → 6.x Migration](From-5.x-to-6.x)** - Continue to 6.0.0 with bridge mode
 - **[Installation Guide](../Getting-Started/Installation-Guide)** - Installing 5.0.0
 - **[Version Differences](../Getting-Started/First-BGP-Session#exabgp-version-differences)** - Detailed comparison
 - **[API Overview](../API/API-Overview)** - API changes and new features

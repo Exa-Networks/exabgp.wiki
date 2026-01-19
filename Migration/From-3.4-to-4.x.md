@@ -439,8 +439,10 @@ neighbor 192.168.1.1 {
 ### Step 4: Test Configuration Syntax
 
 ```bash
-# Test configuration parsing
+# Test configuration parsing (ExaBGP 4.x)
 exabgp --test /etc/exabgp/exabgp.conf
+
+# Note: In ExaBGP 5.x, use: exabgp validate /etc/exabgp/exabgp.conf
 
 # If errors occur, check:
 # - Process block syntax (api { } structure)
