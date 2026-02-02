@@ -848,7 +848,7 @@ The bridge provides bidirectional transformation:
 - Script outputs v4 commands → transformed to v6 for ExaBGP
 - ExaBGP sends v6 JSON → transformed to v4 for the script
 
-**See**: [5.x → 6.x Migration Guide - Bridge Mode](From-5.x-to-6.x#bridge-mode---exec) for complete details.
+**See**: [5.x → 6.x Migration Guide - Bridge Mode](From-5.x-to-6.x#bridge-mode-exec) for complete details.
 
 ---
 

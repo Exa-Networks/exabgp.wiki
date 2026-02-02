@@ -30,7 +30,7 @@
 - [Migration Tool](#migration-tool)
   - [Configuration Migration](#configuration-migration)
   - [API Command Migration](#api-command-migration)
-  - [Bridge Mode (--exec)](#bridge-mode---exec)
+  - [Bridge Mode (--exec)](#bridge-mode-exec)
 - [Migration Steps](#migration-steps)
 - [Testing Your Migration](#testing-your-migration)
 - [Rollback Plan](#rollback-plan)
@@ -357,6 +357,8 @@ peer * announce route 10.0.0.0/24 next-hop 1.2.3.4
 > neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 ```
+
+<a id="bridge-mode-exec"></a>
 
 ### Bridge Mode (--exec)
 

@@ -60,7 +60,7 @@ exabgp migrate conf -f 4 -t main --wrap-api old-config.conf | exabgp server -
 
 **Resources**:
 - **[5.x → 6.0.0 Migration Guide](From-5.x-to-6.x)** - Step-by-step upgrade guide
-- **[Bridge Mode Documentation](From-5.x-to-6.x#bridge-mode---exec)** - Run legacy scripts unchanged
+- **[Bridge Mode Documentation](From-5.x-to-6.x#bridge-mode-exec)** - Run legacy scripts unchanged
 
 ---
 
