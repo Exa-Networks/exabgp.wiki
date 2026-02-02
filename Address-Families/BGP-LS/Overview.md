@@ -254,6 +254,42 @@ BGP-LS defines 4 NLRI (Network Layer Reachability Information) types to represen
 }
 ```
 
+**Delay Metrics (RFC 8571, 6.0.0+)**:
+
+ExaBGP 6.0.0 adds support for IGP TE Performance Metric extensions from RFC 8571:
+
+```json
+"bgp-ls": {
+  "unidirectional-link-delay": 5000,           // TLV 1114: microseconds
+  "min-max-unidirectional-link-delay": {       // TLV 1115
+    "min-delay": 4000,
+    "max-delay": 6000
+  },
+  "unidirectional-delay-variation": 500,       // TLV 1116: microseconds
+  "unidirectional-link-loss": 100,             // TLV 1117: percentage * 10000
+  "unidirectional-residual-bandwidth": 100000000.0,    // TLV 1118: bytes/sec
+  "unidirectional-available-bandwidth": 80000000.0     // TLV 1119: bytes/sec
+}
+```
+
+| TLV | Name | JSON Key | Unit |
+|-----|------|----------|------|
+| 1114 | Unidirectional Link Delay | `unidirectional-link-delay` | Microseconds |
+| 1115 | Min/Max Unidirectional Link Delay | `min-max-unidirectional-link-delay` | Microseconds |
+| 1116 | Unidirectional Delay Variation | `unidirectional-delay-variation` | Microseconds |
+| 1117 | Unidirectional Link Loss | `unidirectional-link-loss` | Percentage × 10000 |
+| 1118 | Unidirectional Residual Bandwidth | `unidirectional-residual-bandwidth` | Bytes/second |
+| 1119 | Unidirectional Available Bandwidth | `unidirectional-available-bandwidth` | Bytes/second |
+
+**Link Identifiers (TLV 258, 6.0.0+)**:
+
+ExaBGP 6.0.0 also adds support for link identifiers:
+
+```json
+"link-local-identifiers": 12345,    // TLV 258: Local link identifier
+"link-remote-identifiers": 67890    // TLV 258: Remote link identifier
+```
+
 ### IPv4 Prefix NLRI (Type 3)
 
 **Purpose**: Represents an IPv4 prefix advertised by a node in the IGP.
@@ -1078,6 +1114,12 @@ ExaBGP's BGP-LS support is **receive-only**:
 - **RFC 9514**: Border Gateway Protocol - Link State (BGP-LS) Extensions for Segment Routing over IPv6 (SRv6)
   - SRv6 support in BGP-LS
   - [https://datatracker.ietf.org/doc/html/rfc9514](https://datatracker.ietf.org/doc/html/rfc9514)
+
+- **RFC 8571**: BGP - Link State (BGP-LS) Advertisement of IGP Traffic Engineering Performance Metric Extensions (**6.0.0+**)
+  - Link delay, delay variation, packet loss metrics
+  - TLV 1114 (Unidirectional Link Delay), TLV 1115 (Min/Max Delay), TLV 1116 (Delay Variation)
+  - TLV 1117 (Link Loss), TLV 1118 (Residual Bandwidth), TLV 1119 (Available Bandwidth)
+  - [https://datatracker.ietf.org/doc/html/rfc8571](https://datatracker.ietf.org/doc/html/rfc8571)
 
 - **RFC 2328**: OSPF Version 2
   - OSPF topology information exported via BGP-LS

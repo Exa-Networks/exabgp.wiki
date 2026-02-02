@@ -899,7 +899,6 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 **ExaBGP 3.x (Deprecated)**
 - ❌ No longer maintained
 - ❌ Python 2 only (end-of-life)
-- ❌ Security vulnerabilities
 - ❌ Must upgrade - See [3.x → 4.x migration](From-3.4-to-4.x)
 
 **Decision Guide:**

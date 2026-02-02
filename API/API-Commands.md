@@ -18,6 +18,7 @@
   - [enable-ack](#enable-ack)
   - [disable-ack](#disable-ack)
   - [silence-ack](#silence-ack)
+- [Group Commands (6.0.0+)](#group-commands-600)
 - [Quick Reference Table](#quick-reference-table)
 - [Command Acknowledgment (ACK)](#command-acknowledgment-ack)
 - [Common Errors](#common-errors)
@@ -867,6 +868,103 @@ export exabgp.api.ack=false
 
 ---
 
+## Group Commands (6.0.0+)
+
+**ExaBGP 6.0.0** introduces **group commands** for batching multiple announcements into single UPDATE messages. This enables:
+
+- **Exact wire-format reproduction** for multi-NLRI UPDATEs
+- **Atomic updates** (all-or-nothing)
+- **Reduced UPDATE count** for bulk operations
+- **RIB-level batching** - routes with same attributes are automatically combined
+
+### Single-Line Group
+
+Batch multiple commands on a single line, separated by semicolons:
+
+```python
+# Announce multiple routes in one UPDATE
+print("group announce route 10.0.0.0/24 next-hop self ; announce route 10.0.1.0/24 next-hop self")
+
+# Mix announce and withdraw
+print("group announce route 10.0.0.0/24 next-hop self ; withdraw route 192.168.0.0/24")
+```
+
+### Multi-Line Group
+
+Use `group start` and `group end` to buffer commands across multiple lines:
+
+```python
+import sys
+
+# Start grouping
+print("group start", flush=True)
+
+# Buffer commands (they are NOT sent yet)
+print("announce route 10.0.0.0/24 next-hop 192.0.2.1", flush=True)
+print("announce route 10.0.1.0/24 next-hop 192.0.2.1", flush=True)
+print("announce route 10.0.2.0/24 next-hop 192.0.2.1", flush=True)
+print("withdraw route 172.16.0.0/16", flush=True)
+
+# End grouping - all commands processed together
+print("group end", flush=True)
+```
+
+### Group with Shared Attributes
+
+Use `attributes` as the first command to set shared attributes for subsequent commands:
+
+```python
+# All routes get the same attributes
+print("group attributes med 100 community [ 65001:100 ] ; announce route 10.0.0.0/24 next-hop self ; announce route 10.0.1.0/24 next-hop self")
+```
+
+### Response Format
+
+**Text response:**
+```
+group processed: 3 announced, 1 withdrawn
+```
+
+**JSON response:**
+```json
+{"status": "group processed", "announced": 3, "withdrawn": 1}
+```
+
+**With errors:**
+```json
+{"status": "group processed", "announced": 2, "withdrawn": 1, "errors": ["could not parse: invalid route"]}
+```
+
+### Group Command Reference
+
+| Command | Description |
+|---------|-------------|
+| `group start` | Begin buffering commands |
+| `group end` | Process all buffered commands |
+| `group <cmd1> ; <cmd2> ; ...` | Single-line batch (semicolon-separated) |
+
+### Important Notes
+
+- **No nested groups** - `group start` inside another group is an error
+- **Sync mode** - Determined from the first command in the group
+- **Errors don't stop processing** - Other commands continue even if one fails
+- **RIB batching** - Routes with identical attributes are automatically combined into single UPDATEs
+
+### When to Use Groups
+
+✅ **Use groups when:**
+- Announcing many routes with the same attributes
+- You need atomic updates (all succeed or visible together)
+- Reducing the number of UPDATE messages matters
+- Reproducing exact wire formats for testing
+
+❌ **Don't use groups when:**
+- Announcing single routes
+- Each route has different attributes (no batching benefit)
+- You need individual error handling per route
+
+---
+
 ## Quick Reference Table
 
 | Command | Purpose | Example |
@@ -892,6 +990,9 @@ export exabgp.api.ack=false
 | `enable-ack` | Re-enable ACK responses (5.x/main, safe on 4.x) | `enable-ack` |
 | `disable-ack` | Disable ACK gracefully (5.x/main, safe on 4.x) | `disable-ack` |
 | `silence-ack` | Disable ACK immediately (5.x/main, safe on 4.x) | `silence-ack` |
+| `group start` | Start buffering commands (6.0.0+) | `group start` |
+| `group end` | Process buffered commands (6.0.0+) | `group end` |
+| `group <cmds>` | Single-line batch (6.0.0+) | `group announce ... ; announce ...` |
 
 ---
 

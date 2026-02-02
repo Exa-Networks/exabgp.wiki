@@ -11,6 +11,7 @@
 - [How It Works](#how-it-works)
 - [Targeting Specific Neighbors](#targeting-specific-neighbors)
 - [Text vs JSON Encoders](#text-vs-json-encoders)
+- [API Versioning (6.0.0+)](#api-versioning-600)
 - [API Architecture](#api-architecture)
 - [Basic Examples](#basic-examples)
 - [Process Lifecycle](#process-lifecycle)
@@ -405,6 +406,85 @@ neighbor 192.168.1.1 {
         processes [ announce, receive ];
     }
 }
+```
+
+---
+
+## API Versioning (6.0.0+)
+
+ExaBGP 6.0.0 introduces **API versioning** with support for v4 (legacy) and v6 (default) API formats.
+
+### API Versions
+
+| Version | Description | Default In |
+|---------|-------------|------------|
+| **v6** | JSON-only, new command format | ExaBGP 6.0.0+ |
+| **v4** | Legacy, supports text/JSON | ExaBGP 4.x, 5.x (compatible) |
+
+### Checking/Setting API Version
+
+Use the `api version` command to query or change the API version at runtime:
+
+```python
+# Query current API version
+print("api version", flush=True)
+# Response (JSON): {"api-version": 6, "description": "json-only"}
+
+# Switch to v4 legacy mode
+print("api version 4", flush=True)
+
+# Switch back to v6 (json-only)
+print("api version 6", flush=True)
+```
+
+### Command Format Differences
+
+| Action | v4 Format | v6 Format |
+|--------|-----------|-----------|
+| Announce to all | `announce route ...` | `peer * announce route ...` |
+| Announce to specific | `neighbor 1.2.3.4 announce ...` | `peer 1.2.3.4 announce route ...` |
+| Withdraw | `withdraw route ...` | `peer * withdraw route ...` |
+| Shutdown | `shutdown` | `daemon shutdown` |
+| Enable ACK | `enable-ack` | `session ack enable` |
+| Disable ACK | `disable-ack` | `session ack disable` |
+| Show neighbors | `show neighbor` | `peer show` |
+| Show RIB | `show adj-rib in` | `rib show in` |
+
+### JSON Output Differences
+
+Some JSON field names changed between v4/v5 and v6:
+
+| v4/v5 Key | v6 Key | Context |
+|-----------|--------|---------|
+| `ip` | `prefix` | BGP-LS ip-reachability-tlv (now includes /length) |
+| `sr-adj` | `sr-adjs` | BGP-LS adjacency SID (now array) |
+| `remote-router-id` | `remote-router-ids` | BGP-LS (now array) |
+| `sr_capability_flags` | `sr-capability-flags` | BGP-LS (hyphenated) |
+
+### Backward Compatibility
+
+- **v4 commands still work in v6** - They're automatically translated
+- **Bridge mode** - Use `exabgp migrate api --exec` to run legacy scripts unchanged
+- **Set v4 mode** - Use `api version 4` if your scripts depend on v4 JSON format
+
+### Example: v6 Command Format
+
+```python
+#!/usr/bin/env python3
+"""ExaBGP 6.0.0 v6 API format example"""
+import sys
+
+# v6 format: target comes first
+sys.stdout.write("peer * announce route 10.0.0.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Target specific peer
+sys.stdout.write("peer 192.168.1.1 announce route 10.0.1.0/24 next-hop self\n")
+sys.stdout.flush()
+
+# Withdraw from all peers
+sys.stdout.write("peer * withdraw route 10.0.0.0/24\n")
+sys.stdout.flush()
 ```
 
 ---

@@ -632,6 +632,84 @@ neighbor 192.168.1.1 {
 
 ---
 
+### TCP-AO Authentication (6.0.0+)
+
+TCP Authentication Option (RFC 5925) - the modern replacement for TCP MD5.
+
+**ExaBGP 6.0.0+** adds TCP-AO support with the `tcp-ao` configuration block:
+
+```ini
+tcp-ao {
+    keyid <0-255>;
+    algorithm hmac-sha-1-96|aes-128-cmac-96|hmac-sha-256;
+    password "<string>";
+    base64 true|false;  # Optional, default: false
+}
+```
+
+**Parameters:**
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `keyid` | Yes | Key ID (0-255), used for both send and receive |
+| `algorithm` | Yes | Cryptographic algorithm (see below) |
+| `password` | Yes | Authentication key (max 80 bytes) |
+| `base64` | No | If true, password is base64 encoded (default: false) |
+
+**Supported algorithms:**
+- `hmac-sha-1-96` - HMAC-SHA1 truncated to 96 bits
+- `aes-128-cmac-96` - AES-128-CMAC truncated to 96 bits
+- `hmac-sha-256` - HMAC-SHA256 (most secure, recommended)
+
+**Example:**
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    tcp-ao {
+        keyid 1;
+        algorithm hmac-sha-256;
+        password "MySecretKey123!";
+    }
+}
+```
+
+**Example with base64 password:**
+```ini
+neighbor 192.168.1.1 {
+    # ...
+    tcp-ao {
+        keyid 42;
+        algorithm aes-128-cmac-96;
+        password "TXlTZWNyZXRLZXkxMjMh";
+        base64 true;
+    }
+}
+```
+
+**Requirements:**
+- **Linux kernel 5.12+** with TCP-AO support compiled in
+- Both peers must have matching keyid, algorithm, and password
+- Cannot be used together with MD5 authentication
+
+**TCP-AO vs MD5:**
+| Feature | MD5 (RFC 2385) | TCP-AO (RFC 5925) |
+|---------|----------------|-------------------|
+| Key rollover | No | Yes (multiple keys) |
+| Algorithms | MD5 only | SHA-1, AES-CMAC, SHA-256 |
+| Replay protection | Limited | Yes |
+| Security | Deprecated | Recommended |
+
+**Troubleshooting:**
+- Check kernel support: `cat /proc/net/tcp_ao` (should exist)
+- Verify matching configuration on both peers
+- Session stuck in "Active" usually means authentication mismatch
+
+---
+
 ### TTL Security
 
 Generalized TTL Security Mechanism (GTSM, RFC 5082).
@@ -926,6 +1004,54 @@ capability {
 ```
 
 **Experimental feature** - use with caution.
+
+---
+
+### Link-Local Next Hop (6.0.0+)
+
+**ExaBGP 6.0.0** adds Link-Local Next Hop Capability (LLNH, code 77) for IPv6 peering.
+
+This capability enables the use of IPv6 link-local addresses as next-hops, which is important for:
+- Point-to-point links without global addresses
+- Data center peering
+- Reduced address consumption
+
+```ini
+capability {
+    link-local-nexthop enable;
+}
+```
+
+**Configuration options:**
+
+| Option | Description |
+|--------|-------------|
+| `link-local-nexthop enable` | Advertise LLNH capability |
+| `link-local-nexthop disable` | Disable LLNH capability |
+| `link-local-prefer true` | Prefer link-local next-hop when available |
+
+**With local link-local address:**
+```ini
+neighbor fe80::1%eth0 {
+    router-id 192.168.1.2;
+    local-address 2001:db8::2;
+    local-link-local fe80::2;  # Your link-local address
+    local-as 65001;
+    peer-as 65000;
+
+    capability {
+        link-local-nexthop enable;
+        link-local-prefer true;
+    }
+}
+```
+
+**Requirements:**
+- IPv6 enabled on the interface
+- `local-link-local` must be a valid IPv6 link-local address (fe80::/10)
+- Both peers must support LLNH capability
+
+**RFC Reference:** draft-ietf-idr-linklocal-capability
 
 ---
 
