@@ -4,11 +4,12 @@
 
 > **ℹ️ Version Notice**
 >
-> - **ExaBGP 4.x (Stable - Recommended):** Production-ready. All examples work as-is. ACK enabled by default.
-> - **ExaBGP 5.x/main (Development):** Same API and config as 4.x. ACK enabled by default (same as 4.x).
-> - **Version 3.x:** Deprecated. See [Version Differences](First-BGP-Session#exabgp-version-differences) for upgrade guidance.
+> - **ExaBGP 5.x (LTS - Recommended):** Production-ready stable release. Python 3.8+. ACK enabled by default.
+> - **ExaBGP 6.0.0 (main - Development):** Latest features (async reactor, shell completion, enhanced CLI). Python 3.12+ required. See [5.x → 6.0.0 Migration](../Migration/From-5.x-to-6.x).
+> - **ExaBGP 4.x (Maintenance):** Critical fixes only. Consider migrating to 5.x.
+> - **Version 3.x:** Deprecated. See [3.x → 4.x Migration](../Migration/From-3.4-to-4.x) for upgrade guidance.
 >
-> **New users:** Start with ExaBGP 4.x for production. Configuration and API are 100% compatible between 4.x and 5.x.
+> **New users:** Start with ExaBGP 5.x for production stability, or try 6.0.0 for latest features.
 
 ---
 

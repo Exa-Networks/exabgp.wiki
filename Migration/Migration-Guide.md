@@ -39,7 +39,7 @@ ExaBGP has evolved through several major versions, each introducing important ch
 
 **Breaking Changes**:
 - ❌ **Python 3.12+ required** (3.7-3.11 dropped)
-- ⚠️ **Async reactor only** (legacy reactor removed)
+- ⚠️ **Async reactor default** (generators still work inside async)
 - ⚠️ **BGP-LS JSON changes** (`ip`→`prefix`, `sr-adj`→`sr-adjs`, `remote-router-id`→`remote-router-ids`)
 
 **New Features**:

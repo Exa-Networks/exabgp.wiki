@@ -738,7 +738,7 @@ ExaBGP 6.0.0 uses an async/await-based event loop as the **default** reactor, pr
 exabgp /etc/exabgp/exabgp.conf
 ```
 
-**Note**: The legacy reactor has been removed in 6.0.0. The async reactor is the only available mode.
+**Note**: ExaBGP 6.0.0 uses the async reactor as the only mode. Generator-based callbacks still work inside the async system for backward compatibility.
 
 **Benefits of async reactor:**
 - Modern Python async/await patterns

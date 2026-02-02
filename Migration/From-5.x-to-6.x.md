@@ -8,7 +8,7 @@
 >
 > **Key Changes**:
 > - ❌ Python 3.7-3.11 dropped (Python 3.12+ required)
-> - ⚠️ Async reactor is now the **only** mode (legacy reactor removed)
+> - ⚠️ Async reactor is now the **default** (no option to switch to legacy mode)
 > - ⚠️ BGP-LS JSON API field changes (ip, sr-adj, remote-router-id)
 > - ✅ New shell completion (Bash, Zsh, Fish)
 > - ✅ Enhanced interactive CLI
@@ -79,7 +79,7 @@
 | Area | Change | Impact |
 |------|--------|--------|
 | **Python** | 3.12+ required (3.7-3.11 dropped) | 🔴 **CRITICAL** - System upgrade needed |
-| **Reactor** | Async mode now default | 🟡 **MEDIUM** - Test your workloads |
+| **Reactor** | Async mode now default (generators still work) | 🟢 **LOW** - Test your workloads |
 | **BGP-LS JSON** | `ip` → `prefix` (CIDR notation) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `sr-adj` → `sr-adjs` (array) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `remote-router-id` → `remote-router-ids` (array) | 🔴 **HIGH** - Parser updates required |
@@ -137,19 +137,21 @@ python3.12 --version
 
 #### What Changed
 
-ExaBGP 6.0.0 uses a modern **async/await-based event loop** as the default reactor, replacing the legacy generator-based reactor.
+ExaBGP 6.0.0 uses a modern **async/await-based event loop** as the default reactor. The separate "legacy reactor" mode toggle has been removed - all execution now goes through the unified async system.
 
 #### Why This Matters
 
-- **Performance**: Better event loop integration, potential performance improvements
+- **Performance**: Better event loop integration using Python's native asyncio
 - **Modern**: Uses Python's native async/await patterns
+- **Backward Compatible**: Generator-based callbacks still work (they run inside asyncio.run())
 - **Tested**: Comprehensive test coverage (72/72 functional tests, 1,376 unit tests)
 
 #### Migration Action
 
-1. **Test with async reactor** - most users won't notice a difference
-2. **Report issues** on GitHub if you encounter problems
-3. The legacy reactor has been **removed** in 6.0.0 - there is no fallback option
+1. **Test your workloads** - most users won't notice a difference since generators still work
+2. **Report issues** on GitHub if you encounter any problems
+3. There is no option to switch back to a separate legacy reactor mode
+4. Your existing generator-based API scripts should continue to work unchanged
 
 ---
 
@@ -747,7 +749,7 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 | **Text API** | Text encoder | Text encoder | ✅ Compatible |
 | **JSON API** | 5.x JSON | 6.0.0 JSON | ⚠️ BGP-LS fields changed |
 | **Python** | 3.8+ | 3.12+ only | ❌ 3.8-3.11 removed |
-| **Reactor** | Generator-based | Async (default) | ⚠️ Legacy mode available |
+| **Reactor** | Generator-based | Async (default) | ✅ Generators still work inside async |
 
 ---
 

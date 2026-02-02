@@ -92,7 +92,7 @@ speed = 1.0
 - `speed`: Reactor loop time (default: `1.0`)
   - Only modify if you understand the code
 
-**Note:** ExaBGP 6.0.0 uses the async/await reactor as the only mode. The legacy generator-based reactor has been removed.
+**Note:** ExaBGP 6.0.0 uses the async/await reactor as the only mode. Generator-based callbacks still work inside the async system for backward compatibility.
 
 **See also:**
 - [Migration from 5.x to 6.x](From-5.x-to-6.x#async-reactor-now-default)

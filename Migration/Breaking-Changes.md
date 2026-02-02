@@ -58,18 +58,19 @@ ExaBGP 6.0.0 brings modernization with the async reactor and Python 3.12+ requir
 
 **Migration required**: Upgrade Python before upgrading ExaBGP
 
-#### 2. Async Reactor Now Default (HIGH IMPACT)
+#### 2. Async Reactor Now Default (LOW IMPACT)
 
 **ExaBGP 5.x**:
 - Generator-based reactor (default)
 
 **ExaBGP 6.0.0**:
-- **Async/await-based reactor** (only mode)
-- Legacy reactor has been removed
+- **Async/await-based reactor** (default and only mode)
+- No separate legacy reactor toggle option
+- Generators still work inside the async reactor (backward compatible)
 
-**Who is affected**: All users (most won't notice)
+**Who is affected**: All users (most won't notice any difference)
 
-**Migration required**: Test workloads, report any issues on GitHub
+**Migration required**: Test workloads. Generator-based callbacks continue to work unchanged.
 
 #### 3. BGP-LS JSON API Changes (HIGH IMPACT)
 
@@ -376,7 +377,7 @@ JSON encoder output format changed between 3.x and 4.x.
 | Version | Change | Type | Severity | Workaround Available? |
 |---------|--------|------|----------|----------------------|
 | **5.x→6.0.0** | Python 3.12+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
-| **5.x→6.0.0** | Async reactor only | Runtime | 🟡 Medium | ❌ No (legacy reactor removed) |
+| **5.x→6.0.0** | Async reactor default | Runtime | 🟢 Low | ✅ Yes (generators still work) |
 | **5.x→6.0.0** | BGP-LS `ip` → `prefix` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `sr-adj` → `sr-adjs` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `remote-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |

@@ -888,20 +888,23 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 - ℹ️ Suitable for existing deployments not yet ready to migrate
 - ✅ This documentation covers 4.x
 
+**ExaBGP 6.0.0 (Development - main branch)**
+- ✅ Latest features (async reactor, shell completion, enhanced CLI)
+- ✅ Python 3.12-3.14 support
+- ⚠️ **Breaking changes from 5.x** - See [migration guide](From-5.x-to-6.x)
+- ⚠️ Python 3.12+ **required** (3.7-3.11 dropped)
+- ⚠️ BGP-LS JSON field names changed
+- ℹ️ Test thoroughly before production
+
 **ExaBGP 3.x (Deprecated)**
 - ❌ No longer maintained
 - ❌ Python 2 only (end-of-life)
 - ❌ Security vulnerabilities
 - ❌ Must upgrade - See [3.x → 4.x migration](From-3.4-to-4.x)
 
-**ExaBGP main (Development)**
-- ⚠️ Active development
-- ⚠️ May have regressions
-- ⚠️ For testing only
-- ⚠️ Not for production
-
 **Decision Guide:**
-- **New deployment?** → Use **5.0.0** (new LTS)
+- **New deployment?** → Use **5.0.0** (LTS) for stability, or **6.0.0** for latest features
+- **Existing 5.x deployment?** → Consider 6.0.0 if you need new features and can test thoroughly
 - **Existing 4.x deployment?** → Plan migration to 5.0.0 (test thoroughly first)
 - **Still on 3.x?** → Upgrade to 5.0.0 (via 4.x if needed for staged migration)
 

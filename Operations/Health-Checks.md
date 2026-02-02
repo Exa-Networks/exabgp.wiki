@@ -84,77 +84,102 @@ neighbor 192.0.2.1 {
 
 ### Healthcheck Configuration File
 
-Create `/etc/exabgp/healthcheck.conf`:
+The healthcheck module supports a configuration file that mirrors command-line options. Each line in the file corresponds to a command-line option (without the `--` prefix). Create `/etc/exabgp/healthcheck.conf`:
 
 ```ini
 # /etc/exabgp/healthcheck.conf
+# Each line is a command-line option without the -- prefix
+# Lines starting with # are comments
 
-# HTTP health check for web service
-[check-web-http]
-type = http
-url = http://127.0.0.1:80/health
-method = GET
-timeout = 5
+# Logging and identification
+debug
+name = haproxy
+syslog-facility = daemon
+
+# Health check timing
 interval = 10
-rise = 2
-fall = 3
-announce = 198.51.100.10/32
-next-hop = 192.0.2.10
-withdraw-on-down = true
-
-# HTTPS health check with custom headers
-[check-web-https]
-type = https
-url = https://127.0.0.1:443/healthz
-method = GET
+fast-interval = 1
 timeout = 5
-interval = 10
-rise = 2
-fall = 3
-expected-status = 200
-headers = X-Health-Check: ExaBGP
-announce = 198.51.100.20/32
-next-hop = 192.0.2.10
-
-# TCP port check
-[check-dns]
-type = tcp
-host = 127.0.0.1
-port = 53
-timeout = 3
-interval = 5
-rise = 2
+rise = 3
 fall = 2
-announce = 198.51.100.30/32
+
+# The health check command (exit code 0 = healthy)
+command = curl -sf http://127.0.0.1:80/health
+
+# IP addresses to announce (use label OR explicit IPs)
+label = web
+# Or specify explicit IPs:
+# ip = 198.51.100.10/32
+
+# BGP attributes
 next-hop = 192.0.2.10
+up-metric = 100
+down-metric = 1000
+withdraw-on-down
+
+# Optional: community tagging
+community = 65001:100
+
+# Optional: execute commands on state changes
+down-execute = logger "Service DOWN"
+up-execute = logger "Service UP"
+```
+
+**Important**: The healthcheck module executes a **command** you provide. It does NOT have built-in HTTP/TCP check types. Use standard tools in your command:
+
+```ini
+# HTTP check using curl
+command = curl -sf http://127.0.0.1:80/health
+
+# TCP port check using nc (netcat)
+command = nc -z 127.0.0.1 3306
+
+# DNS check using dig
+command = dig @127.0.0.1 example.com +short
+
+# MySQL check
+command = mysql -u healthcheck -e 'SELECT 1'
+
+# Multi-step check
+command = sh -c 'curl -sf http://127.0.0.1/health && redis-cli ping'
+```
+
+Use the configuration file with:
+
+```bash
+python -m exabgp healthcheck --config /etc/exabgp/healthcheck.conf
 ```
 
 ### Healthcheck Parameters
 
+All parameters correspond to command-line options. See `python -m exabgp healthcheck --help` for the full list.
+
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `type` | Check type: `http`, `https`, `tcp`, `icmp` | Required |
-| `url` | URL to check (HTTP/HTTPS) | Required for HTTP |
-| `host` | Hostname/IP to check (TCP/ICMP) | Required for TCP |
-| `port` | TCP port to check | Required for TCP |
-| `method` | HTTP method: `GET`, `POST`, `HEAD` | `GET` |
-| `timeout` | Check timeout in seconds | `5` |
-| `interval` | Check interval in seconds | `10` |
-| `rise` | Consecutive successes before UP | `2` |
+| `command` | Command to execute (exit 0 = healthy) | Required |
+| `timeout` | Command execution timeout in seconds | `5` |
+| `interval` | Seconds between health checks | `5` |
+| `fast-interval` | Interval when state change is occurring | `1` |
+| `rise` | Consecutive successes before UP | `3` |
 | `fall` | Consecutive failures before DOWN | `3` |
-| `expected-status` | Expected HTTP status code | `200` |
-| `headers` | Custom HTTP headers | None |
-| `announce` | Route to announce when healthy | Required |
-| `next-hop` | BGP next-hop for route | Required |
-| `withdraw-on-down` | Withdraw route when unhealthy | `true` |
+| `ip` | IP address/network to announce (CIDR) | Auto from label |
+| `label` | Match IPs with this label prefix (e.g., `lo:web*`) | None |
+| `next-hop` | BGP next-hop for announced routes | `self` |
+| `up-metric` | MED when service is UP | `100` |
+| `down-metric` | MED when service is DOWN | `1000` |
+| `withdraw-on-down` | Withdraw route instead of changing MED | `false` |
+| `community` | BGP community to attach | None |
+| `disable` | If this file exists, service is disabled | None |
+| `debounce` | Only announce on state changes | `false` |
 
 ### Built-in Module Advantages
 
-- **No external script needed** - Built into ExaBGP
-- **JSON-based configuration** - Easy to manage
-- **Multiple check types** - HTTP, HTTPS, TCP, ICMP
+- **No custom script needed** - Use any command as health check
+- **Simple configuration** - Command-line options in a file
+- **Flexible checks** - Use curl, nc, dig, mysql, or any command
 - **Flap protection** - Rise/fall thresholds prevent flapping
-- **Automatic route management** - Announces and withdraws routes
+- **Automatic IP management** - Can setup/teardown IPs automatically
+- **Metric-based failover** - Different MEDs for UP/DOWN states
 
 ## Custom Health Check Scripts
 
