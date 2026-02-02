@@ -960,7 +960,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 ---
 
-### ExaBGP 4.x (Stable)
+### ExaBGP 4.x (Maintenance)
 
 **Characteristics:**
 - Python 3 support

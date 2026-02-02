@@ -123,7 +123,7 @@ This document catalogs all known open source BGP implementations, their characte
 
 **Key Features**:
 - Simple API (STDIN/STDOUT)
-- BGP FlowSpec (only open source implementation)
+- BGP FlowSpec (pioneered open source, now also in GoBGP, FRR, BIRD)
 - IPv4, IPv6, MPLS VPN support
 - JSON and text encoders
 - External process model

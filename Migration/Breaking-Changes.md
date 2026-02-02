@@ -360,13 +360,13 @@ JSON encoder output format changed between 3.x and 4.x.
 
 ### Migration Strategy
 
-**Upgrade path**: 3.x → 4.2.x (latest stable) → 5.x (if needed)
+**Upgrade path**: 3.x → 4.2.x → 5.x (LTS - recommended)
 
 **Resources**:
-- [Version Differences](First-BGP-Session#exabgp-version-differences) - Detailed 3.x vs 4.x comparison
-- Configuration examples in `/etc/exabgp/` directory use 4.x syntax
+- [Version Differences](First-BGP-Session#exabgp-version-differences) - Detailed version comparison
+- Configuration examples in `/etc/exabgp/` directory use 4.x/5.x syntax
 
-> **Note**: ExaBGP 3.x is deprecated and no longer maintained. All users should upgrade to 4.x.
+> **Note**: ExaBGP 3.x is deprecated and no longer maintained. All users should upgrade to 5.x (LTS).
 
 ---
 

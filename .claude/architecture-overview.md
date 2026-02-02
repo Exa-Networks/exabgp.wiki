@@ -379,7 +379,7 @@ neighbor <ip> {
 ### IPv4/IPv6 FlowSpec (AFI=1/2, SAFI=133)
 - Traffic filtering rules
 - DDoS mitigation
-- **ExaBGP is only open-source implementation**
+- **ExaBGP pioneered open-source FlowSpec** (now also in GoBGP, FRR, BIRD)
 
 ### IPv4 MPLS VPN (AFI=1, SAFI=128)
 - L3VPN over MPLS

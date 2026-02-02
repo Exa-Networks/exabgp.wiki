@@ -120,7 +120,7 @@ Creating comprehensive ExaBGP documentation covering all user levels (beginner t
 **Key Achievements:**
 - ✅ Explained version differences (3.x → 4.x → 5.x/main)
 - ✅ Documented ACK feature (ExaBGP 5.x) with `select()` examples
-- ✅ Comprehensive FlowSpec documentation (only OSS implementation)
+- ✅ Comprehensive FlowSpec documentation (pioneered OSS implementation)
 - ✅ Production-ready examples (health checks, DDoS, anycast)
 - ✅ Emphasized "NO RIB/FIB manipulation" throughout
 - ✅ Language-agnostic API examples (Python, Bash, Go)

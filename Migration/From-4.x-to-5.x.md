@@ -65,7 +65,7 @@
 - ⏸️ You're using Prefix-SID Type-2 or Type-4 (removed in 5.0.0)
 - ⏸️ Your systems use Python < 3.8
 
-**Recommendation**: Test 5.0.0 in staging first. ExaBGP 4.x remains a stable LTS option.
+**Recommendation**: Test 5.0.0 in staging first. ExaBGP 4.x remains in maintenance mode for critical fixes.
 
 ---
 

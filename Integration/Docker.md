@@ -42,7 +42,7 @@ docker pull exabgp/exabgp:5.0.0
 
 # Available tags
 docker pull exabgp/exabgp:main      # Development version
-docker pull exabgp/exabgp:4.2       # Stable 4.x branch
+docker pull exabgp/exabgp:4.2       # Maintenance 4.x branch
 ```
 
 ### GitHub Container Registry
