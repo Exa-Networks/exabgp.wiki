@@ -749,7 +749,7 @@ Validate configuration:
 docker run --rm \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
     exabgp/exabgp:latest \
-    --test /etc/exabgp/exabgp.conf
+    configuration validate /etc/exabgp/exabgp.conf
 ```
 
 ### Script Not Executing
@@ -895,7 +895,7 @@ services:
   exabgp-test:
     image: exabgp/exabgp:5.0.0
     profiles: ["test"]
-    command: --test /etc/exabgp/exabgp.conf
+    command: configuration validate /etc/exabgp/exabgp.conf
     volumes:
       - ./config:/etc/exabgp:ro
 ```

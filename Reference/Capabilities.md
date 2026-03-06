@@ -166,8 +166,8 @@ neighbor 192.0.2.1 negotiated capability families ( ipv4 unicast ipv4 flow )
 
 - [Configuration: Neighbor Configuration](Neighbor-Configuration) - Complete neighbor configuration
 - [Address Families: FlowSpec Overview](FlowSpec-Overview) - FlowSpec (SAFI 133/134)
-- [Address Families: EVPN Overview](Overview) - EVPN (SAFI 70)
-- [Address Families: BGP-LS Overview](Overview) - BGP Link-State (SAFI 71)
+- [Address Families: EVPN Overview](EVPN-Overview) - EVPN (SAFI 70)
+- [Address Families: BGP-LS Overview](BGP-LS-Overview) - BGP Link-State (SAFI 71)
 - [RFC Information](RFC-Information) - Detailed RFC implementation status
 
 ---

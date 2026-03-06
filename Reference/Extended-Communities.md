@@ -460,8 +460,8 @@ Sequence: Move sequence number (32 bits)
 - [Reference: Communities](Communities) - BGP communities fundamentals
 - [Features: Communities](Communities) - **ExaBGP community configuration**
 - [Address Families: FlowSpec](FlowSpec-Overview) - FlowSpec uses Extended Communities for actions
-- [Address Families: EVPN](Overview) - EVPN Extended Communities
-- [Address Families: L3VPN](Overview) - Route Targets in L3VPN
+- [Address Families: EVPN](EVPN-Overview) - EVPN Extended Communities
+- [Address Families: L3VPN](L3VPN-Overview) - Route Targets in L3VPN
 
 ---
 

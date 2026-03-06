@@ -8,7 +8,7 @@
 
 - [Prerequisites](#prerequisites)
 - [Installation Methods](#installation-methods)
-  - [pip (Recommended)](#pip-recommended)
+  - [pipx (Recommended)](#pipx-recommended)
   - [From Source](#from-source)
   - [Package Managers](#package-managers)
   - [Docker](#docker)

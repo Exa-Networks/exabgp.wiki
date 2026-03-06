@@ -6,7 +6,7 @@ This page has been superseded by the comprehensive VPLS documentation.
 
 Please refer to:
 
-**[Address Families / VPLS / Overview](Overview)**
+**[Address Families / VPLS / Overview](VPLS-Overview)**
 
 ## What is VPLS?
 
@@ -15,12 +15,12 @@ Virtual Private LAN Service (VPLS) is a Layer 2 VPN technology that provides mul
 ## Quick Navigation
 
 ### VPLS Documentation
-- **[VPLS Overview](Overview)** - Complete VPLS documentation with configuration examples
+- **[VPLS Overview](VPLS-Overview)** - Complete VPLS documentation with configuration examples
 
 ### Related Documentation
 - [Address Families Overview](../Address-Families-Overview) - All supported address families
-- [EVPN Overview](../EVPN/Overview) - Next-generation L2VPN
-- [L3VPN Overview](../L3VPN/Overview) - Layer 3 VPN services
+- [EVPN Overview](EVPN-Overview) - Next-generation L2VPN
+- [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN services
 
 ### Use Cases
 - [Service Provider L2VPN](../../Use-Cases/Use-Cases-Service-Provider-L2VPN) - L2VPN services including VPLS
@@ -49,7 +49,7 @@ VPLS is defined in:
 - **RFC 4762**: Virtual Private LAN Service (VPLS) Using Label Distribution Protocol (LDP) Signaling
 
 See also:
-- [RFC Support](../../RFC-SUPPORT) - All implemented RFCs
+- [RFC Support](RFC-Information) - All implemented RFCs
 
 ## Migration Note
 

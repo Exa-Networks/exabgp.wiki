@@ -56,12 +56,12 @@ env exabgp_log_level=DEBUG exabgp server config.conf
 ### tcp.attempts
 - **Default:** `0`
 - **Type:** integer
-- **Description:** Maximum cumulative connection failures across all peers before the reactor exits.
+- **Description:** Maximum TCP connection attempts per peer before giving up (0 = unlimited).
 
 | Value | Behavior |
 |-------|----------|
-| `0` | **Daemon mode** (default) — reactor runs forever, never exits due to connection failures |
-| `N > 0` | **Limited failure mode** — reactor exits after N cumulative connection failures |
+| `0` | **Daemon mode** (default) — each peer retries indefinitely |
+| `N > 0` | **Limited retry mode** — each peer gives up after N failed connection attempts |
 
 ```bash
 # Production: run forever
@@ -249,6 +249,16 @@ env exabgp.api.ack=false exabgp server config.conf
 
 **Note:** ACK can also be controlled at runtime with `enable-ack`, `disable-ack`, and `silence-ack` commands (5.x/6.x). See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature).
 
+### api.version
+- **Default:** `6`
+- **Type:** integer (`4` or `6`)
+- **Description:** API format version. Version 6 uses structured JSON-only commands (`peer * announce route ...`). Version 4 is the legacy format with text/JSON (`announce route ...`).
+
+```bash
+# Use legacy v4 API format
+env exabgp.api.version=4 exabgp server config.conf
+```
+
 ### api.encoder
 - **Default:** `json`
 - **Type:** string (`json` or `text`)
@@ -297,11 +307,6 @@ env exabgp.api.ack=false exabgp server config.conf
 - **Default:** `1.0`
 - **Type:** float
 - **Description:** Reactor event loop speed multiplier. Lower values = faster loop. **Use only if you understand the code.**
-
-### reactor.legacy
-- **Default:** `false`
-- **Type:** boolean
-- **Description:** Use legacy generator-based event loop instead of asyncio. Default is asyncio mode (6.x).
 
 ---
 
@@ -483,7 +488,7 @@ All environment variables at a glance:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| **tcp.attempts** | `0` | Connection failure limit (0=unlimited) |
+| **tcp.attempts** | `0` | Per-peer connection attempt limit (0=unlimited) |
 | **tcp.bind** | (empty) | Local bind addresses |
 | **tcp.port** | `179` | BGP listen port |
 | **tcp.delay** | `0` | Startup delay modulo |
@@ -513,6 +518,7 @@ All environment variables at a glance:
 | **log.routes** | `false` | Log received routes |
 | **log.parser** | `false` | Log message parsing |
 | **api.ack** | `true` | Command acknowledgment |
+| **api.version** | `6` | API format version (4 or 6) |
 | **api.encoder** | `json` | Default encoder |
 | **api.compact** | `false` | Compact JSON |
 | **api.chunk** | `1` | Show routes chunk size |
@@ -522,7 +528,6 @@ All environment variables at a glance:
 | **api.pipename** | `exabgp` | CLI pipe name |
 | **api.socketname** | `exabgp` | Unix socket name |
 | **reactor.speed** | `1.0` | Event loop speed |
-| **reactor.legacy** | `false` | Use generator reactor |
 | **cache.attributes** | `true` | Cache attributes |
 | **cache.nexthops** | `true` | Cache next-hops (deprecated) |
 | **profile.enable** | `false` | Enable profiling |

@@ -1217,8 +1217,8 @@ grep -i "large" /var/log/exabgp.log
 
 - [Extended Communities](Extended-Communities) - Legacy extended communities documentation
 - [FlowSpec Actions](Actions-Reference) - FlowSpec extended communities
-- [L3VPN Overview](Overview) - Route Target communities
-- [EVPN Overview](Overview) - EVPN extended communities
+- [L3VPN Overview](L3VPN-Overview) - Route Target communities
+- [EVPN Overview](EVPN-Overview) - EVPN extended communities
 - [DDoS Mitigation](DDoS-Mitigation) - BLACKHOLE community usage
 - [Configuration Syntax](Configuration-Syntax) - Community configuration
 

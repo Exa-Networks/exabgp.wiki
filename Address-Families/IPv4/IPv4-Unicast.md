@@ -711,7 +711,7 @@ neighbor 192.0.2.1 {
 
 ### ExaBGP Documentation
 
-- [IPv6 Unicast](Unicast) - IPv6 routing
+- [IPv6 Unicast](IPv6-Unicast) - IPv6 routing
 - [Configuration Syntax](Configuration-Syntax) - Configuration reference
 - [Text API Reference](Text-API-Reference#ipv4ipv6-unicast) - API commands
 - [JSON API Reference](JSON-API-Reference) - JSON message format

@@ -132,7 +132,7 @@ announce flow route {
         destination-port =80|=443;    # HTTP/HTTPS
     }
     then {
-        rate-limit 100000000;  # 100 Mbps max
+        rate-limit 100000000;  # 100 MB/s (~800 Mbps)
     }
 }
 ```
@@ -326,7 +326,7 @@ announce flow route {
         protocol =tcp;
     }
     then {
-        rate-limit 100000000;  # 100 Mbps
+        rate-limit 100000000;  # 100 MB/s (~800 Mbps)
     }
 }
 ```
@@ -465,7 +465,7 @@ announce flow route {
         tcp-flags [ syn ];       # SYN without ACK
     }
     then {
-        rate-limit 10000000;     # 10 Mbps
+        rate-limit 10000000;     # 10 MB/s (~80 Mbps)
     }
 }
 ```
@@ -644,7 +644,7 @@ announce flow route {
         # No icmp-type = match all types
     }
     then {
-        rate-limit 1000000;      # 1 Mbps
+        rate-limit 1000000;      # 1 MB/s (~8 Mbps)
     }
 }
 ```
@@ -759,7 +759,7 @@ announce flow route {
         dscp =0;                 # Best effort
     }
     then {
-        rate-limit 10000000;     # 10 Mbps
+        rate-limit 10000000;     # 10 MB/s (~80 Mbps)
     }
 }
 ```
@@ -1042,7 +1042,7 @@ match {
     tcp-flags [ syn ];
 }
 then {
-    rate-limit 10000000;  # 10 Mbps
+    rate-limit 10000000;  # 10 MB/s (~80 Mbps)
 }
 ```
 
@@ -1086,7 +1086,7 @@ match {
     icmp-type =8;  # Echo request
 }
 then {
-    rate-limit 1000000;  # 1 Mbps
+    rate-limit 1000000;  # 1 MB/s (~8 Mbps)
 }
 ```
 

@@ -96,7 +96,7 @@ neighbor 192.168.1.1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     # Capabilities
@@ -413,8 +413,8 @@ neighbor 192.168.1.1 {
 
 ```ini
 family {
-    ipv4 flowspec;
-    ipv6 flowspec;
+    ipv4 flow;
+    ipv6 flow;
 }
 ```
 
@@ -478,8 +478,8 @@ Enables Virtual Private LAN Service.
 family {
     ipv4 unicast;
     ipv6 unicast;
-    ipv4 flowspec;
-    ipv6 flowspec;
+    ipv4 flow;
+    ipv6 flow;
     ipv4 mpls-vpn;
     l2vpn evpn;
 }
@@ -868,7 +868,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     api {
@@ -905,7 +905,7 @@ neighbor 192.168.1.1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flowspec;
+        ipv4 flow;
         ipv4 mpls-vpn;
     }
 

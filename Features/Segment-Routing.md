@@ -870,8 +870,8 @@ INFO     SRv6 Endpoint Behavior: End.X (0x05)
 
 ## See Also
 
-- [BGP-LS Overview](Overview) - BGP-LS for topology collection
-- [L3VPN Overview](Overview) - VPN integration with SR
+- [BGP-LS Overview](BGP-LS-Overview) - BGP-LS for topology collection
+- [L3VPN Overview](L3VPN-Overview) - VPN integration with SR
 - [API Overview](API-Overview) - API for processing BGP-LS
 - [Configuration Syntax](Configuration-Syntax) - Configuration reference
 

@@ -794,13 +794,13 @@ print("announce flow route { "
 
 **Rate-limit:**
 ```python
-# Limit to 1 Mbps (1000000 bytes/sec)
+# Limit to 1 MB/s (~8 Mbps) (1,000,000 bytes/sec per RFC 5575)
 print("announce flow route { "
       "match { destination 100.10.0.0/24; } "
       "then { rate-limit 1000000; } "
       "}")
 
-# Limit to 10 Mbps
+# Limit to 10 MB/s (~80 Mbps)
 print("announce flow route { "
       "match { source 10.0.0.0/8; } "
       "then { rate-limit 10000000; } "
@@ -886,20 +886,20 @@ Layer 3 VPN (RFC 4364) for MPLS VPNs.
 
 ```python
 # Basic L3VPN route
-print("announce vpn 100.10.0.0/24 "
+print("announce ipv4 mpls-vpn 100.10.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "
       "label 10000")
 
 # With route target
-print("announce vpn 100.10.0.0/24 "
+print("announce ipv4 mpls-vpn 100.10.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label 10000")
 
 # Multiple route targets (export to multiple VRFs)
-print("announce vpn 100.10.0.0/24 "
+print("announce ipv4 mpls-vpn 100.10.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 target:65001:200 ] "
@@ -909,7 +909,7 @@ print("announce vpn 100.10.0.0/24 "
 ### Withdrawal
 
 ```python
-print("withdraw vpn 100.10.0.0/24 route-distinguisher 65001:100")
+print("withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100")
 ```
 
 ---
@@ -918,53 +918,53 @@ print("withdraw vpn 100.10.0.0/24 route-distinguisher 65001:100")
 
 Ethernet VPN (RFC 7432) for data center fabrics.
 
-### EVPN Route Type 2 (MAC/IP Advertisement)
+> **Note:** The text API does not have a dedicated `announce evpn` command. EVPN routes are typically configured via the ExaBGP configuration file, not the text API. The examples below show the configuration file syntax for reference.
+
+### EVPN Route Type 2 (MAC/IP Advertisement) - Configuration File
 
 **MAC only:**
-```python
-print("announce evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
+```ini
+route-type mac-ip aa:bb:cc:dd:ee:ff {
+    route-distinguisher 65001:100;
+    next-hop self;
+    label [ 10000 ];
+    extended-community [ target:65001:100 ];
+}
 ```
 
 **MAC + IP:**
-```python
-print("announce evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff 100.10.0.100 "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
+```ini
+route-type mac-ip aa:bb:cc:dd:ee:ff 100.10.0.100 {
+    route-distinguisher 65001:100;
+    next-hop self;
+    label [ 10000 ];
+    extended-community [ target:65001:100 ];
+}
 ```
 
 **With VNI (VXLAN):**
-```python
-print("announce evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff 100.10.0.100 "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "label [ 5000 ] "
-      "extended-community [ target:65001:100 encapsulation:vxlan ]")
+```ini
+route-type mac-ip aa:bb:cc:dd:ee:ff 100.10.0.100 {
+    route-distinguisher 65001:100;
+    next-hop self;
+    label [ 5000 ];
+    extended-community [ target:65001:100 encapsulation:vxlan ];
+}
 ```
 
-### EVPN Route Type 3 (Inclusive Multicast)
+### EVPN Route Type 3 (Inclusive Multicast) - Configuration File
 
-```python
-print("announce evpn multicast "
-      "100.10.0.1 "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "extended-community [ target:65001:100 ]")
+```ini
+route-type multicast 100.10.0.1 {
+    route-distinguisher 65001:100;
+    next-hop self;
+    extended-community [ target:65001:100 ];
+}
 ```
 
-### Withdrawal
+### Note on EVPN via the Text API
 
-```python
-print("withdraw evpn mac-ip aa:bb:cc:dd:ee:ff route-distinguisher 65001:100")
-```
+EVPN routes cannot be announced or withdrawn via the text API. Use the ExaBGP configuration file to define EVPN routes within an `l2vpn` family block. See the [Configuration Syntax](Configuration-Syntax) for details.
 
 ---
 
@@ -1085,14 +1085,12 @@ print("withdraw flow route { match { destination 100.10.0.0/24; } }")
 ### L3VPN Withdrawal
 
 ```python
-print("withdraw vpn 100.10.0.0/24 route-distinguisher 65001:100")
+print("withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100")
 ```
 
 ### EVPN Withdrawal
 
-```python
-print("withdraw evpn mac-ip aa:bb:cc:dd:ee:ff route-distinguisher 65001:100")
-```
+> **Note:** EVPN routes cannot be withdrawn via the text API. EVPN is configured via the ExaBGP configuration file. See the [EVPN section](#evpn) above.
 
 ### Bulk Withdrawal
 
@@ -1423,15 +1421,12 @@ withdraw flow route { match { <conditions>; } }
 
 ### L3VPN
 ```python
-announce vpn <prefix> next-hop self route-distinguisher <rd> label <label> [extended-community [...]]
-withdraw vpn <prefix> route-distinguisher <rd>
+announce ipv4 mpls-vpn <prefix> next-hop self route-distinguisher <rd> label <label> [extended-community [...]]
+withdraw ipv4 mpls-vpn <prefix> route-distinguisher <rd>
 ```
 
 ### EVPN
-```python
-announce evpn mac-ip <mac> [<ip>] route-distinguisher <rd> next-hop self label [<label>] extended-community [...]
-withdraw evpn mac-ip <mac> route-distinguisher <rd>
-```
+> EVPN routes are configured via the ExaBGP configuration file, not the text API. See the [EVPN section](#evpn) above.
 
 ---
 

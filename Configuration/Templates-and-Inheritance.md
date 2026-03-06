@@ -237,7 +237,7 @@ template {
         local-as 65001;
 
         family {
-            ipv4 flowspec;
+            ipv4 flow;
         }
     }
 }
@@ -490,7 +490,7 @@ group flowspec-peers {
     local-as 65001;
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     api {
@@ -934,7 +934,7 @@ template {
     neighbor flowspec-peer {
         router-id 10.0.0.1;
         local-as 65001;
-        family { ipv4 flowspec; }
+        family { ipv4 flow; }
     }
 }
 
@@ -1227,7 +1227,7 @@ template {
         local-as 65001;
 
         family {
-            ipv4 flowspec;
+            ipv4 flow;
         }
 
         api {

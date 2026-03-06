@@ -294,7 +294,7 @@ Attack detected:
 
 FastNetMon generates FlowSpec rule:
 - Match: destination=198.51.100.50/32, protocol=UDP
-- Action: rate-limit 100mbps
+- Action: rate-limit 12500000 (12.5 MB/s = ~100 Mbps)
 
 ExaBGP announces rule to edge routers
 
@@ -460,9 +460,9 @@ def main():
     if attack_mbps > 10000:
         action = "discard"  # Drop all traffic for massive attacks
     elif attack_mbps > 1000:
-        action = "rate-limit 100000"  # Rate limit to 100 Mbps
+        action = "rate-limit 100000"  # Rate limit to 100 KB/s (~800 Kbps)
     else:
-        action = "rate-limit 10000"  # Rate limit to 10 Mbps
+        action = "rate-limit 10000"  # Rate limit to 10 KB/s (~80 Kbps)
 
     # Send FlowSpec rule
     protocol_map = {
@@ -734,13 +734,13 @@ grep "flow" /var/log/exabgp/exabgp.log
 ```cisco
 # Cisco: Enable FlowSpec
 router bgp 65001
- address-family ipv4 flowspec
+ address-family ipv4 flow
   neighbor 192.0.2.10 activate
 ```
 
 3. Verify FlowSpec rules on router:
 ```cisco
-show bgp ipv4 flowspec
+show bgp ipv4 flow
 ```
 
 ### Problem: False Positives

@@ -781,8 +781,8 @@ For large-scale deployments (1000+ MACs, 50+ sites), consider migrating to EVPN 
 - [VPLS Configuration](Configuration-Syntax#vpls) - Detailed VPLS configuration syntax
 - [Text API Reference](Text-API-Reference#vpls) - Text API commands for VPLS
 - [JSON API Reference](JSON-API-Reference) - JSON message format
-- [EVPN Overview](Overview) - Modern alternative to VPLS
-- [L3VPN Overview](Overview) - Layer 3 VPN comparison
+- [EVPN Overview](EVPN-Overview) - Modern alternative to VPLS
+- [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN comparison
 
 ### Use Cases
 

@@ -29,10 +29,6 @@ ExaBGP configuration uses **hierarchical INI-style syntax**.
 **Basic structure:**
 
 ```ini
-# Global settings
-[exabgp.api]
-ack = true
-
 # Neighbor configuration
 neighbor 192.168.1.1 {
     router-id 192.168.1.2;
@@ -58,116 +54,31 @@ process announce-routes {
 
 ---
 
-## Global Directives
+## Global Settings (Environment Variables)
 
-### [exabgp.api]
+> **Note:** In ExaBGP 6.x, global settings are configured via **environment variables**, not an `exabgp.env` file (which was removed). See [Environment Variables](Environment-Variables) for the complete reference.
 
-**API configuration section**
+**Common settings:**
 
-```ini
-[exabgp.api]
-ack = true          # Enable command acknowledgment (4.x, 5.x, 6.x)
-encoder = text      # Default encoder: text or json
+```bash
+# API settings
+env exabgp.api.ack=true exabgp server config.conf
+env exabgp.api.version=6 exabgp server config.conf
+
+# Reactor settings
+env exabgp.reactor.speed=1.0 exabgp server config.conf
+
+# Logging
+env exabgp.log.level=DEBUG exabgp server config.conf
 ```
 
-**Values:**
-- `ack`: `true` or `false` (default: `true`)
-- `encoder`: `text` or `json`
-
 **See also:**
+- [Environment Variables](Environment-Variables) — complete reference
 - [API Overview - Command Acknowledgment](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
-### [exabgp.reactor] (6.0.0+)
-
-**Reactor configuration section (ExaBGP 6.0.0+ only)**
-
-```ini
-[exabgp.reactor]
-speed = 1.0
-```
-
-**Values:**
-- `speed`: Reactor loop time (default: `1.0`)
-  - Only modify if you understand the code
-
-**Note:** ExaBGP 6.0.0 uses the async/await reactor as the only mode. Generator-based callbacks still work inside the async system for backward compatibility.
-
-**See also:**
-- [Migration from 5.x to 6.x](From-5.x-to-6.x#async-reactor-now-default)
-
----
-
 ### [exabgp.daemon]
-
-**Daemon mode configuration**
-
-```ini
-[exabgp.daemon]
-daemonize = true    # Run as daemon
-pid = /var/run/exabgp.pid
-user = exabgp       # Drop privileges to this user
-```
-
-**Values:**
-- `daemonize`: `true` or `false`
-- `pid`: Path to PID file
-- `user`: Username to drop privileges to
-
----
-
-### [exabgp.log]
-
-**Logging configuration**
-
-```ini
-[exabgp.log]
-destination = syslog        # stdout, syslog, or file path
-level = INFO                # DEBUG, INFO, WARNING, ERROR, CRITICAL
-all = true                  # Log all messages
-configuration = true        # Log configuration parsing
-reactor = true              # Log event loop
-processes = true            # Log process communication
-network = true              # Log network events
-packets = true              # Log BGP packets
-message = true              # Log BGP messages
-rib = true                  # Log RIB changes
-timer = false               # Log timers
-routes = false              # Log route changes
-```
-
-**Log levels:**
-- `DEBUG`: Detailed debug information
-- `INFO`: General information
-- `WARNING`: Warning messages
-- `ERROR`: Error messages
-- `CRITICAL`: Critical errors
-
-**Example:**
-
-```ini
-[exabgp.log]
-destination = /var/log/exabgp.log
-level = INFO
-packets = true
-message = true
-```
-
----
-
-### [exabgp.tcp]
-
-**TCP connection settings**
-
-```ini
-[exabgp.tcp]
-bind = ''           # Local IP to bind (empty = all)
-port = 179          # BGP port
-attempts = 0        # ⚠️ (internal/debug) Connection attempts (0=infinite). Not for production use.
-```
-
-⚠️ **Note**: The `attempts` option is an internal/debugging feature and is **not recommended for production use**. It controls the number of TCP connection attempts (0 = infinite retries). This replaced the deprecated `once` option from ExaBGP 4.x.
 
 ---
 
@@ -260,8 +171,7 @@ local-as <asn>;
 
 ```ini
 local-as 65001;           # 2-byte ASN
-local-as 4200000001;      # 4-byte ASN
-local-as 65001.1;         # 4-byte ASN (asdot notation)
+local-as 4200000001;      # 4-byte ASN (asplain notation)
 ```
 
 ---
@@ -450,9 +360,11 @@ family {
 | ipv4 | multicast | `ipv4 multicast;` |
 | ipv4 | nlri-mpls | `ipv4 nlri-mpls;` |
 | ipv4 | mpls-vpn | `ipv4 mpls-vpn;` |
-| ipv4 | flowspec | `ipv4 flowspec;` |
+| ipv4 | flow | `ipv4 flow;` |
+| ipv4 | flow-vpn | `ipv4 flow-vpn;` |
 | ipv6 | unicast | `ipv6 unicast;` |
-| ipv6 | flowspec | `ipv6 flowspec;` |
+| ipv6 | flow | `ipv6 flow;` |
+| ipv6 | flow-vpn | `ipv6 flow-vpn;` |
 | l2vpn | vpls | `l2vpn vpls;` |
 | l2vpn | evpn | `l2vpn evpn;` |
 
@@ -463,7 +375,7 @@ neighbor 192.168.1.1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flowspec;
+        ipv4 flow;
     }
 }
 ```
@@ -822,7 +734,7 @@ flow {
 ```ini
 neighbor 192.168.1.1 {
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     flow {
@@ -1032,7 +944,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     api {
@@ -1060,8 +972,8 @@ neighbor 192.168.1.1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flowspec;
-        ipv6 flowspec;
+        ipv4 flow;
+        ipv6 flow;
         l2vpn evpn;
     }
 
@@ -1155,8 +1067,8 @@ neighbor 192.168.1.3 {
 ### Address Families
 
 - **[FlowSpec Overview](FlowSpec-Overview)** - FlowSpec configuration
-- **[IPv4 Unicast](Unicast)** - IPv4 unicast routes
-- **[L3VPN](Overview)** - MPLS L3VPN
+- **[IPv4 Unicast](IPv4-Unicast)** - IPv4 unicast routes
+- **[L3VPN](L3VPN-Overview)** - MPLS L3VPN
 
 ### Examples
 

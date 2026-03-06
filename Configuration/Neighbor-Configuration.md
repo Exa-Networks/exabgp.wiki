@@ -504,8 +504,8 @@ DDoS mitigation and traffic filtering.
 
 ```ini
 family {
-    ipv4 flowspec;
-    ipv6 flowspec;
+    ipv4 flow;
+    ipv6 flow;
 }
 ```
 
@@ -524,7 +524,7 @@ family {
 
 RFC 4364 - BGP/MPLS IP VPNs
 
-**See also:** [L3VPN Overview](Overview)
+**See also:** [L3VPN Overview](L3VPN-Overview)
 
 ---
 
@@ -538,7 +538,7 @@ family {
 
 RFC 7432 - Ethernet VPN for data center fabrics
 
-**See also:** [EVPN Overview](Overview)
+**See also:** [EVPN Overview](EVPN-Overview)
 
 ---
 
@@ -553,7 +553,7 @@ family {
 
 RFC 7752 - Link-State info for SDN controllers
 
-**See also:** [BGP-LS Overview](Overview)
+**See also:** [BGP-LS Overview](BGP-LS-Overview)
 
 ---
 
@@ -583,8 +583,8 @@ neighbor 192.168.1.1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flowspec;
-        ipv6 flowspec;
+        ipv4 flow;
+        ipv6 flow;
         ipv4 mpls-vpn;
         l2vpn evpn;
     }
@@ -1232,7 +1232,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     api {
@@ -1272,7 +1272,7 @@ neighbor 192.168.1.1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flowspec;
+        ipv4 flow;
         ipv4 mpls-vpn;
         l2vpn evpn;
     }

@@ -838,8 +838,8 @@ Savings: 99.8% reduction in routes sent to PEs
 
 ### ExaBGP Documentation
 
-- [L3VPN Overview](Overview) - Layer 3 VPN with RT usage
-- [EVPN Overview](Overview) - EVPN with RT-Constraint
+- [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN with RT usage
+- [EVPN Overview](EVPN-Overview) - EVPN with RT-Constraint
 - [Text API Reference](Text-API-Reference#rt-constraint) - API commands for RT-Constraint
 - [JSON API Reference](JSON-API-Reference) - JSON message format
 - [Configuration Syntax](Configuration-Syntax#address-families) - Family configuration

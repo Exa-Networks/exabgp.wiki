@@ -394,22 +394,22 @@ announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001
 
 ---
 
-### announce vpnv4
+### announce ipv4 mpls-vpn
 
 **Announce L3VPN IPv4 route**
 
 ```python
-announce vpnv4 <prefix> next-hop <ip> route-distinguisher <rd> [attributes]
+announce ipv4 mpls-vpn <prefix> next-hop <ip|self> route-distinguisher <rd> [attributes]
 ```
 
 **Examples:**
 
 ```python
 # Basic VPNv4
-announce vpnv4 10.0.0.0/24 next-hop 192.168.1.2 route-distinguisher 65001:100
+announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self route-distinguisher 65001:100 label 10000
 
 # With label and route-target
-announce vpnv4 10.0.0.0/24 next-hop 192.168.1.2 route-distinguisher 65001:100 label 16 extended-community [ target:65001:100 ]
+announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self route-distinguisher 65001:100 label 10000 extended-community [ target:65001:100 ]
 ```
 
 **See also:**
@@ -417,19 +417,19 @@ announce vpnv4 10.0.0.0/24 next-hop 192.168.1.2 route-distinguisher 65001:100 la
 
 ---
 
-### announce vpnv6
+### announce ipv6 mpls-vpn
 
 **Announce L3VPN IPv6 route**
 
 ```python
-announce vpnv6 <prefix> next-hop <ip> route-distinguisher <rd> [attributes]
+announce ipv6 mpls-vpn <prefix> next-hop <ip|self> route-distinguisher <rd> [attributes]
 ```
 
 **Examples:**
 
 ```python
-announce vpnv6 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100
-announce vpnv6 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 label 16
+announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 label 10000
+announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 label 10000 extended-community [ target:65001:100 ]
 ```
 
 **See also:**
@@ -437,20 +437,20 @@ announce vpnv6 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 
 
 ---
 
-### announce evpn
+### announce ipv4 evpn
 
-**Announce EVPN route**
+**Announce EVPN route (via `announce ipv4` with l2vpn evpn family)**
 
 **EVPN MAC Advertisement:**
 
 ```python
-announce evpn macadvertisement aa:bb:cc:dd:ee:ff 100.10.0.1 1000 rd 65001:100 route-target [ target:65001:100 ]
+announce ipv4 evpn macadvertisement aa:bb:cc:dd:ee:ff 100.10.0.1 1000 rd 65001:100 route-target [ target:65001:100 ]
 ```
 
 **EVPN Multicast:**
 
 ```python
-announce evpn multicast 192.168.1.1 rd 65001:100 route-target [ target:65001:100 ]
+announce ipv4 evpn multicast 192.168.1.1 rd 65001:100 route-target [ target:65001:100 ]
 ```
 
 **See also:**
@@ -492,7 +492,7 @@ announce refresh <afi> <safi>
 announce refresh ipv4 unicast
 
 # Request FlowSpec refresh
-announce refresh ipv4 flowspec
+announce refresh ipv4 flow
 ```
 
 **See also:**
@@ -567,44 +567,44 @@ threading.Thread(target=auto_withdraw, args=(rule,)).start()
 
 ---
 
-### withdraw vpnv4
+### withdraw ipv4 mpls-vpn
 
 **Withdraw L3VPN IPv4 route**
 
 ```python
-withdraw vpnv4 <prefix> next-hop <ip> route-distinguisher <rd>
+withdraw ipv4 mpls-vpn <prefix> route-distinguisher <rd>
 ```
 
 **Example:**
 
 ```python
-withdraw vpnv4 10.0.0.0/24 next-hop 192.168.1.2 route-distinguisher 65001:100
+withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100
 ```
 
 ---
 
-### withdraw vpnv6
+### withdraw ipv6 mpls-vpn
 
 **Withdraw L3VPN IPv6 route**
 
 ```python
-withdraw vpnv6 <prefix> next-hop <ip> route-distinguisher <rd>
+withdraw ipv6 mpls-vpn <prefix> route-distinguisher <rd>
 ```
 
 **Example:**
 
 ```python
-withdraw vpnv6 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100
+withdraw ipv6 mpls-vpn 2001:db8::/32 route-distinguisher 65001:100
 ```
 
 ---
 
-### withdraw evpn
+### withdraw ipv4 evpn
 
-**Withdraw EVPN route**
+**Withdraw EVPN route (via `withdraw ipv4` with l2vpn evpn family)**
 
 ```python
-withdraw evpn macadvertisement aa:bb:cc:dd:ee:ff 100.10.0.1 1000 rd 65001:100
+withdraw ipv4 evpn macadvertisement aa:bb:cc:dd:ee:ff 100.10.0.1 1000 rd 65001:100
 ```
 
 ---
@@ -971,16 +971,16 @@ group processed: 3 announced, 1 withdrawn
 |---------|---------|---------|
 | `announce route` | Announce IPv4/IPv6 route | `announce route 1.1.1.1/32 next-hop self` |
 | `announce flow` | Announce FlowSpec rule | `announce flow route { match { ... } then { ... } }` |
-| `announce vpnv4` | Announce L3VPN IPv4 | `announce vpnv4 10.0.0.0/24 ... rd 65001:100` |
-| `announce vpnv6` | Announce L3VPN IPv6 | `announce vpnv6 2001:db8::/32 ... rd 65001:100` |
-| `announce evpn` | Announce EVPN route | `announce evpn macadvertisement ...` |
+| `announce ipv4 mpls-vpn` | Announce L3VPN IPv4 | `announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self route-distinguisher 65001:100 label 10000` |
+| `announce ipv6 mpls-vpn` | Announce L3VPN IPv6 | `announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 label 10000` |
+| `announce ipv4 evpn` | Announce EVPN route | `announce ipv4 evpn macadvertisement ...` |
 | `announce vpls` | Announce VPLS route | `announce vpls 192.168.1.1 ...` |
 | `announce refresh` | Request route refresh | `announce refresh ipv4 unicast` |
 | `withdraw route` | Withdraw IPv4/IPv6 route | `withdraw route 1.1.1.1/32` |
 | `withdraw flow` | Withdraw FlowSpec rule | `withdraw flow route { match { ... } }` |
-| `withdraw vpnv4` | Withdraw L3VPN IPv4 | `withdraw vpnv4 10.0.0.0/24 ... rd 65001:100` |
-| `withdraw vpnv6` | Withdraw L3VPN IPv6 | `withdraw vpnv6 2001:db8::/32 ... rd 65001:100` |
-| `withdraw evpn` | Withdraw EVPN route | `withdraw evpn macadvertisement ...` |
+| `withdraw ipv4 mpls-vpn` | Withdraw L3VPN IPv4 | `withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100` |
+| `withdraw ipv6 mpls-vpn` | Withdraw L3VPN IPv6 | `withdraw ipv6 mpls-vpn 2001:db8::/32 route-distinguisher 65001:100` |
+| `withdraw ipv4 evpn` | Withdraw EVPN route | `withdraw ipv4 evpn macadvertisement ...` |
 | `withdraw vpls` | Withdraw VPLS route | `withdraw vpls 192.168.1.1 ...` |
 | `shutdown` | Gracefully shutdown | `shutdown` |
 | `restart` | Restart BGP session | `restart` |

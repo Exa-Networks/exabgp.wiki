@@ -148,7 +148,7 @@ announce flow route { match { source 10.0.0.0/8; destination 192.168.0.0/16; des
 
 **Actions:**
 - `discard` - Drop traffic
-- `rate-limit <bps>` - Rate limit in bits/second
+- `rate-limit <value>` - Rate limit in bytes/second (per RFC 5575)
 - `redirect <asn>:<value>` - Redirect to VRF
 - `redirect <ip>` - Redirect to IP
 - `mark <dscp>` - Mark DSCP value
@@ -186,7 +186,7 @@ announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self extended-community [target
 - `<ip>:<value>` - IPv4 format (e.g., `192.168.1.1:100`)
 - `<4byte-asn>:<value>` - 4-byte ASN format (e.g., `4200000000:100`)
 
-**See also:** [L3VPN Overview](Overview)
+**See also:** [L3VPN Overview](L3VPN-Overview)
 
 ---
 
@@ -206,7 +206,7 @@ announce vpnv6 <prefix> rd <rd> next-hop <ip> [attributes]
 announce vpnv6 2001:db8::/64 rd 65001:100 next-hop 2001:db8::1 extended-community [target:65001:100]
 ```
 
-**See also:** [L3VPN Overview](Overview)
+**See also:** [L3VPN Overview](L3VPN-Overview)
 
 ---
 
@@ -1212,10 +1212,10 @@ All basic commands supported:
 - [Attribute Reference](Attribute-Reference) - All BGP attributes
 
 ### Address Families
-- [IPv4/IPv6 Unicast](Unicast) - Basic routing
+- [IPv4/IPv6 Unicast](IPv4-Unicast) - Basic routing
 - [FlowSpec](FlowSpec-Overview) - DDoS mitigation
-- [L3VPN](Overview) - MPLS VPNs
-- [EVPN](Overview) - Data center fabrics
+- [L3VPN](L3VPN-Overview) - MPLS VPNs
+- [EVPN](EVPN-Overview) - Data center fabrics
 
 ### Operations
 - [Debugging Guide](Debugging) - Troubleshooting

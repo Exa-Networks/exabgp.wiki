@@ -226,7 +226,7 @@ BGP OPEN message received (session establishment).
           "multiprotocol": [
             "ipv4 unicast",
             "ipv6 unicast",
-            "ipv4 flowspec"
+            "ipv4 flow"
           ],
           "four_bytes_asn": true,
           "route_refresh": true,
@@ -352,7 +352,7 @@ BGP OPEN message received (session establishment).
     "message": {
       "update": {
         "announce": {
-          "ipv4 flowspec": {
+          "ipv4 flow": {
             "flow": {
               "destination-prefix": "100.10.0.0/24",
               "source-prefix": "10.0.0.0/8",
@@ -381,7 +381,7 @@ BGP OPEN message received (session establishment).
 
 **FlowSpec actions (extended-community):**
 - `traffic-rate:0:0` - Discard (rate-limit to 0)
-- `traffic-rate:0:1000000` - Rate-limit to 1 Mbps
+- `traffic-rate:0:1000000` - Rate-limit to 1 MB/s (~8 Mbps) (bytes/sec per RFC 5575)
 - `redirect:65001:100` - Redirect to VRF
 - `traffic-marking:46` - Mark DSCP
 
@@ -681,8 +681,8 @@ def handle_flowspec(msg):
     update = msg['neighbor']['message']['update']
 
     if 'announce' in update:
-        if 'ipv4 flowspec' in update['announce']:
-            flows = update['announce']['ipv4 flowspec']
+        if 'ipv4 flow' in update['announce']:
+            flows = update['announce']['ipv4 flow']
 
             for flow, attrs in flows.items():
                 # Parse match conditions
@@ -697,7 +697,7 @@ def handle_flowspec(msg):
                 for comm in ext_comm:
                     if comm.startswith('traffic-rate'):
                         rate = comm.split(':')[2]
-                        action = f"rate-limit {rate} bps" if rate != '0' else 'discard'
+                        action = f"rate-limit {rate} bytes/sec" if rate != '0' else 'discard'
                     elif comm.startswith('redirect'):
                         action = f"redirect {comm}"
 

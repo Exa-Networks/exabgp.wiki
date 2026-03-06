@@ -499,7 +499,7 @@ show firewall filter __flowspec_default_inet__
 ```cisco
 # Cisco IOS-XR
 router bgp 65000
- address-family ipv4 flowspec
+ address-family ipv4 flow
   neighbor 192.168.1.2 activate
  !
 !
@@ -968,7 +968,7 @@ show route 100.10.0.100 detail
 2. Python version (`python3 --version`)
 3. Operating system (`uname -a`)
 4. Full configuration file (sanitized)
-5. Complete debug output (`exabgp -d`)
+5. Complete debug output (`env exabgp.log.level=DEBUG exabgp server`)
 6. Steps to reproduce
 7. Expected vs actual behavior
 

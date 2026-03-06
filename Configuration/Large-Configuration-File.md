@@ -61,31 +61,17 @@ Organize configuration files in a logical hierarchy:
 
 ### Main Configuration File
 
-The main file includes modular components:
+ExaBGP does **not** have an `include` directive. All configuration must be in a single file. To manage large deployments, use one of these approaches:
 
-```ini
-# /etc/exabgp/exabgp.conf
-# Main ExaBGP Configuration
-
-# Global settings
-log {
-    all = true;
-    destination = /var/log/exabgp/exabgp.log;
-    level = INFO;
-}
-
-# Include process definitions
-include /etc/exabgp/processes/*.conf;
-
-# Include neighbor definitions
-include /etc/exabgp/conf.d/*.conf;
-```
+1. **Native templates** — `template` and `inherit` directives (see [Templates and Inheritance](Templates-and-Inheritance))
+2. **External generation** — Use Jinja2, shell scripts, or other tools to generate a single config file
+3. **API-driven** — Use the API to announce/withdraw routes dynamically instead of static config
 
 ## Templates and Inheritance
 
 ### Using Configuration Templates
 
-ExaBGP doesn't have native template support, but you can use external tools to generate configurations from templates.
+ExaBGP has native template support via the `template` and `inherit` directives (see [Templates and Inheritance](Templates-and-Inheritance)). For more complex generation, you can also use external tools like Jinja2.
 
 #### Template Example (Jinja2)
 
@@ -111,14 +97,6 @@ neighbor {{ neighbor_ip }} {
         {{ family }};
         {% endfor %}
     }
-
-    {% if route_reflector_client %}
-    route-reflector-client;
-    {% endif %}
-
-    {% if cluster_id %}
-    cluster-id {{ cluster_id }};
-    {% endif %}
 
     {% if api_processes %}
     api {
@@ -218,24 +196,9 @@ else
 fi
 ```
 
-## File Inclusion
+## File Organization
 
-### Include Directive
-
-ExaBGP supports including external files:
-
-```ini
-# /etc/exabgp/exabgp.conf
-
-# Include single file
-include /etc/exabgp/processes/healthcheck.conf;
-
-# Include all files in directory
-include /etc/exabgp/conf.d/*.conf;
-
-# Include with absolute path
-include /etc/exabgp/neighbors/core-routers.conf;
-```
+ExaBGP does **not** have an `include` directive — all configuration goes in a single file. However, you can use external tools to generate that file from modular sources (see [Configuration Generation](#configuration-generation) below).
 
 ### Modular Neighbor Configuration
 
@@ -447,12 +410,6 @@ class ExaBGPConfig:
             lines.append("    }")
             lines.append("")
 
-            if neighbor.get('route_reflector_client'):
-                lines.append("    route-reflector-client;")
-
-            if neighbor.get('cluster_id'):
-                lines.append(f"    cluster-id {neighbor['cluster_id']};")
-
             if neighbor.get('api_processes'):
                 lines.append("    api {")
                 procs = ', '.join(neighbor['api_processes'])
@@ -546,15 +503,7 @@ print("Configuration generated successfully")
 
 ### Configuration Loading Time
 
-Large configurations can take time to load. Optimize:
-
-```ini
-# SLOW: Many small include files
-include /etc/exabgp/neighbors/neighbor-*.conf;  # 100+ files
-
-# FASTER: Fewer larger files
-include /etc/exabgp/conf.d/*.conf;  # 5-10 files
-```
+Large configurations with many neighbors can take time to parse. Use native templates (via `template`/`inherit`) to reduce config size and improve readability.
 
 ### Memory Usage
 
@@ -819,11 +768,7 @@ grep "^include" /etc/exabgp/exabgp.conf | awk '{print $2}' | sed 's/;$//' | xarg
 
 **Solutions**:
 
-1. Reduce number of include files:
-```bash
-# Consolidate multiple small files into larger files
-cat /etc/exabgp/neighbors/*.conf > /etc/exabgp/conf.d/all-neighbors.conf
-```
+1. Use native templates to reduce config repetition (see [Templates and Inheritance](Templates-and-Inheritance))
 
 2. Profile startup time:
 ```bash

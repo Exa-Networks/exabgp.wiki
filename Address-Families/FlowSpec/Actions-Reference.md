@@ -270,12 +270,12 @@ announce flow route {
         protocol =udp;
     }
     then {
-        rate-limit 10000000;  # 10 Mbps
+        rate-limit 10000000;  # 10 MB/s (~80 Mbps)
     }
 }
 ```
 
-**Result:** DNS traffic limited to 10 Mbps.
+**Result:** DNS traffic limited to 10 MB/s (~80 Mbps).
 
 ---
 
@@ -289,12 +289,12 @@ announce flow route {
         tcp-flags [ syn ];
     }
     then {
-        rate-limit 5000000;  # 5 Mbps
+        rate-limit 5000000;  # 5 MB/s (~40 Mbps)
     }
 }
 ```
 
-**Result:** TCP SYN packets to port 80 limited to 5 Mbps.
+**Result:** TCP SYN packets to port 80 limited to 5 MB/s (~40 Mbps).
 
 ---
 
@@ -307,12 +307,12 @@ announce flow route {
         icmp-type =8;  # Echo request
     }
     then {
-        rate-limit 1000000;  # 1 Mbps
+        rate-limit 1000000;  # 1 MB/s (~8 Mbps)
     }
 }
 ```
 
-**Result:** ICMP echo requests limited to 1 Mbps.
+**Result:** ICMP echo requests limited to 1 MB/s (~8 Mbps).
 
 ---
 
@@ -324,12 +324,12 @@ announce flow route {
         source 203.0.113.0/24;  # Attacker network
     }
     then {
-        rate-limit 1000000;  # 1 Mbps
+        rate-limit 1000000;  # 1 MB/s (~8 Mbps)
     }
 }
 ```
 
-**Result:** All traffic from 203.0.113.0/24 limited to 1 Mbps.
+**Result:** All traffic from 203.0.113.0/24 limited to 1 MB/s (~8 Mbps).
 
 ---
 
@@ -341,13 +341,13 @@ announce flow route {
 # Step 1: Detect attack, rate-limit
 announce flow route {
     match { source 10.0.0.0/8; destination-port =80; }
-    then { rate-limit 10000000; }  # 10 Mbps
+    then { rate-limit 10000000; }  # 10 MB/s (~80 Mbps)
 }
 
 # Step 2: If still too much traffic, tighten rate
 announce flow route {
     match { source 10.0.0.0/8; destination-port =80; }
-    then { rate-limit 1000000; }  # 1 Mbps
+    then { rate-limit 1000000; }  # 1 MB/s (~8 Mbps)
 }
 
 # Step 3: If attack continues, block completely
@@ -390,7 +390,7 @@ announce flow route {
 rate-limit 1000000  # May be rejected
 
 # Good: Multiple of 22 Kbps
-rate-limit 1100000  # 8.8 Mbps (50 × 22 Kbps)
+rate-limit 1100000  # 1.1 MB/s (~8.8 Mbps) (50 × 22 KB/s)
 ```
 
 ---
@@ -726,7 +726,7 @@ announce flow route {
         destination-port =80;
     }
     then {
-        rate-limit 10000000;  # 10 Mbps
+        rate-limit 10000000;  # 10 MB/s (~80 Mbps)
         mark 8;               # Mark as low priority
     }
 }
@@ -916,13 +916,13 @@ threading.Thread(target=auto_withdraw, args=(rule, 300)).start()
 
 ```python
 # Level 1: Rate-limit (warning)
-rate-limit 50000000  # 50 Mbps
+rate-limit 50000000  # 50 MB/s (~400 Mbps)
 
 # Level 2: Tighter rate-limit
-rate-limit 10000000  # 10 Mbps
+rate-limit 10000000  # 10 MB/s (~80 Mbps)
 
 # Level 3: Very tight rate-limit
-rate-limit 1000000   # 1 Mbps
+rate-limit 1000000   # 1 MB/s (~8 Mbps)
 
 # Level 4: Block completely
 discard
@@ -959,7 +959,7 @@ announce flow route {
         protocol =udp;
     }
     then {
-        rate-limit 10000000;  # 10 Mbps
+        rate-limit 10000000;  # 10 MB/s (~80 Mbps)
     }
 }
 ```

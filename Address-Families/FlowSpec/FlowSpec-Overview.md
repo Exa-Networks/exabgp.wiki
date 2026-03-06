@@ -498,8 +498,8 @@ neighbor 192.168.1.1 {
 
     # Enable FlowSpec address family
     family {
-        ipv4 flowspec;
-        ipv6 flowspec;
+        ipv4 flow;
+        ipv6 flow;
     }
 
     # API for dynamic rules
@@ -523,7 +523,7 @@ neighbor 192.168.1.1 {
     # ... config ...
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     flow {
@@ -556,7 +556,7 @@ neighbor 192.168.1.1 {
     # ... config ...
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     api {
@@ -729,7 +729,7 @@ process fastnetmon {
 neighbor 192.168.1.1 {
     # ... config ...
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
     api {
         processes [ fastnetmon ];
@@ -827,7 +827,7 @@ Try rate-limiting before blocking:
 ```python
 # Step 1: Rate-limit
 then {
-    rate-limit 10000000;  # 10 Mbps
+    rate-limit 10000000;  # 10 MB/s (~80 Mbps)
 }
 
 # Step 2: If still too much, block

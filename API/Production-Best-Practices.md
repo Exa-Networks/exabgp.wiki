@@ -140,7 +140,7 @@ neighbor 192.168.1.1 {
 
     family {
         ipv4 unicast;
-        ipv4 flowspec;
+        ipv4 flow;
     }
 }
 ```

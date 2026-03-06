@@ -238,7 +238,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     api {
@@ -586,7 +586,7 @@ announce flow route {
         tcp-flags [ syn ];             # SYN flag only
     }
     then {
-        rate-limit 10000000;           # 10 Mbps
+        rate-limit 10000000;           # 10 MB/s (~80 Mbps)
     }
 }
 ```
@@ -696,7 +696,7 @@ announce flow route {
         icmp-type =8;                  # Echo request
     }
     then {
-        rate-limit 1000000;            # 1 Mbps
+        rate-limit 1000000;            # 1 MB/s (~8 Mbps)
     }
 }
 ```
@@ -744,7 +744,7 @@ announce flow route {
         source 203.0.113.0/24;
     }
     then {
-        rate-limit 1000000;            # 1 Mbps total
+        rate-limit 1000000;            # 1 MB/s (~8 Mbps)
     }
 }
 
@@ -789,7 +789,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 flowspec;
+        ipv4 flow;
     }
 
     api {
@@ -847,7 +847,7 @@ while True:
 router bgp 65000
  neighbor 192.168.1.2 remote-as 65001
  !
- address-family ipv4 flowspec
+ address-family ipv4 flow
   neighbor 192.168.1.2 activate
  !
 !
@@ -1094,13 +1094,13 @@ while True:
 
 ```python
 # Level 1: Rate-limit (warning)
-rate_limit_1 = 50000000  # 50 Mbps
+rate_limit_1 = 50000000  # 50 MB/s (~400 Mbps)
 
 # Level 2: Tighter rate-limit
-rate_limit_2 = 10000000  # 10 Mbps
+rate_limit_2 = 10000000  # 10 MB/s (~80 Mbps)
 
 # Level 3: Very tight rate-limit
-rate_limit_3 = 1000000   # 1 Mbps
+rate_limit_3 = 1000000   # 1 MB/s (~8 Mbps)
 
 # Level 4: Block completely
 # discard
@@ -1204,7 +1204,7 @@ show firewall filter __flowspec_default_inet__
 ```cisco
 # Enable FlowSpec
 router bgp 65000
- address-family ipv4 flowspec
+ address-family ipv4 flow
   neighbor 192.168.1.2 activate
 
 # Enable local installation

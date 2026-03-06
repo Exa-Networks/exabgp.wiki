@@ -808,7 +808,7 @@ neighbor 2001:db8::1 {
 
 ### ExaBGP Documentation
 
-- [IPv4 Unicast](Unicast) - IPv4 routing
+- [IPv4 Unicast](IPv4-Unicast) - IPv4 routing
 - [Configuration Syntax](Configuration-Syntax) - Configuration reference
 - [Text API Reference](Text-API-Reference#ipv4ipv6-unicast) - API commands
 - [JSON API Reference](JSON-API-Reference) - JSON message format
