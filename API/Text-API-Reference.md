@@ -760,9 +760,9 @@ print("announce flow route { "
       "then { discard; } "
       "}")
 
-# Not a fragment
+# Don't fragment (DF bit set)
 print("announce flow route { "
-      "match { fragment [ not-a-fragment ]; } "
+      "match { fragment [ dont-fragment ]; } "
       "then { discard; } "
       "}")
 ```

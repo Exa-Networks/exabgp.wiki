@@ -780,13 +780,13 @@ fragment [ <flags> ]
 
 | Flag | Meaning | Version |
 |------|---------|---------|
+| `dont-fragment` | Don't Fragment bit set (DF) | All versions |
 | `is-fragment` | Any fragment | All versions |
 | `first-fragment` | First fragment only | All versions |
 | `last-fragment` | Last fragment only | All versions |
-| `not-a-fragment` | Not fragmented | ⚠️ **4.x only** (deprecated) |
-| `!is-fragment` | Not fragmented | ✅ **5.0.0+** (replaces not-a-fragment) |
+| `not-a-fragment` | ~~Not fragmented~~ | ⚠️ **4.x only** (removed in 5.0.0) |
 
-> ⚠️ **Breaking Change in 5.0.0**: The `not-a-fragment` syntax has been replaced with `!is-fragment`. Update your configurations when upgrading from 4.x to 5.0.0.
+> ⚠️ **Breaking Change in 5.0.0**: The `not-a-fragment` syntax was removed. Use `dont-fragment` instead (matches the DF bit in the IP header).
 
 **Examples:**
 
@@ -800,11 +800,11 @@ fragment [ first-fragment ]
 # Last fragment
 fragment [ last-fragment ]
 
-# Not fragmented (ExaBGP 4.x syntax - deprecated in 5.0.0)
-fragment [ not-a-fragment ]
+# Don't Fragment bit set
+fragment [ dont-fragment ]
 
-# Not fragmented (ExaBGP 5.0.0+ syntax - NEW)
-fragment [ !is-fragment ]
+# Not fragmented (ExaBGP 4.x syntax - removed in 5.0.0)
+# fragment [ not-a-fragment ]  # Use dont-fragment instead
 ```
 
 **Use cases:**
@@ -825,12 +825,12 @@ announce flow route {
 }
 ```
 
-**Example - Allow only non-fragmented (4.x):**
+**Example - Match packets with DF bit set:**
 
 ```python
 announce flow route {
     match {
-        fragment [ not-a-fragment ];  # 4.x syntax
+        fragment [ dont-fragment ];
     }
     then {
         accept;
@@ -838,20 +838,9 @@ announce flow route {
 }
 ```
 
-**Example - Allow only non-fragmented (5.0.0+):**
+**Example - Block all fragments:**
 
 ```python
-# Method 1: Direct match (NEW 5.0.0+ syntax)
-announce flow route {
-    match {
-        fragment [ !is-fragment ];  # 5.0.0+ syntax: Match non-fragmented
-    }
-    then {
-        accept;
-    }
-}
-
-# Method 2: Inverse match (works on all versions)
 announce flow route {
     match {
         fragment [ is-fragment ];   # Match fragments

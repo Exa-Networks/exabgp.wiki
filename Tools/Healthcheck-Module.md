@@ -994,7 +994,7 @@ import signal
 import logging
 import subprocess
 import socket
-from typing import Dict, Callable, Tuple, Optional
+from typing import Callable
 
 # Configuration
 CONFIG = {
@@ -1135,7 +1135,7 @@ class HealthState:
         self.announced = False
         self.current_med = None
 
-    def update(self, healthy: bool, med: Optional[int]) -> bool:
+    def update(self, healthy: bool, med: int | None) -> bool:
         """
         Update state based on check result
         Returns True if announcement state should change

@@ -381,13 +381,13 @@ match {
     fragment [ is-fragment ];       # Any fragment
     fragment [ first-fragment ];    # First fragment only
     fragment [ last-fragment ];     # Last fragment only
-    fragment [ not-a-fragment ];    # Not fragmented
+    fragment [ dont-fragment ];     # Don't fragment (DF bit set)
 }
 ```
 
 **Use for:**
 - Block all fragments: `fragment [ is-fragment ]`
-- Allow only non-fragmented: `fragment [ not-a-fragment ]`
+- Allow only non-fragmented: `fragment [ dont-fragment ]`
 
 ---
 
