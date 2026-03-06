@@ -491,4 +491,3 @@ neighbor 10.0.0.1 {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

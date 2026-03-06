@@ -197,4 +197,3 @@ daemon status
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

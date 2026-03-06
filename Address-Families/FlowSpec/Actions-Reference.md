@@ -1037,4 +1037,3 @@ announce flow route {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

@@ -1599,4 +1599,3 @@ def announce_route(prefix, nexthop="self"):
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

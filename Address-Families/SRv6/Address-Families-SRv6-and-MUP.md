@@ -641,4 +641,3 @@ show route protocol bgp table inet6.3
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

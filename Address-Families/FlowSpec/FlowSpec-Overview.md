@@ -1040,4 +1040,3 @@ FlowSpec filters at the router, **after** packets arrive.
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

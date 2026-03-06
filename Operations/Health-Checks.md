@@ -898,4 +898,3 @@ def check_tcp(host, port):
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

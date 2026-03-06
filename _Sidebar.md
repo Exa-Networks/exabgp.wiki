@@ -1,81 +1,96 @@
-**🏠 [Home](Home)**
+**[Home](Home)**
 
 ---
 
-**🚀 Getting Started**
+**Getting Started**
 - [Quick Start](Quick-Start)
 - [Installation Guide](Installation-Guide)
-- [Building From Source](Building-From-Source)
 - [First BGP Session](First-BGP-Session)
-- ⭐ **[Healthcheck Tool](Healthcheck-Module)**
+- [Common Pitfalls](Common-Pitfalls)
+- [Healthcheck Tool](Healthcheck-Module)
 
 ---
 
-**🔧 API**
+**Configuration**
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
+- [Directives A-Z](Directives-Reference)
+- [Templates](Templates-and-Inheritance)
+- [Environment Variables](Environment-Variables)
+- [Process Configuration](Process)
+
+---
+
+**API**
 - [API Overview](API-Overview)
 - [Text API Reference](Text-API-Reference)
 - [JSON API Reference](JSON-API-Reference)
-- [Command Reference](API-Commands)
+- [API Commands](API-Commands)
+- [Writing API Programs](Writing-API-Programs)
 
 ---
 
-**🛡️ Use Cases**
+**Address Families**
+- [Overview](Address-Families-Overview)
+- [IPv4 Unicast](Unicast)
+- [FlowSpec](FlowSpec-Overview)
+- [EVPN](Overview)
+- [L3VPN](Overview)
+- [BGP-LS](Overview)
+- [SRv6 / MUP](Address-Families-SRv6-and-MUP)
+
+---
+
+**Use Cases**
 - [DDoS Mitigation](DDoS-Mitigation)
 - [Anycast Management](Anycast-Management)
 - [Service HA](Service-High-Availability)
+- [Load Balancing](Load-Balancing)
+- [Traffic Engineering](Traffic-Engineering)
 
 ---
 
-**🌐 Address Families**
-- **[FlowSpec](FlowSpec-Overview)**
-  - [Match Conditions](Match-Conditions)
-  - [Actions Reference](Actions-Reference)
+**Tools**
+- [ExaBGP CLI](ExaBGP-CLI)
+- [Healthcheck Module](Healthcheck-Module)
 
 ---
 
-**⚙️ Configuration**
-- [Configuration Syntax](Configuration-Syntax)
-- [Directives A-Z](Directives-Reference)
-
----
-
-**🔍 Operations**
+**Operations**
 - [Debugging](Debugging)
 - [Monitoring](Monitoring)
+- [Performance Tuning](Performance-Tuning)
+- [Security Hardening](Security-Hardening)
 
 ---
 
-**📚 Reference**
+**Reference**
 - [Architecture](Architecture)
+- [Attribute Reference](Attribute-Reference)
 - [BGP State Machine](BGP-State-Machine)
-- [Communities (RFC)](Communities)
-- [Extended Communities](Extended-Communities)
-- [BGP Ecosystem](BGP-Ecosystem)
-- [Capabilities (AFI/SAFI)](Capabilities)
+- [Capabilities](Capabilities)
+- [Communities](Communities)
+- [Examples Index](Examples-Index)
+- [Glossary](Glossary)
 - [RFC Support](RFC-Information)
 
 ---
 
-**🔄 Migration**
-- [Migration Guide](Migration-Guide)
-- [5.x → 6.x](From-5.x-to-6.x) ⚠️ **NEW**
-- [4.x → 5.x](From-4.x-to-5.x)
-- [3.x → 4.x](From-3.4-to-4.x)
+**Integration**
+- [Docker](Docker)
+- [Kubernetes](Kubernetes)
+- [Prometheus](Prometheus)
+
+---
+
+**Migration**
+- [5.x to 6.x](From-5.x-to-6.x)
+- [4.x to 5.x](From-4.x-to-5.x)
 - [Breaking Changes](Breaking-Changes)
 
 ---
 
-**🌍 Community**
-- [Community Projects](Projects)
-- [Production Users](Production-Users)
-
----
-
-**🔗 External**
-- [GitHub Repo](https://github.com/Exa-Networks/exabgp) ↗
-- [Slack](https://exabgp.slack.com/) ↗
-- [Issues](https://github.com/Exa-Networks/exabgp/issues) ↗
-
----
-
-**👻 Ghost written by Claude (Anthropic AI)**
+**External**
+- [GitHub](https://github.com/Exa-Networks/exabgp)
+- [Slack](https://exabgp.slack.com/)
+- [Issues](https://github.com/Exa-Networks/exabgp/issues)

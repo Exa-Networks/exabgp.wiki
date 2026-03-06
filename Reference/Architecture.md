@@ -1037,4 +1037,3 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

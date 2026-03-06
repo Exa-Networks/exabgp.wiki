@@ -360,9 +360,32 @@ incoming-ttl 255;
 ```
 
 **Notes:**
-- Requires packets with TTL = 255 - hops
-- Protects against remote attacks
-- Alternative to md5-password
+- Requires packets with minimum TTL (GTSM - RFC 5082)
+- IPv4 uses `IP_MINTTL`, IPv6 uses `IPV6_MINHOPCOUNT`
+- Protects against remote attacks on directly connected peers
+- Cannot be combined with `outgoing-ttl`
+
+---
+
+### outgoing-ttl
+
+**Set TTL on outgoing BGP packets (multihop)**
+
+```ini
+outgoing-ttl <hops>;
+```
+
+**Example:**
+
+```ini
+outgoing-ttl 5;
+```
+
+**Notes:**
+- Required for eBGP peers not directly connected (multihop)
+- Sets the IP TTL (IPv4) or hop limit (IPv6) on outgoing packets
+- Cannot be combined with `incoming-ttl`
+- Replaces the deprecated `multihop` keyword from ExaBGP 4.x
 
 ---
 
@@ -947,7 +970,8 @@ neighbor 192.168.1.1 {
 | `run` | [Process](#run) | Process command |
 | `static` | [Static](#static-route-directives) | Static routes |
 | `template` | [Template](#template) | Define template |
-| `incoming-ttl` | [Neighbor](#incoming-ttl) | TTL security |
+| `incoming-ttl` | [Neighbor](#incoming-ttl) | TTL security (GTSM) |
+| `outgoing-ttl` | [Neighbor](#outgoing-ttl) | Multihop TTL |
 | `vpnv4` | [Static](#vpnv4--vpnv6) | L3VPN IPv4 route |
 | `vpnv6` | [Static](#vpnv4--vpnv6) | L3VPN IPv6 route |
 
@@ -1145,4 +1169,3 @@ neighbor 192.168.1.3 {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

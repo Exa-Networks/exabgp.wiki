@@ -788,4 +788,3 @@ label [ 10000 ]  # VNI for VXLAN
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

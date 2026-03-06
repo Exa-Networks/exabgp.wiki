@@ -31,7 +31,7 @@ ExaBGP has three types of commands:
 |------|------------|---------|---------|
 | **API Commands** | Process STDOUT → ExaBGP STDIN | Dynamic route control | `announce route 10.0.0.0/24 next-hop self` |
 | **Configuration Directives** | Config file | Static configuration | `neighbor 192.168.1.1 { }` |
-| **CLI Commands** | Terminal/shell | ExaBGP operation | `exabgp validate /etc/exabgp/exabgp.conf` |
+| **CLI Commands** | Terminal/shell | ExaBGP operation | `exabgp configuration validate /etc/exabgp/exabgp.conf` |
 
 ---
 
@@ -1042,7 +1042,7 @@ exabgp /etc/exabgp/exabgp.conf
 exabgp /etc/exabgp/exabgp.conf -d
 
 # Validate configuration (ExaBGP 5.x syntax check)
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Run with specific environment file
 env exabgp.env.config=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
@@ -1228,4 +1228,3 @@ All basic commands supported:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

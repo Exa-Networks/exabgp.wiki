@@ -978,7 +978,7 @@ show route table lsdist.0
 **Solution**: Enable ExaBGP debugging and report issue with router vendor/version.
 
 ```bash
-exabgp -d /etc/exabgp/bgp-ls.conf
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/bgp-ls.conf
 ```
 
 ### Error: "BGP session established but no data"
@@ -1148,4 +1148,3 @@ ExaBGP's BGP-LS support is **receive-only**:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

@@ -1730,4 +1730,3 @@ process my-process {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

@@ -1254,4 +1254,3 @@ grep -i "large" /var/log/exabgp.log
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

@@ -179,7 +179,6 @@ Key file: `wiki/Reference/Examples-Index.md` - Comprehensive index of 98 config 
 ```markdown
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**
 ```
 
 ### Writing Style:

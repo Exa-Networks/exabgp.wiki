@@ -759,4 +759,3 @@ neighbor 192.0.2.1 {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

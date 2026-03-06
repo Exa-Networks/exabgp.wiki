@@ -309,4 +309,3 @@ family {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

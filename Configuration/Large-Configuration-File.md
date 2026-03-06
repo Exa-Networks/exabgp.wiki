@@ -206,7 +206,7 @@ print("Configuration generated successfully")
 /usr/local/bin/generate-exabgp-config.py
 
 # Validate configuration
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # If validation succeeds, reload ExaBGP
 if [ $? -eq 0 ]; then
@@ -531,7 +531,7 @@ print("Configuration generated successfully")
       notify: Reload ExaBGP
 
     - name: Validate configuration
-      command: exabgp --test /etc/exabgp/exabgp.conf
+      command: exabgp configuration validate /etc/exabgp/exabgp.conf
       register: validation
       changed_when: false
 
@@ -601,7 +601,7 @@ Always validate before deploying:
 
 ```bash
 # Validate configuration syntax
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Check for syntax errors
 if [ $? -eq 0 ]; then
@@ -629,7 +629,7 @@ cp "$CONFIG_FILE" "$BACKUP_DIR/exabgp.conf.$(date +%Y%m%d-%H%M%S)"
 
 # Validate syntax
 echo "Validating configuration..."
-if exabgp --test "$CONFIG_FILE"; then
+if exabgp configuration validate "$CONFIG_FILE"; then
     echo "✓ Syntax validation passed"
 else
     echo "✗ Syntax validation failed"
@@ -675,7 +675,7 @@ PROD_CONFIG="/etc/exabgp/exabgp.conf"
 
 # Validate staging configuration
 echo "Testing staging configuration..."
-exabgp --test "$STAGING_CONFIG"
+exabgp configuration validate "$STAGING_CONFIG"
 
 if [ $? -eq 0 ]; then
     echo "Staging configuration valid"
@@ -759,7 +759,7 @@ neighbor 192.0.2.1 {
 # Change management workflow
 1. Create branch: git checkout -b add-new-peers
 2. Make changes
-3. Validate: exabgp --test /etc/exabgp/exabgp.conf
+3. Validate: exabgp configuration validate /etc/exabgp/exabgp.conf
 4. Test in staging
 5. Peer review: git diff
 6. Merge: git merge add-new-peers
@@ -799,7 +799,7 @@ echo "ExaBGP configuration backed up to $BACKUP_DIR.tar.gz"
 
 1. Check syntax:
 ```bash
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
 2. Check file permissions:
@@ -859,4 +859,3 @@ chmod 440 /etc/exabgp/exabgp.conf
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

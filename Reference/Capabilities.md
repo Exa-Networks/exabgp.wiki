@@ -185,4 +185,3 @@ neighbor 192.0.2.1 negotiated capability families ( ipv4 unicast ipv4 flow )
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

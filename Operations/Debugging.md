@@ -91,7 +91,7 @@ tail -f /var/log/exabgp.log | grep ERROR
 **Check logs:**
 
 ```bash
-exabgp -d /etc/exabgp/exabgp.conf 2>&1 | tee /tmp/exabgp-debug.log
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf 2>&1 | tee /tmp/exabgp-debug.log
 ```
 
 **Common causes:**
@@ -106,7 +106,7 @@ configuration issue: syntax error
 **Fix:**
 ```bash
 # Test configuration
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Check for common mistakes:
 # - Missing semicolons
@@ -166,7 +166,7 @@ python3 --version
 
 # ExaBGP requires Python 3.8.1+
 # Reinstall if needed
-pip3 install --upgrade exabgp
+pip install --upgrade exabgp
 
 # Verify installation
 python3 -m exabgp version
@@ -182,7 +182,7 @@ python3 -m exabgp version
 
 ```bash
 # Run ExaBGP in debug mode
-exabgp -d /etc/exabgp/exabgp.conf 2>&1 | grep -i "neighbor\|tcp"
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf 2>&1 | grep -i "neighbor\|tcp"
 ```
 
 **Common causes:**
@@ -466,11 +466,11 @@ ModuleNotFoundError: No module named 'requests'
 
 ```bash
 # Install missing module
-pip3 install requests
+pip install requests
 
 # Or add to requirements
 echo "requests" >> requirements.txt
-pip3 install -r requirements.txt
+pip install -r requirements.txt
 ```
 
 ---
@@ -531,15 +531,15 @@ flowspec
 **Command line:**
 
 ```bash
-exabgp -d /etc/exabgp/exabgp.conf
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 ```
 
 **Environment variables:**
 
 ```bash
 # Enable all debug logging
-export exabgp_log_all=true
-export exabgp_log_level=DEBUG
+export exabgp.log.all=true
+export exabgp.log.level=DEBUG
 
 exabgp /etc/exabgp/exabgp.conf
 ```
@@ -552,19 +552,19 @@ exabgp /etc/exabgp/exabgp.conf
 
 ```bash
 # Debug BGP packets
-export exabgp_log_packets=true
+export exabgp.log.packets=true
 
 # Debug BGP messages
-export exabgp_log_message=true
+export exabgp.log.message=true
 
 # Debug configuration parsing
-export exabgp_log_configuration=true
+export exabgp.log.configuration=true
 
 # Debug process communication
-export exabgp_log_processes=true
+export exabgp.log.processes=true
 
 # Debug network events
-export exabgp_log_network=true
+export exabgp.log.network=true
 
 exabgp /etc/exabgp/exabgp.conf
 ```
@@ -580,7 +580,7 @@ exabgp /etc/exabgp/exabgp.conf
 tcpdump -i eth0 -w bgp.pcap port 179
 
 # Decode with ExaBGP
-env exabgp_tcp_bind='' exabgp decode -c /etc/exabgp/exabgp.conf \
+env exabgp.tcp.bind='' exabgp decode -c /etc/exabgp/exabgp.conf \
   FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:003C:02:0000001C4001010040020040030465016501800404000000C840050400000064000000002001010101
 ```
 
@@ -592,7 +592,7 @@ env exabgp_tcp_bind='' exabgp decode -c /etc/exabgp/exabgp.conf \
 
 ```bash
 # Set log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-export exabgp_log_level=DEBUG
+export exabgp.log.level=DEBUG
 ```
 
 ---
@@ -834,10 +834,10 @@ ps aux | grep exabgp | awk '{print $6 " " $11}'
 
 ```bash
 # Test configuration
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Show version
-exabgp --version
+exabgp version
 
 # Decode BGP message
 exabgp decode -c config.conf <hex>
@@ -917,12 +917,12 @@ show route 100.10.0.100 detail
 
 1. **ExaBGP version**
    ```bash
-   exabgp --version
+   exabgp version
    ```
 
 2. **Full debug log**
    ```bash
-   exabgp -d /etc/exabgp/exabgp.conf 2>&1 | tee debug.log
+   env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf 2>&1 | tee debug.log
    ```
 
 3. **Configuration file**
@@ -964,7 +964,7 @@ show route 100.10.0.100 detail
 
 **Include:**
 
-1. ExaBGP version (`exabgp --version`)
+1. ExaBGP version (`exabgp version`)
 2. Python version (`python3 --version`)
 3. Operating system (`uname -a`)
 4. Full configuration file (sanitized)
@@ -1055,4 +1055,3 @@ No routes announced, error: ...
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

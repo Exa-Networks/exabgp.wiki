@@ -1016,4 +1016,3 @@ routes_announced = Gauge(
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

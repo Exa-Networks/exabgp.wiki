@@ -852,4 +852,3 @@ For large-scale deployments (1000+ MACs, 50+ sites), consider migrating to EVPN 
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

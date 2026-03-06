@@ -748,7 +748,7 @@ exabgp /etc/exabgp/exabgp.conf
 
 **If you encounter issues:**
 1. Report the issue on GitHub with detailed reproduction steps
-2. Include debug output: `exabgp --debug /etc/exabgp/exabgp.conf`
+2. Include debug output: `env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf`
 3. Check for any blocking operations in your API scripts
 
 ---
@@ -1028,7 +1028,7 @@ systemctl stop exabgp
 tar xzf "$BACKUP_FILE" -C /
 
 # Verify config (ExaBGP 5.x)
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
     echo "Config valid, starting ExaBGP"
@@ -1081,7 +1081,7 @@ fi
 **Detection:** ExaBGP fails to start
 **Impact:** No BGP announcements
 **Recovery:**
-1. Validate config: `exabgp validate /etc/exabgp/exabgp.conf` (5.x)
+1. Validate config: `exabgp configuration validate /etc/exabgp/exabgp.conf` (5.x)
 2. Check syntax errors in logs
 3. Restore from backup: `/usr/local/bin/restore_exabgp.sh`
 4. Test restored config
@@ -1130,7 +1130,7 @@ cd /etc/exabgp
 git pull origin master
 
 # Validate config (ExaBGP 5.x)
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
     # Reload ExaBGP
@@ -1372,7 +1372,7 @@ while True:
 # test_bgp_session.sh
 
 # Validate ExaBGP configuration (ExaBGP 5.x)
-timeout 30 exabgp validate /etc/exabgp/exabgp.conf
+timeout 30 exabgp configuration validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
     echo "✓ Configuration valid"
@@ -1493,7 +1493,7 @@ ExaBGP can handle:
 
 **Before deploying to production:**
 
-- [ ] Configuration validated with `exabgp validate` (5.x)
+- [ ] Configuration validated with `exabgp configuration validate` (5.x)
 - [ ] MD5 authentication configured
 - [ ] Firewall rules applied
 - [ ] Monitoring configured (Prometheus)
@@ -1550,7 +1550,7 @@ iptables -L -n -v | grep 179
 ### 5. Verify Configuration
 ```bash
 grep <peer-ip> /etc/exabgp/exabgp.conf
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
 ## Resolution
@@ -1604,4 +1604,3 @@ If issue persists after 15 minutes:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

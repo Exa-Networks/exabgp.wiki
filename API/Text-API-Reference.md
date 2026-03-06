@@ -1449,4 +1449,3 @@ withdraw evpn mac-ip <mac> route-distinguisher <rd>
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

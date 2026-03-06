@@ -2,14 +2,6 @@
 
 Welcome to the comprehensive ExaBGP documentation. This wiki covers everything from beginner setup to advanced features and production deployments.
 
-## Documentation Status
-
-> This wiki was authored by Claude (Anthropic AI) and has **not yet been fully reviewed by Thomas Mangin** (ExaBGP author).
->
-> While comprehensive and based on ExaBGP source code, RFCs, and community resources, this documentation may contain errors or inaccuracies. Use with appropriate caution and verify critical details against the source code and official RFCs.
->
-> Found an issue? Please report it: https://github.com/Exa-Networks/exabgp/issues
-
 ## 🚨 Common Problem - Pipe Filling
 
 > **Many online ExaBGP script examples DO NOT read ACK responses ("done") from the API.**
@@ -41,18 +33,11 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 
 ## Version Compatibility
 
-ExaBGP has different major versions with important differences:
+- **6.0.0 (main):** Active development. Async reactor, enhanced CLI, shell completion, health monitoring API. **Python 3.12+ required**. See [5.x → 6.0.0 Migration](From-5.x-to-6.x).
+- **5.0.0 (LTS):** Stable release. SRv6, BGP-MUP, security fixes. Python 3.8+.
+- **4.x (End of Life):** Critical fixes only. Python 3.6+. See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x).
 
-- **6.0.0 (main - Development):** Latest development. New features: async reactor, shell completion, enhanced CLI, health monitoring API. ⚠️ **Python 3.12+ required**. See [5.x → 6.0.0 Migration](From-5.x-to-6.x).
-- **5.0.0 (LTS - Recommended):** Latest stable release. New features: SRv6, BGP-MUP, security fixes. Python 3.8+.
-- **4.x (Maintenance):** Previous stable. Production-ready. Python 2.7/3.6+. ⚠️ **Critical fixes only**, no new features.
-- **3.x (Deprecated):** No longer maintained. Python 2 only. Must upgrade. See [3.x → 4.x Migration](From-3.4-to-4.x).
-
-**New users:** Start with ExaBGP **5.0.0** (LTS) for production stability.
-
-**Adventurous users:** Try **6.0.0** (main) for latest features, but test thoroughly first.
-
-**Existing 4.x users:** Plan migration to 5.0.0 when ready. ⚠️ **Breaking changes** (Python 3.8+, JSON API, config syntax). See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x).
+**New users:** Install from `main` (6.0.0) — it is production-tested and has the best tooling.
 
 **Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON). See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x).
 
@@ -170,7 +155,7 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 - **[Capabilities](Capabilities)** - AFI/SAFI support (IPv4/IPv6, Unicast/FlowSpec/EVPN/etc.)
 - **[Command Reference](Command-Reference)** - Complete command reference
 - **[Attribute Reference](Attribute-Reference)** - All BGP attributes
-- **[Examples Index](Examples-Index)** - Browse 98 configuration examples
+- **[Examples Index](Examples-Index)** - Browse configuration examples
 - **[Glossary](Glossary)** - Technical terms and definitions
 
 ### Migration
@@ -194,7 +179,7 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 
 ## Configuration Examples
 
-Browse **[98 configuration examples](Examples-Index)** organized by:
+Browse **[configuration examples](Examples-Index)** organized by:
 - User experience level (Beginner/Intermediate/Advanced)
 - Use case (DDoS/Anycast/VPN/etc)
 - Feature (FlowSpec/EVPN/BGP-LS/etc)
@@ -210,10 +195,10 @@ This documentation is organized to help users at all levels:
 
 Every document includes:
 - Clear table of contents
-- Practical examples from the 98 configuration files
+- Practical examples from the configuration files
 - Cross-references to related docs
 - Common errors and solutions
-- Version compatibility notes (3.x, 4.x, 5.0.0)
+- Version compatibility notes
 
 ## RFC Compliance
 
@@ -234,4 +219,3 @@ See [RFC Information](RFC-Information) for the complete list.
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

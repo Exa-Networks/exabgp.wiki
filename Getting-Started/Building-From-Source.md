@@ -134,7 +134,7 @@ git checkout -b my-branch origin/some-feature-branch
 python3 -m pip install -e .
 
 # Verify installation
-exabgp --version
+exabgp version
 which exabgp  # Should show your git checkout path
 ```
 
@@ -147,7 +147,7 @@ sudo python3 setup.py install
 python3 setup.py install --user
 
 # Verify
-exabgp --version
+exabgp version
 ```
 
 ### Install Dependencies
@@ -404,13 +404,13 @@ sudo dnf install ~/rpmbuild/RPMS/noarch/python3-exabgp-*.rpm
 
 ```bash
 # Check version
-exabgp --version
+exabgp version
 
 # Validate configuration syntax (ExaBGP 5.x)
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Run in foreground (test mode)
-exabgp --debug /etc/exabgp/exabgp.conf
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 
 # Should see:
 # "Listening for BGP session on..."
@@ -454,7 +454,7 @@ neighbor 127.0.0.1 {
 EOF
 
 # Run test
-exabgp --debug /tmp/test-exabgp.conf
+env exabgp.log.level=DEBUG exabgp /tmp/test-exabgp.conf
 
 # Should see "ExaBGP API test" output
 ```
@@ -586,4 +586,3 @@ sudo dnf install python3-rpm-generators
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

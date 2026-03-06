@@ -552,4 +552,3 @@ Found an RFC that should be listed or noticed incorrect information? Please open
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

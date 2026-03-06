@@ -739,7 +739,7 @@ ip addr show lo
 ### Step 3: Install ExaBGP
 
 ```bash
-pip3 install exabgp
+pip install exabgp
 ```
 
 ---
@@ -1139,4 +1139,3 @@ set protocols bgp group anycast multipath
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

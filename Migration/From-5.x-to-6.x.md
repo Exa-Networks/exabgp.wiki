@@ -551,20 +551,20 @@ If you're using BGP-LS with JSON encoder, update your parsers for the new field 
 
 ```bash
 # From PyPI (when released)
-pip3 install --upgrade exabgp
+pip install --upgrade exabgp
 
 # Or from source (main branch)
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 git checkout main
-pip3 install .
+pip install .
 ```
 
 ### Step 6: Validate Configuration
 
 ```bash
 # Validate configuration
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
 ### Step 7: Test in Staging
@@ -610,7 +610,7 @@ Only after thorough testing:
 
 ### Configuration Testing Checklist
 
-- [ ] Configuration syntax valid: `exabgp validate /etc/exabgp/exabgp.conf`
+- [ ] Configuration syntax valid: `exabgp configuration validate /etc/exabgp/exabgp.conf`
 - [ ] No deprecated syntax
 - [ ] Migration tool ran successfully
 
@@ -650,7 +650,7 @@ systemctl stop exabgp
 cp /etc/exabgp/exabgp.conf.5.x.bak /etc/exabgp/exabgp.conf
 
 # 3. Reinstall 5.x
-pip3 install exabgp==5.0.0
+pip install exabgp==5.0.0
 
 # 4. Restart ExaBGP
 systemctl start exabgp
@@ -679,7 +679,7 @@ Python 3.12+ required, found 3.11
 # Upgrade Python to 3.12+
 # Ubuntu/Debian:
 sudo apt install python3.12
-pip3.12 install exabgp
+pip install exabgp
 ```
 
 ### Issue 2: Async Reactor Issues
@@ -691,7 +691,7 @@ Unexpected behavior or errors with async operations
 
 **Solution**:
 1. Report the issue on GitHub with detailed reproduction steps
-2. Include debug output: `exabgp --debug /etc/exabgp/exabgp.conf`
+2. Include debug output: `env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf`
 3. Check for any blocking operations in your API scripts
 
 ### Issue 3: BGP-LS JSON Parser Fails
@@ -793,4 +793,3 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

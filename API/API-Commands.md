@@ -1268,4 +1268,3 @@ sys.stdout.flush()
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

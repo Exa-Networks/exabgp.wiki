@@ -47,35 +47,37 @@ ExaBGP has minimal dependencies - pure Python implementation with no required ex
 
 ## Installation Methods
 
-### pip (Recommended)
+### pipx (Recommended)
 
-The simplest and recommended method for most users.
-
-#### Install Latest Stable Version
+Installs ExaBGP in an isolated environment with its own Python. Recommended for most users.
 
 ```bash
-pip3 install exabgp
+pipx install exabgp
 ```
 
-#### Install Specific Version
+Upgrade:
+```bash
+pipx upgrade exabgp
+```
+
+### uv (Fast, Modern)
 
 ```bash
-pip3 install exabgp==4.2.25
+uv tool install exabgp
 ```
 
-#### Upgrade Existing Installation
+### pip
 
 ```bash
-pip3 install --upgrade exabgp
+pip install exabgp
 ```
 
-#### Install for Current User Only (no sudo)
-
+Install for current user only (no sudo):
 ```bash
-pip3 install --user exabgp
+pip install --user exabgp
 ```
 
-The binary will be in `~/.local/bin/exabgp` - ensure this is in your PATH:
+The binary will be in `~/.local/bin/exabgp` — ensure this is in your PATH:
 ```bash
 export PATH=$PATH:~/.local/bin
 ```
@@ -88,20 +90,21 @@ For development, testing, or running the latest unreleased features.
 
 > 📚 **Comprehensive Guide**: See [Building From Source](Building-From-Source) for complete instructions on building ExaBGP from source, creating Debian/RPM packages, and development workflow.
 
-#### Quick Start - Clone and Install
+#### Quick Start — Clone and Install
 
 ```bash
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
+pip install -e .
 ```
 
-#### Install in Development Mode
+#### Development with uv (recommended)
 
 ```bash
-pip3 install -e .
+git clone https://github.com/Exa-Networks/exabgp.git
+cd exabgp
+uv sync
 ```
-
-This creates a symbolic link, so code changes take effect immediately without reinstalling.
 
 #### Install Specific Branch
 
@@ -109,7 +112,7 @@ This creates a symbolic link, so code changes take effect immediately without re
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 git checkout 5.0  # Or any branch/tag
-pip3 install -e .
+pip install -e .
 ```
 
 **For more advanced options:**
@@ -123,11 +126,6 @@ pip3 install -e .
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 ./sbin/exabgp --help
-```
-
-Set environment variable for this method:
-```bash
-export PYTHONPATH=/path/to/exabgp/lib
 ```
 
 ---
@@ -190,13 +188,13 @@ sudo yum install exabgp
 
 # If not available in EPEL, use pip
 sudo yum install python3-pip
-sudo pip3 install exabgp
+sudo pip install exabgp
 ```
 
 **Or use pip (all versions):**
 ```bash
 sudo dnf install python3-pip
-sudo pip3 install exabgp
+sudo pip install exabgp
 ```
 
 #### Arch Linux
@@ -230,7 +228,7 @@ pkg install py39-exabgp
 
 ```bash
 brew install python3
-pip3 install exabgp
+pip install exabgp
 ```
 
 ---
@@ -303,7 +301,7 @@ docker-compose up -d
 #### System-wide Installation
 
 ```bash
-sudo pip3 install exabgp
+sudo pip install exabgp
 ```
 
 #### Create System User (recommended for production)
@@ -362,7 +360,7 @@ brew install python3
 #### Install ExaBGP
 
 ```bash
-pip3 install exabgp
+pip install exabgp
 ```
 
 #### launchd Service
@@ -417,7 +415,7 @@ pkg install py39-exabgp
 
 ```bash
 pkg_add py3-pip
-pip3 install exabgp
+pip install exabgp
 ```
 
 #### rc.d Service (FreeBSD/OpenBSD)
@@ -489,7 +487,7 @@ nssm start ExaBGP
 ### Check Version
 
 ```bash
-exabgp --version
+exabgp version
 ```
 
 Expected output:
@@ -505,7 +503,7 @@ ExaBGP 6.0.0
 which exabgp
 # Linux/macOS: /usr/local/bin/exabgp or ~/.local/bin/exabgp
 
-pip3 show exabgp
+pip show exabgp
 # Shows installation location and version
 ```
 
@@ -513,7 +511,7 @@ pip3 show exabgp
 
 ```bash
 # ExaBGP 5.x and 6.x
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Check exit code
 echo $?
@@ -523,7 +521,7 @@ echo $?
 
 **Note:** The `validate` command produces no output on success, only sets exit code to 0. Errors are printed to stderr.
 
-**ExaBGP 4.x:** Use `exabgp --test /etc/exabgp/exabgp.conf`
+**ExaBGP 4.x:** Use `exabgp configuration validate /etc/exabgp/exabgp.conf`
 
 ### Install Shell Completion (ExaBGP 6.0.0+)
 
@@ -657,12 +655,12 @@ ERROR: Could not install packages due to an EnvironmentError: [Errno 13] Permiss
 
 **Solution 1:** Install for current user only
 ```bash
-pip3 install --user exabgp
+pip install --user exabgp
 ```
 
 **Solution 2:** Use sudo (not recommended for production)
 ```bash
-sudo pip3 install exabgp
+sudo pip install exabgp
 ```
 
 ---
@@ -678,7 +676,7 @@ sudo pip3 install exabgp
 
 Find where pip installed exabgp:
 ```bash
-pip3 show -f exabgp | grep Location
+pip show -f exabgp | grep Location
 ```
 
 Add to PATH:
@@ -697,17 +695,17 @@ source ~/.bashrc
 
 **Check version:**
 ```bash
-exabgp --version
+exabgp version
 ```
 
 **Upgrade:**
 ```bash
-pip3 install --upgrade exabgp
+pip install --upgrade exabgp
 ```
 
 **Force reinstall:**
 ```bash
-pip3 install --force-reinstall exabgp
+pip install --force-reinstall exabgp
 ```
 
 ---
@@ -728,8 +726,8 @@ python3 --version  # Must be 3.8+ for 5.x, 3.12+ for 6.0.0
 
 Reinstall:
 ```bash
-pip3 uninstall exabgp
-pip3 install exabgp
+pip uninstall exabgp
+pip install exabgp
 ```
 
 Verify installation:
@@ -775,14 +773,14 @@ This allows exabgp binary to bind to privileged ports without running as root.
 ### pip Installation
 
 ```bash
-pip3 uninstall exabgp
+pip uninstall exabgp
 ```
 
 ### Source Installation
 
 ```bash
 cd /path/to/exabgp
-pip3 uninstall exabgp
+pip uninstall exabgp
 ```
 
 ### Package Manager
@@ -830,4 +828,3 @@ Now that ExaBGP is installed, continue to:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

@@ -1344,4 +1344,3 @@ logging.info("Health check passed", extra={'check': 'http', 'url': 'http://local
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

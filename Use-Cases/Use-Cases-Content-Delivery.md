@@ -575,4 +575,3 @@ def withdraw_route():
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

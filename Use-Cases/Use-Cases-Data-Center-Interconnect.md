@@ -560,4 +560,3 @@ Secure DCI links:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

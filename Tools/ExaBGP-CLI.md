@@ -31,8 +31,8 @@ exabgp [options] <configuration-file>
 ### Common Use Cases
 
 - **Start ExaBGP**: `exabgp /etc/exabgp/exabgp.conf`
-- **Validate config**: `exabgp validate /etc/exabgp/exabgp.conf` (5.x)
-- **Enable debugging**: `exabgp --debug /etc/exabgp/exabgp.conf`
+- **Validate config**: `exabgp configuration validate /etc/exabgp/exabgp.conf`
+- **Enable debugging**: `env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf`
 - **Check version**: `exabgp version`
 
 ## Basic Usage
@@ -86,7 +86,7 @@ docker run -v /etc/exabgp:/etc/exabgp:ro \
 
 ```bash
 # Display ExaBGP version
-exabgp --version
+exabgp version
 
 # Output:
 # ExaBGP 5.0.0
@@ -117,13 +117,13 @@ exabgp $EXABGP_CONF
 
 ```bash
 # Validate configuration without starting ExaBGP (ExaBGP 5.x)
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # No output on success (exit code 0)
 # Error messages printed to stderr on failure (exit code 1)
 
 # Check exit code
-if exabgp validate /etc/exabgp/exabgp.conf; then
+if exabgp configuration validate /etc/exabgp/exabgp.conf; then
     echo "Configuration valid"
 else
     echo "Configuration invalid"
@@ -137,7 +137,7 @@ fi
 
 ```bash
 # Enable debug output
-exabgp --debug /etc/exabgp/exabgp.conf
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 
 # Enable specific debug categories
 env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
@@ -212,7 +212,7 @@ validate   shell      migrate    healthcheck   version
 $ exabgp shell <TAB>
 install    completion
 
-$ exabgp validate /etc/exa<TAB>
+$ exabgp configuration validate /etc/exa<TAB>
 /etc/exabgp/exabgp.conf
 ```
 
@@ -353,7 +353,7 @@ Options:
 
 ```bash
 # Validate configuration syntax
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Exit codes:
 # 0 = configuration valid
@@ -369,7 +369,7 @@ exabgp --test /etc/exabgp/exabgp.conf
 CONFIG="/etc/exabgp/exabgp.conf"
 
 # Validate configuration
-if exabgp --test "$CONFIG"; then
+if exabgp configuration validate "$CONFIG"; then
     echo "Configuration valid"
     systemctl reload exabgp
     echo "ExaBGP reloaded"
@@ -393,11 +393,11 @@ echo "=== ExaBGP Configuration Pre-Deployment Check ==="
 
 # 1. Syntax validation
 echo -n "Checking syntax... "
-if exabgp --test "$CONFIG" > /dev/null 2>&1; then
+if exabgp configuration validate "$CONFIG" > /dev/null 2>&1; then
     echo "✓ PASS"
 else
     echo "✗ FAIL"
-    exabgp --test "$CONFIG"
+    exabgp configuration validate "$CONFIG"
     exit 1
 fi
 
@@ -719,14 +719,14 @@ exabgp --decode /tmp/bgp-packets.pcap
 
 ```bash
 # Run with verbose output
-exabgp --debug /etc/exabgp/exabgp.conf 2>&1 | tee /tmp/exabgp-debug.log
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf 2>&1 | tee /tmp/exabgp-debug.log
 ```
 
 ### Testing Configuration Changes
 
 ```bash
 # Test configuration without affecting running instance
-exabgp --test /etc/exabgp/exabgp.conf.new
+exabgp configuration validate /etc/exabgp/exabgp.conf.new
 
 # Compare configurations
 diff /etc/exabgp/exabgp.conf /etc/exabgp/exabgp.conf.new
@@ -738,7 +738,7 @@ diff /etc/exabgp/exabgp.conf /etc/exabgp/exabgp.conf.new
 
 ```bash
 # ALWAYS validate first
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Only deploy if validation passes
 if [ $? -eq 0 ]; then
@@ -796,7 +796,7 @@ journalctl -u exabgp -f
   template:
     src: exabgp.conf.j2
     dest: /etc/exabgp/exabgp.conf
-    validate: 'exabgp --test %s'
+    validate: 'exabgp configuration validate %s'
   notify: Reload ExaBGP
 ```
 
@@ -861,4 +861,3 @@ git commit -m "Add new BGP neighbor"
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

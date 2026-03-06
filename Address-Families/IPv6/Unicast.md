@@ -867,4 +867,3 @@ neighbor 2001:db8::1 {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

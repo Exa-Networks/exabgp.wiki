@@ -767,10 +767,10 @@ announce flow route {
 
 ```bash
 # Using pip
-pip3 install exabgp
+pip install exabgp
 
 # Verify installation
-exabgp --version
+exabgp version
 ```
 
 See [Installation Guide](Installation-Guide) for details.
@@ -1222,7 +1222,7 @@ flowspec
 
 ```bash
 # Check ExaBGP logs
-exabgp -d /etc/exabgp/ddos.conf 2>&1 | tee exabgp.log
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/ddos.conf 2>&1 | tee exabgp.log
 
 # Look for errors
 grep ERROR exabgp.log
@@ -1370,4 +1370,3 @@ show bgp neighbor 192.168.1.2
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

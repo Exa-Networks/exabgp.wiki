@@ -57,4 +57,3 @@ This redirect page exists for backward compatibility. All VPLS documentation has
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

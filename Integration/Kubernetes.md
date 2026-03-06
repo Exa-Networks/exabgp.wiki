@@ -1000,7 +1000,7 @@ kubectl exec -n kube-system <exabgp-pod> -- netstat -tn | grep :179
 ```bash
 # Validate config
 kubectl exec -n kube-system <exabgp-pod> -- \
-    exabgp --test /etc/exabgp/exabgp.conf
+    exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Check ConfigMap
 kubectl get configmap -n kube-system exabgp-config -o yaml
@@ -1062,4 +1062,3 @@ kubectl get svc --all-namespaces -o wide | grep LoadBalancer
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

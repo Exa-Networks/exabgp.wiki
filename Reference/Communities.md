@@ -533,4 +533,3 @@ Router applies traffic filtering based on Extended Communities
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

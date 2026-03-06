@@ -265,7 +265,7 @@ Some command-line arguments changed between 3.x and 4.x.
 **ExaBGP 3.x:**
 ```bash
 # 3.x command line
-exabgp --debug /etc/exabgp/exabgp.conf
+env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 exabgp --help
 ```
 
@@ -274,7 +274,7 @@ exabgp --help
 # 4.x command line (mostly compatible)
 exabgp /etc/exabgp/exabgp.conf
 exabgp --help
-exabgp --version
+exabgp version
 ```
 
 **Environment Variables** (mostly compatible):
@@ -348,7 +348,7 @@ cp /etc/exabgp/exabgp.conf /etc/exabgp/exabgp.conf.3x.backup
 tar czf /tmp/exabgp-api-programs-backup.tar.gz /usr/local/bin/exabgp-*
 
 # Document current version
-exabgp --version > /tmp/exabgp-version-3x.txt
+exabgp version > /tmp/exabgp-version-3x.txt
 ```
 
 ---
@@ -358,10 +358,10 @@ exabgp --version > /tmp/exabgp-version-3x.txt
 **Option A: Using pip (recommended):**
 ```bash
 # Install ExaBGP 4.x
-pip3 install exabgp
+pip install exabgp
 
 # Verify version
-exabgp --version
+exabgp version
 # Should show: ExaBGP 4.2.x
 ```
 
@@ -370,7 +370,7 @@ exabgp --version
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 git checkout 4.2  # Use latest 4.2.x tag
-pip3 install .
+pip install .
 ```
 
 ---
@@ -442,7 +442,7 @@ neighbor 192.168.1.1 {
 # Test configuration parsing (ExaBGP 4.x)
 exabgp --test /etc/exabgp/exabgp.conf
 
-# Note: In ExaBGP 5.x, use: exabgp validate /etc/exabgp/exabgp.conf
+# Note: In ExaBGP 5.x+, use: exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # If errors occur, check:
 # - Process block syntax (api { } structure)
@@ -642,7 +642,7 @@ systemctl start exabgp
 
 **Verify rollback:**
 ```bash
-exabgp --version
+exabgp version
 # Should show: ExaBGP 3.4.x
 
 # Check BGP sessions
@@ -819,4 +819,3 @@ Once stable on 4.x:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

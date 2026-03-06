@@ -907,4 +907,3 @@ Savings: 99.8% reduction in routes sent to PEs
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

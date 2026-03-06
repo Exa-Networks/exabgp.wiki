@@ -1296,4 +1296,3 @@ tail -f /var/log/exabgp.log
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

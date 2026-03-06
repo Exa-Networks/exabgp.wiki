@@ -1170,4 +1170,3 @@ then {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

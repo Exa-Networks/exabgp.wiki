@@ -847,4 +847,3 @@ ff0e::/16  Global        (internet-wide)
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

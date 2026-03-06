@@ -94,4 +94,3 @@ This page was previously used for BGP-LS reference. The documentation has been r
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

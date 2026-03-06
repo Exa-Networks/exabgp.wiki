@@ -802,4 +802,3 @@ Use this checklist for production deployments:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

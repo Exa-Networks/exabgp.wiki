@@ -981,7 +981,7 @@ neighbor 192.168.3.1 {
 ### Test Configuration Syntax
 
 ```bash
-exabgp --test /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
 Expected output if valid:
@@ -1037,4 +1037,3 @@ local-address 192.168.1.2;
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

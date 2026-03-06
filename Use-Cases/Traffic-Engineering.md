@@ -1259,4 +1259,3 @@ show ip bgp 203.0.113.0 bestpath
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

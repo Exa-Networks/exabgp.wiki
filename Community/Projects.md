@@ -334,4 +334,3 @@ Add it to this list by:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

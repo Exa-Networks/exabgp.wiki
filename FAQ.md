@@ -1,247 +1,181 @@
-**Where can I ask for help ??**
+# Frequently Asked Questions
 
-The best place to start is our [google group](http://groups.google.com/group/exabgp-users/) (email exabgp-users@googlegroups.com) and private [Google + community](https://plus.google.com/u/0/communities/108249711110699351497) (prevents spam and co)
+## Getting Help
 
-But feel free to contact me privately if you want  via mail and/or jabber at 
+**Where can I ask for help?**
 
-	> echo 'print ".".join(["exabgp@exa-networks","co","uk"])' | python
-	> echo 'print ".".join(["thomas","mangin@exa-networks","co","uk"])' | python
-
----
-
-**When can I ask for help ??**
-
-	I normally answer as soon as I see the mails. My timezone is BST (United Kingdom).
+- [GitHub Issues](https://github.com/Exa-Networks/exabgp/issues) — bug reports and feature requests
+- [Slack Community](https://exabgp.slack.com/) — real-time chat
+- [Google Group](http://groups.google.com/group/exabgp-users/) — mailing list (exabgp-users@googlegroups.com)
 
 ---
 
-**Where is the documentation ?**
+## General
 
-	Here and in the code .. really do you need more ??
-	If so please feel free to contribute some, I am a terrible author and my english despicable.
+**What is ExaBGP?**
 
----
+ExaBGP is a pure BGP protocol implementation. It does **NOT** manipulate the kernel routing table (RIB/FIB). It speaks BGP to routers and provides a simple API for your programs to control route announcements.
 
-**Is this code supported ?**
+**Is this code supported?**
 
-	Yes - Should you find any bugs, please report it, and I will fix them
+Yes. Report bugs on [GitHub](https://github.com/Exa-Networks/exabgp/issues) and they will be fixed.
 
----
+**What platforms are supported?**
 
-**I can not connect to ExaBGP**
-
-	ExaBGP does not listen for incoming connection by default. You must specify the IP to listen to (default port is 179).
-
-	> env exabgp.tcp.bind="127.0.0.1" exabgp.tcp.port=1790 ../../../sbin/exabgp first.conf
+- **Linux**: Primary deployment target
+- **macOS**: Fully supported (development platform)
+- **FreeBSD/OpenBSD**: Supported
+- **Windows**: Should work, but not actively tested
 
 ---
 
-**FRRouting (or legacy Quagga) is not happy with ExaBGP**
+## Connection Issues
 
-	ExaBGP will refuse BGP OPEN message with a router-id of 0.0.0.0 in accordance with RFC6286.
-	This is the default router-id in FRRouting (and legacy Quagga).
-	FRRouting users need to setup their router-id to a non zero value when connecting to ExaBGP.
+**ExaBGP does not listen for incoming connections**
 
----
+ExaBGP does not listen for incoming connections by default. You must specify the IP to listen to:
 
-**Does it work on Linux, MAC OS X, Windows ?**
+```bash
+env exabgp.tcp.bind="127.0.0.1" exabgp.tcp.port=1790 exabgp config.conf
+```
 
-	Linux: yes, it is our deployment environment
-	MACOS: yes, it is developed on MAC OSX 10.7
-	Windows: It should, but I have never tried. Let me know your experience.
+**"could not connect to peer: timed out"**
 
----
+Check these in order:
+1. Network connectivity — can your machine reach the router? (firewall, routing)
+2. MD5 passwords — must match on both sides
+3. Multihop — you may need `outgoing-ttl` for non-directly connected peers
+4. FreeBSD users — check `/etc/ipsec.conf` has the correct password
 
-**How can I make exabgp reload its configuration ?**
+**"The client took over N seconds to send the OPEN, closing"**
 
-	From 3.2 stable, send it a SIGUSR1, for example:
-	linux > kill -SIGUSR1 <pid>
-	BSD   > kill -s SIGUSR1 <pid>
-	
-	It forces ExaBGP to compare the previous and new configuration,
-	tear down and setup new peers, tear down sessions for un-configured ones,
-	and announce/withdraw the routes which changed. 
-		
-	Previous versions were using SIGHUP, it was changed to accommodate processes run within "screen".
-	"screen" sends SIGHUP to the program run when it terminates.
----
-
-**I keep seeing "could not connect to peer (if you use MD5, check your passwords): timed out" in the logs**
-
-	OR your machine can not contact the router (firewall, routing issue, ...)
-	OR your MD5 passwords are not the same on both machines
-	OR you need to enable multi-hop BGP on your router
-	OR you are a FreeBSD user that has the incorrect password in /etc/ipsec.conf
+BGP Connection Collision Detection issue. Either:
+- Set ExaBGP's `router-id` **higher** than the peer's router-id, or
+- Configure your router for passive mode:
+  - Cisco: `neighbor X.X.X.X transport connection-mode passive`
+  - Juniper: `set protocols bgp group <group> neighbor <address> passive`
 
 ---
 
-**I keep seeing "FreeBSD requires that you set your MD5 key via ipsec.conf." in the logs**
+## FRRouting / Quagga
 
-	You are attempting to configure a TCP MD5 Signature password from within the exabgp config file.
-	You must add 'md5 kernel;' to your configuration and follow the rest of the instructions on the
-	[examples] page.
+**FRRouting rejects the connection**
 
----
+ExaBGP rejects BGP OPEN messages with `router-id 0.0.0.0` per RFC 6286. This is FRRouting's default. Fix:
 
-**I keep seeing "FreeBSD requires that you rebuild your kernel to enable TCP MD5 Signatures.  Please review the documentation" in the logs**
-
-	You are using FreeBSD, however, you have not recompiled your kernel based on the instructions.
-
----
-
-**I keep seeing "The client took over `<number>` seconds to send the OPEN, closing"**
-
-	There is likely a problem with BGP Connection Collision Detection
-	Make sure that either ExaBPG router-id is BIGGER than your router configured router-id
-	or your router is in passive mode (does not try to establish outgoing connection).
-
-	For cisco 12.4 and later it is : 
-	neighbor X.X.X.X transport connection-mode passive
-
-  For Juniper :
-	set protocols bgp group group-name neighbor address passive
+```
+router bgp 65000
+  bgp router-id 192.168.1.1
+```
 
 ---
 
-**I keep seeing "This OS does not support TCP_MD5SIG, you can not use MD5 : Errno 42 Protocol not available" in the logs**
+## IPv6
 
-	You are most likely using a MAC and trying to use MD5 password
-	It does not work, if you need MD5 please use another OS
+**IPv6 routes cause the session to drop**
 
+Enable the IPv6 address family on your router:
 
----
+```
+# Juniper
+set protocol bgp group mygroup neighbor <IP> family inet6 unicast
+set protocol bgp group mygroup neighbor <IP> family inet unicast
+```
 
-**I keep seeing "Received Notification (3,10) from peer UPDATE message error: Invalid Network Field." in the logs**
-
-	You are most likely trying to send IPv6 route(s) to a router which is not ready to accept them
-	You can check this by looking at the printed OPEN in the logs.
-	
-	Or you are trying to send an IPv4 address on a session which only negotiated IPv6
-	This is caused as we send the route(s) even if the router did not announce the protocol
-	To fix it under junos type "set family inet6 unicast" under your bgp group or peer 
+If sending both IPv4 and IPv6 routes, you must explicitly enable both families.
 
 ---
 
-**I am trying to send some IPv6 routes to my router but the connection never stays up**
+## Route Issues
 
-	You may need to enable family inet6 for this peer.
-	juniper: 
+**Routes are not installed on the router**
 
-	set protocol bgp group mygroup neighbor IP family inet6 unicast
-	set protocol bgp group mygroup neighbor IP family inet  unicast
+You may need to allow non-directly-connected next-hops:
 
-	Do not forget to explicitly enable IPv4 as well if you are planning to send both v6 and v4 routes
+```
+# Juniper
+set protocol bgp group mygroup neighbor <IP> accept-remote-nexthop
+```
 
+**Does ExaBGP prepend the local AS to the AS-PATH?**
 
----
-
-**All seems fine but my route is not added to the routing table**
-
-	You may need to allow for non-directly connected next-hop
-	juniper:
-
-	set protocol bgp group mygroup neighbor IP accept-remote-nexthop
+- **eBGP**: Yes, the local ASN is prepended automatically (prevents loops)
+- **iBGP**: The AS-PATH is sent as configured
 
 ---
 
-**Juniper does accept connection when I specify an HoldTime inferior to 20 seconds**
+## Configuration
 
-	Junipers will not accept a holdtime < 20 seconds ..
-	unless you enable a hidden command that lets you get it down to 6.
-	
-	You can set it in the BGP protcols, group or neighbor level to set the configuration:
+**How do I reload the configuration?**
 
-	set minimum-hold-time 1
-	                      ^
-	value 1 is not within range (6..65535) at '1'
+Send `SIGUSR1`:
 
----
+```bash
+kill -USR1 $(pidof exabgp)
+```
 
-**I see I can specify the as-path (as-sequence) sent to the peer. Do you prepend the router ASN to peers ?**
+ExaBGP compares the old and new configurations, tears down removed peers, sets up new ones, and announces/withdraws changed routes.
 
-	EBGP: we will add the router ASN automatically, to prevent BGP loops.
-	IBGP: it is used "as it".
+**What is the `split` feature?**
 
----
+```ini
+route 10.0.0.0/16 next-hop 1.2.3.4 split /24;
+```
 
-**Can I connect using a IPv6 connection ?**
+This announces 256 individual /24 routes that make up the /16. Useful when you need more specific routes to override less specific ones.
 
-	Yes, IPv6 is a first class citizen here :)
+**Can I save the PID for scripts?**
 
----
-
-**Can you maintain more than one BGP session ?**
-
-	Yes, you can define more than one neighbor in the configuration file
-	Or have multiple instance running (like one instance per peer)
+```bash
+env exabgp.daemon.pid="/var/run/exabgp.pid" exabgp config.conf
+```
 
 ---
 
-**What is this "split" feature you can use on a route ?**
+## Protocol
 
-	exabgp allows you to write "route 10.0.0./16 next-hop 1.2.3.4 split /24"
-	This will then result in the announcement of the 256 x /24 routes which makes the /16
-	This is useful if you want to block large netmasks but to make sure your routes are used by the router 
+**Juniper rejects hold-time below 20 seconds**
 
----
+Juniper requires hold-time >= 6 seconds (hidden command to lower it):
 
-**Can I save the program PID to use it with external scripts ?**
+```
+set minimum-hold-time 6
+```
 
-	Yes, just set the PID environment value with the location of the file
-  examples : 
+**Why does ExaBGP support Graceful Restart?**
 
-	> env PID="/var/run/exabgp.pid" /opt/bin/bgpd /opt/etc/bgp/config.txt
-	> export PID="/var/run/exabgp.pid" 
-	> /opt/bin/bgpd /opt/etc/bgp/config.txt 
+For services announcing IPs without backup: during reboots, the service IP remains routed. Set `graceful-restart` to a value higher than your reboot time (default 180s is often too low for servers).
 
----
+**Can ExaBGP work behind NAT?**
 
-**Are you planning to add more features ?**
-
-	It has been a long time since I added a feature for my own use, so YES, I do try to help others !
+Yes. Set `local-address` to your LAN IP and `router-id` to the NAT's public IP.
 
 ---
 
-**Why did you implement Graceful Restart ?**
+## TCP MD5
 
-	My use case are machines announcing service IPs without lower MED/Local Prefence backup machines
-	ready to take the over in case of problems. The BGP IPs are then still routed during reboots and
-	in case of very high load for example it will not render the service IP unreacheable if some
-	keepalive are missed.
+**"This OS does not support TCP_MD5SIG"**
 
-	If no graceful-restart time is set, the waiting time is set to be the same as the hold-time.
-	As servers often take much longer than the default 180 seconds to reboots, we recommend that
-	you set the graceful-restart timer to a much higher value.
+macOS does not support TCP MD5 signatures. Use a different OS if you need MD5 authentication.
 
----
+**FreeBSD MD5 setup**
 
-**I would like to inject routes in the network but my server is behind a NATing firewall, will it work ?**
-
-	NAT is not a good idea but: Yes, it will work.
-	Set your local-address as your machine LAN IP and the router-id as the firewall public IP.
+FreeBSD requires MD5 keys to be configured via `/etc/ipsec.conf`. Add `md5 kernel;` to your ExaBGP config and follow the FreeBSD documentation.
 
 ---
 
-**As the code is single threaded, can a blocking network IO with one peer cause issues with another ?**
+## Performance
 
-	We are using select to read data when available on the socket but we are not using a dedicated thread
-	for keepalive.
+**How many peers can one instance handle?**
 
-	If it be a concern, run one instance of the program per peer.
+Depends on route volume, but under normal use (even thousands of routes) a single instance works fine. Deployments with 160+ peers (low route volume) and single-peer with 20+ updates/second have been reported.
 
-	High Disk IO (causing a long pause on configuration reload) may have the same effect,
-	that is why the default run script renice positively the program.
+ExaBGP uses `select()` for non-blocking I/O. If concerned, run one instance per peer.
 
 ---
 
-**As you have no separate thread for keepalives, how many peers do you think one instance can manage comfortably?**
+## See Also
 
-	it will really depend on the number of routes exchanged, and many other parameters,
-	but under normal use (even thousand of routes) you should never encounter an issue.
-	If unsure, just drop me a mail. I have heard of deployment with 160 peers
-	(low volume of routes update) .. and some others with one peers and insane number of update
-	(over 20/second constant).
-
----
-
-**👻 Ghost written by Claude (Anthropic AI)**
+- [Common Pitfalls](Common-Pitfalls) — avoid frequent mistakes
+- [Debugging](Debugging) — troubleshooting guide
+- [API Overview](API-Overview) — API documentation

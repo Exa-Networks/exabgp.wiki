@@ -822,4 +822,3 @@ refresher.request_refresh("ipv4", "unicast")
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

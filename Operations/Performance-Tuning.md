@@ -184,15 +184,15 @@ sysctl -p /etc/sysctl.d/99-exabgp.conf
 
 ```bash
 # Environment variables
-export exabgp_tcp_once=false         # Keep retrying (default: true)
-export exabgp_tcp_delay=5            # Retry delay in seconds (default: 5)
+export exabgp.tcp.once=false         # Keep retrying (default: true)
+export exabgp.tcp.delay=5            # Retry delay in seconds (default: 5)
 ```
 
 **For flaky networks:**
 
 ```ini
 # Be patient with retries
-export exabgp_tcp_delay=10
+export exabgp.tcp.delay=10
 ```
 
 ---
@@ -527,7 +527,7 @@ while True:
 
 ```bash
 # Install cProfile
-pip3 install cProfile
+pip install cProfile
 
 # Run with profiling
 python3 -m cProfile -o profile.stats /etc/exabgp/healthcheck.py
@@ -698,7 +698,7 @@ echo
 # Test 1: Startup time
 echo "Test 1: Startup time"
 start=$(date +%s.%N)
-exabgp --test /etc/exabgp/exabgp.conf > /dev/null 2>&1
+exabgp configuration validate /etc/exabgp/exabgp.conf > /dev/null 2>&1
 end=$(date +%s.%N)
 echo "Config parse time: $(echo "$end - $start" | bc) seconds"
 echo
@@ -1076,4 +1076,3 @@ hold-time 90;  # Down from 180
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

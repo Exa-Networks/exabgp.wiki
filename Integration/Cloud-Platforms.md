@@ -108,7 +108,7 @@ ssh -i your-key.pem ubuntu@<instance-ip>
 # Install via pip
 sudo apt update
 sudo apt install -y python3-pip
-sudo pip3 install exabgp
+sudo pip install exabgp
 ```
 
 #### AWS Direct Connect BGP
@@ -305,7 +305,7 @@ Resources:
           #!/bin/bash
           apt-get update
           apt-get install -y python3-pip
-          pip3 install exabgp
+          pip install exabgp
 
           # Configure ExaBGP
           mkdir -p /etc/exabgp
@@ -591,7 +591,7 @@ gcloud compute instances create exabgp-instance \
     --metadata=startup-script='#!/bin/bash
 apt-get update
 apt-get install -y python3-pip
-pip3 install exabgp
+pip install exabgp
 '
 
 # Allow BGP traffic
@@ -1230,4 +1230,3 @@ az network routeserver peering list \
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

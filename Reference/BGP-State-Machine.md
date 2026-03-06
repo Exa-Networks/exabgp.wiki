@@ -443,4 +443,3 @@ ps aux | grep your-api-program
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

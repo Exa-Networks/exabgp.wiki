@@ -554,7 +554,7 @@ JSON encoder output format changed between 3.x and 4.x.
 
 Before upgrading production:
 
-1. **Document current version**: `exabgp --version`
+1. **Document current version**: `exabgp version`
 2. **Backup configuration files**
 3. **Test downgrade procedure** in non-production
 4. **Verify rollback works** end-to-end
@@ -598,4 +598,3 @@ ExaBGP follows **semantic versioning** principles:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

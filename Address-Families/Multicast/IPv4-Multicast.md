@@ -837,4 +837,3 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

@@ -1557,4 +1557,3 @@ neighbor {peer.ip} {{
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

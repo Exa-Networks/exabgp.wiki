@@ -478,4 +478,3 @@ Sequence: Move sequence number (32 bits)
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

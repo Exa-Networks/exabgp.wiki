@@ -862,7 +862,7 @@ while True:
 **1. Install ExaBGP on all servers:**
 
 ```bash
-pip3 install exabgp
+pip install exabgp
 ```
 
 **2. Configure service IP on loopback:**
@@ -1182,4 +1182,3 @@ router bgp 65000
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

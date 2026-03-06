@@ -1009,4 +1009,3 @@ except json.JSONDecodeError:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

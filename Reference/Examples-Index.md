@@ -1,6 +1,6 @@
 # Configuration Examples Index
 
-**Comprehensive index of all 86 ExaBGP configuration examples**
+**Comprehensive index of ExaBGP configuration examples**
 
 This index organizes all configuration examples from the `/etc/exabgp/` directory to help you quickly find the right example for your use case.
 
@@ -636,7 +636,7 @@ vim /etc/exabgp/myconfig.conf
 # - Routes to announce
 
 # Validate configuration (ExaBGP 5.x)
-exabgp validate /etc/exabgp/myconfig.conf
+exabgp configuration validate /etc/exabgp/myconfig.conf
 
 # Run ExaBGP
 exabgp /etc/exabgp/myconfig.conf
@@ -650,10 +650,10 @@ exabgp /etc/exabgp/myconfig.conf
 
 ```bash
 # Check configuration syntax (ExaBGP 5.x)
-exabgp validate /etc/exabgp/myconfig.conf
+exabgp configuration validate /etc/exabgp/myconfig.conf
 
 # Check with verbose output
-exabgp validate -v /etc/exabgp/myconfig.conf
+exabgp configuration validate -v /etc/exabgp/myconfig.conf
 ```
 
 **See also**: [Debugging Guide](Debugging)
@@ -762,4 +762,3 @@ neighbor 192.168.2.1 {
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

@@ -346,19 +346,20 @@ export exabgp.tcp.attempts=1  # Number of connection attempts (0 = infinite)
 
 #### Configuration Validation Command Changed
 
-⚠️ **BREAKING**: The `--test` flag no longer exists in ExaBGP 5.x.
+⚠️ **BREAKING**: The `--test` flag no longer exists in ExaBGP 5.x+.
 
-**ExaBGP 4.x**:
+**ExaBGP 4.x (old)**:
 ```bash
+# No longer works in 5.x+
 exabgp --test /etc/exabgp/exabgp.conf
 ```
 
-**ExaBGP 5.0.0**:
+**ExaBGP 5.x / 6.x (new)**:
 ```bash
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
-**Migration Action**: Update all scripts and documentation that use `exabgp --test` to use `exabgp validate` instead.
+**Migration Action**: Update all scripts and automation that use `--test` to use `exabgp configuration validate`.
 
 **Impact**: Any automation scripts, CI/CD pipelines, or documentation that references `--test` will fail and must be updated.
 
@@ -574,11 +575,11 @@ cp /etc/exabgp/exabgp.conf /etc/exabgp/exabgp.conf.4.x.bak
 # - tcp.once → tcp.attempts (env var only, internal/debug)
 
 # Validate configuration (ExaBGP 5.x - BREAKING CHANGE)
-exabgp validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf
 
-# Note: --test flag from 4.x no longer exists in 5.x
+# Note: --test flag from 4.x no longer exists in 5.x+
 # 4.x: exabgp --test /etc/exabgp/exabgp.conf
-# 5.x: exabgp validate /etc/exabgp/exabgp.conf
+# 5.x+: exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
 ### Step 3: Update JSON API Parsers
@@ -611,13 +612,13 @@ If found, update to supported alternatives.
 
 ```bash
 # From PyPI
-pip3 install --upgrade exabgp==5.0.0
+pip install --upgrade exabgp==5.0.0
 
 # Or from source
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 git checkout 5.0.0
-pip3 install .
+pip install .
 ```
 
 ### Step 6: Test in Staging
@@ -659,7 +660,7 @@ Only after thorough testing:
 
 ### Configuration Testing Checklist
 
-- [ ] Configuration syntax valid: `exabgp validate /etc/exabgp/exabgp.conf` (5.x)
+- [ ] Configuration syntax valid: `exabgp configuration validate /etc/exabgp/exabgp.conf` (5.x)
 - [ ] No deprecated syntax (route refresh, not-a-fragment)
 - [ ] No Prefix-SID Type-2 or Type-4 usage
 - [ ] Hostname capability explicitly enabled if needed
@@ -696,7 +697,7 @@ systemctl stop exabgp
 cp /etc/exabgp/exabgp.conf.4.x.bak /etc/exabgp/exabgp.conf
 
 # 3. Reinstall 4.x
-pip3 install exabgp==4.2.22
+pip install exabgp==4.2.22
 
 # 4. Restart ExaBGP
 systemctl start exabgp
@@ -864,4 +865,3 @@ The bridge provides bidirectional transformation:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

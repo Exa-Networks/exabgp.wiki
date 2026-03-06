@@ -1290,4 +1290,3 @@ echo "=== Audit Complete ==="
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

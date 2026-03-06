@@ -1017,4 +1017,3 @@ withdraw route 10.0.0.0/24
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

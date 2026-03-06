@@ -111,12 +111,12 @@ sudo bash fastnetmon_installer
 
 ```bash
 # Via pip
-pip3 install exabgp
+pip install exabgp
 
 # Or from source
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
-pip3 install .
+pip install .
 ```
 
 ### Verify Installations
@@ -126,7 +126,7 @@ pip3 install .
 fastnetmon --version
 
 # Check ExaBGP
-exabgp --version
+exabgp version
 ```
 
 ## FastNetMon Configuration
@@ -779,4 +779,3 @@ match { destination 198.51.100.50/32; destination-port =80; }
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

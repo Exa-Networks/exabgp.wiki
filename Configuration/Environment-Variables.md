@@ -303,4 +303,3 @@ exabgp /etc/exabgp/exabgp.conf
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

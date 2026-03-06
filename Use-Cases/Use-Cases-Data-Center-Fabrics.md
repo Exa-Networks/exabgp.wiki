@@ -592,4 +592,3 @@ For large deployments:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

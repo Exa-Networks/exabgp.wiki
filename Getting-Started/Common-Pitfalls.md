@@ -433,7 +433,7 @@ neighbor 192.0.2.1 {
 show bgp neighbors 192.0.2.2 | include password
 
 # Check logs for TCP connection refused
-exabgp -d config.ini
+env exabgp.log.level=DEBUG exabgp config.ini
 ```
 
 ---
@@ -834,4 +834,3 @@ exabgp /etc/exabgp/exabgp.conf
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

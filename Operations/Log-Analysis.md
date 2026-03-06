@@ -86,9 +86,9 @@ CRITICAL    Critical failures (process exit)
 
 ```bash
 # Set log level
-export exabgp_log_level=INFO        # Default
-export exabgp_log_level=DEBUG       # Verbose
-export exabgp_log_level=WARNING     # Quiet
+export exabgp.log.level=INFO        # Default
+export exabgp.log.level=DEBUG       # Verbose
+export exabgp.log.level=WARNING     # Quiet
 
 exabgp /etc/exabgp/exabgp.conf
 ```
@@ -97,28 +97,28 @@ exabgp /etc/exabgp/exabgp.conf
 
 ```bash
 # Log BGP packets
-export exabgp_log_packets=true
+export exabgp.log.packets=true
 
 # Log BGP messages (OPEN, UPDATE, KEEPALIVE, NOTIFICATION)
-export exabgp_log_message=true
+export exabgp.log.message=true
 
 # Log configuration parsing
-export exabgp_log_configuration=true
+export exabgp.log.configuration=true
 
 # Log process communication
-export exabgp_log_processes=true
+export exabgp.log.processes=true
 
 # Log network events (TCP connections)
-export exabgp_log_network=true
+export exabgp.log.network=true
 
 # Log routes
-export exabgp_log_routes=true
+export exabgp.log.routes=true
 
 # Log timers
-export exabgp_log_timers=true
+export exabgp.log.timers=true
 
 # Enable ALL logging
-export exabgp_log_all=true
+export exabgp.log.all=true
 
 exabgp /etc/exabgp/exabgp.conf
 ```
@@ -567,8 +567,8 @@ grep "NOTIFICATION" /var/log/exabgp.log | tail -5
 **Step 4: Enable debug logging:**
 
 ```bash
-export exabgp_log_level=DEBUG
-export exabgp_log_network=true
+export exabgp.log.level=DEBUG
+export exabgp.log.network=true
 exabgp /etc/exabgp/exabgp.conf 2>&1 | tee debug.log
 ```
 
@@ -597,8 +597,8 @@ grep "announce route" /var/log/exabgp.log | tail -20
 **Step 4: Enable process debugging:**
 
 ```bash
-export exabgp_log_processes=true
-export exabgp_log_routes=true
+export exabgp.log.processes=true
+export exabgp.log.routes=true
 exabgp /etc/exabgp/exabgp.conf 2>&1 | tee debug.log
 ```
 
@@ -1020,13 +1020,13 @@ for neighbor, events in sessions.items():
 
 ```bash
 # Production: INFO or WARNING
-export exabgp_log_level=INFO
+export exabgp.log.level=INFO
 
 # Troubleshooting: DEBUG
-export exabgp_log_level=DEBUG
+export exabgp.log.level=DEBUG
 
 # Quiet: WARNING
-export exabgp_log_level=WARNING
+export exabgp.log.level=WARNING
 ```
 
 **2. Rotate logs regularly:**
@@ -1116,4 +1116,3 @@ chown exabgp:exabgp /var/log/exabgp/*.log
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

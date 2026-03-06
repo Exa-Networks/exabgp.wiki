@@ -492,4 +492,3 @@ while True:
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

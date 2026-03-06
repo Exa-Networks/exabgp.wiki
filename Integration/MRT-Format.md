@@ -298,4 +298,3 @@ exabgp internet-table.conf
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

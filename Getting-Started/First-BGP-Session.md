@@ -1017,7 +1017,7 @@ while True:
 ### Checking Your Version
 
 ```bash
-exabgp --version
+exabgp version
 ```
 
 Output:
@@ -1041,7 +1041,6 @@ Python : 3.9.16
 - **[Migration: 3.4 to 4.x](From-3.4-to-4.x)** - Complete migration guide
 - **[Migration: 4.2 to 5.0](From-4.x-to-5.x)** - When 5.0 releases
 - **[Breaking Changes](Breaking-Changes)** - All breaking changes across versions
-- **[Version Comparison](Version-Comparison)** - Feature matrix
 
 ---
 
@@ -1063,7 +1062,7 @@ Python : 3.9.16
 
 - **[FlowSpec](FlowSpec-Overview)** - Traffic filtering with BGP
 - **[Communities](Communities)** - Route tagging and policies
-- **[Attributes](Attributes-Well-Known-Attributes)** - BGP path attributes
+- **[Attributes](Attribute-Reference)** - BGP path attributes
 
 ---
 
@@ -1093,4 +1092,3 @@ Python : 3.9.16
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

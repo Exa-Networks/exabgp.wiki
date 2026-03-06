@@ -279,4 +279,3 @@ ExaBGP is **battle-tested** and **production-ready** for networks of all sizes.
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

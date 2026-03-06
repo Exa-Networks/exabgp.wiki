@@ -795,4 +795,3 @@ http://www.dia.uniroma3.it/~compunet/bgp-probing/
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**

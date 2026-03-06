@@ -4,12 +4,9 @@
 
 > **ℹ️ Version Notice**
 >
-> - **ExaBGP 5.x (LTS - Recommended):** Production-ready stable release. Python 3.8+. ACK enabled by default.
-> - **ExaBGP 6.0.0 (main - Development):** Latest features (async reactor, shell completion, enhanced CLI). Python 3.12+ required. See [5.x → 6.0.0 Migration](../Migration/From-5.x-to-6.x).
-> - **ExaBGP 4.x (Maintenance):** Critical fixes only. Consider migrating to 5.x.
-> - **Version 3.x:** Deprecated. See [3.x → 4.x Migration](../Migration/From-3.4-to-4.x) for upgrade guidance.
+> This guide covers **ExaBGP 6.0.0** (main branch). Python 3.12+ required.
 >
-> **New users:** Start with ExaBGP 5.x for production stability, or try 6.0.0 for latest features.
+> Upgrading from an older version? See [Migration Guides](../Migration/Migration-Guide).
 
 ---
 
@@ -66,27 +63,31 @@ ExaBGP's killer feature is **automatic route control based on service health**:
 
 ## Installation
 
-### Option 1: pip (Recommended)
+### Option 1: pipx (Recommended)
 
 ```bash
-pip3 install exabgp
+pipx install exabgp
 ```
 
-### Option 2: From Source
+### Option 2: uv (fast, modern)
+
+```bash
+uv tool install exabgp
+```
+
+### Option 3: From Source (latest development)
 
 ```bash
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
-pip3 install -e .
+pip install -e .
 ```
 
 ### Verify Installation
 
 ```bash
-exabgp --version
+exabgp version
 ```
-
-You should see version 4.2.x or later.
 
 ---
 
@@ -397,7 +398,7 @@ See [Users](Production-Users) for more production stories.
 
 ```bash
 # Install
-pip3 install exabgp
+pipx install exabgp
 
 # Run with config
 exabgp /etc/exabgp/exabgp.conf
@@ -504,4 +505,3 @@ tail -f /var/log/exabgp.log
 
 ---
 
-**👻 Ghost written by Claude (Anthropic AI)**
