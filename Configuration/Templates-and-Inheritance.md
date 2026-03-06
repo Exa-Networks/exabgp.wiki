@@ -449,7 +449,7 @@ group ibgp-peers {
     local-as 65001;
     peer-as 65001;
 
-    multihop 5;
+    outgoing-ttl 5;
 
     family {
         ipv4 unicast;
@@ -1068,7 +1068,7 @@ template {
         local-as 65001;
 
         md5-password "ChangeThisPassword!";
-        ttl-security 255;
+        incoming-ttl 255;
         hold-time 90;
 
         family {
@@ -1104,7 +1104,7 @@ template {
         local-as 65001;
         peer-as 65001;  # iBGP
 
-        multihop 5;
+        outgoing-ttl 5;
 
         family {
             ipv4 unicast;
@@ -1393,7 +1393,7 @@ template {
         local-as 65001;
         peer-as 65001;
 
-        multihop 5;
+        outgoing-ttl 5;
 
         family { ipv4 unicast; ipv6 unicast; ipv4 mpls-vpn; }
         capability { route-refresh; graceful-restart 120; }

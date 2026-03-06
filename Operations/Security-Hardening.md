@@ -253,7 +253,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     # TTL must be 255 (directly connected)
-    ttl-security 255;
+    incoming-ttl 255;
 }
 ```
 

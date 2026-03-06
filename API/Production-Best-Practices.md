@@ -136,7 +136,7 @@ neighbor 192.168.1.1 {
     md5-password "your-strong-password-here";
 
     # TTL security (GTSM)
-    ttl-security 255;  # Only accept packets with TTL=255
+    incoming-ttl 255;  # Only accept packets with TTL=255
 
     family {
         ipv4 unicast;

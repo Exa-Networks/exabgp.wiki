@@ -95,7 +95,7 @@ neighbor 192.168.1.1 {
 
     # Security
     md5-password "SecurePassword123";
-    ttl-security 255;
+    incoming-ttl 255;
 
     # Address families
     family {
@@ -207,7 +207,7 @@ neighbor 10.0.0.2 {
     local-address 10.0.0.1;  # Loopback
     local-as 65001;
     peer-as 65001;           # iBGP
-    multihop 5;              # Required for non-direct connection
+    outgoing-ttl 5;              # Required for non-direct connection
 }
 ```
 
@@ -406,7 +406,7 @@ neighbor 203.0.113.1 {
 
     # eBGP automatically sets:
     # - next-hop to self
-    # - TTL = 1 (unless multihop)
+    # - TTL = 1 (unless outgoing-ttl is set)
     # - AS-PATH prepended with local-as
 }
 ```
@@ -432,7 +432,7 @@ neighbor 10.0.0.2 {
     peer-as 65001;            # Same AS = iBGP
 
     # iBGP settings
-    multihop 5;               # Required for loopback peering
+    outgoing-ttl 5;               # Required for loopback peering
 
     family {
         ipv4 unicast;
@@ -464,7 +464,7 @@ neighbor 10.0.0.2 {
     local-address 10.0.0.1;
     local-as 65001;
     peer-as 65001;
-    multihop 5;
+    outgoing-ttl 5;
 }
 
 neighbor 10.0.0.3 {
@@ -472,7 +472,7 @@ neighbor 10.0.0.3 {
     local-address 10.0.0.1;
     local-as 65001;
     peer-as 65001;
-    multihop 5;
+    outgoing-ttl 5;
 }
 
 # Need N*(N-1)/2 sessions for N routers
@@ -710,12 +710,12 @@ neighbor 192.168.1.1 {
 
 ---
 
-### TTL Security
+### Incoming TTL (GTSM)
 
 Generalized TTL Security Mechanism (GTSM, RFC 5082).
 
 ```ini
-ttl-security 255;
+incoming-ttl 255;
 ```
 
 **How it works:**
@@ -731,23 +731,23 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
-    ttl-security 255;  # Expect TTL >= 255 (directly connected)
+    incoming-ttl 255;  # Expect TTL >= 255 (directly connected)
 }
 ```
 
-**TTL security vs multihop:**
+**incoming-ttl vs outgoing-ttl:**
 - Cannot use both simultaneously
-- `ttl-security` is for directly connected peers
-- `multihop` is for non-adjacent peers
+- `incoming-ttl` sets minimum TTL for incoming packets (GTSM, directly connected peers)
+- `outgoing-ttl` sets TTL on outgoing packets (non-adjacent peers)
 
 ---
 
-### Multihop
+### Outgoing TTL (Multihop)
 
 Allow eBGP sessions to non-directly connected peers.
 
 ```ini
-multihop 5;
+outgoing-ttl 5;
 ```
 
 **Default:** 1 (directly connected)
@@ -759,7 +759,7 @@ multihop 5;
 - Peering across intermediate routers
 - iBGP sessions (typically use higher values)
 
-**Example - eBGP multihop:**
+**Example - eBGP multihop (outgoing-ttl):**
 ```ini
 neighbor 203.0.113.50 {
     description "ISP Router Loopback";
@@ -768,7 +768,7 @@ neighbor 203.0.113.50 {
     local-as 65001;
     peer-as 65000;
 
-    multihop 2;  # Allow 1 hop between us
+    outgoing-ttl 2;  # Allow 1 hop between us
 }
 ```
 
@@ -780,7 +780,7 @@ neighbor 10.0.0.2 {
     local-as 65001;
     peer-as 65001;           # iBGP
 
-    multihop 5;              # Allow up to 5 hops
+    outgoing-ttl 5;              # Allow up to 5 hops
 }
 ```
 
@@ -1198,7 +1198,7 @@ neighbor 10.0.0.2 {
     local-as 65001;
     peer-as 65001;           # iBGP
 
-    multihop 5;
+    outgoing-ttl 5;
 
     family {
         ipv4 unicast;
@@ -1305,7 +1305,7 @@ neighbor 203.0.113.1 {
 
     # Security
     md5-password "SuperSecretPassword123!";
-    ttl-security 255;
+    incoming-ttl 255;
 
     # Fast failure detection
     hold-time 90;
@@ -1399,7 +1399,7 @@ neighbor 10.0.0.2 {
     local-as 65001;
     peer-as 65001;
 
-    multihop 5;
+    outgoing-ttl 5;
     # Missing: static routes or IGP to reach 10.0.0.2
 }
 ```
@@ -1419,13 +1419,13 @@ neighbor 10.0.0.2 {
     local-address 10.0.0.1;
     local-as 65001;
     peer-as 65001;
-    multihop 5;
+    outgoing-ttl 5;
 }
 ```
 
 ---
 
-### Mistake 4: Combining ttl-security and multihop
+### Mistake 4: Combining incoming-ttl and outgoing-ttl
 
 **Wrong:**
 ```ini
@@ -1435,23 +1435,23 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
-    ttl-security 255;
-    multihop 5;  # ERROR: Can't use both
+    incoming-ttl 255;
+    outgoing-ttl 5;  # ERROR: Can't use both
 }
 ```
 
 **Error:**
 ```
-Configuration error: cannot use both ttl-security and multihop
+Configuration error: cannot use both incoming-ttl and outgoing-ttl
 ```
 
 **Choose one:**
 ```ini
-# For directly connected: use ttl-security
-ttl-security 255;
+# For directly connected: use incoming-ttl
+incoming-ttl 255;
 
-# For non-adjacent: use multihop
-multihop 5;
+# For non-adjacent: use outgoing-ttl
+outgoing-ttl 5;
 ```
 
 ---
@@ -1541,7 +1541,7 @@ neighbor 10.0.0.2 {
     local-as 65001;
     peer-as 65002;  # Different AS = eBGP, not iBGP!
 
-    multihop 5;
+    outgoing-ttl 5;
 }
 ```
 
@@ -1553,7 +1553,7 @@ neighbor 10.0.0.2 {
     local-as 65001;
     peer-as 65001;  # Same AS = iBGP
 
-    multihop 5;
+    outgoing-ttl 5;
 }
 ```
 

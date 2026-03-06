@@ -147,7 +147,7 @@ neighbor 192.0.2.1 {
     peer-as 65001;
 
     # Enable TTL security
-    ttl-security 255;
+    incoming-ttl 255;
 
     family {
         ipv4 unicast;
@@ -721,7 +721,7 @@ neighbor 192.0.2.1 {
     md5-password include "/etc/exabgp/secrets/neighbor-192.0.2.1.pwd";
 
     # TTL security
-    ttl-security 255;
+    incoming-ttl 255;
 
     # Only enable required address families
     family {

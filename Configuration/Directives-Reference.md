@@ -345,18 +345,18 @@ md5-password "secretpassword123";
 
 ---
 
-### ttl-security
+### incoming-ttl
 
 **TTL security (Generalized TTL Security Mechanism)**
 
 ```ini
-ttl-security <hops>;
+incoming-ttl <hops>;
 ```
 
 **Example:**
 
 ```ini
-ttl-security 255;
+incoming-ttl 255;
 ```
 
 **Notes:**
@@ -947,7 +947,7 @@ neighbor 192.168.1.1 {
 | `run` | [Process](#run) | Process command |
 | `static` | [Static](#static-route-directives) | Static routes |
 | `template` | [Template](#template) | Define template |
-| `ttl-security` | [Neighbor](#ttl-security) | TTL security |
+| `incoming-ttl` | [Neighbor](#incoming-ttl) | TTL security |
 | `vpnv4` | [Static](#vpnv4--vpnv6) | L3VPN IPv4 route |
 | `vpnv6` | [Static](#vpnv4--vpnv6) | L3VPN IPv6 route |
 

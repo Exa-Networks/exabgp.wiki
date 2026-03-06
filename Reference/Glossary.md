@@ -339,7 +339,7 @@ The act of sending packets from one interface to another based on routing table 
 
 **ExaBGP configuration:**
 ```ini
-ttl-security 1;  # Require TTL=255 (direct connection)
+incoming-ttl 1;  # Require TTL=255 (direct connection)
 ```
 
 **See also:** [Security Best Practices](Security-Best-Practices)

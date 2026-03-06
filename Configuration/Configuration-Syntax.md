@@ -173,15 +173,15 @@ TCP MD5 authentication (RFC 2385).
 
 **TTL Security:**
 ```ini
-ttl-security 255;
+incoming-ttl 255;
 ```
 Generalized TTL Security Mechanism (GTSM, RFC 5082). Packets with TTL < this value are dropped.
 
 **Multihop:**
 ```ini
-multihop 3;
+outgoing-ttl 3;
 ```
-Allow eBGP multihop (default: 1). Increase TTL for non-directly-connected peers.
+Set outgoing TTL (default: 1). Increase for non-directly-connected peers (eBGP multihop).
 
 **Connect Retry:**
 ```ini

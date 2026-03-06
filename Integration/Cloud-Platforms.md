@@ -1129,7 +1129,7 @@ Configure TTL security:
 
 ```ini
 neighbor 192.168.1.1 {
-    ttl-security 255;  # Enforce single-hop BGP
+    incoming-ttl 255;  # Enforce single-hop BGP
 }
 ```
 

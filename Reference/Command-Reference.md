@@ -813,20 +813,20 @@ md5-password "MySecretPassword123";
 
 ---
 
-#### ttl-security
+#### incoming-ttl
 
 **TTL security (Generalized TTL Security Mechanism)**
 
 **Syntax:**
 ```ini
-ttl-security <hops>
+incoming-ttl <hops>
 ```
 
 **Examples:**
 
 ```ini
-ttl-security 1;   # Direct connection
-ttl-security 255; # Disable TTL security
+incoming-ttl 1;   # Direct connection
+incoming-ttl 255; # Disable TTL security
 ```
 
 **See also:** [Security Best Practices](Security-Best-Practices), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-ttl.conf)
@@ -1132,7 +1132,7 @@ Complete A-Z listing of all commands and directives.
 | `run` | Config | Process command to execute |
 | `shutdown` | API | Shut down BGP session |
 | `static` | Config | Static route block |
-| `ttl-security` | Config | TTL security (GTSM) |
+| `incoming-ttl` | Config | TTL security (GTSM) |
 | `withdraw flow` | API | Withdraw FlowSpec rule |
 | `withdraw route` | API | Withdraw IPv4/IPv6 route |
 | `withdraw vpls` | API | Withdraw VPLS route |

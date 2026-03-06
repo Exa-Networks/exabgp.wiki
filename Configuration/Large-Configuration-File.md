@@ -103,7 +103,7 @@ neighbor {{ neighbor_ip }} {
     {% endif %}
 
     {% if ttl_security %}
-    ttl-security 255;
+    incoming-ttl 255;
     {% endif %}
 
     family {
@@ -439,7 +439,7 @@ class ExaBGPConfig:
                 lines.append(f"    md5-password \"{neighbor['md5_password']}\";")
 
             if neighbor.get('ttl_security'):
-                lines.append("    ttl-security 255;")
+                lines.append("    incoming-ttl 255;")
 
             lines.append("    family {")
             for family in neighbor['families']:
