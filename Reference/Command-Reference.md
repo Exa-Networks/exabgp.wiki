@@ -1063,26 +1063,26 @@ env exabgp.env.config=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
 
 ---
 
-### exabgpcli
+### exabgp-cli
 
 **ExaBGP command-line interface**
 
 **Syntax:**
 ```bash
-exabgpcli [command]
+exabgp-cli [command]
 ```
 
 **Examples:**
 
 ```bash
 # Show version
-exabgpcli version
+exabgp-cli version
 
 # Show neighbors
-exabgpcli neighbor
+exabgp-cli neighbor
 
 # Show routes
-exabgpcli route
+exabgp-cli route
 ```
 
 **Note:** Requires ExaBGP to be running.
@@ -1111,7 +1111,7 @@ Complete A-Z listing of all commands and directives.
 | `[exabgp.daemon]` | Config | Daemon configuration |
 | `[exabgp.log]` | Config | Logging configuration |
 | `exabgp` | CLI | Run ExaBGP |
-| `exabgpcli` | CLI | ExaBGP CLI tool |
+| `exabgp-cli` | CLI | ExaBGP CLI tool |
 | `extended-community` | Attribute | Extended community attribute |
 | `family` | Config | Address family configuration |
 | `flow` | Config | FlowSpec static configuration |

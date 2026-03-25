@@ -1172,7 +1172,7 @@ def verify_topology():
 
 ```bash
 # Check routes announced by ExaBGP
-exabgpcli show adj-rib out
+exabgp-cli show adj-rib out
 
 # Verify routes received by routers
 show ip bgp neighbors 192.168.1.2 routes

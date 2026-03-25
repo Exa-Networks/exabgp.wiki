@@ -533,7 +533,7 @@ while True:
 **Solution**:
 ```bash
 # Check BGP capabilities
-exabgpcli show neighbor summary
+exabgp-cli show neighbor summary
 
 # Verify family configuration
 grep "sr-policy" /etc/exabgp/*.conf
@@ -570,7 +570,7 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/srv6.conf
 grep "extended-community" /etc/exabgp/*.conf
 
 # Verify MUP-specific attributes
-exabgpcli show neighbor received-routes
+exabgp-cli show neighbor received-routes
 ```
 
 **Solution**:
@@ -582,10 +582,10 @@ exabgpcli show neighbor received-routes
 
 ```bash
 # Show SRv6 routes received from peer
-exabgpcli show neighbor 2001:db8::1 received-routes
+exabgp-cli show neighbor 2001:db8::1 received-routes
 
 # Show SRv6 routes announced to peer
-exabgpcli show neighbor 2001:db8::1 advertised-routes
+exabgp-cli show neighbor 2001:db8::1 advertised-routes
 
 # Debug mode for SRv6 processing
 env exabgp.log.level=DEBUG \
@@ -599,7 +599,7 @@ Verify SRv6/MUP deployment:
 
 ```bash
 # On ExaBGP host - check BGP session
-exabgpcli show neighbor summary
+exabgp-cli show neighbor summary
 
 # On router - check SRv6 routes received
 # Cisco IOS-XR

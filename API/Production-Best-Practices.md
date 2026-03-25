@@ -1055,7 +1055,7 @@ fi
 1. Check systemd status: `systemctl status exabgp`
 2. Check logs: `journalctl -u exabgp -n 100`
 3. Restart: `systemctl restart exabgp`
-4. Verify: `exabgpcli show neighbor`
+4. Verify: `exabgp-cli show neighbor`
 
 ## Scenario 2: BGP Session Down
 **Detection:** `exabgp_bgp_session_up==0`
@@ -1395,7 +1395,7 @@ else
 fi
 
 # Verify route announcement
-if exabgpcli show adj-rib out | grep -q '100.10.0.0/24'; then
+if exabgp-cli show adj-rib out | grep -q '100.10.0.0/24'; then
     echo "✓ Route announced"
 else
     echo "✗ Route not announced"

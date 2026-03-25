@@ -78,7 +78,7 @@
 | **Python** | 3.8+ required (2.x removed) | 🔴 **CRITICAL** - System upgrade needed |
 | **JSON API** | AS-PATH format changed | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | Field names changed | 🔴 **HIGH** - Parser updates required |
-| **CLI** | `--test` flag → `validate` subcommand | 🟡 **MEDIUM** - Scripts must be updated |
+| **CLI** | `--test` flag → `validate` subcommand; `--env` flag → `--env-file` or `EXABGP_ENVFILE` env var | 🟡 **MEDIUM** - Scripts must be updated |
 | **Configuration** | route-refresh, FlowSpec syntax | 🟡 **MEDIUM** - Config updates needed |
 | **Prefix-SID** | Type-2/4 removed | 🟡 **MEDIUM** - Only if using these types |
 | **tcp.once** | Replaced by tcp.attempts | 🟢 **LOW** - Env var only, internal/debug |
@@ -150,6 +150,7 @@ brew install python@3.9
 }
 ```
 
+<!-- verified: src/exabgp/bgp/message/update/attribute/aspath.py json() method returns structured dict with element/value -->
 **ExaBGP 5.0.0 (New Format)**:
 ```json
 {
@@ -161,80 +162,71 @@ brew install python@3.9
     }
   },
   "attribute": {
-    "as-path": "[ 65001 65002 65003 ]"
+    "as-path": {
+      "0": { "element": "as-sequence", "value": [65001, 65002, 65003] }
+    }
   }
 }
 ```
 
-**Important**: The string format encodes AS_PATH segment types using different bracket styles:
+**Important**: Each AS-PATH segment is a numbered object with `element` (segment type) and `value` (list of ASNs):
 
-| Brackets | Segment Type | Description |
-|----------|--------------|-------------|
-| `( )` | AS_SEQUENCE | Ordered list of ASNs (most common) |
-| `[ ]` | AS_SET | Unordered set of ASNs (route aggregation) |
-| `{( )}` | CONFED_SEQUENCE | Confederation sequence |
-| `{[ ]}` | CONFED_SET | Confederation set |
+| Element | Segment Type | Description |
+|---------|--------------|-------------|
+| `as-sequence` | AS_SEQUENCE | Ordered list of ASNs (most common) |
+| `as-set` | AS_SET | Unordered set of ASNs (route aggregation) |
+| `as-confed-sequence` | CONFED_SEQUENCE | Confederation sequence |
+| `as-confed-set` | CONFED_SET | Confederation set |
 
 **Example with multiple segment types**:
 ```json
 {
   "attribute": {
-    "as-path": "[ 65001 65002 ] ( 65003 65004 65005 )"
+    "as-path": {
+      "0": { "element": "as-set", "value": [65001, 65002] },
+      "1": { "element": "as-sequence", "value": [65003, 65004, 65005] }
+    }
   }
 }
 ```
 This represents an AS_SET `[65001, 65002]` followed by an AS_SEQUENCE `(65003, 65004, 65005)`.
 
-**Migration Action**: Update your JSON parsers to handle AS-PATH as a **string** instead of an **array**.
+**Migration Action**: Update your JSON parsers to handle AS-PATH as a **structured object** instead of an **array**.
 
-**Python Example (Simple - treats all as sequence)**:
+**Python Example (Simple - extracts all ASNs)**:
 ```python
 # Old 4.x parser
 as_path = data['attribute']['as-path']  # List[int]
 for asn in as_path:
     print(asn)
 
-# New 5.0.0 parser (simple - extracts all ASNs)
-as_path_str = data['attribute']['as-path']  # str: "[ 65001 65002 ]"
-as_path = [int(asn) for asn in as_path_str.replace('[', '').replace(']', '').replace('(', '').replace(')', '').replace('{', '').replace('}', '').split()]
-for asn in as_path:
-    print(asn)
+# New 5.0.0 parser (simple - extracts all ASNs from structured format)
+as_path_obj = data['attribute']['as-path']  # dict: {"0": {"element": "as-sequence", "value": [65001]}}
+for segment in as_path_obj.values():
+    for asn in segment['value']:
+        print(asn)
 ```
 
 **Python Example (Advanced - preserves segment types)**:
 ```python
-import re
-
-def parse_as_path(as_path_str):
-    """Parse AS_PATH string preserving segment types"""
+def parse_as_path(as_path_obj):
+    """Parse AS_PATH structured object preserving segment types"""
     segments = []
-
-    # Match each segment with its bracket type
-    pattern = r'(\{?\[|\{?\()\s*([\d\s]+)\s*(\]?\}|\)?\})'
-    for match in re.finditer(pattern, as_path_str):
-        open_bracket = match.group(1)
-        asns = [int(asn) for asn in match.group(2).split()]
-
-        # Determine segment type
-        if open_bracket == '[':
-            segment_type = 'AS_SET'
-        elif open_bracket == '(':
-            segment_type = 'AS_SEQUENCE'
-        elif open_bracket == '{[':
-            segment_type = 'CONFED_SET'
-        elif open_bracket == '{(':
-            segment_type = 'CONFED_SEQUENCE'
-
-        segments.append({'type': segment_type, 'asns': asns})
-
+    for key in sorted(as_path_obj.keys(), key=int):
+        segment = as_path_obj[key]
+        segments.append({
+            'type': segment['element'],  # "as-sequence", "as-set"
+            'asns': segment['value'],    # [65001, 65002, ...]
+        })
     return segments
 
 # Example
-as_path_str = "[ 65001 65002 ] ( 65003 65004 )"
-segments = parse_as_path(as_path_str)
+as_path_obj = {"0": {"element": "as-set", "value": [65001, 65002]},
+               "1": {"element": "as-sequence", "value": [65003, 65004]}}
+segments = parse_as_path(as_path_obj)
 # Result: [
-#   {'type': 'AS_SET', 'asns': [65001, 65002]},
-#   {'type': 'AS_SEQUENCE', 'asns': [65003, 65004]}
+#   {'type': 'as-set', 'asns': [65001, 65002]},
+#   {'type': 'as-sequence', 'asns': [65003, 65004]}
 # ]
 ```
 
@@ -274,6 +266,7 @@ segments = parse_as_path(as_path_str)
 
 ### Configuration Syntax Changes
 
+<!-- verified: src/exabgp/configuration/neighbor/__init__.py route-refresh capability -->
 #### 1. Route Refresh Command
 
 **ExaBGP 4.x**:
@@ -290,6 +283,7 @@ route-refresh
 
 **Migration Action**: Update any scripts or configurations using `route refresh` to `route-refresh`.
 
+<!-- verified: src/exabgp/application/migrate.py line 151: not-a-fragment → !is-fragment -->
 #### 2. FlowSpec Fragment Syntax
 
 **ExaBGP 4.x**:
@@ -342,8 +336,10 @@ export exabgp.tcp.attempts=1  # Number of connection attempts (0 = infinite)
 
 ---
 
+<!-- verified: pyproject.toml entry points: exabgp, exabgp-cli, exabgp-healthcheck -->
 ### CLI Breaking Changes
 
+<!-- verified: src/exabgp/application/main.py subparser structure; 5.0 has top-level validate, 6.x nests under configuration -->
 #### Configuration Validation Command Changed
 
 ⚠️ **BREAKING**: The `--test` flag no longer exists in ExaBGP 5.x+.
@@ -354,14 +350,41 @@ export exabgp.tcp.attempts=1  # Number of connection attempts (0 = infinite)
 exabgp --test /etc/exabgp/exabgp.conf
 ```
 
-**ExaBGP 5.x / 6.x (new)**:
+**ExaBGP 5.x (new)**:
+```bash
+exabgp validate /etc/exabgp/exabgp.conf
+```
+
+**ExaBGP 6.x (new)**:
 ```bash
 exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
-**Migration Action**: Update all scripts and automation that use `--test` to use `exabgp configuration validate`.
+**Migration Action**: Update all scripts and automation that use `--test` to use `exabgp validate` (5.x) or `exabgp configuration validate` (6.x).
 
 **Impact**: Any automation scripts, CI/CD pipelines, or documentation that references `--test` will fail and must be updated.
+
+<!-- verified: src/exabgp/environment/base.py EXABGP_ENVFILE, src/exabgp/application/main.py --env-file scan -->
+#### Environment File Override Changed
+
+⚠️ **BREAKING**: The `--env` / `-e` flags no longer exist in ExaBGP 5.x+.
+
+**ExaBGP 4.x (old)**:
+```bash
+# No longer works in 5.x+
+exabgp --env=/etc/exabgp/exabgp.env /etc/exabgp/exabgp.conf
+```
+
+**ExaBGP 5.x (new - requires 5.0.6+)**:
+```bash
+# Using CLI flag
+exabgp --env-file /etc/exabgp/exabgp.env server /etc/exabgp/exabgp.conf
+
+# Using environment variable (works with any version)
+EXABGP_ENVFILE=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
+```
+
+**Migration Action**: Replace `--env=<path>` with `--env-file <path>` or set `EXABGP_ENVFILE=<path>`.
 
 ---
 
@@ -422,12 +445,14 @@ neighbor 192.168.1.1 {
 
 #### SRv6 (Segment Routing over IPv6)
 
+<!-- verified: qa/encoding/conf-srv6-mup.ci and src/exabgp/configuration/static/mpls.py srv6 parsing -->
 Complete support for SRv6:
 
-```python
-# Announce SRv6 route with End.X SID
-announce route 2001:db8::/48 next-hop 2001:db8::1 \
-    prefix-sid srv6-l3-service 2001:db8:100::1 endpoint-behavior End.DT6
+```bash
+# Announce SRv6 route with BGP Prefix SID (endpoint behavior as hex integer)
+announce ipv4 mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001::1 \
+    extended-community [target:10:10] \
+    bgp-prefix-sid-srv6 ( l3-service 2001:db8:1:1:: 0x48 [64,24,16,0,0,0] )
 ```
 
 **New SRv6 TLVs**:
@@ -440,17 +465,29 @@ announce route 2001:db8::/48 next-hop 2001:db8::1 \
 
 **See**: [SRv6 and MUP Documentation](../Address-Families/SRv6/Address-Families-SRv6-and-MUP)
 
+<!-- verified: qa/encoding/conf-srv6-mup.ci and src/exabgp/configuration/announce/mup.py -->
 #### BGP-MUP (Mobile User Plane)
 
 Support for draft-mpmz-bess-mup-safi-02:
 
-```python
-# Announce MUP route
-announce mup isd 100.64.0.1 session-transformed 2001:db8:mup::1
+```bash
+# Announce MUP InterworkSegmentDiscovery route
+announce ipv4 mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001::1 \
+    extended-community [target:10:10]
+
+# Announce MUP Type1SessionTransformed route
+announce ipv4 mup mup-t1st 192.168.0.1/32 rd 100:100 teid 12345 qfi 9 \
+    endpoint 10.0.0.1 next-hop 10.0.0.2 extended-community [target:10:10]
 ```
 
+**MUP Route Types**:
+- `mup-isd` - InterworkSegmentDiscoveryRoute
+- `mup-dsd` - DirectSegmentDiscoveryRoute
+- `mup-t1st` - Type1SessionTransformedRoute
+- `mup-t2st` - Type2SessionTransformedRoute
+
 **Features**:
-- ✅ MUP SAFI
+- ✅ MUP SAFI (ipv4 mup, ipv6 mup)
 - ✅ MUP Extended Community
 - ✅ Source Address in MUP Type 1 ST Route
 - ✅ Improved MUP Type2SessionTransformedRoute encoding
@@ -503,9 +540,10 @@ sys.stdout.flush()
 exabgp --pipename cli1 --run /etc/exabgp/exabgp.conf
 
 # JSON output for neighbor info
-exabgpcli show neighbor json
+exabgp-cli show neighbor json
 ```
 
+<!-- verified: src/exabgp/application/healthcheck.py setargs() -->
 ### Healthcheck Enhancements
 
 New options:
@@ -515,7 +553,7 @@ New options:
 exabgp healthcheck --ip-ifname
 
 # Debounce flapping routes
-exabgp healthcheck --debounce 5
+exabgp healthcheck --debounce
 
 # Exact loopback interface label matching
 exabgp healthcheck --label-exact-match
@@ -575,11 +613,12 @@ cp /etc/exabgp/exabgp.conf /etc/exabgp/exabgp.conf.4.x.bak
 # - tcp.once → tcp.attempts (env var only, internal/debug)
 
 # Validate configuration (ExaBGP 5.x - BREAKING CHANGE)
-exabgp configuration validate /etc/exabgp/exabgp.conf
+exabgp validate /etc/exabgp/exabgp.conf
 
 # Note: --test flag from 4.x no longer exists in 5.x+
-# 4.x: exabgp --test /etc/exabgp/exabgp.conf
-# 5.x+: exabgp configuration validate /etc/exabgp/exabgp.conf
+# 4.x:  exabgp --test /etc/exabgp/exabgp.conf
+# 5.x:  exabgp validate /etc/exabgp/exabgp.conf
+# 6.x:  exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
 ### Step 3: Update JSON API Parsers
@@ -589,7 +628,7 @@ If using JSON encoder:
 ```python
 # Update AS-PATH parsing
 # OLD: as_path = data['attribute']['as-path']  # List[int]
-# NEW: as_path_str = data['attribute']['as-path']  # str
+# NEW: as_path_obj = data['attribute']['as-path']  # dict with element/value
 
 # Update BGP-LS field names
 # OLD: sr_capability_flags, interface-address, neighbor-address
@@ -631,7 +670,7 @@ exabgp /etc/exabgp/exabgp.conf
 tail -f /var/log/exabgp.log
 
 # Verify BGP sessions establish
-exabgpcli show neighbor summary
+exabgp-cli show neighbor summary
 ```
 
 ### Step 7: Validate API Programs
@@ -660,7 +699,7 @@ Only after thorough testing:
 
 ### Configuration Testing Checklist
 
-- [ ] Configuration syntax valid: `exabgp configuration validate /etc/exabgp/exabgp.conf` (5.x)
+- [ ] Configuration syntax valid: `exabgp validate /etc/exabgp/exabgp.conf` (5.x) or `exabgp configuration validate` (6.x)
 - [ ] No deprecated syntax (route refresh, not-a-fragment)
 - [ ] No Prefix-SID Type-2 or Type-4 usage
 - [ ] Hostname capability explicitly enabled if needed
@@ -703,7 +742,7 @@ pip install exabgp==4.2.22
 systemctl start exabgp
 
 # 5. Verify sessions
-exabgpcli show neighbor summary
+exabgp-cli show neighbor summary
 ```
 
 **Important**: Keep your 4.x configuration backed up until 5.0.0 is validated in production.
@@ -729,20 +768,21 @@ sudo apt install python3.9
 pip3.9 install exabgp==5.0.0
 ```
 
+<!-- verified: src/exabgp/bgp/message/update/attribute/aspath.py json() returns dict with element/value -->
 ### Issue 2: JSON Parser Fails on AS-PATH
 
 **Symptom**:
 ```python
-TypeError: 'str' object is not iterable
+TypeError: 'int' object is not subscriptable
 ```
 
-**Cause**: AS-PATH is now string, not array
+**Cause**: AS-PATH is now a structured object with segment types, not a flat array
 
 **Solution**:
 ```python
 # Update parser
-as_path_str = data['attribute']['as-path']  # str: "[ 65001 65002 ]"
-as_path = [int(asn) for asn in as_path_str.strip('[]').split()]
+as_path_obj = data['attribute']['as-path']  # dict: {"0": {"element": "as-sequence", "value": [65001]}}
+as_path = [asn for seg in as_path_obj.values() for asn in seg['value']]
 ```
 
 ### Issue 3: BGP-LS JSON Fields Missing

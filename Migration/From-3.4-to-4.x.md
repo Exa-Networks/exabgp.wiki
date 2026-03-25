@@ -646,7 +646,7 @@ exabgp version
 # Should show: ExaBGP 3.4.x
 
 # Check BGP sessions
-exabgpcli show neighbor summary
+exabgp-cli show neighbor summary
 ```
 
 ---
@@ -739,7 +739,7 @@ msg['neighbor']['message']['update']['announce']['ipv4 unicast']
 tail -f /var/log/exabgp.log
 
 # Check BGP session
-exabgpcli show neighbor 192.168.1.1
+exabgp-cli show neighbor 192.168.1.1
 
 # Check process is running
 ps aux | grep announce.py

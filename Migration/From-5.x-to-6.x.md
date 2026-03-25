@@ -286,7 +286,7 @@ The `exabgp-cli` tool has been significantly improved:
 
 ```bash
 # Start CLI
-exabgpcli
+exabgp-cli
 
 # Features:
 # - Intelligent tab completion for commands and neighbors
@@ -577,7 +577,7 @@ exabgp /etc/exabgp/exabgp.conf
 tail -f /var/log/exabgp.log
 
 # Verify BGP sessions establish
-exabgpcli peer show
+exabgp-cli peer show
 ```
 
 ### Step 8: Test Async Reactor
@@ -633,7 +633,7 @@ Only after thorough testing:
 - [ ] BGP sessions establish successfully
 - [ ] Routes announced correctly
 - [ ] Health checks work (if using healthcheck module)
-- [ ] CLI commands work (`exabgpcli`)
+- [ ] CLI commands work (`exabgp-cli`)
 - [ ] Monitoring/alerting still works
 
 ---
@@ -656,7 +656,7 @@ pip install exabgp==5.0.0
 systemctl start exabgp
 
 # 5. Verify sessions
-exabgpcli show neighbor summary
+exabgp-cli show neighbor summary
 ```
 
 **Important**: Keep your 5.x configuration backed up until 6.0.0 is validated in production.

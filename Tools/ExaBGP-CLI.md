@@ -12,7 +12,7 @@ The ExaBGP command-line interface (CLI) provides tools for running, testing, and
 - [Configuration Migration (6.0.0+)](#configuration-migration-600)
 - [Environment Variables](#environment-variables)
 - [Interactive Mode](#interactive-mode)
-- [Enhanced CLI (exabgpcli 6.0.0+)](#enhanced-cli-exabgpcli-600)
+- [Enhanced CLI (exabgp-cli 6.0.0+)](#enhanced-cli-exabgp-cli-600)
 - [Operational Commands](#operational-commands)
 - [Debugging Options](#debugging-options)
 - [Best Practices](#best-practices)
@@ -533,9 +533,9 @@ mkfifo /var/run/exabgp/commands
 echo "announce route 198.51.100.0/24 next-hop self" > /var/run/exabgp/commands
 ```
 
-## Enhanced CLI (exabgpcli 6.0.0+)
+## Enhanced CLI (exabgp-cli 6.0.0+)
 
-ExaBGP 6.0.0 significantly improves the `exabgpcli` interactive command-line tool.
+ExaBGP 6.0.0 significantly improves the `exabgp-cli` interactive command-line tool.
 
 ### Features
 
@@ -546,23 +546,23 @@ ExaBGP 6.0.0 significantly improves the `exabgpcli` interactive command-line too
 - **Inline Help** - Press `?` for context-sensitive help
 - **Graceful Signal Handling** - Clean exit with Ctrl+C
 
-### Starting exabgpcli
+### Starting exabgp-cli
 
 ```bash
 # Connect to running ExaBGP (default socket)
-exabgpcli
+exabgp-cli
 
 # Connect with specific pipe name
-exabgpcli --pipename my-instance
+exabgp-cli --pipename my-instance
 
 # Show help
-exabgpcli --help
+exabgp-cli --help
 ```
 
 ### Interactive Commands
 
 ```bash
-$ exabgpcli
+$ exabgp-cli
 ExaBGP CLI - Type '?' for help, TAB for completion
 
 # Show daemon status
@@ -624,7 +624,7 @@ ExaBGP 6.0.0 supports multiple CLI instances with different named pipes:
 exabgp --pipename production /etc/exabgp/exabgp.conf
 
 # Connect with that pipe name
-exabgpcli --pipename production
+exabgp-cli --pipename production
 ```
 
 ### Transport Options
@@ -633,10 +633,10 @@ The CLI supports both Unix sockets (preferred) and named pipes:
 
 ```bash
 # Unix socket (default, faster)
-exabgpcli
+exabgp-cli
 
 # Named pipe (legacy compatibility)
-exabgpcli --transport pipe
+exabgp-cli --transport pipe
 ```
 
 ---

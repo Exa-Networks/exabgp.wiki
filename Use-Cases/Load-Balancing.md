@@ -1116,7 +1116,7 @@ import subprocess
 def check_bgp_session():
     """Verify BGP session is established"""
     result = subprocess.run(
-        ['exabgpcli', 'show', 'neighbor', 'summary'],
+        ['exabgp-cli', 'show', 'neighbor', 'summary'],
         capture_output=True
     )
     return b'Established' in result.stdout

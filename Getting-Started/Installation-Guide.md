@@ -510,18 +510,21 @@ pip show exabgp
 ### Test Configuration Syntax
 
 ```bash
-# ExaBGP 5.x and 6.x
+# ExaBGP 5.x
+exabgp validate /etc/exabgp/exabgp.conf
+
+# ExaBGP 6.x
 exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Check exit code
 echo $?
 # 0 = valid configuration (no output)
-# 1 = invalid configuration (error messages printed)
+# 1 = invalid configuration (error messages printed to stderr)
 ```
 
 **Note:** The `validate` command produces no output on success, only sets exit code to 0. Errors are printed to stderr.
 
-**ExaBGP 4.x:** Use `exabgp configuration validate /etc/exabgp/exabgp.conf`
+**ExaBGP 4.x:** Use `exabgp --test /etc/exabgp/exabgp.conf`
 
 ### Install Shell Completion (ExaBGP 6.0.0+)
 

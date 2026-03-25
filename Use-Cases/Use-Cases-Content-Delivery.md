@@ -476,7 +476,7 @@ NEXT_HOP = "10.0.0.1"  # Loopback IP, always available
 **Debugging**:
 ```bash
 # Check BGP convergence time
-time exabgpcli neighbor 192.0.2.1 show routes
+time exabgp-cli neighbor 192.0.2.1 show routes
 
 # Check route propagation
 traceroute -n 1.2.3.4
@@ -494,7 +494,7 @@ traceroute -n 1.2.3.4
 **Debugging**:
 ```bash
 # Verify communities are sent
-exabgpcli neighbor 192.0.2.1 advertised-routes
+exabgp-cli neighbor 192.0.2.1 advertised-routes
 
 # Check router community configuration
 # show ip bgp community 65000:1
