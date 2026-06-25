@@ -684,9 +684,9 @@ family {
 ## See Also
 
 - [Configuration Syntax](../Configuration/Configuration-Syntax) - ExaBGP configuration reference
-- [BGP-LS Overview](../Address-Families/BGP-LS/Overview) - BGP Link-State for topology collection
-- [IPv4 Unicast](../Address-Families/IPv4/Unicast) - IPv4 unicast routing
-- [IPv6 Unicast](../Address-Families/IPv6/Unicast) - IPv6 unicast routing
+- [BGP-LS Overview](BGP-LS-Overview) - BGP Link-State for topology collection
+- [IPv4 Unicast](IPv4-Unicast) - IPv4 unicast routing
+- [IPv6 Unicast](IPv6-Unicast) - IPv6 unicast routing
 - [RFC 4456](https://www.rfc-editor.org/rfc/rfc4456.html) - BGP Route Reflection
 - [RFC 2796](https://www.rfc-editor.org/rfc/rfc2796.html) - BGP Route Reflection (Historic)
 

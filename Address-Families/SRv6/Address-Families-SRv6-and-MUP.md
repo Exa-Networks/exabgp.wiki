@@ -616,7 +616,7 @@ show route protocol bgp table inet6.3
 
 ### Address Families
 - [Address Families Overview](../Address-Families-Overview)
-- [IPv6 Unicast](../IPv6/Unicast)
+- [IPv6 Unicast](IPv6-Unicast)
 - [Segment Routing Feature](../../Features/Segment-Routing)
 
 ### Use Cases
@@ -634,7 +634,7 @@ show route protocol bgp table inet6.3
 - [Text API Reference](../../API/Text-API-Reference)
 
 ### Reference
-- [RFC Support](../../RFC-SUPPORT)
+- [RFC Support](RFC-Information)
 - RFC 8986 - SRv6 Network Programming
 - RFC 9514 - BGP-LS Extensions for SR BGP EPE
 - [Attribute Reference](../../Reference/Attribute-Reference)

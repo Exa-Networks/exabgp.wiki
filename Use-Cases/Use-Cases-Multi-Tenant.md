@@ -470,8 +470,8 @@ while True:
 ## See Also
 
 ### Address Families
-- [L3VPN Overview](../Address-Families/L3VPN/Overview)
-- [EVPN Overview](../Address-Families/EVPN/Overview)
+- [L3VPN Overview](L3VPN-Overview)
+- [EVPN Overview](EVPN-Overview)
 - [RT-Constraint](../Address-Families/RT-Constraint)
 
 ### Related Use Cases

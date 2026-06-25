@@ -473,9 +473,9 @@ while True:
 ## See Also
 
 ### Address Families
-- [L3VPN Overview](../Address-Families/L3VPN/Overview)
-- [IPv4 Unicast](../Address-Families/IPv4/Unicast)
-- [IPv6 Unicast](../Address-Families/IPv6/Unicast)
+- [L3VPN Overview](L3VPN-Overview)
+- [IPv4 Unicast](IPv4-Unicast)
+- [IPv6 Unicast](IPv6-Unicast)
 
 ### Related Use Cases
 - [Enterprise WAN](Use-Cases-Enterprise-WAN)

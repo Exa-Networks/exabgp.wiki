@@ -109,7 +109,7 @@ BGP Peer → Receive Route → Send to External Process → [External Process De
 
 **Implication:** If you want routes installed in the kernel, **you** must write code to call `ip route add`.
 
-**See also:** [RFC Support - No RIB/FIB Manipulation](RFC-SUPPORT)
+**See also:** [RFC Support - No RIB/FIB Manipulation](RFC-Information)
 
 ---
 

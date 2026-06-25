@@ -541,9 +541,9 @@ Secure DCI links:
 ## See Also
 
 ### Address Families
-- [EVPN Overview](../Address-Families/EVPN/Overview)
-- [VPLS Overview](../Address-Families/VPLS/Overview)
-- [L3VPN Overview](../Address-Families/L3VPN/Overview)
+- [EVPN Overview](EVPN-Overview)
+- [VPLS Overview](VPLS-Overview)
+- [L3VPN Overview](L3VPN-Overview)
 
 ### Related Use Cases
 - [Data Center Fabrics](Use-Cases-Data-Center-Fabrics)

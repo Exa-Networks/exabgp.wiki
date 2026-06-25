@@ -693,7 +693,7 @@ The routing table containing all routes learned by BGP. Separate from FIB (forwa
 
 **ExaBGP does NOT manipulate RIB/FIB.** It only speaks the BGP protocol. External processes must install routes into the OS routing table.
 
-**See also:** [RFC Support](RFC-SUPPORT)
+**See also:** [RFC Support](RFC-Information)
 
 ---
 
@@ -1010,7 +1010,7 @@ withdraw route 10.0.0.0/24
 
 ### RFCs
 - [RFC Compliance](RFC-Information) - Complete RFC list
-- [RFC Support](RFC-SUPPORT) - Implementation status
+- [RFC Support](RFC-Information) - Implementation status
 
 ### Examples
 - [Examples Index](Examples-Index) - Browse all 86 examples

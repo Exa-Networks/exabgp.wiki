@@ -473,9 +473,9 @@ neighbor 10.0.0.1 {
 ## See Also
 
 ### Address Families
-- [BGP-LS Overview](../Address-Families/BGP-LS/Overview)
-- [IPv4 Unicast](../Address-Families/IPv4/Unicast)
-- [IPv6 Unicast](../Address-Families/IPv6/Unicast)
+- [BGP-LS Overview](BGP-LS-Overview)
+- [IPv4 Unicast](IPv4-Unicast)
+- [IPv6 Unicast](IPv6-Unicast)
 
 ### Related Use Cases
 - [SDN Integration](SDN-Integration)

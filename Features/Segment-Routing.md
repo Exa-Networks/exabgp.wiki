@@ -894,7 +894,7 @@ INFO     SRv6 Endpoint Behavior: End.X (0x05)
 
 ### ExaBGP Documentation
 
-- [RFC Support](RFC-SUPPORT) - All implemented RFCs
+- [RFC Support](RFC-Information) - All implemented RFCs
 - [RFC Information](RFC-Information) - Detailed RFC implementation list
 
 ### Implementation

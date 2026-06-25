@@ -810,7 +810,7 @@ refresher.request_refresh("ipv4", "unicast")
 
 ### ExaBGP Documentation
 
-- [RFC Support](RFC-SUPPORT) - All implemented RFCs
+- [RFC Support](RFC-Information) - All implemented RFCs
 - [RFC Information](RFC-Information) - Detailed RFC implementation list
 
 ### Implementation

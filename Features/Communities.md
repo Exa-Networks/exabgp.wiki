@@ -1240,7 +1240,7 @@ grep -i "large" /var/log/exabgp.log
 
 ### ExaBGP Documentation
 
-- [RFC Support](RFC-SUPPORT) - All implemented RFCs
+- [RFC Support](RFC-Information) - All implemented RFCs
 - [RFC Information](RFC-Information) - Detailed RFC implementation
 
 ### Implementation

@@ -511,10 +511,10 @@ neighbor 10.2.0.1 {
 - [Load Balancing](Load-Balancing)
 
 ### Address Families
-- [IPv4 Unicast](../Address-Families/IPv4/Unicast)
+- [IPv4 Unicast](IPv4-Unicast)
 - [IPv4 Multicast](../Address-Families/Multicast/IPv4-Multicast)
 - [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview)
-- [L3VPN Overview](../Address-Families/L3VPN/Overview)
+- [L3VPN Overview](L3VPN-Overview)
 
 ### Configuration
 - [Configuration Syntax](../Configuration/Configuration-Syntax)

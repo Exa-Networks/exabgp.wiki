@@ -491,7 +491,7 @@ while True:
 ### Address Families
 - [IPv4 Multicast](../Address-Families/Multicast/IPv4-Multicast)
 - [IPv6 Multicast](../Address-Families/Multicast/IPv6-Multicast)
-- [L3VPN Overview](../Address-Families/L3VPN/Overview)
+- [L3VPN Overview](L3VPN-Overview)
 
 ### Related Use Cases
 - [Content Delivery](Use-Cases-Content-Delivery)

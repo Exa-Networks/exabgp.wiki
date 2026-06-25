@@ -607,7 +607,7 @@ ack = true          # Enable command acknowledgment (5.x/main only)
 encoder = text      # Default encoder: text or json
 ```
 
-**See also:** [Directives Reference](Directives-Reference#exabgpapi)
+**See also:** [Directives Reference](Directives-Reference#api-directives)
 
 ---
 

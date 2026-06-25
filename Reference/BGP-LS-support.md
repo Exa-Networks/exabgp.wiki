@@ -6,7 +6,7 @@ This page has been superseded by the comprehensive BGP-LS documentation.
 
 Please refer to the current BGP-LS documentation:
 
-**[Address Families / BGP-LS / Overview](../Address-Families/BGP-LS/Overview)**
+**[Address Families / BGP-LS / Overview](BGP-LS-Overview)**
 
 ## What is BGP-LS?
 
@@ -35,7 +35,7 @@ The new BGP-LS documentation includes:
 ## Quick Links
 
 ### BGP-LS Documentation
-- [BGP-LS Overview](../Address-Families/BGP-LS/Overview) - Main documentation
+- [BGP-LS Overview](BGP-LS-Overview) - Main documentation
 - [Address Families Overview](../Address-Families/Address-Families-Overview) - All supported address families
 
 ### Related Use Cases
@@ -58,7 +58,7 @@ BGP-LS is defined in:
 - **RFC 7752**: North-Bound Distribution of Link-State and Traffic Engineering (TE) Information Using BGP
 
 See also:
-- [RFC Support](../RFC-SUPPORT) - All implemented RFCs
+- [RFC Support](RFC-Information) - All implemented RFCs
 - [RFC Information](../RFC-Information) - Detailed RFC implementation list
 
 ## ExaBGP and BGP-LS
@@ -90,7 +90,7 @@ This page was previously used for BGP-LS reference. The documentation has been r
 ### Advanced Topics
 - [Segment Routing](../Features/Segment-Routing) - SR-MPLS and SRv6
 - [Traffic Engineering](../Use-Cases/Traffic-Engineering) - TE strategies
-- [EVPN Overview](../Address-Families/EVPN/Overview) - EVPN for data centers
+- [EVPN Overview](EVPN-Overview) - EVPN for data centers
 
 ---
 

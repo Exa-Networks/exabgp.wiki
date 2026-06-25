@@ -481,9 +481,9 @@ neighbor 10.0.0.1 {
 ## See Also
 
 ### Address Families
-- [VPLS Overview](../Address-Families/VPLS/Overview)
-- [EVPN Overview](../Address-Families/EVPN/Overview)
-- [L3VPN Overview](../Address-Families/L3VPN/Overview)
+- [VPLS Overview](VPLS-Overview)
+- [EVPN Overview](EVPN-Overview)
+- [L3VPN Overview](L3VPN-Overview)
 
 ### Related Use Cases
 - [Service Provider VPN](Use-Cases-Service-Provider-VPN)
