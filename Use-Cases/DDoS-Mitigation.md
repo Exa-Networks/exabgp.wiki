@@ -186,8 +186,9 @@ ExaBGP can integrate with various DDoS detection systems:
 **Turnkey Commercial DDoS Solutions:**
 - **[FastNetMon Advanced](https://fastnetmon.com/)** - Enterprise DDoS detection and mitigation platform
 - **[Wanguard](https://www.andrisoft.com/products/wanguard)** by Andrisoft - Complete DDoS protection solution with ExaBGP integration via BGP Connector
+- **[FlowTriq](https://flowtriq.com/)** - Sub-second DDoS detection with platform-driven BGP FlowSpec + RTBH (ExaBGP supported); paid service, account required
 
-> 💡 **Note**: Both turnkey solutions offer comprehensive DDoS protection with management interfaces, reporting, and automated mitigation workflows. Wanguard integrates with ExaBGP through its [BGP Connector component](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html), supporting RTBH, FlowSpec, and traffic scrubbing.
+> 💡 **Note**: These turnkey solutions offer comprehensive DDoS protection with management interfaces, reporting, and automated mitigation workflows. Wanguard integrates with ExaBGP through its [BGP Connector component](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html), supporting RTBH, FlowSpec, and traffic scrubbing. FlowTriq's on-node agent [`ftagent`](https://github.com/Flowtriq/ftagent) does detection plus host-local mitigation; its FlowSpec/RTBH tier (which can target ExaBGP) is orchestrated server-side by the Flowtriq platform. (Its free, MIT-licensed [`ftagent-lite`](https://github.com/Flowtriq/ftagent-lite) is detection-only, with no mitigation or BGP output.)
 
 **Flow Analysis Tools** (for custom detection):
 - **Akvorado** - Flow collector and visualizer (can feed custom detection logic)
@@ -196,99 +197,7 @@ ExaBGP can integrate with various DDoS detection systems:
 
 ---
 
-### Option 1: FastNetMon Community
-
-**FastNetMon Community** is an open-source DDoS detection system with native ExaBGP integration.
-
-#### Architecture
-
-```
-FastNetMon → sFlow/NetFlow → Analysis → ExaBGP API → FlowSpec
-```
-
-#### Configuration
-
-**FastNetMon config** (`/etc/fastnetmon.conf`):
-
-```bash
-# Enable ExaBGP integration
-enable_ban_for_tcp_syn_flood = on
-enable_ban_for_udp_flood = on
-enable_ban_for_icmp_flood = on
-
-# ExaBGP FlowSpec
-exabgp = on
-exabgp_flow_spec_announces = on
-exabgp_command_pipe = /var/run/exabgp.cmd
-
-# Thresholds
-ban_for_pps = on
-threshold_pps = 20000
-ban_for_bandwidth = on
-threshold_mbps = 1000
-```
-
-**ExaBGP config** (`/etc/exabgp/exabgp.conf`):
-
-```ini
-neighbor 192.168.1.1 {
-    router-id 192.168.1.2;
-    local-address 192.168.1.2;
-    local-as 65001;
-    peer-as 65000;
-
-    family {
-        ipv4 flow;
-    }
-
-    api {
-        processes [ fastnetmon ];
-    }
-}
-
-process fastnetmon {
-    run /etc/exabgp/api/fastnetmon.py;
-    encoder text;
-}
-```
-
-**Integration script** (`/etc/exabgp/api/fastnetmon.py`):
-
-```python
-#!/usr/bin/env python3
-"""
-FastNetMon integration for ExaBGP FlowSpec
-Reads attack notifications and generates FlowSpec rules
-"""
-import sys
-import time
-import os
-
-# Named pipe from FastNetMon
-PIPE_PATH = "/var/run/exabgp.cmd"
-
-def read_fastnetmon_commands():
-    """Read FlowSpec commands from FastNetMon pipe"""
-    if not os.path.exists(PIPE_PATH):
-        os.mkfifo(PIPE_PATH)
-
-    while True:
-        with open(PIPE_PATH, 'r') as pipe:
-            for line in pipe:
-                command = line.strip()
-                if command:
-                    # Forward to ExaBGP
-                    sys.stdout.write(command + "\n")
-                    sys.stdout.flush()
-                    sys.stderr.write(f"[FASTNETMON] {command}\n")
-
-time.sleep(2)
-read_fastnetmon_commands()
-```
-
----
-
-### Option 3: Custom Detection
+### Option 1: Custom Detection
 
 **Build your own detection system:**
 
@@ -438,7 +347,101 @@ while True:
 
 ---
 
-### Option 2: Wanguard Integration
+### Option 2: FastNetMon Community
+
+**FastNetMon Community** is an open-source DDoS detection system with native ExaBGP integration.
+
+#### Architecture
+
+```
+FastNetMon → sFlow/NetFlow → Analysis → ExaBGP API → FlowSpec
+```
+
+#### Configuration
+
+**FastNetMon config** (`/etc/fastnetmon.conf`):
+
+```bash
+# Enable ExaBGP integration
+enable_ban_for_tcp_syn_flood = on
+enable_ban_for_udp_flood = on
+enable_ban_for_icmp_flood = on
+
+# ExaBGP FlowSpec
+exabgp = on
+exabgp_flow_spec_announces = on
+exabgp_command_pipe = /var/run/exabgp.cmd
+
+# Thresholds
+ban_for_pps = on
+threshold_pps = 20000
+ban_for_bandwidth = on
+threshold_mbps = 1000
+```
+
+**ExaBGP config** (`/etc/exabgp/exabgp.conf`):
+
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 flow;
+    }
+
+    api {
+        processes [ fastnetmon ];
+    }
+}
+
+process fastnetmon {
+    run /etc/exabgp/api/fastnetmon.py;
+    encoder text;
+}
+```
+
+**Integration script** (`/etc/exabgp/api/fastnetmon.py`):
+
+```python
+#!/usr/bin/env python3
+"""
+FastNetMon integration for ExaBGP FlowSpec
+Reads attack notifications and generates FlowSpec rules
+"""
+import sys
+import time
+import os
+
+# Named pipe from FastNetMon
+PIPE_PATH = "/var/run/exabgp.cmd"
+
+def read_fastnetmon_commands():
+    """Read FlowSpec commands from FastNetMon pipe"""
+    if not os.path.exists(PIPE_PATH):
+        os.mkfifo(PIPE_PATH)
+
+    while True:
+        with open(PIPE_PATH, 'r') as pipe:
+            for line in pipe:
+                command = line.strip()
+                if command:
+                    # Forward to ExaBGP
+                    sys.stdout.write(command + "\n")
+                    sys.stdout.flush()
+                    sys.stderr.write(f"[FASTNETMON] {command}\n")
+
+time.sleep(2)
+read_fastnetmon_commands()
+```
+
+> 💡 **Note**: The Community edition announces *blocked host IPs* (blackhole/RTBH style) via ExaBGP or GoBGP. Native **BGP FlowSpec** mitigation (granular match on ports, protocols, TCP flags) is a feature of the commercial **[FastNetMon Advanced](https://fastnetmon.com/docs-fnm-advanced/fastnetmon-bgp-flow-spec-configuration/)** edition.
+
+---
+
+### Option 3: Wanguard Integration
 
 **Wanguard** by Andrisoft offers turnkey DDoS protection with ExaBGP integration via its BGP Connector component.
 
@@ -488,6 +491,59 @@ Mitigation can also be triggered manually via Wanguard's REST API or console int
 - **[Wanguard BGP Connector Documentation](https://docs.andrisoft.com/wanguard/8.4/Configuration__Components__BGP_Connector.html)** - Official configuration guide
 - **[Wanguard Product Information](https://www.andrisoft.com/products/wanguard)** - Features and capabilities
 - **[Andrisoft Support](https://www.andrisoft.com/support)** - Technical support resources
+
+---
+
+### Option 4: FlowTriq Integration
+
+**[FlowTriq](https://flowtriq.com/)** is a commercial DDoS detection and mitigation platform. Its on-node agent ([`ftagent`](https://github.com/Flowtriq/ftagent)) does packet-level detection and reports incidents to the Flowtriq cloud; the platform then orchestrates mitigation, of which **BGP FlowSpec and RTBH via ExaBGP is one tier**.
+
+> ⚠️ **Account required**: `ftagent` is the on-node agent for the paid Flowtriq service and needs a Flowtriq account/API key (`pip install ftagent`).
+
+> 🔬 **Where ExaBGP fits (verified against the agent source)**: The open-source `ftagent` code does **not** contain any ExaBGP/FlowSpec logic. On attack it opens an incident with the Flowtriq API and executes mitigation **commands the server returns** (`pending_commands`), restricted to host-local actions: iptables/nftables, whitelisted sysctl, and local `ip route … blackhole` null-routes. **BGP FlowSpec/RTBH (including the ExaBGP adapter) is a server-side feature of the Flowtriq control plane, not the published agent.** How Flowtriq's backend talks to ExaBGP is not in the public repo; per [their docs](https://flowtriq.com/blog/exabgp-rtbh-configuration) it is a webhook-style integration.
+
+#### Architecture
+
+```
+ftagent (detection + local mitigation) ──► Flowtriq cloud (control plane)
+                                                  │  BGP FlowSpec / RTBH tier
+                                                  ▼
+                                          ExaBGP ──► Edge Routers
+```
+
+#### Mitigation Tiers (per Flowtriq docs)
+
+1. **Local firewall** - iptables/nftables, sysctl, source blocking (applied on the host by `ftagent`)
+2. **BGP FlowSpec** - flow-spec rules pushed to upstream routers via ExaBGP, GoBGP, BIRD 2, or FRRouting
+3. **BGP RTBH** - remote-triggered blackhole for volumetric attacks
+4. **Cloud scrubbing** - divert to Cloudflare Magic Transit, OVH, Hetzner, AWS Shield, etc.
+
+> Tiers 2–4 are driven by the Flowtriq platform, not the on-node agent.
+
+#### Connecting Flowtriq to ExaBGP
+
+Flowtriq's FlowSpec/RTBH tier reaches your network through a BGP speaker. To wire it to ExaBGP, use Flowtriq's generic **Webhook** adapter pointed at an HTTP receiver that translates events into ExaBGP commands. ExaBGP ships a ready-to-use example you can point it at:
+
+- **Config:** `etc/exabgp/api-ddos-flowspec.conf`
+- **Receiver:** `etc/exabgp/run/api-ddos-flowspec.run` (binds `127.0.0.1:5000` by default; set `WEBHOOK_BIND`, `WEBHOOK_PORT` and `API_KEY` to expose/authenticate it)
+- **Guide:** [`doc/ddos-flowspec.md`](https://github.com/Exa-Networks/exabgp/blob/main/doc/ddos-flowspec.md)
+
+This receiver accepts a FlowSpec-oriented payload (`action` of `mitigate`/`clear` plus `source`/`destination`/`protocol`/`port` match fields) and builds a surgical `announce flow route`:
+
+```json
+{"action":"mitigate","destination":"198.51.100.0/24","protocol":"udp","source_port":53}
+{"action":"clear","destination":"198.51.100.0/24","protocol":"udp","source_port":53}
+```
+
+You must align the two schemas: configure Flowtriq's Webhook adapter (or adapt the field mapping in `api-ddos-flowspec.run`) so its payload matches what the receiver expects. Flowtriq's documented RTBH webhook payload differs (e.g. `{"action":"announce","target_ip":"…"}`), so expect to map fields.
+
+> 💡 **Free tier (detection only)**: [`ftagent-lite`](https://github.com/Flowtriq/ftagent-lite) (MIT, no account) is **monitoring only**, verified from its single-file source. It prints traffic stats to stdout (`--json`) and has **no mitigation, BGP, FlowSpec, RTBH, or webhook output**. To drive ExaBGP with it, pipe its JSON into your own controller script, i.e. the [Custom Detection](#option-1-custom-detection) pattern above.
+
+#### Additional Resources
+
+- **[FlowTriq ExaBGP RTBH Configuration Guide](https://flowtriq.com/blog/exabgp-rtbh-configuration)** - Step-by-step integration
+- **[FlowTriq Features](https://flowtriq.com/features)** - Detection capabilities and PCAP forensics
+- **[FastNetMon vs Wanguard vs FlowTriq](https://flowtriq.com/blog/fastnetmon-vs-wanguard-vs-flowtriq)** - Comparison
 
 ---
 
