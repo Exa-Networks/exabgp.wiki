@@ -168,7 +168,7 @@ This directory contains comprehensive research and knowledge gathered from exter
 - Production-ready vs experimental status
 - Major players: BIRD, FRRouting, ExaBGP, GoBGP, OpenBGPD
 - Emerging: RustyBGP, bio-routing, CoreBGP
-- Specialized: freeRouter (Java), YABGP (analysis), pmacct (monitoring)
+- Specialized: freertr (Java), YABGP (analysis), pmacct (monitoring)
 - Historical evolution (GNU Zebra → Quagga → FRRouting)
 - Decision matrix by use case
 

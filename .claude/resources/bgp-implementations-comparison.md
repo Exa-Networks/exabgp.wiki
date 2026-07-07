@@ -1,6 +1,7 @@
 # Open Source BGP Implementations - Comprehensive Comparison
 
 > **Compiled**: 2025-11-09
+> **Updated**: 2026-07-07 (speed ranking corrected; freertr naming; added Ze and rustbgpd)
 > **Purpose**: Complete catalog of open source BGP implementations across all languages
 > **Sources**: ExaBGP wiki + web research + performance benchmarks
 >
@@ -130,9 +131,9 @@ This document catalogs all known open source BGP implementations, their characte
 - No RIB/FIB manipulation
 
 **Performance**:
-- Slower than compiled implementations (Python)
-- Not designed for full routing table
-- Efficient for route injection/collection
+- **Slowest by far, together with YABGP** (both are Python)
+- Not designed to hold a full routing table
+- Efficient for route injection/collection, not full-table convergence
 - Lightweight resource usage
 
 **Use Cases**:
@@ -145,7 +146,7 @@ This document catalogs all known open source BGP implementations, their characte
 - Route monitoring
 
 **Strengths**:
-- ✅ **Only open source FlowSpec implementation**
+- ✅ **Pioneered open source FlowSpec** (first implementation; now also in GoBGP, FRR, BIRD, and others)
 - ✅ Simple API (any language)
 - ✅ Easy deployment (Python only)
 - ✅ Flexible and scriptable
@@ -179,9 +180,9 @@ This document catalogs all known open source BGP implementations, their characte
 - Cloud-native design
 
 **Performance**:
-- **Slowest of major implementations**
+- Slow among the compiled daemons, but **faster than freertr and the Python tools (ExaBGP, YABGP)**
 - Can use multiple cores
-- 24 seconds vs. 3-4 seconds for others (receiving routes)
+- 24 seconds vs. 3-4 seconds for BIRD/FRR (receiving a full table)
 - ~2x more memory than BIRD/FRR
 - High CPU usage
 
@@ -200,7 +201,7 @@ This document catalogs all known open source BGP implementations, their characte
 - ✅ Multi-core support
 
 **Weaknesses**:
-- ❌ **Significantly slower** than alternatives
+- ❌ Slower than BIRD/FRR (though faster than freertr and the Python tools)
 - ❌ High memory usage
 - ❌ High CPU usage
 
@@ -359,6 +360,55 @@ This document catalogs all known open source BGP implementations, their characte
 
 ---
 
+### 🆕 **Ze** ⭐⭐⭐⭐
+
+**Language**: Go
+**URL**: https://ze-software.net/
+**GitHub**: https://github.com/ze-software/ze
+**Status**: Pre-release (active development, 2026)
+
+**Description**: An open, programmable network OS for Linux built around a native, high-performance BGP engine, with OSPF, IS-IS and MPLS in the routing core. Designed by an author with a decade of ExaBGP experience as a performant path forward for ExaBGP users, and built rapidly with AI coding assistants.
+
+**Key Features**:
+- Native Go BGP engine (IPv4/IPv6 unicast, multicast, VPN, EVPN, FlowSpec, and more)
+- OSPF, IS-IS, MPLS routing core
+- YANG-based configuration with commit/rollback
+- SSH CLI (with diff/commit) and web workbench UI
+- Looking glass, Prometheus telemetry, gNMI/OpenConfig
+- RPKI validation, graceful restart
+- Modular plugin architecture (Go modules or external processes)
+- MCP server integration for AI assistants
+- Zero-copy wire optimizations for performance
+
+**ExaBGP Compatibility**:
+- Existing ExaBGP plugins run unchanged via a bridge
+- `ze config migrate` converts ExaBGP configuration
+- Positioned as a migration target for ExaBGP deployments
+
+**Deployment**:
+- Runs on any Linux distro (systemd or other process manager)
+- Dedicated bootable image built with gokrazy for appliance-style hardware
+
+**Performance**:
+- Compiled Go with zero-copy wire handling; designed for performance
+- No independent third-party benchmarks published yet (pre-release)
+
+**Strengths**:
+- ✅ Full network OS, not just a BGP tool
+- ✅ Native ExaBGP config/plugin migration path
+- ✅ Modern operator tooling (CLI, web UI, telemetry)
+- ✅ Extensive automated testing (12,800+ unit, 900+ functional, 57 fuzz targets)
+- ✅ Compiled performance (Go) vs. the Python tools
+
+**Weaknesses**:
+- ❌ Not yet released; APIs and config syntax may still change
+- ❌ Limited operational mileage so far
+- ❌ Some advanced features still incomplete
+
+**Recommendation**: ⭐⭐⭐⭐ Promising performant successor for ExaBGP users; watch for the first release before production use
+
+---
+
 ## 🐍 Python Implementations
 
 ### 9. **YABGP** ⭐⭐⭐
@@ -393,6 +443,7 @@ This document catalogs all known open source BGP implementations, their characte
 **Weaknesses**:
 - ❌ Not designed for production routing
 - ❌ Limited feature set
+- ❌ **Among the slowest, with ExaBGP** (both are Python)
 
 **Recommendation**: ⭐⭐⭐ Good for analysis and testing
 
@@ -548,6 +599,48 @@ This document catalogs all known open source BGP implementations, their characte
 
 ---
 
+### 🆕 **rustbgpd** ⭐⭐⭐
+
+**Language**: Rust
+**URL**: https://github.com/lance0/rustbgpd
+**Author**: Lance (lance0)
+**Status**: Public alpha (v0.50.0, 2026)
+
+**Description**: "An API-first BGP daemon in Rust for programmable route-server and control-plane use cases." Targets data-center fabrics, IXP route servers, and automation-heavy control planes, favouring gRPC APIs over a traditional CLI (no daemon restart to change peers, policy, or inject routes).
+
+**Key Features**:
+- API-first: eleven native gRPC v1 services, gNMI/OpenConfig telemetry, transaction-backed config
+- Address families: IPv4/IPv6 unicast, VPNv4/VPNv6 (route-reflector/controller feed), BGP-LS, EVPN/VXLAN (alpha), labeled-unicast, FlowSpec, RT-Constrain (SAFI 132), Add-Path
+- Graceful Restart / LLGR
+- RPKI/RTR validation and ASPA path verification
+- BFD, BMP (RFC 7854/8671/9069), MRT dumps
+- RFC 9107 Optimal Route Reflection (ORR) with SPF topology computation
+- Update-group fanout optimization (~28x convergence speedup at scale)
+- Typed, compiled policy language (`.rpol`) with per-term hit counters
+
+**Architecture**:
+- Single-owner routing state, no locks; bounded inter-task channels
+- Pure BGP FSM with explicit per-family boundaries
+
+**Performance**:
+- Rust, lockless, multicore-friendly; designed for fast convergence
+- Interop-tested against FRR 10.3.1, GoBGP and BIRD; no independent speed benchmarks published yet
+
+**Strengths**:
+- ✅ Rust memory safety and performance
+- ✅ API-first control plane (gRPC + gNMI), no restarts to reconfigure
+- ✅ Broad address-family coverage for its age
+- ✅ RFC 9107 ORR (uncommon among OSS daemons)
+
+**Weaknesses**:
+- ❌ Public alpha; config/gRPC API may break between minor versions
+- ❌ EVPN/VXLAN still alpha
+- ❌ Narrow scope by design (not a full multi-protocol router)
+
+**Recommendation**: ⭐⭐⭐ Interesting modern, API-first route-server / control-plane daemon; alpha status
+
+---
+
 ## 💎 Ruby Implementations
 
 ### 15. **BGPFeeder** ⭐⭐⭐
@@ -597,14 +690,13 @@ This document catalogs all known open source BGP implementations, their characte
 
 ## ☕ Java Implementation
 
-### 17. **freeRouter** ⭐⭐⭐⭐
+### 17. **freertr** ⭐⭐⭐⭐
 
 **Language**: Java
 **URL**: http://www.freertr.org/
-**Download**: http://freerouter.nop.hu/
 **Status**: Active
 
-**Description**: Free, open source router OS process made by network/software engineers. Independent of underlying OS capabilities since it handles packets itself.
+**Description**: Free, open source router OS process made by network/software engineers (the project's own name is *freertr*, sometimes written freeRouter). Independent of underlying OS capabilities since it handles packets itself.
 
 **Key Features**:
 - Full routing protocol suite
@@ -618,6 +710,7 @@ This document catalogs all known open source BGP implementations, their characte
 **Performance**:
 - Handles packets in userspace
 - DPDK acceleration available
+- Slower than GoBGP, but faster than the Python tools (ExaBGP, YABGP)
 
 **Use Cases**:
 - Network simulation
@@ -838,10 +931,13 @@ This document catalogs all known open source BGP implementations, their characte
 
 1. **BIRD** - ⚡⚡⚡⚡⚡ Fastest
 2. **FRR** - ⚡⚡⚡⚡ Very fast (25% slower than BIRD)
-3. **RustyBGP** - ⚡⚡⚡ Moderate (but improving)
+3. **RustyBGP** - ⚡⚡⚡ Moderate (multicore, improving)
 4. **OpenBGPD** - ⚡⚡ Slow (2-3x slower than BIRD, >10 neighbors)
-5. **GoBGP** - ⚡ Very slow (24s vs 3-4s)
-6. **ExaBGP** - ⚡ Python overhead (not designed for full table)
+5. **GoBGP** - ⚡⚡ Slow (24s vs 3-4s), but faster than freertr and the Python tools
+6. **freertr** - ⚡ Slower than GoBGP (Java)
+7. **ExaBGP** and **YABGP** - 🐢 Slowest by far (both Python; not designed for a full table)
+
+> **Ze** (Go) and **rustbgpd** (Rust) are compiled and designed for performance, but have no independent third-party benchmarks yet (pre-release / alpha), so they are not slotted into this ranking.
 
 ### Memory Usage Ranking (Lowest to Highest)
 
@@ -853,7 +949,7 @@ This document catalogs all known open source BGP implementations, their characte
 
 ### Multi-Core Support
 
-- **Multi-core**: RustyBGP, GoBGP
+- **Multi-core**: RustyBGP, GoBGP, rustbgpd, Ze
 - **Single-core**: BIRD, FRR, OpenBGPD, ExaBGP
 
 ---
@@ -881,7 +977,7 @@ This document catalogs all known open source BGP implementations, their characte
 
 ### For DDoS Mitigation / FlowSpec
 **Winner**: **ExaBGP** ⭐⭐⭐⭐⭐
-- Only open source FlowSpec implementation
+- Pioneered open source FlowSpec (first implementation; now also in GoBGP, FRR, BIRD)
 - Simple API for automation
 - Proven at Facebook scale
 - Easy integration
@@ -924,7 +1020,7 @@ This document catalogs all known open source BGP implementations, their characte
 
 ### For Research / Experimentation
 **Winners**:
-1. **freeRouter** ⭐⭐⭐⭐ - Full features, P4 support
+1. **freertr** ⭐⭐⭐⭐ - Full features, P4 support
 2. **RustyBGP** ⭐⭐⭐ - Modern Rust
 3. **YABGP** ⭐⭐⭐ - Analysis focus
 
@@ -936,13 +1032,13 @@ This document catalogs all known open source BGP implementations, their characte
 |------|--------|-----|
 | IXP Route Server | **BIRD** | Fastest, best policies |
 | Full Routing Daemon | **FRRouting** | Modern, complete, supported |
-| DDoS Mitigation | **ExaBGP** | Only OSS FlowSpec |
+| DDoS Mitigation | **ExaBGP** | Pioneered OSS FlowSpec, simple API |
 | Anycast Services | **ExaBGP** | Simple API, proven |
 | Kubernetes/Cloud | **GoBGP** | Cloud-native, gRPC |
 | Maximum Performance | **BIRD** | Fastest implementation |
 | Security First | **OpenBGPD** | OpenBSD security |
 | Network Automation | **ExaBGP** | Scriptable, flexible |
-| Java Environment | **freeRouter** | Full-featured Java |
+| Java Environment | **freertr** | Full-featured Java |
 | BGP Monitoring | **pmacct/pmbmpd** | BMP collector |
 
 ---
@@ -957,12 +1053,14 @@ This document catalogs all known open source BGP implementations, their characte
 
 ### Production-Ready (Proven)
 - ✅ **GoBGP** - Cloud deployments
-- ✅ **freeRouter** - Research networks
+- ✅ **freertr** - Research networks
 
 ### Emerging (Active Development)
 - 🔄 **RustyBGP** - Promising but experimental
 - 🔄 **bio-routing** - Active development
 - 🔄 **CoreBGP** - Library for developers
+- 🔄 **Ze** - Go network OS + BGP engine, pre-release; ExaBGP migration target
+- 🔄 **rustbgpd** - API-first Rust BGP daemon, public alpha
 
 ### Experimental / Niche
 - 🧪 **YABGP** - Analysis focus
@@ -987,15 +1085,18 @@ This document catalogs all known open source BGP implementations, their characte
 
 **Go** (Cloud-Native):
 - GoBGP ⭐⭐⭐⭐
+- Ze ⭐⭐⭐⭐ (network OS, pre-release)
 - bio-routing ⭐⭐⭐
 - CoreBGP ⭐⭐⭐
 
 **Rust** (Emerging):
+- rustbgpd ⭐⭐⭐ (API-first daemon, alpha)
 - RustyBGP ⭐⭐⭐
+- ZettaBGP ⭐⭐⭐⭐ (library)
 - bgpd-rs ⭐⭐
 
 **Java** (Specialized):
-- freeRouter ⭐⭐⭐⭐
+- freertr ⭐⭐⭐⭐
 
 **Ruby** (Niche):
 - BGPFeeder ⭐⭐⭐
@@ -1021,6 +1122,8 @@ This document catalogs all known open source BGP implementations, their characte
 2018: RustyBGP experimental (Rust)
   ↓
 2025: Mature ecosystem with choices for every use case
+  ↓
+2026: rustbgpd (API-first Rust daemon) and Ze (Go network OS, ExaBGP migration path)
 ```
 
 ---
@@ -1033,7 +1136,7 @@ This document catalogs all known open source BGP implementations, their characte
 3. **BIRD** - Excellent docs once you learn syntax
 
 ### For Research
-1. **freeRouter** - Full features for testing
+1. **freertr** - Full features for testing
 2. **YABGP** - BGP message analysis
 3. **ExaBGP** - Protocol experimentation
 
@@ -1071,21 +1174,25 @@ This document catalogs all known open source BGP implementations, their characte
 | Implementation | Language | Status | Speed | Memory | Use Case | Rating |
 |---------------|----------|--------|-------|--------|----------|--------|
 | **BIRD** | C | Mature | ⚡⚡⚡⚡⚡ | Low | IXP/Performance | ⭐⭐⭐⭐⭐ |
-| **FRRouting** | C | Mature | ⚡⚡⚡⚡ | Low | Full Daemon | ⭐⭐⭐⭐⭐ |
-| **ExaBGP** | Python | Mature | ⚡⚡ | Low | Automation | ⭐⭐⭐⭐⭐ |
-| **GoBGP** | Go | Mature | ⚡ | High | Cloud/K8s | ⭐⭐⭐⭐ |
+| **FRRouting** | C | Mature | ⚡⚡⚡ | Low | Full Daemon | ⭐⭐⭐⭐⭐ |
+| **ExaBGP** | Python | Mature | 🐢 | Low | Automation | ⭐⭐⭐⭐⭐ |
+| **GoBGP** | Go | Mature | ⚡⚡ | High | Cloud/K8s | ⭐⭐⭐⭐ |
 | **OpenBGPD** | C | Mature | ⚡⚡ | High | Security | ⭐⭐⭐⭐ |
 | **RustyBGP** | Rust | Experimental | ⚡⚡⚡ | Lowest | Research | ⭐⭐⭐ |
-| **freeRouter** | Java | Active | ⚡⚡⚡ | Medium | Research/P4 | ⭐⭐⭐⭐ |
+| **rustbgpd** | Rust | Alpha | N/A* | ? | API-first daemon | ⭐⭐⭐ |
+| **Ze** | Go | Pre-release | ⚡⚡⚡⚡ | ? | Network OS / ExaBGP migration | ⭐⭐⭐⭐ |
+| **freertr** | Java | Active | ⚡ | Medium | Research/P4 | ⭐⭐⭐⭐ |
 | **bio-routing** | Go | Active | ? | ? | Multi-protocol | ⭐⭐⭐ |
-| **YABGP** | Python | Active | ⚡ | ? | Analysis | ⭐⭐⭐ |
+| **YABGP** | Python | Active | 🐢 | ? | Analysis | ⭐⭐⭐ |
+
+\* Compiled and performance-oriented, but no independent benchmarks published yet.
 
 ---
 
-**Last Updated**: 2025-11-09
-**Total Implementations Documented**: 26+
+**Last Updated**: 2026-07-07
+**Total Implementations Documented**: 28+
 **Production-Ready**: 6
-**Experimental**: 10+
+**Experimental**: 12+
 **Languages Covered**: 10 (C, Python, Go, Rust, Java, Ruby, Perl, Erlang, Haskell, PHP)
 
 ---
@@ -1099,5 +1206,5 @@ Use this document to:
 4. Demonstrate ecosystem awareness
 5. Link to community resources
 
-**ExaBGP's Unique Value**: Only open source FlowSpec implementation + simplest automation API + proven at hyperscale (Facebook).
+**ExaBGP's Unique Value**: Pioneered open source FlowSpec (first implementation) + simplest automation API + proven at hyperscale (Facebook).
 

@@ -18,6 +18,8 @@
   - [RustyBGP](#rustybgp)
   - [bio-routing](#bio-routing)
   - [CoreBGP](#corebgp)
+  - [Ze](#ze)
+  - [rustbgpd](#rustbgpd)
 - [Language-Specific Options](#language-specific-options)
   - [If You Are a Go Person](#if-you-are-a-go-person)
   - [If You Are a C Person](#if-you-are-a-c-person)
@@ -71,7 +73,7 @@ The BGP ecosystem offers a rich variety of open source implementations, each des
 | **Security Focus** | OpenBGPD | OpenBSD security focus, auditable codebase |
 | **Network Automation** | ExaBGP, GoBGP, CoreBGP | Programmable interfaces, scriptable |
 | **BGP Monitoring** | pmacct/pmbmpd, YABGP | BMP collection and BGP message analysis |
-| **Java Environment** | freeRouter | Full-featured router application with CLI |
+| **Java Environment** | freertr | Full-featured router application with CLI |
 
 ---
 
@@ -312,6 +314,53 @@ For complete ExaBGP documentation, see:
 
 ---
 
+### Ze
+
+**Language**: Go
+**Website**: https://ze-software.net/
+**GitHub**: https://github.com/ze-software/ze
+**Status**: Pre-release (active development)
+
+**Description**: An open, programmable network OS for Linux built around a native BGP engine, with OSPF, IS-IS and MPLS in the routing core. Designed by an author with a decade of ExaBGP experience as a performant path forward for ExaBGP users.
+
+**Key Features**:
+- Native Go BGP engine (IPv4/IPv6 unicast, multicast, VPN, EVPN, FlowSpec, and more)
+- YANG configuration with commit/rollback, SSH CLI, and web workbench UI
+- Looking glass, Prometheus telemetry, gNMI/OpenConfig
+- RPKI validation, graceful restart, modular plugins (Go modules or external processes)
+
+**ExaBGP Compatibility**:
+- Existing ExaBGP plugins run unchanged via a bridge
+- `ze config migrate` converts ExaBGP configuration
+
+**Key Characteristics**:
+- Compiled Go performance vs. the Python tools
+- A full network OS rather than a single-purpose BGP tool
+- Pre-release: APIs and config may still change
+
+---
+
+### rustbgpd
+
+**Language**: Rust
+**GitHub**: https://github.com/lance0/rustbgpd
+**Status**: Public alpha
+
+**Description**: "An API-first BGP daemon in Rust for programmable route-server and control-plane use cases." Favours gRPC APIs over a CLI, with no daemon restart needed to change peers, policy, or inject routes.
+
+**Key Features**:
+- API-first: native gRPC services, gNMI/OpenConfig telemetry, transaction-backed config
+- Wide address-family coverage: IPv4/IPv6 unicast, VPNv4/VPNv6, BGP-LS, EVPN/VXLAN (alpha), labeled-unicast, FlowSpec, RT-Constrain, Add-Path
+- Graceful Restart / LLGR, RPKI/RTR + ASPA, BFD, BMP, MRT
+- RFC 9107 Optimal Route Reflection (ORR); update-group fanout optimization
+
+**Key Characteristics**:
+- Single-owner, lockless routing state
+- Modern, API-first design; narrow scope by intent (not a full multi-protocol router)
+- Alpha: config and gRPC API may break between minor versions
+
+---
+
 ## Language-Specific Options
 
 ### If You Are a Go Person
@@ -331,6 +380,11 @@ Go implementations available:
 3. **CoreBGP** - https://github.com/jwhited/corebgp
    - Library for building custom BGP apps
    - Event-driven plugin model
+
+4. **Ze** - https://github.com/ze-software/ze
+   - Network OS with a native BGP engine (pre-release)
+   - ExaBGP-compatible plugins and config migration
+   - SSH CLI, web UI, telemetry
 
 ---
 
@@ -358,19 +412,24 @@ C implementations available:
 
 Rust implementations available:
 
-1. **RustyBGP** - https://github.com/osrg/rustybgp
+1. **rustbgpd** - https://github.com/lance0/rustbgpd
+   - API-first daemon (gRPC + gNMI)
+   - Route-server / control-plane focus
+   - Public alpha
+
+2. **RustyBGP** - https://github.com/osrg/rustybgp
    - Multi-core support
    - Experimental
 
-2. **bgpd-rs** - https://github.com/thepacketgeek/bgpd-rs
+3. **bgpd-rs** - https://github.com/thepacketgeek/bgpd-rs
    - Educational/experimental
    - Based on bgp-rs library
 
-3. **bgp-rs** - https://github.com/DevQps/bgp-rs
+4. **bgp-rs** - https://github.com/DevQps/bgp-rs
    - Library for BGP parsing
    - Used by bgpd-rs
 
-4. **ZettaBGP** - https://docs.rs/zettabgp/latest/zettabgp/
+5. **ZettaBGP** - https://docs.rs/zettabgp/latest/zettabgp/
    - Comprehensive library for parsing/composing BGP and BMP
    - 15+ address families (IPv4/IPv6, VPN, EVPN, FlowSpec)
    - For building route reflectors, monitoring systems
@@ -380,7 +439,7 @@ Rust implementations available:
 
 ### If You Are a Java Person
 
-**freeRouter** - http://www.freertr.org/
+**freertr** - http://www.freertr.org/
 - Full-featured router application with CLI
 - Complete routing protocol suite (BGP4, BGP6, OSPF, ISIS, and more)
 - P4 integration
@@ -641,8 +700,15 @@ MRT/BGP data parser library written in Rust. **NOT a BGP daemon** - this is a li
 Different implementations have different performance characteristics:
 
 **Multi-Core Support**:
-- RustyBGP, GoBGP: Multi-core utilization
+- RustyBGP, GoBGP, rustbgpd, Ze: Multi-core utilization
 - BIRD, FRRouting, OpenBGPD, ExaBGP: Single-core architecture
+
+**Rough Relative Speed** (historical benchmarks; verify for your workload):
+- Fastest: BIRD, then FRR (compiled C)
+- Middle: RustyBGP, OpenBGPD, then GoBGP
+- Slower: freertr (Java), which is faster than the Python tools
+- Slowest by far: ExaBGP and YABGP (both Python, not designed for a full table)
+- Ze (Go) and rustbgpd (Rust) are compiled and performance-oriented but have no independent benchmarks yet
 
 **Memory and CPU Considerations**:
 - Each implementation has different memory and CPU requirements
@@ -659,9 +725,9 @@ Different implementations have different performance characteristics:
 |----------|-----------------|--------------|-----------|
 | **C** | BIRD, FRR, OpenBGPD | - | - |
 | **Python** | ExaBGP | YABGP, PyBal, pybgp | BaGPipe, Ryu |
-| **Go** | GoBGP | bio-routing | CoreBGP |
-| **Rust** | - | RustyBGP | ZettaBGP, bgp-rs |
-| **Java** | freeRouter | - | - |
+| **Go** | GoBGP | bio-routing, Ze | CoreBGP |
+| **Rust** | - | RustyBGP, rustbgpd | ZettaBGP, bgp-rs |
+| **Java** | freertr | - | - |
 | **Ruby** | - | BGPFeeder, bgp4r | - |
 | **Erlang** | - | eggpd, erlang-bgp | - |
 | **Haskell** | - | hBGP | - |
@@ -699,12 +765,14 @@ Different implementations have different performance characteristics:
 
 **Production-Ready (Proven)**:
 - ✅ **GoBGP** - Cloud deployments
-- ✅ **freeRouter** - Research networks
+- ✅ **freertr** - Research networks
 
 **Emerging (Active Development)**:
 - 🔄 **RustyBGP** - Promising but experimental
 - 🔄 **bio-routing** - Active development
 - 🔄 **CoreBGP** - Library for developers
+- 🔄 **Ze** - Go network OS + BGP engine, pre-release; ExaBGP migration target
+- 🔄 **rustbgpd** - API-first Rust BGP daemon, public alpha
 
 **Experimental / Niche**:
 - 🧪 **YABGP** - Analysis focus
