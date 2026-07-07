@@ -1,7 +1,7 @@
 # Open Source BGP Implementations - Comprehensive Comparison
 
 > **Compiled**: 2025-11-09
-> **Updated**: 2026-07-07 (speed ranking corrected; freertr naming; added Ze and rustbgpd)
+> **Updated**: 2026-07-07 (speed ranking corrected; freertr naming; added Ze, rustbgpd, Holo, and the BgpKit toolkit)
 > **Purpose**: Complete catalog of open source BGP implementations across all languages
 > **Sources**: ExaBGP wiki + web research + performance benchmarks
 >
@@ -506,6 +506,48 @@ This document catalogs all known open source BGP implementations, their characte
 
 ## 🦀 Rust Implementations
 
+### 🆕 **Holo** ⭐⭐⭐⭐
+
+**Language**: Rust
+**URL**: https://github.com/holo-routing/holo
+**License**: MIT
+**Status**: Active (funded by NLnet / NGI Zero Core)
+
+**Description**: "A suite of routing protocols designed to support high-scale and automation-driven networks." Unlike the Rust libraries and single-purpose daemons below, Holo aims to be a full multi-protocol routing daemon, and is arguably the most complete open-source routing suite written in Rust to date.
+
+**Key Features**:
+- Multi-protocol suite: BGP-4, OSPFv2/v3, IS-IS, RIPv2/RIPng, BFD, LDP, VRRP, IGMP, BIER
+- Automation-first: native YANG modules exposed over gRPC and gNMI (no traditional CLI)
+- Transactional configuration with atomic changes
+- Memory-safe Rust; privilege dropping and Linux capability-based security
+- DoS protection via isolated, supervised async tasks
+- Record-and-replay for reproducible bug testing
+- Extensive parallelism via the Tokio runtime (multi-core)
+
+**Performance**:
+- Compiled Rust with heavy Tokio-based parallelism; designed for multi-core scale
+- No independent third-party BGP benchmarks published in this doc's dataset
+
+**Use Cases**:
+- Full multi-protocol routing daemon in a memory-safe language
+- Automation-driven networks (YANG/gRPC/gNMI management)
+- Operators wanting a Rust alternative to FRR/BIRD
+
+**Strengths**:
+- ✅ Full routing suite (not just BGP), memory-safe Rust
+- ✅ YANG-native management (gRPC + gNMI)
+- ✅ Transactional config, strong security posture
+- ✅ Active development with institutional funding (NLnet)
+
+**Weaknesses**:
+- ❌ Younger and less battle-tested than FRR/BIRD
+- ❌ Management is YANG/gRPC-first (no classic CLI)
+- ❌ Smaller ecosystem/community than the C incumbents
+
+**Recommendation**: ⭐⭐⭐⭐ The most complete Rust routing suite; promising FRR/BIRD alternative, maturing
+
+---
+
 ### 12. **bgpd-rs** ⭐⭐
 
 **Language**: Rust
@@ -906,22 +948,31 @@ This document catalogs all known open source BGP implementations, their characte
 
 ---
 
-### 26. **BgpKit Parser** 📦
+### 26. **BgpKit (BGP Data Toolkit)** 📦
 
-**Language**: Rust
-**URL**: https://github.com/bgpkit/bgpkit-parser
+**Language**: Rust (with Python bindings)
+**URL**: https://github.com/bgpkit
+**License**: MIT
 **Status**: Active
 
-**Description**: MRT/BGP data parser library written in Rust. **NOT a BGP daemon**.
+**Description**: An open-source organization providing a toolkit for BGP/MRT **data analysis**. **NONE of these are BGP daemons** - they parse, index, and analyse routing data rather than speaking BGP to peers.
+
+**Main projects**:
+- **bgpkit-parser** (https://github.com/bgpkit/bgpkit-parser) - fast MRT/BGP data parser library
+- **bgpkit-broker** - metadata index/API for discovering public MRT data files (RouteViews, RIPE RIS)
+- **monocle** - CLI to search and analyse BGP data ("see through all BGP data")
+- **pybgpkit** - Python bindings for the toolkit
+- **oneio** - helper library to read files from local/HTTP/S3/FTP, transparently compressed
+- **valley-free** - AS-level path analysis using the valley-free routing model
 
 **Use Cases**:
-- BGP data analysis
-- MRT file parsing
-- Research
+- BGP data analysis and research
+- MRT file parsing and historical route lookups
+- Internet routing / routing-security studies
 
-**Note**: Library for parsing, not a routing daemon.
+**Note**: A data-analysis toolkit, not a routing daemon. Complementary to ExaBGP (which speaks BGP live); overlaps in spirit with pmacct for the collection/analysis side.
 
-**Recommendation**: Useful library for BGP data analysis
+**Recommendation**: 📦 Excellent toolkit for BGP/MRT data analysis in Rust or Python
 
 ---
 
@@ -949,7 +1000,7 @@ This document catalogs all known open source BGP implementations, their characte
 
 ### Multi-Core Support
 
-- **Multi-core**: RustyBGP, GoBGP, rustbgpd, Ze
+- **Multi-core**: RustyBGP, GoBGP, rustbgpd, Ze, Holo
 - **Single-core**: BIRD, FRR, OpenBGPD, ExaBGP
 
 ---
@@ -1061,6 +1112,7 @@ This document catalogs all known open source BGP implementations, their characte
 - 🔄 **CoreBGP** - Library for developers
 - 🔄 **Ze** - Go network OS + BGP engine, pre-release; ExaBGP migration target
 - 🔄 **rustbgpd** - API-first Rust BGP daemon, public alpha
+- 🔄 **Holo** - Full multi-protocol routing suite in Rust (BGP/OSPF/IS-IS/…), active
 
 ### Experimental / Niche
 - 🧪 **YABGP** - Analysis focus
@@ -1090,9 +1142,11 @@ This document catalogs all known open source BGP implementations, their characte
 - CoreBGP ⭐⭐⭐
 
 **Rust** (Emerging):
+- Holo ⭐⭐⭐⭐ (full multi-protocol routing suite)
 - rustbgpd ⭐⭐⭐ (API-first daemon, alpha)
 - RustyBGP ⭐⭐⭐
 - ZettaBGP ⭐⭐⭐⭐ (library)
+- BgpKit 📦 (data-analysis toolkit)
 - bgpd-rs ⭐⭐
 
 **Java** (Specialized):
@@ -1179,6 +1233,7 @@ This document catalogs all known open source BGP implementations, their characte
 | **GoBGP** | Go | Mature | ⚡⚡ | High | Cloud/K8s | ⭐⭐⭐⭐ |
 | **OpenBGPD** | C | Mature | ⚡⚡ | High | Security | ⭐⭐⭐⭐ |
 | **RustyBGP** | Rust | Experimental | ⚡⚡⚡ | Lowest | Research | ⭐⭐⭐ |
+| **Holo** | Rust | Active | N/A* | ? | Multi-protocol routing suite | ⭐⭐⭐⭐ |
 | **rustbgpd** | Rust | Alpha | N/A* | ? | API-first daemon | ⭐⭐⭐ |
 | **Ze** | Go | Pre-release | ⚡⚡⚡⚡ | ? | Network OS / ExaBGP migration | ⭐⭐⭐⭐ |
 | **freertr** | Java | Active | ⚡ | Medium | Research/P4 | ⭐⭐⭐⭐ |
@@ -1190,9 +1245,9 @@ This document catalogs all known open source BGP implementations, their characte
 ---
 
 **Last Updated**: 2026-07-07
-**Total Implementations Documented**: 28+
+**Total Implementations Documented**: 29+
 **Production-Ready**: 6
-**Experimental**: 12+
+**Experimental**: 13+
 **Languages Covered**: 10 (C, Python, Go, Rust, Java, Ruby, Perl, Erlang, Haskell, PHP)
 
 ---

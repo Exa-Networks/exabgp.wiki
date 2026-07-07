@@ -20,6 +20,7 @@
   - [CoreBGP](#corebgp)
   - [Ze](#ze)
   - [rustbgpd](#rustbgpd)
+  - [Holo](#holo)
 - [Language-Specific Options](#language-specific-options)
   - [If You Are a Go Person](#if-you-are-a-go-person)
   - [If You Are a C Person](#if-you-are-a-c-person)
@@ -40,7 +41,7 @@
   - [pmacct / pmbmpd - BMP Monitoring](#pmacct--pmbmpd---bmp-monitoring)
   - [pbgp-parser - PCAP Analysis](#pbgp-parser---pcap-analysis)
   - [Piranha - Network Monitoring](#piranha---network-monitoring)
-  - [BgpKit Parser - MRT Data](#bgpkit-parser---mrt-data)
+  - [BgpKit - BGP Data Toolkit](#bgpkit---bgp-data-toolkit)
 - [Performance Notes](#performance-notes)
 - [Ecosystem Summary](#ecosystem-summary)
 - [Ecosystem Summary](#ecosystem-summary)
@@ -361,6 +362,30 @@ For complete ExaBGP documentation, see:
 
 ---
 
+### Holo
+
+**Language**: Rust
+**GitHub**: https://github.com/holo-routing/holo
+**License**: MIT
+**Status**: Active (funded by NLnet / NGI Zero Core)
+
+**Description**: "A suite of routing protocols designed to support high-scale and automation-driven networks." Unlike the single-purpose Rust projects above, Holo aims to be a full multi-protocol routing daemon, and is one of the most complete open-source routing suites written in Rust.
+
+**Key Features**:
+- Multi-protocol: BGP-4, OSPFv2/v3, IS-IS, RIPv2/RIPng, BFD, LDP, VRRP, IGMP, BIER
+- Automation-first: native YANG modules with gRPC and gNMI management interfaces
+- Transactional configuration (atomic commit/rollback)
+- Memory-safe Rust; privilege dropping and Linux capability-based security
+- Extensive parallelism via the Tokio async runtime (multi-core)
+- Record-and-replay for reproducible bug testing
+
+**Key Characteristics**:
+- A full routing suite, not just a BGP tool or library
+- Modern management model (YANG + gRPC + gNMI) rather than a traditional CLI
+- Active development; not yet as battle-tested as BIRD/FRR
+
+---
+
 ## Language-Specific Options
 
 ### If You Are a Go Person
@@ -412,28 +437,37 @@ C implementations available:
 
 Rust implementations available:
 
-1. **rustbgpd** - https://github.com/lance0/rustbgpd
+1. **Holo** - https://github.com/holo-routing/holo
+   - Full multi-protocol routing suite (BGP, OSPF, IS-IS, RIP, BFD, LDP, VRRP, and more)
+   - YANG-native management via gRPC and gNMI
+   - Memory-safe, multi-core (Tokio); MIT licensed
+
+2. **rustbgpd** - https://github.com/lance0/rustbgpd
    - API-first daemon (gRPC + gNMI)
    - Route-server / control-plane focus
    - Public alpha
 
-2. **RustyBGP** - https://github.com/osrg/rustybgp
+3. **RustyBGP** - https://github.com/osrg/rustybgp
    - Multi-core support
    - Experimental
 
-3. **bgpd-rs** - https://github.com/thepacketgeek/bgpd-rs
+4. **bgpd-rs** - https://github.com/thepacketgeek/bgpd-rs
    - Educational/experimental
    - Based on bgp-rs library
 
-4. **bgp-rs** - https://github.com/DevQps/bgp-rs
+5. **bgp-rs** - https://github.com/DevQps/bgp-rs
    - Library for BGP parsing
    - Used by bgpd-rs
 
-5. **ZettaBGP** - https://docs.rs/zettabgp/latest/zettabgp/
+6. **ZettaBGP** - https://docs.rs/zettabgp/latest/zettabgp/
    - Comprehensive library for parsing/composing BGP and BMP
    - 15+ address families (IPv4/IPv6, VPN, EVPN, FlowSpec)
    - For building route reflectors, monitoring systems
    - Library only (not a complete daemon)
+
+7. **BgpKit** - https://github.com/bgpkit
+   - Toolkit of libraries and tools for BGP/MRT data analysis
+   - Not a routing daemon (see Specialized Tools below)
 
 ---
 
@@ -677,19 +711,28 @@ You could surely do something with ExaBGP and otherwise Piranha can help you.
 
 ---
 
-### BgpKit Parser - MRT Data
+### BgpKit - BGP Data Toolkit
 
-**Website**: https://github.com/bgpkit/bgpkit-parser
-**Language**: Rust
+**Website**: https://github.com/bgpkit
+**Language**: Rust (with Python bindings)
+**License**: MIT
 
-MRT/BGP data parser library written in Rust. **NOT a BGP daemon** - this is a library for parsing BGP data.
+An open-source toolkit for BGP/MRT **data analysis**, not routing. **NONE of these are BGP daemons** - they parse, index, and analyse routing data rather than speaking BGP to peers.
+
+**Main projects**:
+- **bgpkit-parser** - https://github.com/bgpkit/bgpkit-parser - fast MRT/BGP data parser
+- **bgpkit-broker** - metadata index/API for discovering public MRT data files (RouteViews, RIPE RIS)
+- **monocle** - CLI to search and analyse BGP data ("see through all BGP data")
+- **pybgpkit** - Python bindings for the toolkit
+- **oneio** - helper library to read files from local/HTTP/S3/FTP, transparently compressed
+- **valley-free** - AS-level path analysis using the valley-free routing model
 
 **Use Cases**:
-- BGP data analysis
-- MRT file parsing
-- Research
+- BGP data analysis and research
+- MRT file parsing and historical route lookups
+- Internet routing / security studies
 
-**Note**: Useful library for analysis, not a routing daemon.
+**Note**: A data-analysis toolkit (complementary to ExaBGP), not a routing daemon. For live BGP/BMP monitoring see pmacct above.
 
 ---
 
@@ -700,7 +743,7 @@ MRT/BGP data parser library written in Rust. **NOT a BGP daemon** - this is a li
 Different implementations have different performance characteristics:
 
 **Multi-Core Support**:
-- RustyBGP, GoBGP, rustbgpd, Ze: Multi-core utilization
+- RustyBGP, GoBGP, rustbgpd, Ze, Holo: Multi-core utilization
 - BIRD, FRRouting, OpenBGPD, ExaBGP: Single-core architecture
 
 **Rough Relative Speed** (historical benchmarks; verify for your workload):
@@ -726,7 +769,7 @@ Different implementations have different performance characteristics:
 | **C** | BIRD, FRR, OpenBGPD | - | - |
 | **Python** | ExaBGP | YABGP, PyBal, pybgp | BaGPipe, Ryu |
 | **Go** | GoBGP | bio-routing, Ze | CoreBGP |
-| **Rust** | - | RustyBGP, rustbgpd | ZettaBGP, bgp-rs |
+| **Rust** | - | Holo, RustyBGP, rustbgpd | ZettaBGP, bgp-rs, BgpKit |
 | **Java** | freertr | - | - |
 | **Ruby** | - | BGPFeeder, bgp4r | - |
 | **Erlang** | - | eggpd, erlang-bgp | - |
@@ -773,6 +816,7 @@ Different implementations have different performance characteristics:
 - 🔄 **CoreBGP** - Library for developers
 - 🔄 **Ze** - Go network OS + BGP engine, pre-release; ExaBGP migration target
 - 🔄 **rustbgpd** - API-first Rust BGP daemon, public alpha
+- 🔄 **Holo** - Full multi-protocol routing suite in Rust (BGP/OSPF/IS-IS/…), active
 
 **Experimental / Niche**:
 - 🧪 **YABGP** - Analysis focus
