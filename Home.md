@@ -33,13 +33,15 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 
 ## Version Compatibility
 
-- **6.0.0 (main):** Active development. Async reactor, enhanced CLI, shell completion, health monitoring API. **Python 3.12+ required**. See [5.x → 6.0.0 Migration](From-5.x-to-6.x).
-- **5.0.0 (LTS):** Stable release. SRv6, BGP-MUP, security fixes. Python 3.8+.
-- **4.x (End of Life):** Critical fixes only. Python 3.6+. See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x).
+- **5.0 (stable):** The released version (5.0.9), installed by `pip`, `pipx` and most OS packages. SRv6, BGP-MUP, security fixes. Python 3.8+.
+- **`main` (development):** Will become 6.0, but it is not 6.0 yet and nothing is tagged. Work in progress towards the asyncio engine, interactive CLI, shell completion and health monitoring API. The full unit and functional test suites run on every commit. **Python 3.12+ required**. See [5.x to 6.0.0 Migration](From-5.x-to-6.x).
+- **4.x (End of Life):** Critical fixes only. Python 3.6+. See [4.x to 5.0.0 Migration Guide](From-4.x-to-5.x).
 
-**New users:** Install from `main` (6.0.0) — it is production-tested and has the best tooling.
+Both 5.0 and `main` are supported. **If you have no preference, use 5.0** (`git checkout 5.0`, or `pip install exabgp`). Use `main` if you want the features being built for 6.0 and run Python 3.12 or later.
 
-**Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON). See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x).
+Note that `git clone` and `docker pull ghcr.io/exa-networks/exabgp:latest` both give you `main`, as it is the repository default branch.
+
+**Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON). See [5.x to 6.0.0 Migration Guide](From-5.x-to-6.x).
 
 ## Quick Navigation
 
