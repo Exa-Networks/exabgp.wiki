@@ -1222,7 +1222,7 @@ show ip bgp neighbors 192.168.1.10 advertised-routes
 
 ```bash
 # Verify announcements
-exabgp-cli show adj-rib out
+exabgpcli show adj-rib out
 
 # Check BGP decision process on upstream
 show ip bgp 203.0.113.0 bestpath

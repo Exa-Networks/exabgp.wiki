@@ -144,7 +144,7 @@ ExaBGP 6.0.0 uses a modern **async/await-based event loop** as the default react
 - **Performance**: Better event loop integration using Python's native asyncio
 - **Modern**: Uses Python's native async/await patterns
 - **Backward Compatible**: Generator-based callbacks still work (they run inside asyncio.run())
-- **Tested**: Comprehensive test coverage (72/72 functional tests, 1,376 unit tests)
+- **Tested**: The full test suite runs on every commit (40 encoding and 22 decoding functional tests, over 3700 unit tests)
 
 #### Migration Action
 
@@ -282,11 +282,11 @@ exabgp shell completion bash > ~/.local/share/bash-completion/completions/exabgp
 
 ### Enhanced Interactive CLI
 
-The `exabgp-cli` tool has been significantly improved:
+The `exabgpcli` tool has been significantly improved:
 
 ```bash
 # Start CLI
-exabgp-cli
+exabgpcli
 
 # Features:
 # - Intelligent tab completion for commands and neighbors
@@ -498,7 +498,7 @@ ExaBGP 6.0.0 uses a "target-first" command format:
 | `show adj-rib in` | `rib show in` |
 | `show adj-rib out` | `rib show out` |
 
-**Note**: The 5.x format is still accepted for backward compatibility, but the 6.0.0 format is recommended.
+**Note:** The 5.x format is not accepted by default, as the API version defaults to 6. To keep 5.x scripts running unchanged, start ExaBGP with `env exabgp_api_version=4`, switch at runtime with `system api version 4`, or wrap the script with `exabgp migrate api -f 5 -t main --exec <script>`.
 
 ---
 
@@ -577,7 +577,7 @@ exabgp /etc/exabgp/exabgp.conf
 tail -f /var/log/exabgp.log
 
 # Verify BGP sessions establish
-exabgp-cli peer show
+exabgpcli peer show
 ```
 
 ### Step 8: Test Async Reactor
@@ -633,7 +633,7 @@ Only after thorough testing:
 - [ ] BGP sessions establish successfully
 - [ ] Routes announced correctly
 - [ ] Health checks work (if using healthcheck module)
-- [ ] CLI commands work (`exabgp-cli`)
+- [ ] CLI commands work (`exabgpcli`)
 - [ ] Monitoring/alerting still works
 
 ---
@@ -656,7 +656,7 @@ pip install exabgp==5.0.0
 systemctl start exabgp
 
 # 5. Verify sessions
-exabgp-cli show neighbor summary
+exabgpcli show neighbor summary
 ```
 
 **Important**: Keep your 5.x configuration backed up until 6.0.0 is validated in production.

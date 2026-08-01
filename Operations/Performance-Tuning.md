@@ -184,15 +184,15 @@ sysctl -p /etc/sysctl.d/99-exabgp.conf
 
 ```bash
 # Environment variables
-export exabgp.tcp.once=false         # Keep retrying (default: true)
-export exabgp.tcp.delay=5            # Retry delay in seconds (default: 5)
+export exabgp_tcp_once=false         # Keep retrying (default: true)
+export exabgp_tcp_delay=5            # Retry delay in seconds (default: 5)
 ```
 
 **For flaky networks:**
 
 ```ini
 # Be patient with retries
-export exabgp.tcp.delay=10
+export exabgp_tcp_delay=10
 ```
 
 ---

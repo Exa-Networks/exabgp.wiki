@@ -1,6 +1,6 @@
 # BGP Route Reflection
 
-Route reflection is a BGP scaling technique that reduces the number of required IBGP (Internal BGP) peering sessions in large networks. This guide covers how to use ExaBGP as a route reflector or route reflector client.
+Route reflection is a BGP scaling technique that reduces the number of required IBGP (Internal BGP) peering sessions in large networks. This page covers how ExaBGP fits into a route reflected network: peering with a route reflector, and setting the route reflection attributes on the routes it announces.
 
 ## Table of Contents
 
@@ -16,7 +16,14 @@ Route reflection is a BGP scaling technique that reduces the number of required 
 
 ## Overview
 
-**Important**: ExaBGP does NOT manipulate the routing table (RIB/FIB). When using ExaBGP as a route reflector, it reflects routes between BGP peers but does not install routes into the system routing table.
+**Important**: ExaBGP is not a route reflector. It never re-advertises what it receives from one peer
+to another peer: received routes go to your program through the API, and what ExaBGP announces is what
+your program (or the configuration) tells it to announce.
+
+There is no `route-reflector-client` directive. What ExaBGP does give you is the route reflection
+attributes on the routes it announces, `originator-id` and `cluster-list`, so a program can generate
+routes which look like reflected ones. To act as a real route reflector, use a routing daemon such as
+[BIRD](http://bird.network.cz/) or [FRRouting](https://frrouting.org/).
 
 ### Why Route Reflection?
 
@@ -100,9 +107,6 @@ neighbor 192.0.2.11 {
     local-as 65001;
     peer-as 65001;
 
-    # This peer is a route reflector client
-    route-reflector-client;
-
     family {
         ipv4 unicast;
         ipv6 unicast;
@@ -115,9 +119,6 @@ neighbor 192.0.2.12 {
     local-address 192.0.2.1;
     local-as 65001;
     peer-as 65001;
-
-    # This peer is a route reflector client
-    route-reflector-client;
 
     family {
         ipv4 unicast;
@@ -132,9 +133,6 @@ neighbor 192.0.2.13 {
     local-as 65001;
     peer-as 65001;
 
-    # This peer is a route reflector client
-    route-reflector-client;
-
     family {
         ipv4 unicast;
         ipv6 unicast;
@@ -147,8 +145,6 @@ neighbor 192.0.2.20 {
     local-address 192.0.2.1;
     local-as 65001;
     peer-as 65001;
-
-    # No route-reflector-client directive = non-client
 
     family {
         ipv4 unicast;
@@ -165,8 +161,6 @@ neighbor 192.0.2.11 {
     local-address 192.0.2.1;
     local-as 65001;
     peer-as 65001;
-
-    route-reflector-client;
 
     # Route reflection for multiple address families
     family {
@@ -249,6 +243,10 @@ while True:
 
 A cluster consists of a route reflector and its clients. Cluster IDs prevent routing loops.
 
+ExaBGP has no `cluster-id` directive: the cluster identity is carried per route, in the `cluster-list`
+attribute of the routes you announce (`route 10.0.0.0/24 next-hop self cluster-list [ 192.0.2.254 ]`).
+The neighbor blocks below only set up the sessions.
+
 ### Single Cluster
 
 ```ini
@@ -260,11 +258,6 @@ neighbor 192.0.2.11 {
     local-address 192.0.2.1;
     local-as 65001;
     peer-as 65001;
-
-    route-reflector-client;
-
-    # Cluster ID (typically the RR's router ID)
-    cluster-id 192.0.2.1;
 
     family {
         ipv4 unicast;
@@ -296,9 +289,6 @@ neighbor 192.0.2.11 {
     local-as 65001;
     peer-as 65001;
 
-    route-reflector-client;
-    cluster-id 192.0.2.254;  # Same cluster ID on both RRs
-
     family {
         ipv4 unicast;
     }
@@ -310,9 +300,6 @@ neighbor 192.0.2.11 {
     local-address 192.0.2.2;
     local-as 65001;
     peer-as 65001;
-
-    route-reflector-client;
-    cluster-id 192.0.2.254;  # Same cluster ID on both RRs
 
     family {
         ipv4 unicast;
@@ -342,9 +329,6 @@ neighbor 192.0.2.10 {  # Regional RR1
     local-as 65001;
     peer-as 65001;
 
-    route-reflector-client;
-    cluster-id 192.0.2.1;  # Top-level cluster ID
-
     family {
         ipv4 unicast;
     }
@@ -356,9 +340,6 @@ neighbor 192.0.2.11 {  # Client 1
     local-address 192.0.2.10;
     local-as 65001;
     peer-as 65001;
-
-    route-reflector-client;
-    cluster-id 192.0.2.10;  # Regional cluster ID
 
     family {
         ipv4 unicast;
@@ -563,8 +544,6 @@ neighbor 192.0.2.11 {
     local-as 65001;
     peer-as 65001;
 
-    route-reflector-client;
-
     capability {
         route-refresh enable;
     }
@@ -586,7 +565,6 @@ neighbor 192.0.2.11 {
 1. Verify route reflector client configuration:
 ```ini
 neighbor 192.0.2.11 {
-    route-reflector-client;  # Must be present
 }
 ```
 
@@ -617,8 +595,6 @@ tail -f /var/log/exabgp/exabgp.log | grep -i "loop\|cluster\|originator"
 1. Verify cluster IDs are configured:
 ```ini
 neighbor 192.0.2.11 {
-    route-reflector-client;
-    cluster-id 192.0.2.1;  # Must be present
 }
 ```
 
@@ -646,10 +622,16 @@ neighbor 192.0.2.11 {
 ```
 
 2. Verify all RRs are receiving the same routes:
-```bash
-# Enable receive-routes on RRs
-neighbor-changes;
-receive-routes;
+```ini
+# Ask ExaBGP to hand the received routes to your program
+api {
+    processes [ watcher ];
+    neighbor-changes;
+    receive {
+        parsed;
+        update;
+    }
+}
 ```
 
 3. Check for split-brain scenario:

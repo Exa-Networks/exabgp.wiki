@@ -254,7 +254,6 @@ family {
     ipv4 unicast;
     ipv6 unicast;
     ipv4 multicast;
-    ipv6 multicast;
 }
 
 # FlowSpec format
@@ -275,7 +274,10 @@ family {
 family {
     ipv4 flow-vpn;
     ipv6 flow-vpn;
-    ipv4 rtc;  # Route Target Constraint
+    ipv4 mcast-vpn;
+    ipv4 mup;
+    ipv4 sr-policy;
+    bgp-ls bgp-ls;
 }
 ```
 

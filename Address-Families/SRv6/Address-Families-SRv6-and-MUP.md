@@ -218,9 +218,9 @@ neighbor 2001:db8::1 {
 ### MUP-Enabled Configuration
 
 ```ini
-neighbor 2001:db8:5g::1 {
+neighbor 2001:db8:5000::1 {
     router-id 10.0.0.1;
-    local-address 2001:db8:5g::2;
+    local-address 2001:db8:5000::2;
     local-as 65001;
     peer-as 65001;  # iBGP for 5G network
 
@@ -228,10 +228,7 @@ neighbor 2001:db8:5g::1 {
         ipv6 sr-policy;
     }
 
-    # Enable extended community support for MUP
-    capability {
-        extended-community;
-    }
+    # MUP routes carry extended communities, no capability is needed for them
 }
 ```
 
@@ -350,7 +347,7 @@ def announce_mup_route(mobile_prefix, upf_sid):
 # Example: Announce mobile session route
 announce_mup_route(
     mobile_prefix="10.1.1.0/24",  # Mobile subscriber prefix
-    upf_sid="2001:db8:5g:upf1::"  # UPF SID
+    upf_sid="2001:db8:5000:upf1::"  # UPF SID
 )
 
 while True:
@@ -419,9 +416,9 @@ process mup-controller {
     encoder json;
 }
 
-neighbor 2001:db8:5g::1 {
+neighbor 2001:db8:5000::1 {
     router-id 10.0.0.1;
-    local-address 2001:db8:5g::2;
+    local-address 2001:db8:5000::2;
     local-as 65001;
     peer-as 65001;
 
@@ -429,9 +426,6 @@ neighbor 2001:db8:5g::1 {
         ipv6 sr-policy;
     }
 
-    capability {
-        extended-community;
-    }
 
     api {
         processes [ mup-controller ];
@@ -455,7 +449,7 @@ def announce_mobile_session(subscriber_ip, upf_sid):
 def handle_session_setup(ue_ip):
     """Handle new mobile session setup"""
     # Select UPF based on location/load
-    upf_sid = "2001:db8:5g:upf1::"
+    upf_sid = "2001:db8:5000:upf1::"
     announce_mobile_session(ue_ip, upf_sid)
 
 # Example: Setup sessions
@@ -533,7 +527,7 @@ while True:
 **Solution**:
 ```bash
 # Check BGP capabilities
-exabgp-cli show neighbor summary
+exabgpcli show neighbor summary
 
 # Verify family configuration
 grep "sr-policy" /etc/exabgp/*.conf
@@ -570,7 +564,7 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/srv6.conf
 grep "extended-community" /etc/exabgp/*.conf
 
 # Verify MUP-specific attributes
-exabgp-cli show neighbor received-routes
+exabgpcli show neighbor received-routes
 ```
 
 **Solution**:
@@ -582,10 +576,10 @@ exabgp-cli show neighbor received-routes
 
 ```bash
 # Show SRv6 routes received from peer
-exabgp-cli show neighbor 2001:db8::1 received-routes
+exabgpcli show neighbor 2001:db8::1 received-routes
 
 # Show SRv6 routes announced to peer
-exabgp-cli show neighbor 2001:db8::1 advertised-routes
+exabgpcli show neighbor 2001:db8::1 advertised-routes
 
 # Debug mode for SRv6 processing
 env exabgp.log.level=DEBUG \
@@ -599,7 +593,7 @@ Verify SRv6/MUP deployment:
 
 ```bash
 # On ExaBGP host - check BGP session
-exabgp-cli show neighbor summary
+exabgpcli show neighbor summary
 
 # On router - check SRv6 routes received
 # Cisco IOS-XR

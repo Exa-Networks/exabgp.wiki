@@ -474,7 +474,7 @@ neighbor 192.168.1.254 {  # Route Reflector
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 vpn;
+        ipv4 mpls-vpn;
     }
 }
 ```

@@ -451,8 +451,7 @@ Enables Ethernet VPN (RFC 7432) for data center fabrics.
 
 ```ini
 family {
-    ipv4 link-state;
-    ipv6 link-state;
+    bgp-ls bgp-ls;
 }
 ```
 
@@ -705,28 +704,32 @@ neighbor 192.168.2.1 {
 
 ---
 
-### Groups
+### Grouping neighbors
+
+There is no `group` section: shared settings live in a template which each neighbor inherits.
 
 ```ini
-group internal-peers {
-    router-id 192.168.1.2;
-    local-address 192.168.1.2;
-    local-as 65001;
-
-    family {
-        ipv4 unicast;
-    }
-
-    # Neighbors in this group
-    neighbor 192.168.1.3 {
+template {
+    neighbor internal-peers {
+        router-id 192.168.1.2;
+        local-address 192.168.1.2;
+        local-as 65001;
         peer-as 65001;  # iBGP
-        description "iBGP Peer 1";
-    }
 
-    neighbor 192.168.1.4 {
-        peer-as 65001;  # iBGP
-        description "iBGP Peer 2";
+        family {
+            ipv4 unicast;
+        }
     }
+}
+
+neighbor 192.168.1.3 {
+    inherit internal-peers;
+    description "iBGP Peer 1";
+}
+
+neighbor 192.168.1.4 {
+    inherit internal-peers;
+    description "iBGP Peer 2";
 }
 ```
 
@@ -740,45 +743,45 @@ ExaBGP behavior can be configured with environment variables.
 
 ```bash
 # Log level: DEBUG, INFO, WARNING, ERROR, CRITICAL
-export exabgp.log.level=DEBUG
+export exabgp_log_level=DEBUG
 
 # Log destination
-export exabgp.log.destination=/var/log/exabgp.log
+export exabgp_log_destination=/var/log/exabgp.log
 
 # Enable specific loggers
-export exabgp.log.parser=true
-export exabgp.log.network=true
-export exabgp.log.routes=true
+export exabgp_log_parser=true
+export exabgp_log_network=true
+export exabgp_log_routes=true
 ```
 
 ### Daemon Mode
 
 ```bash
 # Run as daemon
-export exabgp.daemon.daemonize=true
+export exabgp_daemon_daemonize=true
 
 # PID file
-export exabgp.daemon.pid=/var/run/exabgp.pid
+export exabgp_daemon_pid=/var/run/exabgp.pid
 
 # User to drop privileges to
-export exabgp.daemon.user=exabgp
+export exabgp_daemon_user=exabgp
 ```
 
 ### API Settings
 
 ```bash
 # ACL for API commands (allow specific IPs)
-export exabgp.api.ack=true
+export exabgp_api_ack=true
 
 # API encoder
-export exabgp.api.encoder=json
+export exabgp_api_encoder=json
 ```
 
 ### BGP Settings
 
 ```bash
 # Disable BGP
-export exabgp.bgp.openwait=60
+export exabgp_bgp_openwait=60
 ```
 
 ### Using in Configuration File

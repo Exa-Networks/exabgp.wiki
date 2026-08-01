@@ -161,9 +161,10 @@ neighbor 192.0.2.1 {
 - Rejects packets with TTL < 255
 - Effective against remote attackers (packets traversing routers will have TTL < 255)
 
-### Maximum Prefix Limits
+### Bounding What a Peer Can Make You Store
 
-Protect against route table overflow attacks:
+There is no `maximum-prefix` directive. ExaBGP is a speaker driven by your program, so the limit lives
+in two places: whether ExaBGP keeps the received routes at all, and what your program does with them.
 
 ```ini
 neighbor 192.0.2.1 {
@@ -172,11 +173,9 @@ neighbor 192.0.2.1 {
     local-as 65001;
     peer-as 65001;
 
-    # Limit routes received from peer
-    maximum-prefix {
-        ipv4 unicast 10000;   # Max 10,000 IPv4 routes
-        ipv6 unicast 5000;    # Max 5,000 IPv6 routes
-    }
+    # Do not keep an adj-rib-in for this peer: received routes are handed to the
+    # API and forgotten, so a peer flooding routes cannot grow ExaBGP's memory
+    adj-rib-in false;
 
     family {
         ipv4 unicast;
@@ -185,7 +184,9 @@ neighbor 192.0.2.1 {
 }
 ```
 
-**Note**: ExaBGP is primarily used for route announcement, not reception. This feature is most relevant when `receive-routes` is enabled.
+Count the prefixes in your own process and tear the session down (`peer 192.0.2.1 teardown`) when a
+peer sends more than you are willing to accept. `exabgp_bgp_paths_limit_audit=true` (the default) logs
+a warning when a peer sends more paths per prefix than the PATHS-LIMIT you advertised.
 
 ### Route Filtering
 
@@ -693,12 +694,10 @@ Implement multiple layers of security:
 ```ini
 # /etc/exabgp/exabgp.conf - Hardened Configuration
 
-# Logging
-log {
-    all = true;
-    destination = /var/log/exabgp/exabgp.log;
-    level = INFO;
-}
+# Logging is configured through the environment, not the configuration file:
+#   env exabgp_log_all=true \
+#       exabgp_log_destination=/var/log/exabgp/exabgp.log \
+#       exabgp_log_level=INFO exabgp /etc/exabgp/exabgp.conf
 
 # Secure API process
 process healthcheck {

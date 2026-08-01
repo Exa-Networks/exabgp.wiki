@@ -431,15 +431,15 @@ data:
 
 ```bash
 #!/bin/bash
-export exabgp.daemon.daemonize=true
-export exabgp.daemon.pid=/var/run/exabgp.pid
-export exabgp.daemon.user=exabgp
+export exabgp_daemon_daemonize=true
+export exabgp_daemon_pid=/var/run/exabgp.pid
+export exabgp_daemon_user=exabgp
 
-export exabgp.log.level=INFO
-export exabgp.log.destination=/var/log/exabgp.log
-export exabgp.log.routes=true
+export exabgp_log_level=INFO
+export exabgp_log_destination=/var/log/exabgp.log
+export exabgp_log_routes=true
 
-export exabgp.api.ack=true
+export exabgp_api_ack=true
 
 exabgp server /etc/exabgp/exabgp.conf
 ```
@@ -448,11 +448,11 @@ exabgp server /etc/exabgp/exabgp.conf
 
 ```bash
 #!/bin/bash
-export exabgp.daemon.daemonize=false
-export exabgp.log.level=DEBUG
-export exabgp.log.destination=stdout
-export exabgp.log.packets=true
-export exabgp.log.routes=true
+export exabgp_daemon_daemonize=false
+export exabgp_log_level=DEBUG
+export exabgp_log_destination=stdout
+export exabgp_log_packets=true
+export exabgp_log_routes=true
 
 exabgp server /etc/exabgp/exabgp.conf
 ```
@@ -461,9 +461,9 @@ exabgp server /etc/exabgp/exabgp.conf
 
 ```bash
 #!/bin/bash
-export exabgp.daemon.daemonize=false
-export exabgp.log.level=WARNING
-export exabgp.api.ack=false
+export exabgp_daemon_daemonize=false
+export exabgp_log_level=WARNING
+export exabgp_api_ack=false
 
 exabgp server /etc/exabgp/exabgp.conf
 ```
@@ -472,10 +472,10 @@ exabgp server /etc/exabgp/exabgp.conf
 
 ```bash
 #!/bin/bash
-export exabgp.cache.attributes=true
-export exabgp.reactor.speed=0.5
-export exabgp.log.level=WARNING
-export exabgp.log.routes=false
+export exabgp_cache_attributes=true
+export exabgp_reactor_speed=0.5
+export exabgp_log_level=WARNING
+export exabgp_log_routes=false
 
 exabgp server /etc/exabgp/exabgp.conf
 ```

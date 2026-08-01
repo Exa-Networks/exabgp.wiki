@@ -418,8 +418,7 @@ neighbor 192.0.2.1 {
 
     # Enable BGP-LS address family
     family {
-        ipv4 link-state;
-        ipv6 link-state;
+        bgp-ls bgp-ls;
     }
 
     # API configuration for receiving BGP-LS

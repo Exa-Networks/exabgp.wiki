@@ -364,7 +364,7 @@ neighbor 192.168.1.1 {
     peer-as 65001;  # iBGP with IGP speaker
 
     family {
-        bgpls;  # BGP-LS for topology collection
+        bgp-ls bgp-ls;  # BGP-LS for topology collection
     }
 
     api {
@@ -478,7 +478,7 @@ neighbor 192.168.1.254 {  # IGP speaker
     peer-as 65001;
 
     family {
-        bgpls;
+        bgp-ls bgp-ls;
     }
 
     api {

@@ -151,8 +151,8 @@ neighbor 192.0.2.1 {
 
     family {
         ipv4 flow;      # FlowSpec
-        evpn;           # EVPN
-        ipv4 vpn;       # VPNv4
+        l2vpn evpn;           # EVPN
+        ipv4 mpls-vpn;       # VPNv4
     }
 }
 ```
@@ -607,15 +607,15 @@ chown exabgp:exabgp /opt/exabgp/inject.py
 **❌ Wrong:**
 ```bash
 # ExaBGP listening on all interfaces
-exabgp --bind 0.0.0.0:179 config.ini
+env exabgp_tcp_bind=0.0.0.0 exabgp config.conf
 ```
 
 **Problem:** Anyone on network can connect to BGP port.
 
 **✅ Correct:**
 ```bash
-# Bind to localhost or specific interface only
-exabgp --bind 127.0.0.1:179 config.ini
+# Bind to localhost or a specific interface only
+env exabgp_tcp_bind=127.0.0.1 exabgp config.conf
 
 # Or use firewall
 iptables -A INPUT -p tcp --dport 179 -s 192.0.2.0/24 -j ACCEPT
@@ -787,7 +787,7 @@ if not wait_for_ack():
 **✅ Solution 2 - Disable ACK (simpler but no error feedback):**
 ```bash
 # Option A: Environment variable (4.x and 5.x)
-export exabgp.api.ack=false
+export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 
 # Option B: Runtime command (5.x/main only)

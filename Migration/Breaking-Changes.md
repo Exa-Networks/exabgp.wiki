@@ -144,7 +144,7 @@ See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x) for complete details.
 ## ExaBGP 5.0.0 (Current Stable/LTS)
 
 **Version**: ExaBGP 4.x → 5.0.0
-**Release**: November 2024
+**Release**: November 2025
 **Severity**: 🔴 **HIGH** - Multiple breaking changes requiring careful migration
 
 ### ⚠️ Breaking Changes in 5.0.0
@@ -238,7 +238,7 @@ This represents an AS_SET followed by an AS_SEQUENCE.
 
 **Migration required**: Update environment variable from `exabgp.tcp.once` to `exabgp.tcp.attempts`
 
-**Correct usage**: Set as environment variable (`export exabgp.tcp.attempts=1`) or in INI config `[exabgp.tcp]` section. **NOT** as a neighbor-level `tcp { }` block.
+**Correct usage**: Set as environment variable (`export exabgp_tcp_attempts=1`) or in INI config `[exabgp.tcp]` section. **NOT** as a neighbor-level `tcp { }` block.
 
 #### 4. Deprecated Features Removed (MEDIUM IMPACT)
 

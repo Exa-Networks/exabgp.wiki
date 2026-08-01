@@ -292,13 +292,14 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 vpn;  # VPNv4 uses extended communities
+        ipv4 mpls-vpn;  # VPNv4 uses extended communities
     }
 
     static {
         route 10.0.0.0/8 {
             next-hop 192.168.1.2;
             rd 65001:1;
+            label 100;
             extended-community [ target:65001:100 origin:65001:1 ];
         }
     }
@@ -622,7 +623,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 vpn;
+        ipv4 mpls-vpn;
     }
 
     static {

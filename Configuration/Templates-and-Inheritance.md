@@ -10,7 +10,7 @@
 - [Why Use Templates](#why-use-templates)
 - [Template Syntax](#template-syntax)
 - [Using Templates with inherit](#using-templates-with-inherit)
-- [Group Configuration](#group-configuration)
+- [Grouping Neighbors](#grouping-neighbors)
 - [Inheritance Rules](#inheritance-rules)
 - [Variables and Substitution](#variables-and-substitution)
 - [DRY Principles](#dry-principles)
@@ -352,155 +352,180 @@ neighbor 192.168.1.1 {
 
 ---
 
-## Group Configuration
+## Grouping Neighbors
 
-**Groups** combine template functionality with neighbor definitions in a single block.
+ExaBGP 3.4 had a `group` block. It no longer exists: a template plus `inherit` does the same job,
+and the same template can be shared by any number of neighbors.
 
-### Basic Group
+### Shared settings for several neighbors
 
 ```ini
-group internal-peers {
-    # Shared configuration
+template {
+    neighbor internal-peers {
+        local-address 10.0.0.1;
+        local-as 65001;
+        peer-as 65001;  # iBGP
+
+        family {
+            ipv4 unicast;
+        }
+
+        capability {
+            route-refresh;
+        }
+    }
+}
+
+neighbor 10.0.0.2 {
+    inherit internal-peers;
     router-id 10.0.0.1;
-    local-address 10.0.0.1;
-    local-as 65001;
-    peer-as 65001;  # iBGP
+    description "iBGP Peer 1";
+}
 
-    family {
-        ipv4 unicast;
-    }
+neighbor 10.0.0.3 {
+    inherit internal-peers;
+    router-id 10.0.0.1;
+    description "iBGP Peer 2";
+}
 
-    capability {
-        route-refresh;
-    }
-
-    # Neighbor 1
-    neighbor 10.0.0.2 {
-        description "iBGP Peer 1";
-    }
-
-    # Neighbor 2
-    neighbor 10.0.0.3 {
-        description "iBGP Peer 2";
-    }
-
-    # Neighbor 3
-    neighbor 10.0.0.4 {
-        description "iBGP Peer 3";
-    }
+neighbor 10.0.0.4 {
+    inherit internal-peers;
+    router-id 10.0.0.1;
+    description "iBGP Peer 3";
 }
 ```
 
 **Benefits:**
-- Group configuration inherited by all neighbors
-- Each neighbor only specifies unique settings
+- The template is inherited by every neighbor which asks for it
+- Each neighbor only carries what makes it different
 - Clear logical grouping
 
 ---
 
-### Group with Per-Neighbor Overrides
+### Per-neighbor overrides
 
 ```ini
-group edge-routers {
+template {
+    neighbor edge-routers {
+        local-as 65001;
+        peer-as 65000;  # eBGP
+
+        family {
+            ipv4 unicast;
+        }
+
+        capability {
+            route-refresh;
+            graceful-restart;
+        }
+    }
+}
+
+# Neighbor with the template defaults
+neighbor 192.168.1.1 {
+    inherit edge-routers;
     router-id 10.0.0.1;
-    local-as 65001;
-    peer-as 65000;  # eBGP
+    local-address 192.168.1.2;
+    description "Edge Router 1";
+}
 
-    family {
-        ipv4 unicast;
-    }
+# Neighbor overriding one directive
+neighbor 192.168.2.1 {
+    inherit edge-routers;
+    router-id 10.0.0.1;
+    local-address 192.168.2.2;
+    description "Edge Router 2 (short hold-time)";
+    hold-time 90;  # overrides the template
+}
 
-    capability {
-        route-refresh;
-        graceful-restart;
-    }
-
-    # Neighbor with defaults
-    neighbor 192.168.1.1 {
-        local-address 192.168.1.2;
-        description "Edge Router 1";
-    }
-
-    # Neighbor with override
-    neighbor 192.168.2.1 {
-        local-address 192.168.2.2;
-        description "Edge Router 2 (short hold-time)";
-        hold-time 90;  # Override group default
-    }
-
-    # Neighbor with MD5
-    neighbor 192.168.3.1 {
-        local-address 192.168.3.2;
-        description "Edge Router 3 (MD5 auth)";
-        md5-password "secret123";  # Add MD5
-    }
+# Neighbor adding one directive
+neighbor 192.168.3.1 {
+    inherit edge-routers;
+    router-id 10.0.0.1;
+    local-address 192.168.3.2;
+    description "Edge Router 3 (MD5 auth)";
+    md5-password "secret123";
 }
 ```
 
 ---
 
-### Multiple Groups
+### Several templates
 
 ```ini
-# iBGP group
-group ibgp-peers {
-    router-id 10.0.0.1;
-    local-address 10.0.0.1;
-    local-as 65001;
-    peer-as 65001;
-
-    outgoing-ttl 5;
-
-    family {
-        ipv4 unicast;
-        ipv6 unicast;
-    }
-
-    neighbor 10.0.0.2 { }
-    neighbor 10.0.0.3 { }
+process ddos-blocker {
+    run /etc/exabgp/ddos-blocker.py;
+    encoder json;
 }
 
-# eBGP group
-group ebgp-peers {
-    router-id 10.0.0.1;
-    local-as 65001;
+template {
+    neighbor ibgp-peers {
+        local-address 10.0.0.1;
+        local-as 65001;
+        peer-as 65001;
 
-    family {
-        ipv4 unicast;
+        outgoing-ttl 5;
+
+        family {
+            ipv4 unicast;
+            ipv6 unicast;
+        }
     }
 
-    capability {
-        route-refresh;
+    neighbor ebgp-peers {
+        local-as 65001;
+
+        family {
+            ipv4 unicast;
+        }
+
+        capability {
+            route-refresh;
+        }
     }
 
-    neighbor 192.168.1.1 {
-        local-address 192.168.1.2;
-        peer-as 65000;
-    }
+    neighbor flowspec-peers {
+        local-as 65001;
 
-    neighbor 192.168.2.1 {
-        local-address 192.168.2.2;
-        peer-as 65002;
+        family {
+            ipv4 flow;
+        }
+
+        api {
+            processes [ ddos-blocker ];
+        }
     }
 }
 
-# FlowSpec group
-group flowspec-peers {
+neighbor 10.0.0.2 {
+    inherit ibgp-peers;
     router-id 10.0.0.1;
-    local-as 65001;
+}
 
-    family {
-        ipv4 flow;
-    }
+neighbor 10.0.0.3 {
+    inherit ibgp-peers;
+    router-id 10.0.0.1;
+}
 
-    api {
-        processes [ ddos-blocker ];
-    }
+neighbor 192.168.1.1 {
+    inherit ebgp-peers;
+    router-id 10.0.0.1;
+    local-address 192.168.1.2;
+    peer-as 65000;
+}
 
-    neighbor 192.168.10.1 {
-        local-address 192.168.10.2;
-        peer-as 65000;
-    }
+neighbor 192.168.2.1 {
+    inherit ebgp-peers;
+    router-id 10.0.0.1;
+    local-address 192.168.2.2;
+    peer-as 65002;
+}
+
+neighbor 192.168.10.1 {
+    inherit flowspec-peers;
+    router-id 10.0.0.1;
+    local-address 192.168.10.2;
+    peer-as 65000;
 }
 ```
 
@@ -884,26 +909,19 @@ template {
 }
 
 # US region
-group us-peers {
-    inherit global-peer;
-
-    neighbor 192.168.1.1 { local-address 192.168.1.2; peer-as 65100; description "US-East-1"; }
-    neighbor 192.168.1.3 { local-address 192.168.1.2; peer-as 65101; description "US-East-2"; }
-    neighbor 192.168.2.1 { local-address 192.168.2.2; peer-as 65102; description "US-West-1"; }
-    # ... 50 more US peers
-}
+neighbor 192.168.1.1 { inherit global-peer; local-address 192.168.1.2; peer-as 65100; description "US-East-1"; }
+neighbor 192.168.1.3 { inherit global-peer; local-address 192.168.1.2; peer-as 65101; description "US-East-2"; }
+neighbor 192.168.2.1 { inherit global-peer; local-address 192.168.2.2; peer-as 65102; description "US-West-1"; }
+# ... 50 more US peers
 
 # EU region
-group eu-peers {
-    inherit global-peer;
-
-    neighbor 192.168.10.1 { local-address 192.168.10.2; peer-as 65200; description "EU-West-1"; }
-    neighbor 192.168.10.3 { local-address 192.168.10.2; peer-as 65201; description "EU-West-2"; }
-    # ... 50 more EU peers
-}
+neighbor 192.168.10.1 { inherit global-peer; local-address 192.168.10.2; peer-as 65200; description "EU-West-1"; }
+neighbor 192.168.10.3 { inherit global-peer; local-address 192.168.10.2; peer-as 65201; description "EU-West-2"; }
+# ... 50 more EU peers
 ```
 
-**Note:** ExaBGP doesn't support `inherit` in `group` blocks natively. Use config generation for this pattern.
+**Note:** there is no `group` block, every neighbor names the template it inherits. To avoid repeating
+the line 50 times, generate the configuration (see the pattern at the end of this page).
 
 ---
 
@@ -1236,18 +1254,15 @@ template {
     }
 }
 
-# Regional scrubbing centers
-group us-scrubbers {
-    neighbor 192.168.1.1 { inherit scrubbing-center; local-address 192.168.1.2; peer-as 65000; description "US-East-1 Scrubber"; }
-    neighbor 192.168.2.1 { inherit scrubbing-center; local-address 192.168.2.2; peer-as 65000; description "US-West-1 Scrubber"; }
-    # ... more US
-}
+# Regional scrubbing centers (US)
+neighbor 192.168.1.1 { inherit scrubbing-center; local-address 192.168.1.2; peer-as 65000; description "US-East-1 Scrubber"; }
+neighbor 192.168.2.1 { inherit scrubbing-center; local-address 192.168.2.2; peer-as 65000; description "US-West-1 Scrubber"; }
+# ... more US
 
-group eu-scrubbers {
-    neighbor 192.168.10.1 { inherit scrubbing-center; local-address 192.168.10.2; peer-as 65000; description "EU-West-1 Scrubber"; }
-    neighbor 192.168.11.1 { inherit scrubbing-center; local-address 192.168.11.2; peer-as 65000; description "EU-Central-1 Scrubber"; }
-    # ... more EU
-}
+# Regional scrubbing centers (EU)
+neighbor 192.168.10.1 { inherit scrubbing-center; local-address 192.168.10.2; peer-as 65000; description "EU-West-1 Scrubber"; }
+neighbor 192.168.11.1 { inherit scrubbing-center; local-address 192.168.11.2; peer-as 65000; description "EU-Central-1 Scrubber"; }
+# ... more EU
 ```
 
 ---
@@ -1515,15 +1530,16 @@ neighbor 192.168.1.1 {
 
 ---
 
-### Problem: Group Doesn't Work as Expected
+### Problem: `group` Is Not a Section
 
-ExaBGP `group` syntax is limited. For complex grouping, use config generation.
+The `group` block of ExaBGP 3.4 no longer exists. Each neighbor inherits a template instead, and a
+configuration generator covers the cases where that becomes repetitive.
 
 **Instead of:**
 ```ini
-# Not supported: inherit in group
+# Not a section: the parser rejects this
 group my-group {
-    inherit my-template;  # ERROR
+    inherit my-template;
     # ...
 }
 ```

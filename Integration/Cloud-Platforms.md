@@ -138,6 +138,11 @@ neighbor 169.254.255.1 {
 ```ini
 # exabgp.conf for Transit Gateway
 
+process health-check {
+    run /opt/scripts/aws_health_check.py;
+    encoder json;
+}
+
 neighbor 10.0.0.1 {
     router-id 10.0.1.10;
     local-address 10.0.1.10;
@@ -146,11 +151,6 @@ neighbor 10.0.0.1 {
 
     family {
         ipv4 unicast;
-    }
-
-    process health-check {
-        run /opt/scripts/aws_health_check.py;
-        encoder json;
     }
 
     api {
@@ -607,6 +607,11 @@ gcloud compute firewall-rules create allow-bgp \
 ```ini
 # exabgp.conf for GCP Cloud Router
 
+process gcp-health {
+    run /opt/scripts/gcp_health_check.py;
+    encoder json;
+}
+
 neighbor 169.254.1.1 {
     router-id 10.0.1.10;
     local-address 169.254.1.2;
@@ -615,11 +620,6 @@ neighbor 169.254.1.1 {
 
     family {
         ipv4 unicast;
-    }
-
-    process gcp-health {
-        run /opt/scripts/gcp_health_check.py;
-        encoder json;
     }
 
     api {
@@ -850,16 +850,16 @@ On-premises announces routes, cloud takes overflow:
 ```ini
 # on-premises-exabgp.conf
 
+process load-based {
+    run /opt/scripts/load_based_announcement.py;
+    encoder json;
+}
+
 neighbor 192.168.1.1 {
     router-id 10.0.0.1;
     local-address 10.0.0.2;
     local-as 65000;
     peer-as 65001;
-
-    process load-based {
-        run /opt/scripts/load_based_announcement.py;
-        encoder json;
-    }
 
     api {
         processes [ load-based ];

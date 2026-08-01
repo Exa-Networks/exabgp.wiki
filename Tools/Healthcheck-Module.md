@@ -15,7 +15,7 @@ Health checks are essential for reliable ExaBGP deployments, ensuring routes are
 >
 > 1. **Option 1 (Simpler):** Disable ACK using environment variable - suitable for simple health checks
 >    ```bash
->    export exabgp.api.ack=false
+>    export exabgp_api_ack=false
 >    ```
 >
 > 2. **Option 2 (ExaBGP 5.x/main - Runtime Control):** Control ACK behavior dynamically via API commands:
@@ -101,7 +101,7 @@ process watch-haproxy {
 }
 
 process watch-mysql {
-    run python -m exabgp healthcheck --cmd "mysql -u check -e 'SELECT 1'" --label mysql;
+    run python -m exabgp healthcheck --cmd "mysqladmin ping" --label mysql;
 }
 ```
 

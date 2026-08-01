@@ -461,10 +461,10 @@ neighbor 10.0.0.1 {
 
     api {
         processes [ route-tracker ];
+        neighbor-changes;
         receive {
             parsed;
             update;
-            neighbor-changes;
         }
     }
 }

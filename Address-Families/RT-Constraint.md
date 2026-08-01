@@ -2,7 +2,12 @@
 
 **Route Target Constraint (RT-Constraint)** is a BGP address family (AFI 1, SAFI 132) defined in **RFC 4684** that enables BGP speakers to signal which Route Targets (RTs) they are interested in receiving. This mechanism dramatically reduces unnecessary VPN route propagation in large-scale L3VPN and EVPN deployments, improving scalability and reducing memory consumption on PE routers and Route Reflectors.
 
-ExaBGP provides **full RT-Constraint (SAFI 132) support**, enabling applications to programmatically announce and receive RT-Constraint routes for automated VPN route filtering, dynamic VPN provisioning, and optimized BGP Route Reflector deployments.
+ExaBGP carries RT-Constraint (SAFI 132) on the wire, but the configuration parser cannot enable the family yet (see the warning below). This page describes the family and how it would be used to programmatically announce and receive RT-Constraint routes for automated VPN route filtering, dynamic VPN provisioning, and optimized BGP Route Reflector deployments.
+
+> ⚠️ **Not configurable on this branch.** The configuration parser has no `rtc` keyword, so the
+> `family` blocks below are rejected by `exabgp configuration validate`. The protocol code knows
+> SAFI 132, only the configuration keyword is missing. Follow
+> [issue tracker](https://github.com/Exa-Networks/exabgp/issues) if you need it.
 
 ## Table of Contents
 
@@ -286,6 +291,7 @@ Meaning: "AS 65001 wants to receive VPN routes with RT target:65001:100"
 
 ### Basic RT-Constraint Configuration
 
+<!-- check-documentation: ignore -->
 ```ini
 # /etc/exabgp/rt-constraint.conf
 
@@ -298,7 +304,7 @@ neighbor 192.0.2.1 {
     # Enable RT-Constraint address family
     family {
         ipv4 rtc;         # RT-Constraint (SAFI 132)
-        ipv4 vpn;         # VPNv4 (SAFI 128) - for receiving filtered routes
+        ipv4 mpls-vpn;         # VPNv4 (SAFI 128) - for receiving filtered routes
     }
 
     # API process for dynamic RT-Constraint announcements
@@ -315,6 +321,7 @@ process rt-constraint-controller {
 
 ### RT-Constraint with Multiple VPN Families
 
+<!-- check-documentation: ignore -->
 ```ini
 # /etc/exabgp/rt-constraint-multi-family.conf
 
@@ -327,8 +334,8 @@ neighbor 192.0.2.1 {
     # Enable RT-Constraint for multiple VPN families
     family {
         ipv4 rtc;         # RT-Constraint
-        ipv4 vpn;         # VPNv4
-        ipv6 vpn;         # VPNv6
+        ipv4 mpls-vpn;         # VPNv4
+        ipv6 mpls-vpn;         # VPNv6
         l2vpn evpn;       # EVPN
     }
 
@@ -621,11 +628,12 @@ Result: AS 65001 doesn't receive routes for AS 65002's other 1,000 customers.
 **Solution**: Enable RT-Constraint family on both PE and RR.
 
 **ExaBGP (PE)**:
+<!-- check-documentation: ignore -->
 ```ini
 neighbor 192.0.2.1 {  # Route Reflector
     family {
         ipv4 rtc;  # RT-Constraint
-        ipv4 vpn;  # VPNv4
+        ipv4 mpls-vpn;  # VPNv4
     }
 }
 ```

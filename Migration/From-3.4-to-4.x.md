@@ -280,12 +280,12 @@ exabgp version
 **Environment Variables** (mostly compatible):
 ```bash
 # Both 3.x and 4.x
-export exabgp.daemon.user=exabgp
-export exabgp.log.level=INFO
-export exabgp.log.destination=stdout
+export exabgp_daemon_user=exabgp
+export exabgp_log_level=INFO
+export exabgp_log_destination=stdout
 
 # 4.x added
-export exabgp.api.ack=true
+export exabgp_api_ack=true
 ```
 
 ---
@@ -329,7 +329,7 @@ flush adj-rib out
 **Migration Note**: If your 3.x programs don't read STDIN, they will hang in 4.x unless you:
 - **Option 1**: Update programs to read ACK responses (recommended)
 - **Option 2**: Disable ACK (choose based on ExaBGP version):
-  - Environment variable: `export exabgp.api.ack=false` (4.x and 5.x)
+  - Environment variable: `export exabgp_api_ack=false` (4.x and 5.x)
   - Runtime command: Send `disable-ack` or `silence-ack` (5.x/main only)
 
 See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for details.
@@ -482,7 +482,7 @@ def parse_4x(line):
 **Option 1 - Disable ACK (simpler, but no error feedback):**
 ```bash
 # Environment variable (works on 4.x and 5.x)
-export exabgp.api.ack=false
+export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 
 # OR runtime command (5.x/main only)
@@ -646,7 +646,7 @@ exabgp version
 # Should show: ExaBGP 3.4.x
 
 # Check BGP sessions
-exabgp-cli show neighbor summary
+exabgpcli show neighbor summary
 ```
 
 ---
@@ -681,7 +681,7 @@ ERROR: Syntax error at line X
 **Option 1 - Disable ACK:**
 ```bash
 # Environment variable (works on 4.x and 5.x)
-export exabgp.api.ack=false
+export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 
 # OR runtime command (5.x/main only)
@@ -739,7 +739,7 @@ msg['neighbor']['message']['update']['announce']['ipv4 unicast']
 tail -f /var/log/exabgp.log
 
 # Check BGP session
-exabgp-cli show neighbor 192.168.1.1
+exabgpcli show neighbor 192.168.1.1
 
 # Check process is running
 ps aux | grep announce.py

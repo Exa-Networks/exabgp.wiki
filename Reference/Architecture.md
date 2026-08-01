@@ -335,13 +335,11 @@ neighbor 192.0.2.1 192.0.2.2 received update route 10.0.0.0/24 \
 
 **Purpose:** Parse ExaBGP configuration file.
 
-**Syntax:** INI-style with hierarchical blocks
+**Syntax:** hierarchical blocks with semicolon terminated directives (the INI style
+`[exabgp.api]` syntax belongs to the environment file, not to the configuration file)
 
 **Example:**
 ```ini
-[exabgp.api]
-ack = true
-
 neighbor 192.168.1.1 {
     router-id 192.168.1.2;
     local-as 65001;

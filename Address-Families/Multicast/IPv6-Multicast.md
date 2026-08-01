@@ -2,7 +2,12 @@
 
 **IPv6 Multicast** is a BGP address family (AFI 2, SAFI 2) that enables BGP to carry multicast routing information for IPv6 networks. It provides Reverse Path Forwarding (RPF) information for IPv6 multicast protocols like PIMv6 (Protocol Independent Multicast for IPv6) and MLDv2 (Multicast Listener Discovery version 2), enabling inter-domain IPv6 multicast routing.
 
-ExaBGP provides **full IPv6 Multicast (SAFI 2) support**, enabling applications to programmatically announce and receive IPv6 multicast routes for next-generation multicast services, IPv6-only content delivery, and modern IPTV deployments.
+ExaBGP carries IPv6 Multicast (SAFI 2) on the wire, but the configuration parser cannot enable the family yet (see the warning below). This page describes the family and how it would be used to programmatically announce and receive IPv6 multicast routes for next-generation multicast services, IPv6-only content delivery, and modern IPTV deployments.
+
+> ⚠️ **Not configurable on this branch.** The configuration parser accepts `ipv4 multicast` but has
+> no `ipv6 multicast` keyword, so the `family` blocks below are rejected by `exabgp configuration validate`.
+> The protocol code knows AFI 2 / SAFI 2, only the configuration keyword is missing. Follow
+> [issue tracker](https://github.com/Exa-Networks/exabgp/issues) if you need it.
 
 ## Table of Contents
 
@@ -233,6 +238,7 @@ Examples:
 
 ### Basic IPv6 Multicast Configuration
 
+<!-- check-documentation: ignore -->
 ```ini
 # /etc/exabgp/ipv6-multicast.conf
 
@@ -261,6 +267,7 @@ process ipv6-multicast-controller {
 
 ### Dual-Stack Multicast Configuration
 
+<!-- check-documentation: ignore -->
 ```ini
 # /etc/exabgp/dual-stack-multicast.conf
 
@@ -541,6 +548,7 @@ print("announce route 2001:db8:iptv::/48 "
 **Solution**: Enable IPv6 multicast address family on both peers.
 
 **ExaBGP**:
+<!-- check-documentation: ignore -->
 ```ini
 neighbor 2001:db8::1 {
     family {

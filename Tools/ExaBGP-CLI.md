@@ -12,7 +12,7 @@ The ExaBGP command-line interface (CLI) provides tools for running, testing, and
 - [Configuration Migration (6.0.0+)](#configuration-migration-600)
 - [Environment Variables](#environment-variables)
 - [Interactive Mode](#interactive-mode)
-- [Enhanced CLI (exabgp-cli 6.0.0+)](#enhanced-cli-exabgp-cli-600)
+- [Enhanced CLI (exabgpcli 6.0.0+)](#enhanced-cli-exabgpcli-600)
 - [Operational Commands](#operational-commands)
 - [Debugging Options](#debugging-options)
 - [Best Practices](#best-practices)
@@ -88,8 +88,11 @@ docker run -v /etc/exabgp:/etc/exabgp:ro \
 # Display ExaBGP version
 exabgp version
 
-# Output:
-# ExaBGP 5.0.0
+# Output (one line each for exabgp, python, uname and the install path):
+# ExaBGP : 6.0.0
+# Python : 3.13.5 ...
+# Uname  : Linux ...
+# Root   : /opt/exabgp
 ```
 
 ### Help Information
@@ -98,8 +101,8 @@ exabgp version
 # Display help message
 exabgp --help
 
-# Display detailed help
-exabgp --help-all
+# Display help for a subcommand
+exabgp decode --help
 ```
 
 ### Configuration File
@@ -149,11 +152,14 @@ env exabgp.log.network=true exabgp /etc/exabgp/exabgp.conf
 ### Decode Mode
 
 ```bash
-# Decode BGP packets from file
-exabgp --decode /path/to/bgp-packets.bin
+# Decode a BGP message given as hexadecimal
+exabgp decode FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:003C:02:0000001C4001010040020040030465016501800404000000C840050400000064000000002001010101
 
-# Decode with specific address family
-exabgp --decode /path/to/bgp-packets.bin --family ipv4
+# Decode with the configuration for context, and an expected family
+exabgp decode -c /etc/exabgp/exabgp.conf -f "ipv4 unicast" <hex>
+
+# Read the message from stdin
+echo "<hex>" | exabgp decode
 ```
 
 ### Performance Options
@@ -207,7 +213,7 @@ After installation, you can:
 
 ```bash
 $ exabgp <TAB>
-validate   shell      migrate    healthcheck   version
+cli  configuration  decode  encode  env  healthcheck  migrate  run  schema  server  shell  version
 
 $ exabgp shell <TAB>
 install    completion
@@ -437,51 +443,51 @@ ExaBGP behavior can be controlled via environment variables.
 
 ```bash
 # Enable all logging
-export exabgp.log.all=true
+export exabgp_log_all=true
 
 # Set log level (CRITICAL, ERROR, WARNING, INFO, DEBUG)
-export exabgp.log.level=INFO
+export exabgp_log_level=INFO
 
 # Log to file
-export exabgp.log.destination=/var/log/exabgp/exabgp.log
+export exabgp_log_destination=/var/log/exabgp/exabgp.log
 
 # Enable specific log categories
-export exabgp.log.network=true
-export exabgp.log.routes=true
-export exabgp.log.timers=false
+export exabgp_log_network=true
+export exabgp_log_routes=true
+export exabgp_log_timers=false
 ```
 
 ### Daemon Variables
 
 ```bash
 # Disable daemonization (run in foreground)
-export exabgp.daemon.daemonize=false
+export exabgp_daemon_daemonize=false
 
 # PID file location
-export exabgp.daemon.pid=/var/run/exabgp/exabgp.pid
+export exabgp_daemon_pid=/var/run/exabgp/exabgp.pid
 
 # User to run as
-export exabgp.daemon.user=exabgp
+export exabgp_daemon_user=exabgp
 ```
 
 ### API Variables
 
 ```bash
 # Enable ACK feature (ExaBGP 5.x)
-export exabgp.api.ack=true
+export exabgp_api_ack=true
 
 # API encoder (text or json)
-export exabgp.api.encoder=text
+export exabgp_api_encoder=text
 ```
 
 ### BGP Variables
 
 ```bash
-# Disable BGP capabilities
-export exabgp.bgp.openwait=60
+# How many seconds to wait for the peer OPEN once the TCP session is established
+export exabgp_bgp_openwait=60
 
-# Maximum routes to accept
-export exabgp.bgp.maximum_routes=10000
+# Ignore the peer configuration and make all peers passive
+export exabgp_bgp_passive=false
 ```
 
 ### Complete Environment Example
@@ -491,17 +497,17 @@ export exabgp.bgp.maximum_routes=10000
 # /usr/local/bin/exabgp-with-env.sh
 
 # Logging
-export exabgp.log.all=true
-export exabgp.log.level=INFO
-export exabgp.log.destination=/var/log/exabgp/exabgp.log
+export exabgp_log_all=true
+export exabgp_log_level=INFO
+export exabgp_log_destination=/var/log/exabgp/exabgp.log
 
 # Daemon
-export exabgp.daemon.daemonize=false
-export exabgp.daemon.user=exabgp
+export exabgp_daemon_daemonize=false
+export exabgp_daemon_user=exabgp
 
 # API
-export exabgp.api.ack=true
-export exabgp.api.encoder=text
+export exabgp_api_ack=true
+export exabgp_api_encoder=text
 
 # Start ExaBGP
 exec exabgp /etc/exabgp/exabgp.conf
@@ -533,9 +539,9 @@ mkfifo /var/run/exabgp/commands
 echo "announce route 198.51.100.0/24 next-hop self" > /var/run/exabgp/commands
 ```
 
-## Enhanced CLI (exabgp-cli 6.0.0+)
+## Enhanced CLI (exabgpcli 6.0.0+)
 
-ExaBGP 6.0.0 significantly improves the `exabgp-cli` interactive command-line tool.
+ExaBGP 6.0.0 significantly improves the `exabgpcli` interactive command-line tool.
 
 ### Features
 
@@ -546,23 +552,23 @@ ExaBGP 6.0.0 significantly improves the `exabgp-cli` interactive command-line to
 - **Inline Help** - Press `?` for context-sensitive help
 - **Graceful Signal Handling** - Clean exit with Ctrl+C
 
-### Starting exabgp-cli
+### Starting exabgpcli
 
 ```bash
 # Connect to running ExaBGP (default socket)
-exabgp-cli
+exabgpcli
 
 # Connect with specific pipe name
-exabgp-cli --pipename my-instance
+exabgpcli --pipename my-instance
 
 # Show help
-exabgp-cli --help
+exabgpcli --help
 ```
 
 ### Interactive Commands
 
 ```bash
-$ exabgp-cli
+$ exabgpcli
 ExaBGP CLI - Type '?' for help, TAB for completion
 
 # Show daemon status
@@ -620,11 +626,12 @@ announce   withdraw
 ExaBGP 6.0.0 supports multiple CLI instances with different named pipes:
 
 ```bash
-# Start ExaBGP with custom pipe name
-exabgp --pipename production /etc/exabgp/exabgp.conf
+# Start ExaBGP with a custom pipe name
+env exabgp_api_pipename=production exabgp /etc/exabgp/exabgp.conf
 
 # Connect with that pipe name
-exabgp-cli --pipename production
+exabgpcli --pipename production
+exabgp cli --pipename production
 ```
 
 ### Transport Options
@@ -633,10 +640,10 @@ The CLI supports both Unix sockets (preferred) and named pipes:
 
 ```bash
 # Unix socket (default, faster)
-exabgp-cli
+exabgpcli
 
 # Named pipe (legacy compatibility)
-exabgp-cli --transport pipe
+exabgpcli --transport pipe
 ```
 
 ---
@@ -711,8 +718,9 @@ env exabgp.log.network=true \
 # Capture BGP packets with tcpdump
 sudo tcpdump -i any -n port 179 -w /tmp/bgp-packets.pcap
 
-# Decode with ExaBGP
-exabgp --decode /tmp/bgp-packets.pcap
+# Decode a message with ExaBGP (it takes hexadecimal, not a pcap:
+# extract the BGP payload from the capture first)
+exabgp decode <hex>
 ```
 
 ### Verbose Output

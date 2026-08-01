@@ -491,10 +491,10 @@ command[check_exabgp]=/usr/local/bin/check_exabgp.sh
 
 ```ini
 # ExaBGP environment variables
-export exabgp.log.destination=syslog
-export exabgp.log.level=INFO
-export exabgp.log.rib=true
-export exabgp.log.packets=false  # Disable in production (noisy)
+export exabgp_log_destination=syslog
+export exabgp_log_level=INFO
+export exabgp_log_rib=true
+export exabgp_log_packets=false  # Disable in production (noisy)
 ```
 
 **Rsyslog configuration:**
@@ -711,19 +711,19 @@ sudo sysctl -p /etc/sysctl.d/99-exabgp.conf
 
 ```bash
 # Performance tuning
-export exabgp.daemon.daemonize=true
-export exabgp.log.packets=false  # Disable packet logging (high overhead)
-export exabgp.log.parser=false   # Disable parser logging
-export exabgp.tcp.bind=''        # Empty = listen on all interfaces
+export exabgp_daemon_daemonize=true
+export exabgp_log_packets=false  # Disable packet logging (high overhead)
+export exabgp_log_parser=false   # Disable parser logging
+export exabgp_tcp_bind=''        # Empty = listen on all interfaces
 # Note: tcp.attempts is internal/debug only - not for production use
-# export exabgp.tcp.attempts=0   # (4.x: tcp.once=false) 0=infinite retries
+# export exabgp_tcp_attempts=0   # (4.x: tcp.once=false) 0=infinite retries
 
 # Cache tuning
-export exabgp.cache.attributes=true
-export exabgp.cache.nexthops=true
+export exabgp_cache_attributes=true
+export exabgp_cache_nexthops=true
 
 # Performance mode
-export exabgp.profile.enable=false  # Disable profiling
+export exabgp_profile_enable=false  # Disable profiling
 ```
 
 ---
@@ -744,7 +744,7 @@ exabgp /etc/exabgp/exabgp.conf
 - Modern Python async/await patterns
 - Better event loop integration
 - Potential performance improvements
-- Comprehensive test coverage (72/72 functional tests)
+- The full functional and unit test suites run on every commit
 
 **If you encounter issues:**
 1. Report the issue on GitHub with detailed reproduction steps
@@ -1055,7 +1055,7 @@ fi
 1. Check systemd status: `systemctl status exabgp`
 2. Check logs: `journalctl -u exabgp -n 100`
 3. Restart: `systemctl restart exabgp`
-4. Verify: `exabgp-cli show neighbor`
+4. Verify: `exabgpcli show neighbor`
 
 ## Scenario 2: BGP Session Down
 **Detection:** `exabgp_bgp_session_up==0`
@@ -1395,7 +1395,7 @@ else
 fi
 
 # Verify route announcement
-if exabgp-cli show adj-rib out | grep -q '100.10.0.0/24'; then
+if exabgpcli show adj-rib out | grep -q '100.10.0.0/24'; then
     echo "✓ Route announced"
 else
     echo "✗ Route not announced"

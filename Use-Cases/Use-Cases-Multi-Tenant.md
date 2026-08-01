@@ -389,7 +389,6 @@ neighbor 10.0.0.1 {
 
     family {
         ipv4 mpls-vpn;
-        ipv4 rtc;  # Route Target Constraint
     }
 
     api {

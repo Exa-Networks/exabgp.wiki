@@ -262,8 +262,8 @@ neighbor 192.0.2.1 {
 
     # Enable VPNv4 address family
     family {
-        ipv4 vpn;
-        ipv6 vpn;
+        ipv4 mpls-vpn;
+        ipv6 mpls-vpn;
     }
 
     # API process for dynamic VPN route announcements

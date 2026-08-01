@@ -475,13 +475,13 @@ while True:
 **Debugging**:
 ```bash
 # Check BGP session
-exabgp-cli show neighbor summary
+exabgpcli show neighbor summary
 
 # Check EVPN capability negotiation
-exabgp-cli show neighbor 10.0.0.1 capabilities
+exabgpcli show neighbor 10.0.0.1 capabilities
 
 # Verify routes announced
-exabgp-cli show neighbor 10.0.0.1 advertised-routes
+exabgpcli show neighbor 10.0.0.1 advertised-routes
 ```
 
 **Solution**:

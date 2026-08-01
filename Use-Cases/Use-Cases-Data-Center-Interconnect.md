@@ -444,7 +444,7 @@ while True:
 show bgp l2vpn evpn route-type 2 | grep "00:11:22:33:44:55"
 
 # Verify Route Distinguishers are unique
-exabgp-cli show neighbor advertised-routes
+exabgpcli show neighbor advertised-routes
 ```
 
 **Solution**:

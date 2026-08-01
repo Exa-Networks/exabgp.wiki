@@ -538,8 +538,8 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 
 ```bash
 # Enable all debug logging
-export exabgp.log.all=true
-export exabgp.log.level=DEBUG
+export exabgp_log_all=true
+export exabgp_log_level=DEBUG
 
 exabgp /etc/exabgp/exabgp.conf
 ```
@@ -552,19 +552,19 @@ exabgp /etc/exabgp/exabgp.conf
 
 ```bash
 # Debug BGP packets
-export exabgp.log.packets=true
+export exabgp_log_packets=true
 
 # Debug BGP messages
-export exabgp.log.message=true
+export exabgp_log_message=true
 
 # Debug configuration parsing
-export exabgp.log.configuration=true
+export exabgp_log_configuration=true
 
 # Debug process communication
-export exabgp.log.processes=true
+export exabgp_log_processes=true
 
 # Debug network events
-export exabgp.log.network=true
+export exabgp_log_network=true
 
 exabgp /etc/exabgp/exabgp.conf
 ```
@@ -592,7 +592,7 @@ env exabgp.tcp.bind='' exabgp decode -c /etc/exabgp/exabgp.conf \
 
 ```bash
 # Set log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-export exabgp.log.level=DEBUG
+export exabgp_log_level=DEBUG
 ```
 
 ---
@@ -843,7 +843,7 @@ exabgp version
 exabgp decode -c config.conf <hex>
 
 # Run health check
-exabgp --run healthcheck --help
+exabgp healthcheck --help
 ```
 
 ---

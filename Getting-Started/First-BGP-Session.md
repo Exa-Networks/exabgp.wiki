@@ -298,14 +298,19 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
+    family {
+        ipv4 unicast;
+        ipv6 unicast;  # carry IPv6 routes over this IPv4 session
+    }
+
     static {
         # Multiple routes
         route 100.10.0.0/24 next-hop self;
         route 100.20.0.0/24 next-hop self;
         route 100.30.0.0/24 next-hop self;
 
-        # IPv6
-        route 2001:db8:100::/48 next-hop self;
+        # IPv6: "self" is the IPv4 session address, so name the next-hop
+        route 2001:db8:100::/48 next-hop 2001:db8::2;
 
         # With attributes
         route 100.40.0.0/24 {
@@ -849,7 +854,7 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 #### Migrating from 4.x to 5.0.0 (LTS)
 
-**Status:** ExaBGP 5.0.0 released November 2024 (871 commits, largest release in history).
+**Status:** ExaBGP 5.0.0 released November 2025 (871 commits, largest release in history).
 
 **⚠️ Breaking Changes from 4.x:**
 - **Python 3.8+** required (3.9+ recommended, Python 2 completely removed)
@@ -873,7 +878,7 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 ### Which Version Should You Use?
 
 **ExaBGP 5.0.0 (LTS - Recommended)**
-- ✅ Latest LTS release (November 2024)
+- ✅ Latest LTS release (November 2025)
 - ✅ All newest features (SRv6, BGP-MUP, etc.)
 - ✅ Security fixes (TOCTOU vulnerability)
 - ✅ Python 3.8-3.13 support

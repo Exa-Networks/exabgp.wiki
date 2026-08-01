@@ -233,7 +233,7 @@ neighbor 192.0.2.1 {
     capability {
         graceful-restart;
         add-path receive;
-        extended-message receive;
+        extended-message enable;
     }
 
     api {

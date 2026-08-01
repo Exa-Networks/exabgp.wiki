@@ -358,7 +358,7 @@ neighbor 192.0.2.2 {
 
     # Enable EVPN address family
     family {
-        evpn;
+        l2vpn evpn;
     }
 
     # API process for dynamic EVPN announcements
@@ -601,7 +601,7 @@ Every EVPN route must include:
 ```ini
 neighbor 192.0.2.2 {
     family {
-        evpn;  # Enable EVPN address family
+        l2vpn evpn;  # Enable EVPN address family
     }
 }
 ```

@@ -12,7 +12,7 @@ Welcome to the comprehensive ExaBGP documentation. This wiki covers everything f
 >
 > **ExaBGP 4.x and 5.0.0+ have ACK enabled by default.** Your scripts MUST either:
 > 1. **Read ACK responses** with `select()` or equivalent (recommended)
-> 2. **Disable ACK** via `export exabgp.api.ack=false` (simpler but less reliable)
+> 2. **Disable ACK** via `export exabgp_api_ack=false` (simpler but less reliable)
 > 3. **Use runtime control** (5.0.0+ only): `disable-ack`, `enable-ack`, `silence-ack`
 >
 > See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for correct implementation patterns.

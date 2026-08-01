@@ -4,7 +4,7 @@
 
 > ⚠️ **BREAKING CHANGES**: ExaBGP 5.0.0 introduces **breaking changes** from 4.x
 >
-> **ExaBGP 5.0.0 is a major release** (November 2024) with 871 commits and significant improvements, but requires careful migration planning.
+> **ExaBGP 5.0.0 is a major release** (November 2025) with 871 commits and significant improvements, but requires careful migration planning.
 >
 > **Key Changes**:
 > - ❌ Python 2 completely removed (Python 3.8+ required)
@@ -36,7 +36,7 @@
 
 ## Overview
 
-**Release**: ExaBGP 5.0.0 (November 2024)
+**Release**: ExaBGP 5.0.0 (November 2025)
 
 **Severity**: 🔴 **HIGH** - Breaking changes require careful migration
 
@@ -319,24 +319,24 @@ flow route {
 
 **ExaBGP 4.x** (environment variable):
 ```bash
-export exabgp.tcp.once=true  # Try to connect only once
+export exabgp_tcp_once=true  # Try to connect only once
 ```
 
 **ExaBGP 5.0.0** (environment variable):
 ```bash
-export exabgp.tcp.attempts=1  # Number of connection attempts (0 = infinite)
+export exabgp_tcp_attempts=1  # Number of connection attempts (0 = infinite)
 ```
 
 **Migration Action**: Replace environment variable `exabgp.tcp.once=true` with `exabgp.tcp.attempts=1`.
 
 **Correct Configuration Methods**:
-- **Environment variable**: `export exabgp.tcp.attempts=1`
+- **Environment variable**: `export exabgp_tcp_attempts=1`
 - **INI configuration**: `[exabgp.tcp]` section with `attempts = 1`
 - **NOT a neighbor-level option**: Do not use `neighbor { tcp { attempts } }` syntax
 
 ---
 
-<!-- verified: pyproject.toml entry points: exabgp, exabgp-cli, exabgp-healthcheck -->
+<!-- verified: pyproject.toml entry points: exabgp, exabgpcli, exabgp-healthcheck -->
 ### CLI Breaking Changes
 
 <!-- verified: src/exabgp/application/main.py subparser structure; 5.0 has top-level validate, 6.x nests under configuration -->
@@ -536,11 +536,11 @@ sys.stdout.flush()
 #### CLI Improvements
 
 ```bash
-# Multiple concurrent CLI instances
-exabgp --pipename cli1 --run /etc/exabgp/exabgp.conf
+# Multiple concurrent CLI instances (name the pipe the daemon listens on)
+env exabgp_api_pipename=cli1 exabgp /etc/exabgp/exabgp.conf
 
 # JSON output for neighbor info
-exabgp-cli show neighbor json
+exabgpcli show neighbor json
 ```
 
 <!-- verified: src/exabgp/application/healthcheck.py setargs() -->
@@ -670,7 +670,7 @@ exabgp /etc/exabgp/exabgp.conf
 tail -f /var/log/exabgp.log
 
 # Verify BGP sessions establish
-exabgp-cli show neighbor summary
+exabgpcli show neighbor summary
 ```
 
 ### Step 7: Validate API Programs
@@ -742,7 +742,7 @@ pip install exabgp==4.2.22
 systemctl start exabgp
 
 # 5. Verify sessions
-exabgp-cli show neighbor summary
+exabgpcli show neighbor summary
 ```
 
 **Important**: Keep your 4.x configuration backed up until 5.0.0 is validated in production.

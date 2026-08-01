@@ -875,10 +875,10 @@ The ACK (acknowledgment) feature allows your program to receive feedback on whet
 **Default Configuration (both 4.x and 5.x/main):**
 ```bash
 # ACK is enabled by default in both versions
-export exabgp.api.ack=true  # Default
+export exabgp_api_ack=true  # Default
 
 # To disable (for simpler programs that don't check responses):
-export exabgp.api.ack=false
+export exabgp_api_ack=false
 ```
 
 ### Why Use ACK?
@@ -1071,13 +1071,13 @@ send_command("announce route 100.10.0.0/24 next-hop self")
 exabgp /etc/exabgp/exabgp.conf
 
 # Explicitly enable ACK (already the default)
-export exabgp.api.ack=true
+export exabgp_api_ack=true
 exabgp /etc/exabgp/exabgp.conf
 ```
 
 **Disable ACK (for simpler programs that don't need feedback):**
 ```bash
-export exabgp.api.ack=false
+export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 ```
 
@@ -1341,7 +1341,7 @@ while True:
 # 1. Environment variable (works on 4.x and 5.x)
 # 2. disable-ack command (works on 5.x, ignored on 4.x)
 
-export exabgp.api.ack=false
+export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 ```
 

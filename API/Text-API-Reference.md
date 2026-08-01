@@ -983,8 +983,7 @@ neighbor 192.168.1.1 {
     peer-as 65000;
 
     family {
-        ipv4 link-state;
-        ipv6 link-state;
+        bgp-ls bgp-ls;
     }
 
     api {
@@ -1197,7 +1196,7 @@ while True:
 **For maximum compatibility** across ExaBGP 4.x and 5.x:
 ```bash
 # Combine environment variable + disable-ack command
-export exabgp.api.ack=false  # Works on 4.x and 5.x
+export exabgp_api_ack=false  # Works on 4.x and 5.x
 exabgp /etc/exabgp/exabgp.conf
 ```
 

@@ -856,7 +856,7 @@ while True:
 For maximum compatibility across ExaBGP 4.x and 5.x, combine both methods:
 ```bash
 # Set environment variable (works on 4.x and 5.x)
-export exabgp.api.ack=false
+export exabgp_api_ack=false
 
 # AND send disable-ack in your program (defense-in-depth)
 ```
@@ -879,14 +879,17 @@ export exabgp.api.ack=false
 
 ### Single-Line Group
 
-Batch multiple commands on a single line, separated by semicolons:
+Batch multiple commands on a single line, separated by semicolons. The inline form takes a peer selector before `group`:
 
 ```python
 # Announce multiple routes in one UPDATE
-print("group announce route 10.0.0.0/24 next-hop self ; announce route 10.0.1.0/24 next-hop self")
+print("peer * group announce route 10.0.0.0/24 next-hop self ; announce route 10.0.1.0/24 next-hop self")
 
 # Mix announce and withdraw
-print("group announce route 10.0.0.0/24 next-hop self ; withdraw route 192.168.0.0/24")
+print("peer * group announce route 10.0.0.0/24 next-hop self ; withdraw route 192.168.0.0/24")
+
+# Or target a single peer
+print("peer 192.0.2.1 group announce route 10.0.0.0/24 next-hop self ; announce route 10.0.1.0/24 next-hop self")
 ```
 
 ### Multi-Line Group
@@ -941,7 +944,7 @@ group processed: 3 announced, 1 withdrawn
 |---------|-------------|
 | `group start` | Begin buffering commands |
 | `group end` | Process all buffered commands |
-| `group <cmd1> ; <cmd2> ; ...` | Single-line batch (semicolon-separated) |
+| `peer <selector> group <cmd1> ; <cmd2> ; ...` | Single-line batch (semicolon-separated) |
 
 ### Important Notes
 
@@ -992,7 +995,7 @@ group processed: 3 announced, 1 withdrawn
 | `silence-ack` | Disable ACK immediately (5.x/main, safe on 4.x) | `silence-ack` |
 | `group start` | Start buffering commands (6.0.0+) | `group start` |
 | `group end` | Process buffered commands (6.0.0+) | `group end` |
-| `group <cmds>` | Single-line batch (6.0.0+) | `group announce ... ; announce ...` |
+| `peer <selector> group <cmds>` | Single-line batch (6.0.0+) | `peer * group announce ... ; announce ...` |
 
 ---
 

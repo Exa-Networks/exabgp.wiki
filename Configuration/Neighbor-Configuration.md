@@ -546,8 +546,7 @@ RFC 7432 - Ethernet VPN for data center fabrics
 
 ```ini
 family {
-    ipv4 link-state;
-    ipv6 link-state;
+    bgp-ls bgp-ls;
 }
 ```
 
@@ -1701,9 +1700,9 @@ group-updates true;  # Group multiple routes per UPDATE
 
 2. **Reduce logging:**
 ```bash
-export exabgp.log.level=WARNING
-export exabgp.log.routes=false
-export exabgp.log.packets=false
+export exabgp_log_level=WARNING
+export exabgp_log_routes=false
+export exabgp_log_packets=false
 ```
 
 3. **Use text encoder (faster than JSON):**

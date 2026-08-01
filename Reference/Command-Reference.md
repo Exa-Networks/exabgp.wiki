@@ -394,7 +394,7 @@ eor
 
 ### ExaBGP 6.0.0 Target-First Commands
 
-ExaBGP 6.0.0 introduces a new "target-first" command format. The old format is still supported for backward compatibility.
+ExaBGP 6.0.0 introduces a new "target-first" command format, and makes it the default (`exabgp.api.version=6`). The 5.x format is only dispatched when the API version is set to 4.
 
 #### peer * announce/withdraw
 
@@ -578,7 +578,7 @@ silence-ack
 | `show adj-rib out` | `rib show out` | RIB view |
 | `ping` | `session ping` | Health check |
 
-**Note:** The 5.x format is still supported in 6.0.0 for backward compatibility, but the 6.0.0 target-first format is recommended for new implementations.
+**Note:** The 5.x format is not accepted by default, as the API version defaults to 6. To keep 5.x scripts running unchanged, start ExaBGP with `env exabgp_api_version=4`, switch at runtime with `system api version 4`, or wrap the script with `exabgp migrate api -f 5 -t main --exec <script>`.
 
 ---
 
@@ -1063,26 +1063,26 @@ env exabgp.env.config=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
 
 ---
 
-### exabgp-cli
+### exabgpcli
 
 **ExaBGP command-line interface**
 
 **Syntax:**
 ```bash
-exabgp-cli [command]
+exabgpcli [command]
 ```
 
 **Examples:**
 
 ```bash
 # Show version
-exabgp-cli version
+exabgpcli version
 
 # Show neighbors
-exabgp-cli neighbor
+exabgpcli neighbor
 
 # Show routes
-exabgp-cli route
+exabgpcli route
 ```
 
 **Note:** Requires ExaBGP to be running.
@@ -1111,7 +1111,7 @@ Complete A-Z listing of all commands and directives.
 | `[exabgp.daemon]` | Config | Daemon configuration |
 | `[exabgp.log]` | Config | Logging configuration |
 | `exabgp` | CLI | Run ExaBGP |
-| `exabgp-cli` | CLI | ExaBGP CLI tool |
+| `exabgpcli` | CLI | ExaBGP CLI tool |
 | `extended-community` | Attribute | Extended community attribute |
 | `family` | Config | Address family configuration |
 | `flow` | Config | FlowSpec static configuration |

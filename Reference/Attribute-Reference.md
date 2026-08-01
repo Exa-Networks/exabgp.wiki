@@ -603,17 +603,19 @@ announce route 10.0.1.0/24 next-hop 192.0.2.1 med 100
 
 **Configuration:**
 
-ExaBGP automatically handles ORIGINATOR_ID when acting as a route reflector.
+ExaBGP does not reflect routes, so it never generates this attribute on its own. You set it per route,
+in the configuration or through the API.
 
 ```ini
-# Route reflector configuration
 neighbor 192.168.1.1 {
     router-id 192.168.1.2;
+    local-address 192.168.1.2;
     local-as 65001;
     peer-as 65001;
 
-    # Route reflection enabled
-    route-reflector-client;
+    static {
+        route 10.0.0.0/24 next-hop 192.168.1.2 originator-id 192.168.1.10;
+    }
 }
 ```
 
@@ -634,17 +636,19 @@ neighbor 192.168.1.1 {
 
 **Configuration:**
 
-ExaBGP automatically manages CLUSTER_LIST when acting as a route reflector.
+ExaBGP does not reflect routes, so it never generates this attribute on its own. You set it per route,
+listing the cluster identifiers the route is meant to have passed through.
 
 ```ini
 neighbor 192.168.1.1 {
     router-id 192.168.1.2;
+    local-address 192.168.1.2;
     local-as 65001;
     peer-as 65001;
 
-    # Cluster ID (default = router-id)
-    cluster-id 192.168.1.10;
-    route-reflector-client;
+    static {
+        route 10.0.0.0/24 next-hop 192.168.1.2 cluster-list [ 192.168.1.10 ];
+    }
 }
 ```
 

@@ -629,8 +629,8 @@ exabgp configuration validate "$STAGING_CONFIG"
 if [ $? -eq 0 ]; then
     echo "Staging configuration valid"
 
-    # Optionally: Run in dry-run mode (if supported)
-    # exabgp --dry-run "$STAGING_CONFIG"
+    # Optionally: check what the parser makes of it
+    # exabgp configuration export "$STAGING_CONFIG"
 
     read -p "Deploy to production? (y/n) " -n 1 -r
     echo
