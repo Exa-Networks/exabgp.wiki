@@ -1056,8 +1056,8 @@ in establishing it and is used only when building the next-hop.
 
 | Situation | Next-hop sent |
 |-----------|---------------|
-| LLNH not negotiated | the next-hop as configured, 16 bytes |
-| Multihop session (`outgoing-ttl` above 1) | the next-hop as configured, no link-local appended |
+| LLNH not negotiated | the global next-hop as configured, 16 bytes |
+| Multihop session (`outgoing-ttl` above 1) | the global next-hop as configured, no link-local appended |
 | Next-hop is link-local | that address alone, 16 bytes |
 | Next-hop is global and `local-link-local` is set | global then link-local, 32 bytes |
 | Next-hop is global and `local-link-local` is unset | the global address alone, 16 bytes |
@@ -1068,6 +1068,44 @@ in establishing it and is used only when building the next-hop.
 - `local-link-local` must be an IPv6 link-local address (fe80::/10)
 - The peer must be directly connected
 - Both peers must support the LLNH capability
+- `source-interface` on Linux when the host has more than one IPv6 interface
+
+**Using a link-local address for the session itself:**
+
+A link-local `local-address` becomes the next-hop of every IPv6 route announced
+with `next-hop self`, so ExaBGP refuses the configuration unless such a next-hop
+can be sent. Both of these are rejected at load time:
+
+```
+a link-local local-address requires capability link-local-nexthop enable
+a link-local local-address can not be used on a multihop session
+```
+
+The same refusal applies to routes injected through the API, which never pass
+through configuration validation.
+
+On a host with more than one IPv6 interface the kernel also needs to be told
+which link the address belongs to, which `source-interface` does:
+
+```ini
+neighbor fe80::1 {
+    router-id 192.168.1.2;
+    local-address fe80::2;
+    source-interface eth0;
+    local-as 65001;
+    peer-as 65000;
+
+    capability {
+        link-local-nexthop enable;
+    }
+}
+```
+
+`source-interface` sets `SO_BINDTODEVICE` on the socket before it is bound and
+connected, which is what a link-local `bind()` and `connect()` require. Without
+it both fail with `EINVAL` unless the host has a single interface. This is a
+Linux facility; on BSD and macOS the option does not exist and the connection
+fails with `Could not bind to device`.
 
 **Limitations:**
 
@@ -1077,8 +1115,8 @@ part outright, so on Linux the configuration fails to load, while BSD and macOS
 accept the string and throw the scope away. ExaBGP passes a scope identifier of
 zero to `bind()` and `connect()` in every case. A session sourced from, or
 peering with, a link-local address therefore only works on a host with a single
-IPv6 interface, where the kernel has no choice to make. Run the session over
-global addresses and use `local-link-local` for the next-hop.
+IPv6 interface, or one named by `source-interface`. Anywhere else, run the
+session over global addresses and use `local-link-local` for the next-hop.
 
 `link-local-prefer` is parsed and stored, and no code reads it. The order of a
 32 byte next-hop is fixed by RFC 2545 with the global address first, and which
