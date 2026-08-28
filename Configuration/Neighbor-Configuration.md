@@ -1010,10 +1010,14 @@ capability {
 
 **ExaBGP 6.0.0** adds Link-Local Next Hop Capability (LLNH, code 77) for IPv6 peering.
 
-This capability enables the use of IPv6 link-local addresses as next-hops, which is important for:
-- Point-to-point links without global addresses
-- Data center peering
-- Reduced address consumption
+RFC 2545 requires a global next-hop in `MP_REACH_NLRI` and allows a link-local
+address to be carried after it as a second 16 bytes. LLNH lifts that requirement,
+so a session can announce a link-local address on its own. This is useful on
+point-to-point links and in data centre fabrics where the interfaces carry no
+global address.
+
+A link-local next-hop only means something to a peer on the same link, so ExaBGP
+never sends one over a multihop session.
 
 ```ini
 capability {
@@ -1027,30 +1031,60 @@ capability {
 |--------|-------------|
 | `link-local-nexthop enable` | Advertise LLNH capability |
 | `link-local-nexthop disable` | Disable LLNH capability |
-| `link-local-prefer true` | Prefer link-local next-hop when available |
+| `link-local-prefer true` | Accepted and stored, but nothing reads it yet (see Limitations) |
 
-**With local link-local address:**
+**Announcing a global and a link-local next-hop together:**
+
 ```ini
-neighbor fe80::1%eth0 {
+neighbor 2001:db8::1 {
     router-id 192.168.1.2;
     local-address 2001:db8::2;
-    local-link-local fe80::2;  # Your link-local address
+    local-link-local fe80::2;  # your link-local address
     local-as 65001;
     peer-as 65000;
 
     capability {
         link-local-nexthop enable;
-        link-local-prefer true;
     }
 }
 ```
 
-**Requirements:**
-- IPv6 enabled on the interface
-- `local-link-local` must be a valid IPv6 link-local address (fe80::/10)
-- Both peers must support LLNH capability
+The TCP session runs over the global addresses. `local-link-local` plays no part
+in establishing it and is used only when building the next-hop.
 
-**RFC Reference:** draft-ietf-idr-linklocal-capability
+**What ends up in `MP_REACH_NLRI`:**
+
+| Situation | Next-hop sent |
+|-----------|---------------|
+| LLNH not negotiated | the next-hop as configured, 16 bytes |
+| Multihop session (`outgoing-ttl` above 1) | the next-hop as configured, no link-local appended |
+| Next-hop is link-local | that address alone, 16 bytes |
+| Next-hop is global and `local-link-local` is set | global then link-local, 32 bytes |
+| Next-hop is global and `local-link-local` is unset | the global address alone, 16 bytes |
+
+**Requirements:**
+
+- IPv6 enabled on the interface
+- `local-link-local` must be an IPv6 link-local address (fe80::/10)
+- The peer must be directly connected
+- Both peers must support the LLNH capability
+
+**Limitations:**
+
+There is no syntax for an interface scope. `neighbor fe80::1%eth0` and
+`local-address fe80::2%eth0` are **not** supported: glibc rejects the `%eth0`
+part outright, so on Linux the configuration fails to load, while BSD and macOS
+accept the string and throw the scope away. ExaBGP passes a scope identifier of
+zero to `bind()` and `connect()` in every case. A session sourced from, or
+peering with, a link-local address therefore only works on a host with a single
+IPv6 interface, where the kernel has no choice to make. Run the session over
+global addresses and use `local-link-local` for the next-hop.
+
+`link-local-prefer` is parsed and stored, and no code reads it. The order of a
+32 byte next-hop is fixed by RFC 2545 with the global address first, and which
+of the two to use is a decision for the receiving router.
+
+**RFC Reference:** draft-ietf-idr-linklocal-capability, RFC 2545
 
 ---
 
