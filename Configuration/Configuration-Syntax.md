@@ -73,10 +73,6 @@ process announce-routes {
 process receive-routes {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-    }
 }
 
 # Neighbor definitions
@@ -107,8 +103,16 @@ neighbor 192.168.1.1 {
     }
 
     # API
-    api {
-        processes [ announce-routes, receive-routes ];
+    api announce {
+        processes [ announce-routes ];
+    }
+
+    api receive {
+        processes [ receive-routes ];
+        receive {
+            parsed;
+            update;
+        }
     }
 
     # Static routes
@@ -183,24 +187,18 @@ outgoing-ttl 3;
 ```
 Set outgoing TTL (default: 1). Increase for non-directly-connected peers (eBGP multihop).
 
-**Connect Retry:**
-```ini
-connect 30;
-```
-Connection retry timer in seconds (default: 30).
-
 **Peer Address:**
 ```ini
 peer-address 192.168.1.1;
 ```
 Explicit peer address (normally inferred from neighbor IP).
 
-**Local Port / Peer Port:**
+**Listening Port / Remote Port:**
 ```ini
-local-port 179;
-peer-port 179;
+listen 179;
+connect 179;
 ```
-Custom BGP ports (default: 179).
+`listen` sets the local TCP port for accepting incoming BGP connections; it does not bind the source port of outbound connections. `connect` sets the remote TCP port for outbound BGP connections (default: 179), not a retry timer.
 
 ---
 
@@ -253,27 +251,6 @@ encoder text;   # Text format
 encoder json;   # JSON format
 ```
 Message encoding format.
-
-**receive:**
-```ini
-receive {
-    parsed;               # Receive parsed BGP messages
-    updates;              # Receive route updates only
-    neighbor-changes;     # Receive session state changes
-    notifications;        # Receive BGP notifications
-    opens;                # Receive OPEN messages
-    keepalives;           # Receive keepalives
-    refresh;              # Receive route refresh
-}
-```
-
-**send:**
-```ini
-send {
-    packets;              # Send raw BGP packets
-    parsed;               # Send parsed updates
-}
-```
 
 ---
 
@@ -488,6 +465,32 @@ family {
 
 ## API Configuration
 
+### API Event Subscriptions
+
+Configure event subscriptions inside a neighbor's `api` block, not in the `process` definition. `neighbor-changes` belongs directly under `api`; `receive` and `send` select messages received from and sent to the BGP peer.
+
+```ini
+api {
+    processes [ receive-routes ];
+    neighbor-changes;      # Receive session state changes
+    receive {
+        parsed;           # Receive parsed BGP messages
+        update;           # Receive route updates
+        notification;     # Receive BGP notifications
+        open;             # Receive OPEN messages
+        keepalive;        # Receive keepalives
+        refresh;          # Receive route refresh
+    }
+    send {
+        packets;          # Report raw BGP packets sent to the peer
+        parsed;           # Report parsed BGP messages sent to the peer
+        update;           # Report sent route updates
+    }
+}
+```
+
+Use separate named `api` blocks, as in the full example above, when different processes need different subscriptions.
+
 ### Basic API
 
 ```ini
@@ -513,14 +516,13 @@ neighbor 192.168.1.1 {
 process receive-updates {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;    # Receive all parsed BGP messages
-        updates;   # Filter: only route updates
-    }
 }
 
 neighbor 192.168.1.1 {
-    # ... other config ...
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
 
     family {
         ipv4 unicast;
@@ -528,6 +530,10 @@ neighbor 192.168.1.1 {
 
     api {
         processes [ receive-updates ];
+        receive {
+            parsed;    # Receive parsed BGP messages
+            update;    # Filter: only route updates
+        }
     }
 }
 ```
@@ -547,10 +553,6 @@ process announce {
 process receive {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-    }
 }
 
 process healthcheck {
@@ -559,10 +561,21 @@ process healthcheck {
 }
 
 neighbor 192.168.1.1 {
-    # ... other config ...
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
 
-    api {
-        processes [ announce, receive, healthcheck ];
+    api announce {
+        processes [ announce, healthcheck ];
+    }
+
+    api receive {
+        processes [ receive ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
@@ -893,10 +906,6 @@ process announce-all {
 process receive-all {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-    }
 }
 
 neighbor 192.168.1.1 {
@@ -918,8 +927,16 @@ neighbor 192.168.1.1 {
         add-path send/receive;
     }
 
-    api {
-        processes [ announce-all, receive-all ];
+    api announce {
+        processes [ announce-all ];
+    }
+
+    api receive {
+        processes [ receive-all ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```

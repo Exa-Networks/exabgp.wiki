@@ -23,14 +23,27 @@
 The **JSON encoder** provides structured BGP messages to your API program via STDIN.
 
 **Configuration:**
+Define the helper in a top-level `process` block, then attach it and subscribe to events in the neighbor's `api` block. Session state changes use `neighbor-changes` directly under `api`; incoming message subscriptions belong under `receive`.
+
 ```ini
 process receive-routes {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;    # Receive parsed BGP messages
-        updates;   # Receive route updates
+}
+
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    api {
+        processes [ receive-routes ];
         neighbor-changes;  # Receive session state changes
+        receive {
+            parsed;  # Receive parsed BGP messages
+            update;  # Receive route updates
+        }
     }
 }
 ```

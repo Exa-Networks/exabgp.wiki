@@ -1047,7 +1047,6 @@ process healthcheck {
 process receive-routes {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive { parsed; updates; }
 }
 
 # Template with API
@@ -1060,8 +1059,16 @@ template {
             ipv4 unicast;
         }
 
-        api {
-            processes [ healthcheck, receive-routes ];
+        api healthcheck {
+            processes [ healthcheck ];
+        }
+
+        api receive {
+            processes [ receive-routes ];
+            receive {
+                parsed;
+                update;
+            }
         }
     }
 }

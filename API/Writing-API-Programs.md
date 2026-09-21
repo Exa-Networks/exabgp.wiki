@@ -230,14 +230,27 @@ sys.stdout.flush()
 - ✅ Processing routes from peers
 
 **Configuration:**
+Define the helper at top level, then attach it to the neighbor with `api`. Put `neighbor-changes` directly under `api` and incoming message subscriptions under `receive`, not in the `process` block.
+
 ```ini
 process receive {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
+}
+
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    api {
+        processes [ receive ];
         neighbor-changes;
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
@@ -270,10 +283,6 @@ process announce {
 process receive {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-    }
 }
 
 neighbor 192.168.1.1 {
@@ -282,11 +291,21 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
-    api {
-        processes [ announce, receive ];
+    api announce-api {
+        processes [ announce ];
+    }
+
+    api receive-api {
+        processes [ receive ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
+
+Separate named `api` blocks keep the incoming-update subscription on the `receive` helper only; the `announce` helper is attached without those subscriptions.
 
 ---
 

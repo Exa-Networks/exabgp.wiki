@@ -461,16 +461,16 @@ neighbor 192.168.1.1 {
     # API processes receive updates
     api {
         processes [ receive-routes ];
+        receive {
+            parsed;    # Receive parsed BGP messages
+            update;    # Receive route updates
+        }
     }
 }
 
 process receive-routes {
     run /etc/exabgp/api/receive.py;
     encoder json;  # JSON format for easier parsing
-    receive {
-        parsed;    # Receive parsed BGP messages
-        updates;   # Receive route updates
-    }
 }
 ```
 

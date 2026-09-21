@@ -310,13 +310,27 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 **Use case:** Receiving BGP updates in structured format (routes, session state)
 
 **Configuration:**
+The top-level `process` block starts the helper and selects its encoder. The neighbor's `api` block attaches that helper and selects the events it receives.
+
 ```ini
 process my-program {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;   # Receive parsed BGP messages
-        updates;  # Receive route updates
+}
+
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    api {
+        processes [ my-program ];
+        neighbor-changes;  # Receive session state changes
+        receive {
+            parsed;  # Receive parsed BGP messages
+            update;  # Receive route updates
+        }
     }
 }
 ```
@@ -390,10 +404,6 @@ process announce {
 process receive {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-    }
 }
 
 neighbor 192.168.1.1 {
@@ -402,11 +412,21 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
-    api {
-        processes [ announce, receive ];
+    api announce-api {
+        processes [ announce ];
+    }
+
+    api receive-api {
+        processes [ receive ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
+
+The separate named `api` blocks subscribe only the `receive` helper to incoming updates; the `announce` helper is attached without those subscriptions.
 
 ---
 
@@ -689,9 +709,21 @@ while True:
 process receive {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
+}
+
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    api {
+        processes [ receive ];
+        neighbor-changes;
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```

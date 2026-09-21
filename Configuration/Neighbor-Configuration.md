@@ -785,14 +785,16 @@ neighbor 10.0.0.2 {
 
 ---
 
-### Local/Peer Ports
+### Listening and Remote Ports
 
-Custom BGP ports (default: 179).
+Use `listen` for the local TCP listening port and `connect` for the remote TCP destination port. These settings belong directly in the `neighbor` block.
 
 ```ini
-local-port 1790;
-peer-port 179;
+listen 1790;
+connect 179;
 ```
+
+`listen` accepts incoming connections; it does not set the source port of outgoing connections. `connect 179;` uses the standard BGP destination port. `local-port` and `peer-port` are not valid configuration keywords in ExaBGP 5.0 or main.
 
 **Rarely needed** - use only for:
 - Testing multiple sessions on same IP
@@ -807,38 +809,13 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
-    local-port 1790;  # ExaBGP binds to 1790
-    peer-port 179;    # Peer listens on standard port
+    listen 1790;  # Accept incoming connections on local port 1790
+    connect 179;  # Connect to the peer's standard BGP port
 }
 ```
 
 ---
 
-### Connect Retry Timer
-
-Connection retry interval in seconds when session fails.
-
-```ini
-connect 30;
-```
-
-**Default:** 30 seconds
-
-**Valid range:** 1-65535
-
-**Example:**
-```ini
-neighbor 192.168.1.1 {
-    router-id 192.168.1.2;
-    local-address 192.168.1.2;
-    local-as 65001;
-    peer-as 65000;
-
-    connect 10;  # Retry every 10 seconds on failure
-}
-```
-
----
 
 ## Timers and Keepalives
 
@@ -1327,10 +1304,6 @@ process announce-all {
 process receive-all {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-    }
 }
 
 neighbor 192.168.1.1 {
@@ -1354,8 +1327,15 @@ neighbor 192.168.1.1 {
         extended-message;
     }
 
-    api {
-        processes [ announce-all, receive-all ];
+    api announce {
+        processes [ announce-all ];
+    }
+    api receive {
+        processes [ receive-all ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
@@ -1534,10 +1514,6 @@ outgoing-ttl 5;
 process receive-routes {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-    }
 }
 
 neighbor 192.168.1.1 {
@@ -1550,6 +1526,10 @@ neighbor 192.168.1.1 {
 
     api {
         processes [ receive-routes ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
@@ -1571,6 +1551,10 @@ neighbor 192.168.1.1 {
 
     api {
         processes [ receive-routes ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
@@ -1708,13 +1692,32 @@ family {
 ```
 
 2. **API receive configuration:**
+
+Define the helper at the top level, then subscribe it to received UPDATE messages inside the neighbor's `api` block. The keyword is `update`, not `updates`.
+
 ```ini
 process receive {
     run /etc/exabgp/api/receive.py;
     encoder json;
-    receive {
-        parsed;   # Required to receive routes
-        updates;  # Filter to only updates
+}
+
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
+    family {
+        ipv4 unicast;
+    }
+
+    api {
+        processes [ receive ];
+        neighbor-changes;  # Optional session state notifications
+        receive {
+            parsed;  # Forward decoded BGP messages to the helper
+            update;  # Subscribe to UPDATE messages
+        }
     }
 }
 ```

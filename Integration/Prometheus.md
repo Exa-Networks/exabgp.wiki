@@ -210,10 +210,10 @@ neighbor 192.168.1.1 {
 
     api {
         processes [ metrics-exporter ];
+        neighbor-changes;
         receive {
             parsed;
             update;
-            neighbor-changes;
         }
     }
 

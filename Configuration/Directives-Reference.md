@@ -611,18 +611,20 @@ capability {
 
 ### connect
 
-**Connection retry time**
+**Remote TCP destination port**
 
 ```ini
-connect <seconds>;
+connect <port>;
 ```
 
-**Default:** 5
+**Default:** 179 (standard BGP port).
+
+Set this directly in the `neighbor` block. It selects the peer's TCP port, not a connection retry interval. Use `listen <port>;` for the local listening port; neither setting selects an outbound source port.
 
 **Example:**
 
 ```ini
-connect 30;  # Retry every 30 seconds
+connect 1179;  # Connect to the peer on TCP port 1179
 ```
 
 ---
@@ -856,7 +858,7 @@ neighbor 192.168.1.1 {
 | `asn4` | [Capability](#asn4) | 4-byte ASN capability |
 | `auto-flush` | [Neighbor](#auto-flush) | Auto-flush updates |
 | `capability` | [Capability](#capability-directives) | BGP capabilities |
-| `connect` | [Session](#connect) | Connection retry time |
+| `connect` | [Session](#connect) | Remote TCP destination port |
 | `description` | [Neighbor](#description) | Neighbor description |
 | `encoder` | [Process](#encoder) | Process output format |
 | `[exabgp.api]` | [Global](#exabgpapi) | API settings |

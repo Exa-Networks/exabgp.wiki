@@ -385,16 +385,12 @@ if __name__ == '__main__':
 ```
 
 **ExaBGP configuration:**
+The process definition selects the JSON encoder; the neighbor's `api` block attaches the exporter and subscribes it to session state changes and incoming updates.
 
 ```ini
 process prometheus_exporter {
     run /usr/local/bin/exabgp_exporter.py;
     encoder json;
-    receive {
-        parsed;
-        updates;
-        neighbor-changes;
-    }
 }
 
 neighbor 192.168.1.1 {
@@ -405,6 +401,11 @@ neighbor 192.168.1.1 {
 
     api {
         processes [ prometheus_exporter ];
+        neighbor-changes;
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
