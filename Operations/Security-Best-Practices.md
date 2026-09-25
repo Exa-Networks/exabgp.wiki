@@ -157,9 +157,21 @@ neighbor 192.0.2.1 {
 
 **How it works**:
 - ExaBGP sends packets with TTL=255
-- Expects to receive packets with TTL=255
-- Rejects packets with TTL < 255
+- The kernel drops anything arriving with TTL < 255
 - Effective against remote attackers (packets traversing routers will have TTL < 255)
+
+**Check this on a host you upgraded to 6.0.0, and check it if you are still on 5.x.** The
+IPv4 half of the rejection above did not happen. ExaBGP asked Python's `socket` module for
+`IP_MINTTL` by name, CPython exports that constant on no platform, and the failed lookup
+was swallowed. So on every operating system the session came up, nothing was logged, and
+no arriving packet was checked against the minimum: the configuration said GTSM and the
+box had none. IPv6 used a hardcoded `IPV6_MINHOPCOUNT` and did work, so the same neighbour
+block protected the IPv6 session and not the IPv4 one.
+
+6.0.0 installs the check on Linux and FreeBSD. macOS has no such socket option, so it logs
+`ttl-security.inbound.unavailable` and brings the session up without the inbound half. If
+GTSM is load bearing for you, grep for that warning, and do not count a macOS host as
+protected.
 
 ### Bounding What a Peer Can Make You Store
 

@@ -8,8 +8,13 @@
 >
 > **Key Changes**:
 > - ❌ Python 3.7-3.11 dropped (Python 3.12+ required)
+> - ❌ `role { otc disable; }` and the per-route `otc none` removed. A configuration using
+>   either **will not load**
 > - ⚠️ Async reactor is now the **default** (no option to switch to legacy mode)
 > - ⚠️ BGP-LS JSON API field changes (ip, sr-adj, remote-router-id)
+> - ⚠️ Several changes to the bytes ExaBGP puts on the wire, against an unchanged peer
+> - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
+> - ✅ Two new JSON keys, nothing renamed
 > - ✅ New shell completion (Bash, Zsh, Fish)
 > - ✅ Enhanced interactive CLI
 > - ✅ Health monitoring API commands
@@ -26,6 +31,10 @@
   - [Python Version Requirements](#python-version-requirements)
   - [Async Reactor Now Default](#async-reactor-now-default)
   - [BGP-LS JSON API Changes](#bgp-ls-json-api-changes)
+  - [Only-to-Customer (OTC) Options Removed](#only-to-customer-otc-options-removed)
+  - [JSON API: Two New Keys, Nothing Renamed](#json-api-two-new-keys-nothing-renamed)
+  - [What Changes on the Wire](#what-changes-on-the-wire)
+  - [ttl-security Now Actually Runs on IPv4](#ttl-security-now-actually-runs-on-ipv4)
 - [New Features in 6.0.0](#new-features-in-600)
 - [Migration Tool](#migration-tool)
   - [Configuration Migration](#configuration-migration)
@@ -68,6 +77,9 @@
 - ⏸️ You need guaranteed stability for production
 - ⏸️ You cannot test the migration thoroughly
 
+Nothing here is a reason to stay on 5.x for `role { otc disable; }`: the option is gone
+because RFC 9234 forbids it, and it is not coming back.
+
 **Recommendation**: Test 6.0.0 in staging first. ExaBGP 5.x remains a stable LTS option.
 
 ---
@@ -83,6 +95,10 @@
 | **BGP-LS JSON** | `ip` → `prefix` (CIDR notation) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `sr-adj` → `sr-adjs` (array) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `remote-router-id` → `remote-router-ids` (array) | 🔴 **HIGH** - Parser updates required |
+| **Configuration** | `role { otc disable; }` and `otc none` removed | 🔴 **CRITICAL** - Configuration will not load |
+| **Wire format** | MP_REACH first, announce and withdraw split, one Capabilities parameter, four NOTIFICATION subcodes corrected | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
+| **Security** | `incoming-ttl` installs the IPv4 inbound check for the first time | 🟡 **MEDIUM** - A peer further away than your minimum allows will now fail |
+| **JSON API** | `link-local-next-hop` and `enlp-name` added | 🟢 **LOW** - Additive, nothing renamed |
 
 ### New Major Features
 
@@ -253,6 +269,132 @@ for sid in adj_sids:
     print(f"SID: {sid['sid']}, Flags: {sid['flags']}")
 router_ids = data['bgp-ls']['remote-router-ids']  # Array of all IDs
 ```
+
+---
+
+### Only-to-Customer (OTC) Options Removed
+
+This is the one change here which stops a working configuration from loading.
+
+#### What Changed
+
+`role { otc disable; }` and the per-route `otc none` are gone, with no deprecation period.
+A configuration using either is refused at startup:
+
+```
+syntax error in section neighbor/role
+line 8: otc disable ;
+'role otc' was removed in 6.0.0: RFC 9234 section 5 says the operator MUST
+NOT have the ability to modify the Only-to-Customer procedures. Delete the
+line; the egress marking is unconditional for IPv4 and IPv6 unicast.
+```
+
+#### Why
+
+RFC 9234 section 5 ends with "The operator MUST NOT have the ability to modify the
+procedures defined in this section". Those two options were that ability, twice over: one
+for a whole neighbour, one for a single route. RFC 9234 prevents route leaks, and a leak
+prevention mechanism an operator can switch off is switched off in exactly the deployments
+which most need it. ExaBGP already knew it was doing the wrong thing; it logged
+`role.otc.disabled ... rfc9234=nonconformant` as it declined to mark.
+
+Refusing the configuration was chosen over ignoring the keyword. Accepting a file and then
+doing the opposite of what it says is worse than refusing it, and here the difference is
+whether route leaks are prevented.
+
+#### Migration Action
+
+```bash
+# Find them
+grep -rn 'otc' /etc/exabgp/
+```
+
+Delete the `otc disable` line from any `role` block, and the `otc none` from any route.
+Nothing replaces them. Egress OTC marking is now unconditional when sending IPv4 or IPv6
+unicast to a customer, peer or route-server client. Other address families are untouched,
+as the same section of the RFC requires, and an explicit OTC value you set on a route is
+still honoured.
+
+If your reason for `otc disable` was that a peer was rejecting marked routes, the fix is on
+the peer or in the role you configured, not here: check that `role { local ...; }` describes
+the relationship you actually have with that neighbour.
+
+---
+
+### JSON API: Two New Keys, Nothing Renamed
+
+Two keys were added to the JSON output and nothing was renamed, retyped or removed, so a
+program parsing 5.x output does not need a change to run against 6.0.0. This is deliberate
+and held by tests rather than by intention.
+
+- **`link-local-next-hop`** on an IPv6 route entry, the second address of an RFC 2545 32
+  octet next hop. ExaBGP used to decode it and throw it away, which made a 32 octet next hop
+  indistinguishable from a 16 octet one. `next-hop` still means the global address. The key
+  is absent when the peer sent 16 octets, so use `.get()`.
+- **`enlp-name`** beside the existing numeric `enlp` in an SR Policy tunnel encapsulation.
+  `enlp` is still an integer.
+
+See [JSON API Reference](JSON-API-Reference#new-keys-in-600).
+
+---
+
+### What Changes on the Wire
+
+These change the bytes ExaBGP puts on an existing session with a peer you have not touched.
+None of them requires a configuration change, and none is known to break a peer, but they
+are the first thing to look at if a session behaves differently after the upgrade, and they
+will show up in a packet capture or a diff of your monitoring.
+
+| Change | Why | What you might notice |
+|--------|-----|-----------------------|
+| MP_REACH_NLRI is the first path attribute | RFC 7606 5.1 requires it; ExaBGP emitted ORIGIN and AS_PATH first | Attribute order in a capture |
+| An announce and a withdrawal of the same family no longer share one UPDATE | RFC 7606 5.1 forbids it | One more UPDATE where both used to travel together. Withdrawals go first, so ordering is preserved, and batching is unchanged |
+| The OPEN carries one Capabilities parameter, not one per capability | RFC 5492 4 | Parameter count in a capture. Same capabilities, same order |
+| Four NOTIFICATION subcodes corrected | RFC 4271 6.1 and 6.2 | Different code/subcode pairs in your logs and alerts: 1/3 for an unrecognised message type, 2/4 for an unrecognised OPEN parameter, and a Bad Message Length now carries the length rather than a sentence |
+| A non-zero reserved octet in MP_REACH no longer ends the session | RFC 4760 3 says ignore it | A session which used to reset against certain peers stops resetting |
+| A labelled-unicast label stack is bounded by the NLRI length, not by a sentinel value | RFC 8277 2.4: the Compatibility field MUST be ignored | A legal RFC 8277 withdraw used to get a NOTIFICATION and reset the session. If you saw unexplained resets on a labelled or VPN session, this is a likely cause |
+| An attribute with a reserved flag bit set keeps its route | RFC 4271 4.3 | Routes which used to vanish from a peer that set a reserved bit now arrive |
+
+#### Migration Action
+
+If you alert on NOTIFICATION code and subcode pairs, review the thresholds. Otherwise
+nothing to do; capture a session in staging if you want to see the framing change.
+
+---
+
+### ttl-security Now Actually Runs on IPv4
+
+If you have `incoming-ttl` configured, read this. On 5.x and earlier the IPv4 inbound TTL
+check was not installed on any platform. ExaBGP asked Python's `socket` module for the
+`IP_MINTTL` option by name, CPython exports that constant on no platform, and the failed
+lookup was swallowed. So the session came up, nothing was logged, and no arriving packet was
+checked against the minimum. IPv6 used a hardcoded `IPV6_MINHOPCOUNT` and did work, which is
+why the same neighbour block protected the IPv6 session and not the IPv4 one.
+
+6.0.0 takes the option number from the kernel headers and installs the check on Linux and
+FreeBSD. macOS has no such option, so ExaBGP logs
+`ttl-security.inbound.unavailable` and brings the session up without the inbound half rather
+than refusing to start.
+
+Two related fixes change behaviour for the same configuration:
+
+- A session ExaBGP opens now installs `incoming-ttl`. It never did before, so every session
+  this side initiated had no inbound check whatever you configured.
+- A session the peer opens now gets `outgoing-ttl`. Before, the listening socket set the
+  sending TTL to the `incoming-ttl` minimum instead, which accepted sockets inherited. For
+  the usual `incoming-ttl 255` that is the same value, so a working GTSM pair does not change.
+
+#### Migration Action
+
+```bash
+# After starting 6.0.0, look for the platform warning
+grep 'ttl-security.inbound' /var/log/exabgp.log
+```
+
+If it fires, that host has no IPv4 GTSM and never did. Decide whether you need a packet
+filter in front of it. If it does not fire, GTSM is now enforcing for the first time, so
+confirm the peer really does send with a TTL at or above your minimum: a peer further away
+than you thought will now fail to establish where it used to work.
 
 ---
 
@@ -612,7 +754,10 @@ Only after thorough testing:
 
 - [ ] Configuration syntax valid: `exabgp configuration validate /etc/exabgp/exabgp.conf`
 - [ ] No deprecated syntax
+- [ ] No `otc disable` in a `role` block and no `otc none` on a route: `grep -rn otc /etc/exabgp/`
 - [ ] Migration tool ran successfully
+- [ ] If `incoming-ttl` is set, the log has no `ttl-security.inbound.unavailable` warning and
+      sessions still establish
 
 ### API Testing Checklist
 

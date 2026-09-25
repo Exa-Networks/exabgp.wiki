@@ -41,7 +41,7 @@ Both 5.0 and `main` are supported. **If you have no preference, use 5.0** (`git 
 
 Note that `git clone` and `docker pull ghcr.io/exa-networks/exabgp:latest` both give you `main`, as it is the repository default branch.
 
-**Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON). See [5.x to 6.0.0 Migration Guide](From-5.x-to-6.x).
+**Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON, and the removal of `role { otc disable; }` and the per-route `otc none`, which stops a configuration using either from loading at all). It also changes some of the bytes ExaBGP puts on the wire against an unchanged peer, and makes `incoming-ttl` enforce the IPv4 inbound TTL check it never actually installed before. See [5.x to 6.0.0 Migration Guide](From-5.x-to-6.x).
 
 ## Quick Navigation
 
@@ -204,16 +204,23 @@ Every document includes:
 
 ## RFC Compliance
 
-ExaBGP implements **55+ RFCs** including:
+ExaBGP has code for **55+ RFCs** including:
 - Core BGP-4 (RFC 4271) - Protocol only, no RIB/FIB manipulation
 - Multiprotocol BGP (RFC 4760) - Multiple address families
-- FlowSpec (RFC 5575) - Traffic filtering
+- FlowSpec (RFC 8955 and RFC 8956) - Traffic filtering
 - EVPN (RFC 7432) - Ethernet VPN
-- BGP-LS (RFC 7752) - Link State distribution
+- BGP-LS (RFC 9552) - Link State distribution
 - SRv6 (RFC 9514) - Segment Routing over IPv6
 - And many more...
 
-See [RFC Information](RFC-Information) for the complete list.
+`main` also carries a requirement ledger: for 24 of those RFCs, every normative sentence is
+recorded verbatim, checked against the published text on every test run, and joined to the
+tests which prove it. 207 of 213 binding requirements are proven, and the six which are not
+are named. Read
+[doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md)
+for a per-sentence answer to "does ExaBGP do X", and
+[RFC Information](RFC-Information) for the full list of documents and where each one lives in
+the source.
 
 ---
 

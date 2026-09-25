@@ -145,6 +145,11 @@ neighbor 192.168.1.1 {
 }
 ```
 
+> ⚠️ `incoming-ttl` only started rejecting IPv4 packets in 6.0.0. On earlier versions the
+> option lookup failed on every platform and was swallowed, so the session came up with no
+> inbound TTL check and no warning. See
+> [Security Hardening](Security-Hardening#ttl-security-gtsm).
+
 **Generate strong passwords:**
 
 ```bash

@@ -684,6 +684,8 @@ watch -n 1 'grep "neighbor.*up\|neighbor.*down" /var/log/exabgp.log | tail'
 - Keepalive/hold-time mismatch
 - Process crashes
 - Memory/CPU exhaustion
+- A NOTIFICATION ExaBGP sent over something in the peer's UPDATE. Check the log for
+  `notification.sent` before assuming the network
 
 **Fix:**
 
@@ -693,6 +695,38 @@ neighbor 192.168.1.1 {
     hold-time 180;  # Increase if needed
 }
 ```
+
+---
+
+### Session Resets ExaBGP Used to Cause Itself
+
+If you are on 5.x or earlier and a session with a particular peer resets in a way you cannot
+explain, ExaBGP may be the one ending it. A list of inputs which used to be answered with a
+NOTIFICATION are treated as a bad route in 6.0.0, so the session survives and only the
+affected route is withdrawn. Each one costs the peer every route in every family when it
+fires, which is why the symptom is usually a large flap rather than a missing prefix.
+
+The ones most likely to be seen in the field:
+
+| What the peer sent | Old behaviour | Now |
+|--------------------|---------------|-----|
+| A legal RFC 8277 labelled-unicast withdraw whose Compatibility field was not a value ExaBGP recognised | `Notify(3, 10)`, session reset | Decoded. Affects labelled unicast and VPN |
+| A non-zero reserved octet in MP_REACH_NLRI | `Notify(3, 0)`, session reset | Ignored, as RFC 4760 section 3 says to |
+| An MP_REACH with attribute flags ExaBGP did not expect | Routes silently dropped | Withdrawn, and answered 3/9 |
+| A malformed community, or a malformed BGP Prefix-SID | Session reset | The route carrying it is withdrawn |
+| Five bytes of RFC 9012 tunnel encapsulation | Session reset | Withdrawn |
+| Two octets of MVPN | Decoder crash | Withdrawn |
+| An attribute with a reserved flag bit set | Route withdrawn as unrecognised | Carried, per RFC 4271 section 4.3 |
+
+**Diagnosis on 5.x:** grep for `notification.sent` and take the hex from the log into
+`exabgp decode`. Use the same configuration as the session, or the decode will not agree with
+what the daemon did:
+
+```bash
+./sbin/exabgp decode -c /etc/exabgp/exabgp.conf "<hex>"
+```
+
+**Fix:** upgrade, or get the peer to stop sending whatever it is. The first is usually easier.
 
 ---
 

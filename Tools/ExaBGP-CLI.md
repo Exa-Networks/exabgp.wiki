@@ -605,6 +605,15 @@ Available API commands (v6 format):
 - session ping|ack enable|disable|silence
 ```
 
+The UUID in the pong is how the CLI notices a daemon restart, and it printed a false alarm.
+A truncated reply which opened with a brace but did not parse as JSON fell through to the text
+parser, which takes the frame's second word as the UUID. A partial pong therefore stored
+something like `'"x",'`, produced the full "the daemon has restarted" warning box for a
+restart which had not happened, and made the next healthy pong look like a second restart.
+Fixed in 6.0.0. The same release makes a lost shutdown signal say so: `os.kill` failing used
+to be swallowed after the CLI had already printed "Exiting gracefully", so you read that the
+session was over while it carried on.
+
 ### Tab Completion Examples
 
 ```bash
@@ -669,6 +678,20 @@ sudo systemctl stop exabgp
 # Or manually
 kill -TERM $(cat /var/run/exabgp/exabgp.pid)
 ```
+
+### Resetting the API Transport
+
+```bash
+# Clear a wedged API transport
+exabgp cli reset
+```
+
+`reset` expects no answer from the daemon, so exit code 0 can only mean the command reached
+the transport. In 6.0.0 it now means at least that much: previously every path exited 0,
+including no socket found anywhere, no fifo, a connection refused because the daemon was not
+running, and a write which failed part way through. A CI job checking the status was told the
+reset had succeeded when no byte had left the process. Each of those four now names what went
+wrong on stderr and exits 1.
 
 ### Force Kill
 

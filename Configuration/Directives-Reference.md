@@ -273,7 +273,12 @@ incoming-ttl 255;
 - Requires packets with minimum TTL (GTSM - RFC 5082)
 - IPv4 uses `IP_MINTTL`, IPv6 uses `IPV6_MINHOPCOUNT`
 - Protects against remote attacks on directly connected peers
-- Cannot be combined with `outgoing-ttl`
+- Can be combined with `outgoing-ttl`: the two settings are the two halves of GTSM and
+  apply to opposite directions
+- Where the platform has no `IP_MINTTL` (macOS), ExaBGP warns
+  `ttl-security.inbound.unavailable` and brings the session up without the inbound check.
+  Before 6.0.0 the IPv4 check was not installed on **any** platform and nothing was
+  logged, so read your logs after upgrading
 
 ---
 
@@ -294,7 +299,11 @@ outgoing-ttl 5;
 **Notes:**
 - Required for eBGP peers not directly connected (multihop)
 - Sets the IP TTL (IPv4) or hop limit (IPv6) on outgoing packets
-- Cannot be combined with `incoming-ttl`
+- Can be combined with `incoming-ttl`
+- Applies to sessions ExaBGP opens and to sessions the peer opens. Before 6.0.0 it was
+  only applied to sessions ExaBGP opened
+- With `incoming-ttl` set and no `outgoing-ttl`, ExaBGP sends with TTL 255, which is what
+  RFC 5082 section 3 asks a GTSM speaker to do
 - Replaces the deprecated `multihop` keyword from ExaBGP 4.x
 
 ---
@@ -336,6 +345,37 @@ auto-flush <true|false>;
 ```ini
 auto-flush true;
 ```
+
+---
+
+### role
+
+**BGP role and route leak prevention (RFC 9234)**
+
+```ini
+role {
+    local <provider|customer|peer|rs|rs-client>;
+    strict <enable|disable>;    # default disable
+    add-meta <enable|disable>;  # default enable
+}
+```
+
+**Example:**
+
+```ini
+role {
+    local provider;
+}
+```
+
+**Notes:**
+- `role` requires explicit `local-as` and `peer-as`; `auto` is refused
+- `local` is mandatory inside the block
+- Only-to-Customer marking is added to IPv4 and IPv6 unicast announcements toward a
+  customer, peer or route-server client, and cannot be turned off
+- `otc disable` inside `role`, and the per-route `otc none`, were removed in 6.0.0. A
+  configuration using either is refused at load with a message naming RFC 9234 section 5.
+  See [5.x to 6.0.0 Migration](From-5.x-to-6.x)
 
 ---
 
@@ -878,6 +918,7 @@ neighbor 192.168.1.1 {
 | `passive` | [Session](#passive) | Passive mode |
 | `peer-as` | [Neighbor](#peer-as) | Peer AS number |
 | `process` | [Process](#process) | Define process |
+| `role` | [Neighbor](#role) | RFC 9234 role and OTC marking |
 | `route` | [Static](#route) | Static route |
 | `route-refresh` | [Capability](#route-refresh) | Route refresh capability |
 | `router-id` | [Neighbor](#router-id) | BGP router ID |

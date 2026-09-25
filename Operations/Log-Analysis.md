@@ -532,13 +532,29 @@ grep "NOTIFICATION" /var/log/exabgp.log
 Code    Subcode     Meaning
 -----------------------------------------
 1       -           Message Header Error
+1       3           Bad Message Type (unrecognised BGP message type)
 2       -           OPEN Message Error
 2       2           Bad Peer AS
+2       4           Unsupported Optional Parameter (unrecognised OPEN parameter)
 3       -           UPDATE Message Error
+3       9           Optional Attribute Error (a malformed MP attribute)
 4       -           Hold Timer Expired
 5       -           Finite State Machine Error
 6       -           Cease (graceful shutdown)
 ```
+
+**Subcodes ExaBGP sends changed in 6.0.0.** Four of them were wrong and are corrected, so a
+dashboard or alert keyed on the pair will see different numbers for the same event:
+
+| Event | Before | Now |
+|-------|--------|-----|
+| Unrecognised BGP message type | 1/0 Unspecific | 1/3 Bad Message Type |
+| Unrecognised OPEN Optional Parameter | 2/0 Unspecific | 2/4 Unsupported Optional Parameter |
+| Bad Message Length | 1/2 with an English sentence in the Data field | 1/2 with the offending length |
+| Malformed MP_REACH or MP_UNREACH attribute | 3/0 Unspecific | 3/9 Optional Attribute Error |
+
+2/0 now means what RFC 4271 section 6.2 reserves it for, a parameter which was recognised
+and malformed, so the pair 2/0 against 2/4 tells you which of the two happened.
 
 ---
 

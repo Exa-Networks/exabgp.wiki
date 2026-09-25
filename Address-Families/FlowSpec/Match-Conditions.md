@@ -780,13 +780,20 @@ fragment [ <flags> ]
 
 | Flag | Meaning | Version |
 |------|---------|---------|
-| `dont-fragment` | Don't Fragment bit set (DF) | All versions |
+| `dont-fragment` | Don't Fragment bit set (DF) | IPv4 only |
 | `is-fragment` | Any fragment | All versions |
 | `first-fragment` | First fragment only | All versions |
 | `last-fragment` | Last fragment only | All versions |
 | `not-a-fragment` | ~~Not fragmented~~ | ⚠️ **4.x only** (removed in 5.0.0) |
 
 > ⚠️ **Breaking Change in 5.0.0**: The `not-a-fragment` syntax was removed. Use `dont-fragment` instead (matches the DF bit in the IP header).
+
+**IPv6 has no Don't Fragment bit.** RFC 8956 figure 1 reserves the position RFC 8955 gives to
+DF, so `dont-fragment` is meaningless on an `ipv6 flow` rule. Up to 6.0.0 one bitmask served
+both families, so a reserved bit arriving on an IPv6 flow was reported back as
+`dont-fragment` and the string ExaBGP printed for it was malformed
+(`fragment 0Ddont-fragment+first-fragment`). The masks are split per family now, and the IPv6
+path cannot report a bit IPv6 does not have.
 
 **Examples:**
 

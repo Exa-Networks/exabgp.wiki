@@ -1,10 +1,11 @@
 # ExaBGP RFC Implementation
 
-This document lists all RFC (Request for Comments) specifications implemented in ExaBGP, organized by functional area.
+This document lists all RFC (Request for Comments) specifications implemented in ExaBGP, organized by functional area, and points at where each one lives in the source.
 
-**Last Updated**: 2025-11-09
+**Last Updated**: 2026-09-25
 
 ## Table of Contents
+- [Where the Answer Comes From](#where-the-answer-comes-from)
 - [Core BGP Protocol](#core-bgp-protocol)
 - [BGP Capabilities](#bgp-capabilities)
 - [Multiprotocol Extensions](#multiprotocol-extensions)
@@ -20,6 +21,44 @@ This document lists all RFC (Request for Comments) specifications implemented in
 
 ---
 
+## Where the Answer Comes From
+
+**For twenty-four of the RFCs below, this page is no longer the best source. Read
+[doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md)
+instead, and where the two disagree, believe that one.**
+
+"ExaBGP implements RFC 4271" is a claim about a few hundred separate sentences, and a
+passing test suite says nothing about which of them are covered. So the repository now
+carries `qa/rfc/`: one entry per normative sentence of an RFC, quoted verbatim, with its
+section, its RFC 2119 level, and what ExaBGP does about it. The RFCs themselves are checked
+into `qa/rfc/text/`, and every quote is verified against the published text on every test
+run, so a requirement which is not in the document cannot be recorded as one. Tests carry a
+marker naming the requirements they prove. `./qa/bin/check_rfc_compliance` joins the two and
+fails the build when they disagree.
+
+It currently covers 24 RFCs and 213 binding requirements, of which 207 are proven by a
+named test. The remainder are not hidden: each one is listed with the reason it is not
+met, and several are demonstrated by a test which is expected to fail, so the day the
+behaviour arrives the suite says so. A requirement which never applied to ExaBGP at all,
+because it does not touch the FIB and re-advertises nothing, is recorded separately from
+one we owe and do not meet.
+
+What that buys you as an operator is a straight answer to "does ExaBGP do X", per sentence
+of the RFC, which you can check yourself rather than take on trust. The
+`Status: Fully Implemented` lines below predate it and are coarser: they were written by
+reading the code rather than the document, and several were wrong. The ones the ledger
+contradicts have been corrected, but treat the rest as a rough guide.
+
+In the ledger today: RFC 1997, 4271, 4360, 4364, 4456, 4659, 4724, 4760, 5082, 5492, 6514,
+6793, 7432, 7606, 7911, 8092, 8277, 8669, 8955, 8956, 9012, 9234, 9552 and 9830. The
+coverage figures are deliberately not copied here, because a second copy drifts and this
+page has already done that once.
+
+The rest of this page stays useful for what the generated table does not carry: which
+module implements what, the RFCs outside the ledger, and the Internet Drafts.
+
+---
+
 ## Core BGP Protocol
 
 ### <a name="rfc-4271-bgp-4"></a>RFC 4271 - A Border Gateway Protocol 4 (BGP-4)
@@ -31,6 +70,20 @@ The foundational BGP-4 specification defining:
 - Path attributes
 - Route selection process
 - Hold time and keepalive mechanisms
+
+**Changed in 6.0.0, visible to an unchanged peer:**
+
+- Four NOTIFICATION subcodes were wrong and are corrected. An unrecognised message type now
+  answers 1/3 Bad Message Type rather than 1/0 Unspecific; a Bad Message Length carries the
+  offending length in the Data field rather than an English sentence; an unrecognised OPEN
+  Optional Parameter answers 2/4 rather than 2/0, which is what makes 2/0 mean "recognised
+  but malformed" again. If you log NOTIFICATION codes or alert on them, the numbers you see
+  from ExaBGP will change.
+- An attribute arriving with a reserved flag bit set no longer loses its route. The
+  attribute registry was keyed on type code and flags, so an ORIGIN arriving with flags
+  0x41 missed the lookup, was treated as unrecognised, and the route was withdrawn. Section
+  4.3 says the low four bits of the flags octet MUST be ignored on receipt. A peer which set
+  one of them used to lose routes for it.
 
 **Implementation**: Core protocol implementation across all modules.
 
@@ -46,14 +99,34 @@ Allows BGP speakers to request re-advertisement of routes without tearing down t
 **Implementation**: `src/exabgp/bgp/message/refresh.py`
 
 ### RFC 4724 - Graceful Restart Mechanism for BGP
-**Status**: Fully Implemented
+**Status**: Capability implemented, receiving speaker behaviour not
 
 Enables BGP sessions to maintain forwarding state during control plane restarts.
+
+ExaBGP advertises the capability, accepts it from a peer, and sends and parses the
+End-of-RIB marker. What it does not have is the receiving half: there is no notion of a
+stale route anywhere in the adj-RIB-in, so when a peer with Graceful Restart goes away,
+ExaBGP tells your API the routes are gone rather than that it is holding them. An API
+client watching a peer restart sees a withdrawal storm followed by a re-announcement of the
+same prefixes. The Restart Time a peer advertises is decoded and no timer is started from
+it. Three MUST-level requirements of section 4.2 are recorded as gaps for this reason; the
+ledger names them.
+
+One thing did change in 6.0.0. The Restart State bit used to be set on every OPEN for the
+life of the process, telling every peer on every reconnection that our speaker had
+restarted. It is now cleared once a session has been established, so a TCP reset or an
+expired hold timer no longer claims a restart. The first OPEN of a process still sets it,
+deliberately: nothing on the box can tell a fresh start from a restart, and the cheap way
+to be wrong is the one which does not cost a peer the routes it was holding.
 
 **Implementation**: `src/exabgp/bgp/message/open/capability/graceful.py`
 
 ### RFC 4893 - BGP Support for Four-octet AS Number Space
 **Status**: Fully Implemented
+
+Obsoleted by **RFC 6793**, which is what the ledger tracks. AS path reconstruction was
+corrected in 6.0.0 to count segments the way RFC 6793 counts them, and an AS4_PATH holding
+only an AS_SET no longer deletes the AS_PATH it was merged into.
 
 Support for 4-byte Autonomous System Numbers (ASNs), extending the 2-byte ASN space.
 
@@ -65,6 +138,13 @@ Support for 4-byte Autonomous System Numbers (ASNs), extending the 2-byte ASN sp
 **Status**: Fully Implemented
 
 Framework for advertising optional capabilities during BGP session establishment.
+
+**Changed in 6.0.0:** the OPEN now carries a single Capabilities Optional Parameter holding
+every capability TLV, which is what section 4 asks for. ExaBGP used to wrap each capability
+in a parameter of its own, so a two-family neighbour with asn4 and route-refresh sent six
+parameters. The capabilities and their order are unchanged, only the framing. This is
+visible in a packet capture and to a peer which counts parameters, and no interoperability
+problem with it is known.
 
 **Implementation**: `src/exabgp/bgp/message/open/capability/`
 
@@ -83,22 +163,30 @@ Adds Beginning-of-Route-Refresh (BoRR) and End-of-Route-Refresh (EoRR) markers.
 **Implementation**: `src/exabgp/bgp/message/refresh.py`
 
 ### RFC 7911 - Advertisement of Multiple Paths in BGP (ADD-PATH)
-**Status**: Fully Implemented
+**Status**: Implemented for six families, one gap on the ledger
 
 Allows BGP to advertise multiple paths for the same address prefix without new sessions.
 
-**Supported Address Families**:
-- IPv4 Unicast/Multicast
-- IPv6 Unicast/Multicast
-- VPNv4/VPNv6
-- FlowSpec (IPv4/IPv6)
-- VPLS
+**Supported Address Families** (the families ExaBGP offers in the capability):
+- IPv4 and IPv6 Unicast
+- IPv4 and IPv6 Labelled Unicast
+- VPNv4 and VPNv6
 
-**Not Yet Supported**:
-- EVPN
-- MVPN
-- Route Target Constraint (RTC)
-- BGP-LS
+**Not Supported**: Multicast, FlowSpec, VPLS, EVPN, MVPN, MUP, SR-Policy, RT Constraint,
+BGP-LS. An earlier version of this page listed multicast, FlowSpec and VPLS as supported.
+They were never offered in the capability. MUP was offered and has been removed, because
+its encoder writes no Path Identifier and a peer expecting four octets in front of every
+MUP NLRI mis-framed the whole field.
+
+**Gap**: ExaBGP never re-advertises a route it received, so it never generates a Path
+Identifier of its own. That is owed by a route server and ExaBGP is not one; it is on the
+ledger as a gap rather than quietly excused.
+
+**Fixed in 6.0.0:** eight families decoded the Path Identifier wrongly when ADD-PATH was
+negotiated, reading their first field out of the identifier and then finishing in the wrong
+place, which corrupted every NLRI after the first in the same UPDATE. A live session could
+not reach it, because none of those families is offered in the capability, but the offline
+tools (`exabgp decode`, configuration checking) could.
 
 **Implementation**:
 - `src/exabgp/bgp/message/open/capability/addpath.py`
@@ -112,6 +200,37 @@ Extends BGP OPEN message to support longer optional parameters (>255 bytes).
 
 **Implementation**: `src/exabgp/bgp/message/open/capability/capabilities.py`
 
+### RFC 9234 - Route Leak Prevention and Detection Using Roles in UPDATE and OPEN Messages
+**Status**: Implemented, except ingress OTC insertion
+
+The BGP Role capability and the Only-to-Customer (OTC) attribute. Configure a role with:
+
+```ini
+role {
+    local provider;   # or customer, peer, rs, rs-client
+}
+```
+
+`role` requires explicit `local-as` and `peer-as`. With `strict enable` ExaBGP requires the
+peer to advertise the capability too; otherwise a complementary role is inferred. Received
+unicast leaks are logged and, unless `add-meta disable`, annotated on the affected
+announcement under `meta.route-leak`. ExaBGP does not insert a missing OTC on ingress, which
+is why this is partial rather than full support.
+
+> ⚠️ **Removed in 6.0.0, with no deprecation period:** `role { otc disable; }` and the
+> per-route `otc none`. RFC 9234 section 5 says "The operator MUST NOT have the ability to
+> modify the procedures defined in this section", and those two options were exactly that
+> ability. A configuration using either is now refused at load with a message naming the
+> RFC. Delete the line. Egress OTC marking is unconditional for IPv4 and IPv6 unicast, and
+> untouched for every other family, as the same section requires. Explicit OTC values you
+> set on a route are preserved. See
+> [5.x to 6.0.0 Migration](From-5.x-to-6.x#only-to-customer-otc-options-removed).
+
+**Implementation**:
+- `src/exabgp/bgp/message/open/capability/role.py`
+- `src/exabgp/bgp/message/update/attribute/otc.py`
+- `src/exabgp/configuration/role.py`
+
 ---
 
 ## Multiprotocol Extensions
@@ -120,6 +239,12 @@ Extends BGP OPEN message to support longer optional parameters (>255 bytes).
 **Status**: Fully Implemented
 
 Enables BGP to carry IPv6 routing information.
+
+**Fixed in 6.0.0:** the link-local half of a 32 octet next hop was decoded and then thrown
+away, so the JSON for a 32 octet next hop was indistinguishable from the JSON for a plain 16
+octet one. It now appears as `link-local-next-hop` beside the existing `next-hop`, which
+keeps meaning the global address. RFC 8950 pairs report theirs the same way. See
+[JSON API Reference](JSON-API-Reference#new-keys-in-600).
 
 **Implementation**: IPv6 address family support
 
@@ -132,6 +257,20 @@ Core multiprotocol BGP (MP-BGP) specification enabling BGP to carry multiple add
 - EVPN
 - BGP-LS
 - FlowSpec
+
+**Changed in 6.0.0, visible to an unchanged peer:**
+
+- MP_REACH_NLRI is now the first path attribute in the UPDATE, as RFC 7606 section 5.1
+  requires. ExaBGP used to emit ORIGIN and AS_PATH ahead of it.
+- An announcement and a withdrawal of the same family no longer share one UPDATE. RFC 7606
+  section 5.1 forbids it. Withdrawals go first, so the withdraw-before-reannounce ordering
+  the shared message used to give is preserved, and batching is unchanged: 200 prefixes are
+  still two messages.
+- A non-zero reserved octet in MP_REACH no longer ends the session. Section 3 says it
+  "SHOULD be ignored upon receipt" and ExaBGP answered with a NOTIFICATION, which cost the
+  peer every route in every family over one byte a future document may give meaning to.
+- The remaining MP attribute errors answer 3/9 Optional Attribute Error rather than 3/0
+  Unspecific, which is what section 7 asks for.
 
 **Implementation**:
 - `src/exabgp/bgp/message/update/attribute/mprnlri.py` (MP_REACH_NLRI)
@@ -150,11 +289,25 @@ Allows IPv4 prefixes to be advertised with IPv6 next hops (extended next-hop cap
 ## Communities
 
 ### RFC 1997 - BGP Communities Attribute
-**Status**: Fully Implemented
+**Status**: Encoding implemented, well-known community semantics not
 
 Standard 32-bit BGP communities for route tagging and policy application.
 
 **Format**: AS:Value (16-bit:16-bit)
+
+ExaBGP parses, stores, renders and re-encodes the well-known values (NO_EXPORT,
+NO_ADVERTISE, NO_EXPORT_SUBCONFED) and acts on none of them. The three MUST NOTs which give
+them their meaning bind a speaker re-advertising a route it received, which ExaBGP does not
+do, but they are recorded as gaps rather than dismissed: grep for `NO_EXPORT` outside the
+community definitions and the configuration parser and you get nothing. If you are relying
+on ExaBGP to honour a community on a route it received, it does not.
+
+**Fixed in 6.0.0:** each half of `<asn>:<value>` is now bounded at 16 bits. `community
+1:65536` used to be accepted, overflow out of the value into the AS field, and announce
+`2:0` to every peer: a community belonging to an AS you never named, with nothing saying a
+number had been changed. `community 65536:1` came out of the parser as a Python traceback
+rather than an error naming the line. The same fix applies to Large Communities, where each
+of the three fields was checked against the 96 bit total instead of its own 32 bits.
 
 **Implementation**: `src/exabgp/bgp/message/update/attribute/community/`
 
@@ -192,9 +345,12 @@ Extended communities using IPv6 addresses instead of IPv4.
 **Implementation**: `src/exabgp/bgp/message/update/attribute/community/extended/`
 
 ### RFC 7153 - IANA Registries for BGP Extended Communities
-**Status**: Fully Implemented
+**Status**: Nothing to implement
 
-Registry management for extended community types.
+The document contains no RFC 2119 keyword anywhere and binds IANA and the people requesting
+codepoints, not implementations. It gets no ledger for that reason: recording its lowercase
+"must" as a requirement level would be inventing normativity. ExaBGP follows its type
+allocations.
 
 **Implementation**: Extended community type definitions
 
@@ -228,7 +384,17 @@ TCP MD5 authentication for BGP sessions (80-byte password limit).
 ### RFC 3107 - Carrying Label Information in BGP-4
 **Status**: Fully Implemented
 
+Obsoleted by **RFC 8277**, which is what the ledger tracks.
+
 Enables BGP to carry MPLS label information for labeled unicast routes.
+
+**Fixed in 6.0.0:** a conforming peer's withdraw could reset the session. RFC 8277 section
+2.4 says the Compatibility field "MUST be ignored" on reception, and ExaBGP read those three
+octets as a label, stopping only on the bottom-of-stack bit or on two specific sentinel
+values. A withdraw carrying any other Compatibility value fell out of the label loop and got
+a NOTIFICATION. The stack is now bounded by the NLRI length instead. This affected both
+labelled unicast (SAFI 4) and VPN (SAFI 128). If you saw unexplained resets on a labelled
+session with Cisco or Juniper kit, this is a likely cause.
 
 **Implementation**: NLRI MPLS label support
 
@@ -270,6 +436,13 @@ LDP-based VPLS (related to BGP VPLS implementation).
 
 Tunnel encapsulation for BGP routes (GRE, IPsec, etc.).
 
+Obsoleted by **RFC 9012**, which is what the ledger tracks.
+
+**Fixed in 6.0.0:** five bytes from a peer could end the session, and a tunnel TLV's framing
+was only checked where a decoder for that tunnel type happened to exist, so for every tunnel
+type but 15 the rule that a TLV ends where its last sub-TLV ends was unenforced. Both are
+answered now, and an unrecognised sub-TLV is still carried through as section 13 requires.
+
 **Implementation**: `src/exabgp/bgp/message/update/attribute/community/extended/encapsulation.py`
 
 ### RFC 6514 - BGP Encodings and Procedures for Multicast in MPLS/BGP IP VPNs
@@ -288,9 +461,15 @@ Multicast VPN (MVPN) support including:
 ## EVPN (Ethernet VPN)
 
 ### RFC 7432 - BGP MPLS-Based Ethernet VPN
-**Status**: Fully Implemented
+**Status**: Encoding implemented, procedural requirements not
 
-Complete EVPN implementation for Layer 2 VPN services:
+Several MUST-level requirements of RFC 7432 are about what a PE does when it originates a
+route: setting the next hop to the advertising PE, carrying the ES-Import Route Target,
+including the ESI Label extended community, using a Type 1 RD. ExaBGP announces what you tell
+it to announce and derives none of these, so they are on the ledger as gaps. If you are
+driving EVPN through ExaBGP, your program supplies them.
+
+EVPN encoding and decoding for Layer 2 VPN services:
 - EVPN route types (1-5)
 - Ethernet Segment Identifier (ESI)
 - MAC/IP advertisement
@@ -307,6 +486,10 @@ Complete EVPN implementation for Layer 2 VPN services:
 
 ### RFC 5575 - Dissemination of Flow Specification Rules
 **Status**: Fully Implemented
+
+Obsoleted by **RFC 8955** (IPv4) and **RFC 8956** (IPv6), which are what the ledger tracks.
+The fragment bitmask is now split per family, because RFC 8956 has no Don't Fragment bit and
+the shared implementation reported IPv6 flows as carrying one.
 
 BGP FlowSpec for distributing traffic filtering rules:
 - IPv4/IPv6 FlowSpec
@@ -344,6 +527,12 @@ BGP-LS for distributing IGP topology and TE information:
 - `src/exabgp/protocol/family.py` (BGPLS, BGPLS_VPN SAFIs)
 
 **Note**: Current implementation supports receive-only mode for BGP-LS advertisements.
+
+Obsoleted by **RFC 9552**, which is what the ledger tracks. 6.0.0 adds the two Node
+Descriptor checks section 5.2.1 asks for, no more than one instance of a sub-TLV and
+ascending sub-TLV order, and stops refusing legal input the old validation rejected. One gap
+stays open: an ordering violation is detected and answered with a session reset where 9552
+section 8.2.2 wants the NLRI discarded.
 
 **Related Support RFCs** (via BGP-LS):
 - **RFC 2328** - OSPF Version 2
@@ -404,9 +593,18 @@ Specific error subcodes for BGP FSM errors.
 **Implementation**: `src/exabgp/bgp/message/notification.py`
 
 ### RFC 7606 - Revised Error Handling for BGP UPDATE Messages
-**Status**: Fully Implemented
+**Status**: Largely implemented, gaps named on the ledger
 
 Improved error handling using "treat-as-withdraw" approach instead of session reset.
+
+This is the largest ledger in the tree, 47 binding requirements, and it is where most of
+the 6.0.0 error handling work landed. A long list of malformed inputs which used to end the
+session, costing the peer every route in every family, now withdraw the affected route
+instead: a malformed community, a malformed BGP Prefix-SID, an MP_REACH with the wrong
+attribute flags, a non-zero reserved octet in MP_REACH, a truncated tunnel encapsulation
+TLV, a FlowSpec NLRI ExaBGP could not read back, two octets which crashed the MVPN decoder.
+An empty FlowSpec NLRI used to decode to a filter with no component, which matches every
+packet; it is treated as a withdrawal now.
 
 **Implementation**: UPDATE message processing
 
@@ -487,9 +685,15 @@ Mobile User Plane (MUP) SAFI support for 5G networks (SAFI 85).
 
 ## Implementation Statistics
 
-- **Total RFCs Implemented**: 55+
+The counts below are of the RFCs listed on this page, which is a count of documents ExaBGP
+has code for. It is not a compliance measure and never was. For a measure, read
+[doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md),
+which counts sentences and names the ones that fail.
+
+- **Total RFCs with implementation**: 55+
+- **Of those, with a checked requirement ledger**: 24
 - **Core BGP RFCs**: 8
-- **Capability RFCs**: 8
+- **Capability RFCs**: 9
 - **Community RFCs**: 7
 - **VPN/MPLS RFCs**: 9
 - **Advanced Features**: EVPN, FlowSpec, BGP-LS, SRv6, MVPN
@@ -529,14 +733,19 @@ Mobile User Plane (MUP) SAFI support for 5G networks (SAFI 85).
 ### Testing and Validation
 
 ExaBGP's RFC compliance is validated through:
-- Functional tests for BGP message encoding/decoding (`qa/bin/functional`)
+- The requirement ledger, `qa/rfc/` plus `./qa/bin/check_rfc_compliance`, which is the only
+  one of these that tells you which sentence of which RFC a test proves. Every quoted
+  requirement is checked against the RFC as published, and the number of untested binding
+  requirements per RFC is ratcheted: it may fall and may not rise
+- Functional tests for BGP message encoding/decoding (`qa/bin/functional`), which run real
+  sessions against recorded wire captures
 - Configuration parsing tests (`qa/bin/parsing`)
 - Unit tests with coverage (`pytest`)
 - Real-world deployments in production networks
 
 ### Future Enhancements
 
-The ExaBGP team continues to track and implement new BGP specifications as they are standardized by the IETF. For the latest developments, see the [CHANGELOG](https://github.com/Exa-Networks/exabgp/blob/main/CHANGELOG).
+The ExaBGP team continues to track and implement new BGP specifications as they are standardized by the IETF. For the latest developments, see the [CHANGELOG](https://github.com/Exa-Networks/exabgp/blob/main/doc/CHANGELOG.rst), and for what is owed rather than what is done, the gap entries in [doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md).
 
 ---
 

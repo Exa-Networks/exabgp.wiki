@@ -719,8 +719,9 @@ incoming-ttl 255;
 
 **How it works:**
 - Peer sends packets with TTL = 255
-- Local router expects TTL ≥ configured value
-- Prevents attacks from non-adjacent routers
+- The kernel drops anything arriving with a TTL below the configured value, so a packet
+  which crossed a router cannot reach the session
+- ExaBGP sends with TTL 255 as well, which RFC 5082 section 3 asks of a GTSM speaker
 
 **Example:**
 ```ini
@@ -734,10 +735,28 @@ neighbor 192.168.1.1 {
 }
 ```
 
+> ⚠️ **If you configured `incoming-ttl` on 5.x or earlier, the IPv4 inbound check was not
+> there.** ExaBGP looked the `IP_MINTTL` socket option up by name in Python's `socket`
+> module, which exports it on no platform, and swallowed the miss. On every operating
+> system, Linux included, the session came up, nothing was logged, and arriving packets
+> were never checked against the minimum. IPv6 (`IPV6_MINHOPCOUNT`) was not affected, so
+> the same configuration was protected for IPv6 and not for IPv4. 6.0.0 takes the option
+> number from the kernel headers and installs the check on Linux and FreeBSD. On macOS the
+> option does not exist at all, so ExaBGP warns `ttl-security.inbound.unavailable` and
+> brings the session up without the inbound half. If you rely on GTSM for IPv4, read your
+> logs after upgrading and treat macOS as unprotected.
+
 **incoming-ttl vs outgoing-ttl:**
-- Cannot use both simultaneously
-- `incoming-ttl` sets minimum TTL for incoming packets (GTSM, directly connected peers)
-- `outgoing-ttl` sets TTL on outgoing packets (non-adjacent peers)
+- `incoming-ttl` sets the minimum TTL accepted from the peer (GTSM)
+- `outgoing-ttl` sets the TTL ExaBGP sends with (multihop)
+- They are the two halves of GTSM and can be used together. With `incoming-ttl` alone,
+  ExaBGP sends with 255
+- Both apply whichever side opened the session. Before 6.0.0 a session ExaBGP opened never
+  installed `incoming-ttl`, and a session the peer opened never applied `outgoing-ttl`
+
+**Known limitation:** the listening socket is shared per address and port, so where
+several neighbours arrive on the same one with different `incoming-ttl` values, whichever
+was set last applies to all of them.
 
 ---
 
@@ -1476,33 +1495,36 @@ neighbor 10.0.0.2 {
 
 ---
 
-### Mistake 4: Combining incoming-ttl and outgoing-ttl
+### Mistake 4: Asking for a minimum TTL the peer cannot reach
+
+Combining `incoming-ttl` and `outgoing-ttl` is not an error, and earlier versions of this
+page said it was. They are the two halves of GTSM and apply to opposite directions. What
+does break a session is a minimum higher than what survives the path.
 
 **Wrong:**
 ```ini
-neighbor 192.168.1.1 {
-    router-id 192.168.1.2;
-    local-address 192.168.1.2;
+neighbor 203.0.113.50 {
+    router-id 192.0.2.1;
+    local-address 192.0.2.1;
     local-as 65001;
     peer-as 65000;
 
-    incoming-ttl 255;
-    outgoing-ttl 5;  # ERROR: Can't use both
+    outgoing-ttl 5;
+    incoming-ttl 255;  # the peer is 4 hops away, nothing arrives with 255
 }
 ```
 
-**Error:**
-```
-Configuration error: cannot use both incoming-ttl and outgoing-ttl
-```
+The kernel drops every packet from that peer and the session never establishes. There is
+no log line from ExaBGP, because the packets never reach it.
 
-**Choose one:**
+**Right:**
 ```ini
-# For directly connected: use incoming-ttl
+# Directly connected, GTSM both ways
 incoming-ttl 255;
 
-# For non-adjacent: use outgoing-ttl
-outgoing-ttl 5;
+# Two hops away, GTSM still usable: 255 sent, at least 253 expected back
+outgoing-ttl 255;
+incoming-ttl 253;
 ```
 
 ---

@@ -257,6 +257,14 @@ neighbor 192.168.1.1 {
 }
 ```
 
+> ⚠️ **On 5.x and earlier this gave you no IPv4 protection at all.** ExaBGP looked the
+> `IP_MINTTL` socket option up by name in Python's `socket` module, which exports it on no
+> platform, so the inbound check was never installed on any operating system and nothing
+> was logged about it. IPv6 worked. 6.0.0 installs the IPv4 check on Linux and FreeBSD, and
+> on macOS logs `ttl-security.inbound.unavailable` and runs without it. If GTSM is part of
+> your threat model, verify it on the host rather than in the configuration file: send
+> yourself a packet with a low TTL, or check the warning is absent from the log.
+
 **Router configuration (Cisco):**
 
 ```cisco

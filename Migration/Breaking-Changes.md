@@ -126,10 +126,62 @@ ExaBGP 6.0.0 brings modernization with the async reactor and Python 3.12+ requir
 
 **Migration required**: Update field names in parsers
 
+#### 4. OTC Configuration Options Removed (CRITICAL)
+
+**ExaBGP 5.x**:
+```ini
+role {
+    local provider;
+    otc disable;      # suppress Only-to-Customer marking for this neighbour
+}
+
+route 10.0.0.0/24 next-hop self otc none;   # or for one route
+```
+
+**ExaBGP 6.0.0**: both are refused at load, with a message naming RFC 9234 section 5.
+
+That section says "The operator MUST NOT have the ability to modify the procedures defined in
+this section", and these two options were that ability. There is no deprecation period and no
+replacement. Delete the lines; OTC marking is unconditional for IPv4 and IPv6 unicast and
+untouched for every other family.
+
+**Who is affected**: anyone with `otc disable` or `otc none` in a configuration file. ExaBGP
+will not start.
+
+**Migration required**: `grep -rn otc /etc/exabgp/` and delete the matching lines. See
+[5.x → 6.0.0 Migration](From-5.x-to-6.x#only-to-customer-otc-options-removed).
+
+#### 5. Wire Format and NOTIFICATION Subcodes (MEDIUM)
+
+Behavioural rather than a syntax change, but it alters the bytes an unchanged peer receives.
+MP_REACH_NLRI is now the first path attribute, an announce and a withdrawal of the same
+family no longer share an UPDATE, the OPEN carries one Capabilities parameter instead of one
+per capability, and four NOTIFICATION subcodes were corrected.
+
+**Who is affected**: anyone whose monitoring alerts on NOTIFICATION code and subcode pairs.
+
+**Migration required**: none otherwise. See
+[What Changes on the Wire](From-5.x-to-6.x#what-changes-on-the-wire).
+
+#### 6. ttl-security Enforces the IPv4 Inbound Check (MEDIUM)
+
+`incoming-ttl` did not install the IPv4 inbound TTL check on any platform before 6.0.0, and
+said nothing about it, so an operator who configured GTSM got a session, no warning and no
+protection. It works now on Linux and FreeBSD, and warns on macOS where the socket option
+does not exist.
+
+**Who is affected**: anyone using `incoming-ttl`. A peer further away than your configured
+minimum allows will now fail to establish where it used to work.
+
+**Migration required**: verify the minimum is reachable. See
+[ttl-security Now Actually Runs on IPv4](From-5.x-to-6.x#ttl-security-now-actually-runs-on-ipv4).
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:
 
+- ✅ **Two new JSON keys** - `link-local-next-hop` and `enlp-name`, both additive. Nothing was
+  renamed or retyped, so an existing parser keeps working
 - ✅ **Async Reactor** - Modern async/await event loop
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing
@@ -381,6 +433,10 @@ JSON encoder output format changed between 3.x and 4.x.
 | **5.x→6.0.0** | BGP-LS `ip` → `prefix` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `sr-adj` → `sr-adjs` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `remote-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |
+| **5.x→6.0.0** | `role { otc disable; }` and `otc none` removed | Config | 🔴 Critical | ❌ No (RFC 9234 forbids the option) |
+| **5.x→6.0.0** | MP_REACH first, announce/withdraw split, one Capabilities parameter | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
+| **5.x→6.0.0** | Four NOTIFICATION subcodes corrected | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
+| **5.x→6.0.0** | `incoming-ttl` enforces the IPv4 inbound check | Protocol | 🟡 Medium | ⚠️ Yes (remove `incoming-ttl`) |
 | **4.x→5.0.0** | Python 3.8+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
 | **4.x→5.0.0** | AS-PATH JSON format | API Output | 🔴 High | ❌ No (parser updates) |
 | **4.x→5.0.0** | BGP-LS field names | API Output | 🔴 High | ❌ No (parser updates) |
@@ -418,12 +474,12 @@ JSON encoder output format changed between 3.x and 4.x.
 |-------------------|--------------|--------------|----------------|----------------|
 | ExaBGP 3.x        | ✅ Yes        | ❌ No         | ❌ No           | ❌ No           |
 | ExaBGP 4.x        | ❌ No         | ✅ Yes        | ⚠️ Mostly       | ⚠️ Mostly       |
-| ExaBGP 5.x        | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ✅ Yes          |
+| ExaBGP 5.x        | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ⚠️ Unless it uses `otc` |
 | ExaBGP 6.0.0      | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ✅ Yes          |
 
 **Important**:
 - 4.x configs work on 5.0.0+ with minor updates: `route refresh` → `route-refresh`, `not-a-fragment` → `!is-fragment`
-- 5.x configs work on 6.0.0 without changes
+- 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed. Delete those lines
 - Use `exabgp migrate conf` to automatically convert configurations
 
 ---
@@ -435,9 +491,10 @@ JSON encoder output format changed between 3.x and 4.x.
 **Migration recommended** for new features. 6.0.0 has some breaking changes.
 
 1. **Verify Python version** (must be 3.12+)
-2. **Run migration tool** (`exabgp migrate conf -f 5 -t main`)
-3. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
-4. **Test async reactor** (only mode in 6.0.0)
+2. **Remove `otc disable` and `otc none`** (`grep -rn otc /etc/exabgp/`), or ExaBGP will not start
+3. **Run migration tool** (`exabgp migrate conf -f 5 -t main`)
+4. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
+5. **Test async reactor** (only mode in 6.0.0)
 5. **Test thoroughly** in staging environment
 6. **Deploy to production** with rollback plan
 

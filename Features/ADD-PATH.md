@@ -162,7 +162,7 @@ ExaBGP                                  BGP Peer
 
 ## ExaBGP ADD-PATH Capabilities
 
-ExaBGP provides **full RFC 7911 ADD-PATH implementation**:
+ExaBGP implements RFC 7911 ADD-PATH for the six families listed below:
 
 ✅ **Send/Receive Support**:
 - Send multiple paths per prefix
@@ -171,20 +171,31 @@ ExaBGP provides **full RFC 7911 ADD-PATH implementation**:
 
 ✅ **Supported Address Families**:
 - ✅ IPv4 Unicast
-- ✅ IPv4 Multicast
 - ✅ IPv6 Unicast
-- ✅ IPv6 Multicast
+- ✅ IPv4 Labelled Unicast (`ipv4 nlri-mpls`)
+- ✅ IPv6 Labelled Unicast (`ipv6 nlri-mpls`)
 - ✅ VPNv4 (L3VPN)
 - ✅ VPNv6 (L3VPN)
-- ✅ IPv4 FlowSpec
-- ✅ IPv6 FlowSpec
-- ✅ VPLS
 
-❌ **Not Yet Supported**:
-- ❌ EVPN (planned)
+❌ **Not Supported**:
+- ❌ IPv4 and IPv6 Multicast
+- ❌ IPv4 and IPv6 FlowSpec
+- ❌ VPLS
+- ❌ EVPN
 - ❌ MVPN
+- ❌ MUP
+- ❌ SR-Policy
 - ❌ Route Target Constraint (RTC)
 - ❌ BGP-LS
+
+These are the six families ExaBGP offers in the ADD-PATH capability. You can name any
+family in `add-path`, but ExaBGP only puts the six above into the OPEN, and ADD-PATH is
+only active for a family both OPENs carried. Earlier versions of this page listed
+multicast, FlowSpec and VPLS as supported; they never were.
+
+MUP was in the list and has been taken out. Its encoder writes no Path Identifier, so
+offering ADD-PATH for MUP told the peer to expect four octets in front of every MUP NLRI
+which ExaBGP then did not send, and the peer mis-framed the rest of the field.
 
 ✅ **Path Identifier Management**:
 - Automatic Path ID assignment
@@ -332,14 +343,15 @@ neighbor 2001:db8::1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flow;  # FlowSpec also supports ADD-PATH
+        ipv4 flow;  # carried on the session, but never with ADD-PATH
     }
 }
 ```
 
 **Notes:**
 - ADD-PATH negotiated per AFI/SAFI
-- Not all families support ADD-PATH (see limitations)
+- Not all families support ADD-PATH (see limitations). Here the capability covers the two
+  unicast families and not `ipv4 flow`
 
 ### Disable ADD-PATH
 

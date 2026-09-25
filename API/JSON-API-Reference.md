@@ -10,6 +10,7 @@
 - [Message Structure](#message-structure)
 - [Message Types](#message-types)
 - [UPDATE Messages](#update-messages)
+- [New Keys in 6.0.0](#new-keys-in-600)
 - [STATE Messages](#state-messages)
 - [NOTIFICATION Messages](#notification-messages)
 - [Parsing Patterns](#parsing-patterns)
@@ -526,6 +527,65 @@ BGP OPEN message received (session establishment).
         }
       }
     }
+  }
+}
+```
+
+---
+
+## New Keys in 6.0.0
+
+Two keys were added. Nothing was renamed, nothing changed type, and nothing was removed, so
+a program parsing today's output keeps working without a change.
+
+### link-local-next-hop
+
+RFC 2545 lets an MP_REACH_NLRI for IPv6 carry a 32 octet Next Hop: a global address
+followed by a link-local one. ExaBGP decoded both halves and then threw the link-local
+away, so a 32 octet next hop and a plain 16 octet one produced identical JSON. The
+link-local address now appears as `link-local-next-hop` on the route entry. RFC 8950 pairs
+report theirs the same way.
+
+```json
+{
+  "type": "update",
+  "neighbor": {
+    "message": {
+      "update": {
+        "attribute": { "origin": "igp", "local-preference": 100 },
+        "announce": {
+          "ipv6 unicast": {
+            "2001:db8::ffff": [
+              { "nlri": "2001:db8:1::1/128", "link-local-next-hop": "fe80::1" }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+`next-hop` keeps meaning the global address, which is what RFC 2545 has always said it
+means. The key is absent when the peer sent a 16 octet next hop, so test for its presence
+rather than for a value:
+
+```python
+link_local = route.get('link-local-next-hop')  # None on a 16 octet next hop
+```
+
+### enlp-name
+
+The SR Policy ENLP sub-TLV rendered as a bare number, `"enlp": 4`, while the logs printed
+the name. The number is unchanged and stays an integer; the name arrives beside it as
+`enlp-name`.
+
+```json
+"tunnel-encap": {
+  "sr-policy": {
+    "preference": 400,
+    "enlp": 4,
+    "enlp-name": "no-push"
   }
 }
 ```

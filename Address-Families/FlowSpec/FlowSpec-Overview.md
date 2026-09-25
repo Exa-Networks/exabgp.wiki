@@ -963,6 +963,27 @@ A [September 2024 APNIC article](https://blog.apnic.net/2024/09/18/the-ultimate-
 - No TTL field filtering (hinders spoofed traffic detection)
 - Limited visibility into rule effectiveness (can't see per-rule stats easily)
 
+---
+
+### Receiving FlowSpec: Fixed in 6.0.0
+
+Three things went wrong on the receive side and are worth knowing if you accept FlowSpec from
+anyone.
+
+A **zero length FlowSpec NLRI** decoded to a rule with no component, and a rule with no
+component matches every packet. An empty NLRI from a peer was therefore a filter against all
+traffic, reported to your API as a real rule. It is treated as a withdrawal now.
+
+If you use the bundled **`exabgp flow` helper** on Cumulus, a withdrawn flow kept dropping
+traffic. Removing a rule deleted its file from the policy directory and did not reload the
+policy, and deleting a file does not unprogram the switch. The DROP rule stayed in hardware
+after ExaBGP withdrew the route, until the next announce or a session reset happened to
+reload the directory.
+
+ExaBGP **could not read back the FlowSpec NLRI it had just written**, and separately accepted
+a filter the peer had not sent and rendered garbage for it. Both are fixed, and the wire
+captures taken from the buggy IPv6 encoder were re-recorded.
+
 **Important:** ExaBGP supports the full RFC 5575/8955 specification. It sends exactly what you tell it to send via the API. Users must understand their router's specific FlowSpec capabilities and limitations when crafting rules.
 
 ---
