@@ -105,6 +105,7 @@ because RFC 9234 forbids it, and it is not coming back.
 | **FlowSpec** | A rule mixing IPv4 and IPv6 prefixes is refused, in the configuration and on the API | 🔴 **HIGH** - Configuration will not load, API announce returns an error |
 | **FlowSpec** | IPv6 redirect encoded as RFC 8956 type 0x000d and printed `redirect [address]:number` | 🟢 **LOW** - Text of one extended community changes |
 | **Extended communities** | `target:` and `origin:` with a four octet AS use type 0x02 (RFC 5668), not the IPv4 address type | 🟡 **MEDIUM** - The route target a peer receives changes |
+| **Families** | No `family` block no longer negotiates `ipv4 rtc` (RFC 4684) | 🟢 **LOW** - Add `ipv4 rtc` if you read RT membership from the API |
 
 ### New Major Features
 
@@ -498,6 +499,11 @@ and announced from the configuration or the API with
 `announce ipv4 rtc origin-as <asn> route-target <rt> next-hop self`. ExaBGP signals membership;
 it does not filter the VPN routes it sends by what its peer announces. See
 [RT Constraint](RT-Constraint).
+
+A neighbor with no `family` block no longer negotiates RTC. On 5.x it did, and a route reflector
+with RTC enabled then sent no VPN routes to a speaker which never announced membership. If you
+read a peer's RT membership from the API, add `ipv4 rtc` to the family block (or use
+`family { all; }`, which still includes it).
 
 ### Shell Completion
 

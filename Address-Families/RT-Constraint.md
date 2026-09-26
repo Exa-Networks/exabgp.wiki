@@ -5,17 +5,21 @@ uses it to tell a peer, usually a route reflector, which VPN routes it wants: th
 target it has announced membership of. Without it, a route reflector sends every VPN route to every
 PE, and each PE throws away the ones no VRF imports.
 
-> **ExaBGP 6.0.0 and later.** 5.x already negotiates RTC with a neighbor that has no `family`
-> block or `family { all; }`, and sends its End-of-RIB, but cannot list `ipv4 rtc` in a family
-> block, cannot announce membership, and misreads a prefix shorter than 96 bits.
+> **ExaBGP 6.0.0 and later.** 5.x negotiates RTC by default but cannot list `ipv4 rtc` in a
+> family block, cannot announce membership, and misreads a prefix shorter than 96 bits.
 
 ## Negotiated but Silent
 
-RTC is in the default family set, so a neighbor without a `family` block negotiates it with any
-peer which supports it. A route reflector which filters by membership (RFC 4684 section 6) then
-sends VPN routes only for the route targets ExaBGP announced: if it announced none, it may
-receive no VPN routes at all. Either announce what you want (`rtc default` for everything), or
-list your families explicitly and leave `ipv4 rtc` out. On 5.x only the second is possible.
+RTC changes what the peer sends. Once it is negotiated, a route reflector which filters by
+membership (RFC 4684 section 6) sends VPN routes only for the route targets ExaBGP announced: if
+it announced none, ExaBGP receives no VPN routes at all, on a session which looks healthy.
+
+- **6.0.0**: RTC is negotiated only when asked for, with `ipv4 rtc` or `family { all; }`. A
+  neighbor with no `family` block leaves it out. If you enable it, announce what you want, or
+  `rtc default` for every VPN route.
+- **5.x**: RTC is in the default family set, so a neighbor with no `family` block (or with
+  `family { all; }`) negotiates it and cannot announce membership. If VPN routes do not arrive
+  from a route reflector with RTC enabled, list your families explicitly and leave RTC out.
 
 ## Table of Contents
 
