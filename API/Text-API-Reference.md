@@ -1050,13 +1050,21 @@ Route Target Constraint (RFC 4684) for efficient VPN route distribution.
 
 ### Announcement
 
+ExaBGP 6.0.0 and later, with `family { ipv4 rtc; }` on the neighbor.
+
 ```python
-# Announce RT membership (I'm interested in routes with this RT)
-print("announce rtc 65001:100 next-hop self")
+# Announce RT membership: send me VPN routes carrying target:65001:100
+print("announce ipv4 rtc origin-as 65001 route-target 65001:100 next-hop self")
+
+# The default route target: send me every VPN route
+print("announce ipv4 rtc default next-hop self")
 
 # Withdraw RT membership
-print("withdraw rtc 65001:100")
+print("withdraw ipv4 rtc origin-as 65001 route-target 65001:100")
 ```
+
+`origin-as` is the AS originating the membership; `origin` stays the ORIGIN attribute. See
+[RT Constraint](RT-Constraint) for the route target forms and what a received route looks like.
 
 **Use case**: Reduces unnecessary VPN route advertisements by signaling which route targets you're interested in.
 

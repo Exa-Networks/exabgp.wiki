@@ -224,9 +224,28 @@ where it used to be empty.
 **Migration required**: expect the address in brackets. See
 [IPv6 FlowSpec Redirect](From-5.x-to-6.x#ipv6-flowspec-redirect).
 
+#### 9. Route Targets with a Four Octet AS (MEDIUM)
+
+**ExaBGP 5.x**: `extended-community target:4200000000:100` was encoded as an IPv4 address
+specific community (type 0x01), so the peer received the address `250.86.234.0`.
+`target:120000L:123` became `target:0.1.212.192:123`, and `origin:` did the same.
+
+**ExaBGP 6.0.0**: an AS above 65535, or one written with a trailing `L`, is encoded as the Four
+Octet AS Specific community of RFC 5668 (type 0x02). A dotted address and an AS below 65536 are
+unchanged.
+
+**Who is affected**: anyone announcing `target:` or `origin:` with a four octet AS. The route
+target on the wire changes, so a peer importing by the old, wrong, value stops matching.
+
+**Migration required**: check the import policy on the receiving side matches the route target
+you meant. See [Route Targets with a Four Octet AS](From-5.x-to-6.x#route-targets-with-a-four-octet-as).
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:
+
+- ✅ **RT-Constraint** - `family { ipv4 rtc; }` and `announce ipv4 rtc origin-as ... route-target ...`,
+  RFC 4684 route target membership. See [RT Constraint](RT-Constraint)
 
 - ✅ **Two new JSON keys** - `link-local-next-hop` and `enlp-name`, both additive. Nothing was
   renamed or retyped, so an existing parser keeps working

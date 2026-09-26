@@ -37,6 +37,7 @@
   - [ttl-security Now Actually Runs on IPv4](#ttl-security-now-actually-runs-on-ipv4)
   - [FlowSpec Rules Match One Address Family](#flowspec-rules-match-one-address-family)
   - [IPv6 FlowSpec Redirect](#ipv6-flowspec-redirect)
+  - [Route Targets with a Four Octet AS](#route-targets-with-a-four-octet-as)
 - [New Features in 6.0.0](#new-features-in-600)
 - [Migration Tool](#migration-tool)
   - [Configuration Migration](#configuration-migration)
@@ -103,6 +104,7 @@ because RFC 9234 forbids it, and it is not coming back.
 | **JSON API** | `link-local-next-hop` and `enlp-name` added | 🟢 **LOW** - Additive, nothing renamed |
 | **FlowSpec** | A rule mixing IPv4 and IPv6 prefixes is refused, in the configuration and on the API | 🔴 **HIGH** - Configuration will not load, API announce returns an error |
 | **FlowSpec** | IPv6 redirect encoded as RFC 8956 type 0x000d and printed `redirect [address]:number` | 🟢 **LOW** - Text of one extended community changes |
+| **Extended communities** | `target:` and `origin:` with a four octet AS use type 0x02 (RFC 5668), not the IPv4 address type | 🟡 **MEDIUM** - The route target a peer receives changes |
 
 ### New Major Features
 
@@ -458,7 +460,40 @@ address. A JSON program gains a `string` where it used to get an empty one.
 
 ---
 
+### Route Targets with a Four Octet AS
+
+A route target or route origin names its global administrator as a two octet AS, an IPv4
+address, or a four octet AS: types 0x00 and 0x01 of RFC 4360, and 0x02 of RFC 5668. 5.x only
+knew the first two, and sent anything which was not a two octet AS as an address:
+
+| Written | 5.x on the wire | 6.0.0 on the wire |
+|---------|-----------------|-------------------|
+| `target:4200000000:100` | `target:250.86.234.0:100` (type 0x01) | `target:4200000000:100` (type 0x02) |
+| `target:120000L:123` | `target:0.1.212.192:123` (type 0x01) | `target:120000:123` (type 0x02) |
+| `origin:130000:1234` | type 0x01, the address 0.1.251.208 and the number 1234 | `origin:130000:1234` (type 0x02) |
+| `target:65001:100`, `target:192.0.2.1:100` | unchanged | unchanged |
+
+#### Migration Action
+
+```bash
+# route targets and origins with an AS above 65535, or an L suffix
+grep -rnE '(target|origin):([0-9]{6,}|[0-9]+L):' /etc/exabgp/
+```
+
+For each, check what the receiving router imports. If it was configured to match the address
+5.x sent by mistake, it needs the real route target now.
+
+---
+
 ## New Features in 6.0.0
+
+### RT-Constraint
+
+RFC 4684 route target membership (AFI 1, SAFI 132) can be enabled with `family { ipv4 rtc; }`
+and announced from the configuration or the API with
+`announce ipv4 rtc origin-as <asn> route-target <rt> next-hop self`. ExaBGP signals membership;
+it does not filter the VPN routes it sends by what its peer announces. See
+[RT Constraint](RT-Constraint).
 
 ### Shell Completion
 

@@ -164,8 +164,8 @@ PE_ID = 'pe1'  # Current PE
 
 # Announce RT-Constrain for subscribed tenants
 for rt in PE_TENANTS.get(PE_ID, []):
-    # RFC 4684 Route Target Constraint
-    print(f"announce route-target {rt}", flush=True)
+    # RFC 4684 Route Target Constraint (ExaBGP 6.0.0, family ipv4 rtc)
+    print(f"announce ipv4 rtc origin-as 65000 route-target {rt} next-hop self", flush=True)
 
 while True:
     line = sys.stdin.readline().strip()
