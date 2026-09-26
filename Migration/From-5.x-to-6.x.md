@@ -35,6 +35,8 @@
   - [JSON API: Two New Keys, Nothing Renamed](#json-api-two-new-keys-nothing-renamed)
   - [What Changes on the Wire](#what-changes-on-the-wire)
   - [ttl-security Now Actually Runs on IPv4](#ttl-security-now-actually-runs-on-ipv4)
+  - [FlowSpec Rules Match One Address Family](#flowspec-rules-match-one-address-family)
+  - [IPv6 FlowSpec Redirect](#ipv6-flowspec-redirect)
 - [New Features in 6.0.0](#new-features-in-600)
 - [Migration Tool](#migration-tool)
   - [Configuration Migration](#configuration-migration)
@@ -99,6 +101,8 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Wire format** | MP_REACH first, announce and withdraw split, one Capabilities parameter, four NOTIFICATION subcodes corrected | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
 | **Security** | `incoming-ttl` installs the IPv4 inbound check for the first time | 🟡 **MEDIUM** - A peer further away than your minimum allows will now fail |
 | **JSON API** | `link-local-next-hop` and `enlp-name` added | 🟢 **LOW** - Additive, nothing renamed |
+| **FlowSpec** | A rule mixing IPv4 and IPv6 prefixes is refused, in the configuration and on the API | 🔴 **HIGH** - Configuration will not load, API announce returns an error |
+| **FlowSpec** | IPv6 redirect encoded as RFC 8956 type 0x000d and printed `redirect [address]:number` | 🟢 **LOW** - Text of one extended community changes |
 
 ### New Major Features
 
@@ -395,6 +399,62 @@ If it fires, that host has no IPv4 GTSM and never did. Decide whether you need a
 filter in front of it. If it does not fire, GTSM is now enforcing for the first time, so
 confirm the peer really does send with a TTL at or above your minimum: a peer further away
 than you thought will now fail to establish where it used to work.
+
+---
+
+### FlowSpec Rules Match One Address Family
+
+A flow route is either IPv4 (RFC 8955) or IPv6 (RFC 8956), so all its source and destination
+prefixes must be of the same family. 5.x did not check, and changed the rule rather than refusing it:
+
+| You wrote | 5.x announced | 6.0.0 |
+|-----------|---------------|-------|
+| `source 10.0.0.0/24; destination 2001:db8::/32;` in a `match` block, or `flow route ...` on the API | `source 10.0.0.0/24` alone: the rule matched every destination | Refused |
+| `destination 10.1.0.0/24; destination 2001:db8::/32;` | One rule holding both prefixes | Refused |
+| `announce ipv4 flow source 10.0.0.0/24 destination 2001:db8::/32 discard` | An IPv6 prefix inside an IPv4 flow NLRI | Refused |
+| `announce ipv4 flow destination 2001:db8::/32 discard` | An IPv6 prefix inside an IPv4 flow NLRI | Refused |
+
+The first row is the dangerous one: a `discard` meant for traffic to one IPv6 network became a
+`discard` of everything from `10.0.0.0/24`. The refusal names the line and both prefixes:
+
+```
+destination-ipv6 2001:db8::/32/0 cannot be combined with source-ipv4 10.0.0.0/24, a flow route matches one address family
+```
+
+#### Migration Action
+
+```bash
+# A configuration holding a mixed rule no longer loads; this finds it
+exabgp configuration validate /etc/exabgp/exabgp.conf
+```
+
+Split each mixed rule in two, one per family. If your program sends flow routes over the API,
+check the answer to each announce: a mixed rule now gets an error where 5.x said it succeeded, and
+a program which ignores the answer will simply be missing the rule.
+
+---
+
+### IPv6 FlowSpec Redirect
+
+The IPv6 route-target redirect of RFC 8956 section 6.1 could not be configured on 5.x:
+`redirect [2001:db8::1]:100;` was a syntax error. The code behind it also encoded the wrong
+community (type 0x0002, a plain route-target, rather than 0x000d) in the wrong attribute (16
+rather than 25), and set the address as the route's next-hop. 6.0.0 fixes all four, so the
+syntax is new rather than changed.
+
+What an API program receives changes for the IPv6 extended community:
+
+| Received community | 5.x JSON `string` | 5.x text encoder and logs | 6.0.0, JSON and text |
+|--------------------|-------------------|---------------------------|----------------------|
+| type 0x000d, RFC 8956 | `""` (empty) | `0x000D2001...0064` (hex) | `redirect [2001:db8::1]:100` |
+| type 0x800b, pre-RFC draft | `0x800B2001...0064` (hex) | `redirect 2001:db8::1:100` | `0x800B2001...0064` (hex) |
+
+#### Migration Action
+
+A program reading the text encoder for `redirect <address>:<number>` must expect the address in
+brackets, and a peer still sending the draft 0x800b value now shows up as hex. The old form could
+not be split reliably anyway: in `2001:db8::1:100` the number looks like the last group of the
+address. A JSON program gains a `string` where it used to get an empty one.
 
 ---
 

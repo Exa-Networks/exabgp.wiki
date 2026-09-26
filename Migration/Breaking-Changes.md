@@ -176,6 +176,54 @@ minimum allows will now fail to establish where it used to work.
 **Migration required**: verify the minimum is reachable. See
 [ttl-security Now Actually Runs on IPv4](From-5.x-to-6.x#ttl-security-now-actually-runs-on-ipv4).
 
+#### 7. FlowSpec Rules Mixing IPv4 and IPv6 Prefixes Are Refused (HIGH)
+
+**ExaBGP 5.x**:
+```
+flow {
+    route mixed {
+        match { source 10.0.0.0/24; destination 2001:db8::/32; }
+        then { discard; }
+    }
+}
+```
+
+loaded, and announced `source 10.0.0.0/24` alone: the IPv6 destination was dropped without a
+word, so a rule meant for one destination discarded traffic to every destination. Two
+destinations of different families went out as one rule, and `announce ipv4 flow` put an IPv6
+prefix inside an IPv4 flow NLRI.
+
+**ExaBGP 6.0.0**: all of these are refused, with a message naming both prefixes:
+
+```
+destination-ipv6 2001:db8::/32/0 cannot be combined with source-ipv4 10.0.0.0/24, a flow route matches one address family
+```
+
+**Who is affected**: a configuration holding such a rule will not load, and an API program
+sending one gets an error back where it used to get a success. A program which does not check
+the answer to its announce will not notice the rule is missing.
+
+**Migration required**: split the rule in two, one per family. See
+[FlowSpec Rules Match One Address Family](From-5.x-to-6.x#flowspec-rules-match-one-address-family).
+
+#### 8. FlowSpec IPv6 Redirect Text and Encoding (LOW)
+
+`redirect [2001:db8::1]:100;`, the IPv6 route-target redirect of RFC 8956 section 6.1, could not
+be configured before 6.0.0, and the code behind it encoded the wrong type (0x0002 instead of
+0x000d). It works now. What an API program receives changes:
+
+| Received community | 5.x JSON `string` | 5.x text encoder and logs | 6.0.0, JSON and text |
+|--------------------|-------------------|---------------------------|----------------------|
+| type 0x000d (RFC 8956) | `""` (empty) | `0x000D2001...0064` (hex) | `redirect [2001:db8::1]:100` |
+| type 0x800b (pre-RFC draft) | `0x800B2001...0064` (hex) | `redirect 2001:db8::1:100` | `0x800B2001...0064` (hex) |
+
+**Who is affected**: a program using the text encoder and matching on
+`redirect <address>:<number>` for an IPv6 extended community. JSON programs only gain a `string`
+where it used to be empty.
+
+**Migration required**: expect the address in brackets. See
+[IPv6 FlowSpec Redirect](From-5.x-to-6.x#ipv6-flowspec-redirect).
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:

@@ -432,9 +432,14 @@ Matching packets are **redirected** to specified VRF instead of normal routing.
 # ASN:Value format
 redirect 65001:100
 
-# IP:Value format
-redirect 192.168.1.1:100
+# IPv6-Address-Specific route-target (RFC 8956 section 6.1), 6.0.0 and later
+redirect [2001:db8::1]:100
 ```
+
+The IPv6 form is carried in the IPv6 extended community attribute (25) as type 0x000d, and the
+number is 16 bits. An IPv4 address with a number, `redirect 192.168.1.1:100`, is refused: use
+the ASN form. A bare address, `redirect 192.168.1.1` or `redirect [2001:db8::1]`, is a redirect
+to that next-hop, not to a VRF.
 
 ---
 
