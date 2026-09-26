@@ -415,6 +415,10 @@ prefixes must be of the same family. 5.x did not check, and changed the rule rat
 | `destination 10.1.0.0/24; destination 2001:db8::/32;` | One rule holding both prefixes | Refused |
 | `announce ipv4 flow source 10.0.0.0/24 destination 2001:db8::/32 discard` | An IPv6 prefix inside an IPv4 flow NLRI | Refused |
 | `announce ipv4 flow destination 2001:db8::/32 discard` | An IPv6 prefix inside an IPv4 flow NLRI | Refused |
+| `destination 10.1.0.0/24; flow-label 2013;` | Type 13 in an IPv4 NLRI, which the peer treats as malformed | Refused |
+| `destination 2001:db8::/32; dscp 46;` | Traffic class 46, not DSCP 46 (IPv6 type 11 is 8 bits) | Refused, use `traffic-class` |
+| `destination 2001:db8::/32; fragment dont-fragment;` | A Don't Fragment bit IPv6 does not have | Refused |
+| `destination 2001:db8::/32; protocol tcp;` | Type 3, the same as `next-header` | Still accepted |
 
 The first row is the dangerous one: a `discard` meant for traffic to one IPv6 network became a
 `discard` of everything from `10.0.0.0/24`. The refusal names the line and both prefixes:

@@ -199,6 +199,12 @@ prefix inside an IPv4 flow NLRI.
 destination-ipv6 2001:db8::/32/0 cannot be combined with source-ipv4 10.0.0.0/24, a flow route matches one address family
 ```
 
+The same applies to the components which mean something different, or nothing, in the other
+family: `flow-label` in an IPv4 rule (a type IPv4 does not have), `dscp` in an IPv6 rule (IPv6
+type 11 is the 8 bit traffic class), `traffic-class` in an IPv4 rule, and
+`fragment dont-fragment` in an IPv6 rule (IPv6 has no Don't Fragment bit). `protocol` and
+`next-header` are the same type 3 in both families and are still accepted in either.
+
 **Who is affected**: a configuration holding such a rule will not load, and an API program
 sending one gets an error back where it used to get a success. A program which does not check
 the answer to its announce will not notice the rule is missing.

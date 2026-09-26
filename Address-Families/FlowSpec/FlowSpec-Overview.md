@@ -974,7 +974,8 @@ A **zero length FlowSpec NLRI** decoded to a rule with no component, and a rule 
 component matches every packet. An empty NLRI from a peer was therefore a filter against all
 traffic, reported to your API as a real rule. It is treated as a withdrawal now.
 
-If you use the bundled **`exabgp flow` helper** on Cumulus, a withdrawn flow kept dropping
+If you use the bundled **Cumulus FlowSpec helper** (`exabgp/application/flow.py`, run as an API
+process with `run python3 -m exabgp.application.flow;`) on Cumulus, a withdrawn flow kept dropping
 traffic. Removing a rule deleted its file from the policy directory and did not reload the
 policy, and deleting a file does not unprogram the switch. The DROP rule stayed in hardware
 after ExaBGP withdrew the route, until the next announce or a session reset happened to
