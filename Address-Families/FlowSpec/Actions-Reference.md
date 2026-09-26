@@ -455,7 +455,12 @@ empty, as RFC 8955 section 4 requires.
 | `redirect-simpson <ip>`, `copy-simpson <ip>` | The Simpson form: the address in the MP_REACH next hop, and a flag community |
 | `redirect-to-nexthop`, `redirect-to-nexthop-simpson` | The Simpson flag, redirecting to the route's own `next-hop` |
 
-Use the `-simpson` spellings only for a peer which still expects the old draft.
+Use the `-simpson` spellings only for a peer which still expects the old draft. They take an
+address only: `redirect <asn>:<nn>` and `redirect [<ipv6>]:<nn>` redirect to a VRF, which the
+Simpson draft never covered, so there is no `-simpson` form of them.
+
+The communities can also be written directly, which is how they come back from the API:
+`extended-community [ redirect-to-nexthop-ietf 192.0.2.1 copy-to-nexthop-ietf 192.0.2.2 ]`.
 
 ---
 
