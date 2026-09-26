@@ -438,8 +438,24 @@ redirect [2001:db8::1]:100
 
 The IPv6 form is carried in the IPv6 extended community attribute (25) as type 0x000d, and the
 number is 16 bits. An IPv4 address with a number, `redirect 192.168.1.1:100`, is refused: use
-the ASN form. A bare address, `redirect 192.168.1.1` or `redirect [2001:db8::1]`, is a redirect
-to that next-hop, not to a VRF.
+the ASN form.
+
+### Redirect to an IP Address
+
+A bare address, `redirect 192.168.1.1` or `redirect [2001:db8::1]`, redirects to that next-hop,
+not to a VRF. In 6.0.0 it uses draft-ietf-idr-flowspec-redirect-ip, which replaced the earlier
+Simpson draft: the address travels in an extended community (type 0x010C in the extended
+community attribute for IPv4, 0x000C in the IPv6 one), and the next hop of MP_REACH_NLRI stays
+empty, as RFC 8955 section 4 requires.
+
+| Written | 6.0.0 on the wire |
+|---------|-------------------|
+| `redirect <ip>`, `redirect-to-nexthop <ip>`, `redirect-to-nexthop-ietf <ip>` | IETF redirect-to-IP community, no MP_REACH next hop |
+| `copy <ip>` | The same community with the copy bit set |
+| `redirect-simpson <ip>`, `copy-simpson <ip>` | The Simpson form: the address in the MP_REACH next hop, and a flag community |
+| `redirect-to-nexthop`, `redirect-to-nexthop-simpson` | The Simpson flag, redirecting to the route's own `next-hop` |
+
+Use the `-simpson` spellings only for a peer which still expects the old draft.
 
 ---
 

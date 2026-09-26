@@ -246,6 +246,25 @@ target on the wire changes, so a peer importing by the old, wrong, value stops m
 **Migration required**: check the import policy on the receiving side matches the route target
 you meant. See [Route Targets with a Four Octet AS](From-5.x-to-6.x#route-targets-with-a-four-octet-as).
 
+#### 10. FlowSpec Redirect and Copy to an IP Address (MEDIUM)
+
+**ExaBGP 5.x**: `redirect <ip>` and `copy <ip>` used the Simpson draft: the address went in the
+MP_REACH_NLRI next hop, with a flag community, against RFC 8955 section 4's "the Length of the
+Next-Hop Network Address MUST be set to 0".
+
+**ExaBGP 6.0.0**: they use draft-ietf-idr-flowspec-redirect-ip, which replaced it: the address is
+in an extended community and the next hop is empty. `copy <ip>` sets the community's copy bit.
+Each logs one warning per process naming the old spelling. `redirect-simpson <ip>` and
+`copy-simpson <ip>` send the old bytes. A bare `redirect-to-nexthop` is unchanged, and can also be
+written `redirect-to-nexthop-simpson`.
+
+**Who is affected**: anyone using `redirect <ip>` or `copy <ip>` towards a router which only
+understands the Simpson draft.
+
+**Migration required**: check your routers accept draft-ietf-idr-flowspec-redirect-ip; if one does
+not, write `redirect-simpson <ip>` or `copy-simpson <ip>` for it. See
+[FlowSpec Redirect to an IP Address](From-5.x-to-6.x#flowspec-redirect-to-an-ip-address).
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:

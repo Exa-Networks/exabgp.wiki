@@ -904,7 +904,7 @@ FlowSpec actions are implemented as **Extended Communities**.
 | **Discard** | Traffic Action (0x8006) | `then { discard; }` |
 | **Rate Limit** | Traffic Rate (0x8006) | `then { rate-limit 1000000; }` |
 | **Redirect to VRF** | Redirect (0x8008) | `then { redirect 65001:100; }` |
-| **Redirect to IP** | Redirect IP (0x8108) | `then { redirect 1.2.3.4; }` |
+| **Redirect to IP** | Redirect-to-IP, draft-ietf-idr-flowspec-redirect-ip (0x010C) | `then { redirect 1.2.3.4; }` |
 | **Mark DSCP** | Traffic Marking (0x8009) | `then { mark 10; }` |
 | **Sample** | Traffic Action | `then { action sample; }` |
 | **Terminal** | Traffic Action | `then { action terminal; }` |

@@ -38,6 +38,7 @@
   - [FlowSpec Rules Match One Address Family](#flowspec-rules-match-one-address-family)
   - [IPv6 FlowSpec Redirect](#ipv6-flowspec-redirect)
   - [Route Targets with a Four Octet AS](#route-targets-with-a-four-octet-as)
+  - [FlowSpec Redirect to an IP Address](#flowspec-redirect-to-an-ip-address)
 - [New Features in 6.0.0](#new-features-in-600)
 - [Migration Tool](#migration-tool)
   - [Configuration Migration](#configuration-migration)
@@ -106,6 +107,7 @@ because RFC 9234 forbids it, and it is not coming back.
 | **FlowSpec** | IPv6 redirect encoded as RFC 8956 type 0x000d and printed `redirect [address]:number` | 🟢 **LOW** - Text of one extended community changes |
 | **Extended communities** | `target:` and `origin:` with a four octet AS use type 0x02 (RFC 5668), not the IPv4 address type | 🟡 **MEDIUM** - The route target a peer receives changes |
 | **Families** | No `family` block no longer negotiates `ipv4 rtc` (RFC 4684) | 🟢 **LOW** - Add `ipv4 rtc` if you read RT membership from the API |
+| **FlowSpec** | `redirect <ip>` and `copy <ip>` use the IETF redirect-to-IP community, not the Simpson next hop | 🟡 **MEDIUM** - A router which only knows the Simpson draft needs `redirect-simpson` |
 
 ### New Major Features
 
@@ -487,6 +489,33 @@ grep -rnE '(target|origin):([0-9]{6,}|[0-9]+L):' /etc/exabgp/
 
 For each, check what the receiving router imports. If it was configured to match the address
 5.x sent by mistake, it needs the real route target now.
+
+---
+
+### FlowSpec Redirect to an IP Address
+
+draft-ietf-idr-flowspec-redirect-ip replaced draft-simpson-idr-flowspec-redirect, and 6.0.0 uses it
+by default. Simpson put the address in the MP_REACH_NLRI next hop, which RFC 8955 section 4 says
+MUST be empty for a flow route; the IETF draft carries it in an extended community instead.
+
+| Written | 5.x | 6.0.0 |
+|---------|-----|-------|
+| `redirect <ip>` | Simpson: next hop `<ip>`, flag community | IETF community (0x010C, or 0x000C for IPv6), empty next hop |
+| `copy <ip>` | Simpson, with copy | IETF community with the copy bit, empty next hop |
+| `redirect-to-nexthop <ip>` | Simpson flag only, the address silently ignored | Same as `redirect <ip>` |
+| `redirect-to-nexthop` (bare) | Simpson flag | Unchanged; also `redirect-to-nexthop-simpson` |
+| `redirect-simpson <ip>`, `copy-simpson <ip>` | not accepted | The 5.x bytes |
+| `redirect-to-nexthop-ietf <ip>` | IETF community | Unchanged |
+
+On the API side, `extended-community [redirect-to-nexthop-ietf <ip>]` and
+`[copy-to-nexthop-ietf <ip>]` can now be written, and the JSON `string` of the copy form no longer
+ends in "(with copy)", so it can be sent back as it is received.
+
+#### Migration Action
+
+`redirect <ip>` and `copy <ip>` log one warning per process naming the `-simpson` spelling. If a
+router only understands the Simpson draft, write `redirect-simpson <ip>` or `copy-simpson <ip>` for
+it; otherwise nothing to do.
 
 ---
 
