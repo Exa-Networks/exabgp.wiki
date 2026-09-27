@@ -75,143 +75,186 @@ while True:
 
 ### Common Fields (All Messages)
 
-Every JSON message includes:
+Every JSON message carries the same envelope:
 
 ```json
 {
-  "exabgp": "4.2.25",        // ExaBGP version
-  "time": 1699564800.123,    // Unix timestamp (float)
-  "host": "hostname",        // Hostname
-  "pid": 12345,              // ExaBGP process ID
-  "ppid": 1,                 // Parent process ID
-  "counter": 1,              // Message counter (increments)
-  "type": "update",          // Message type
-  "neighbor": {              // Neighbor-specific data
-    ...
-  }
+  "exabgp": "6.0.0",
+  "time": 1790493340.398976,
+  "host": "a-hostname",
+  "pid": 90686,
+  "ppid": 90683,
+  "counter": 3,
+  "type": "state",
+  "neighbor": {}
 }
 ```
 
+`exabgp` is the version of **the JSON format**, not of the software. There are two writers,
+chosen by `exabgp_api_version`, which defaults to 6:
+
+- `6.0.0` from the v6 writer, which is what you get unless you ask otherwise
+- `4.0.1` from the v4 writer, selected with `exabgp_api_version=4`, which logs a
+  deprecation warning and which `src/exabgp/version.py` marks frozen
+
+Every example on this page is v6. Be aware when reading captures under `qa/` that the
+functional test harness sets `exabgp_api_version=4`, so what it records is the legacy
+format.
+
+So do not parse it as a software version, and do not expect it to change when ExaBGP is
+upgraded. Decide which format you are reading from this field, nothing else.
+
+`time` is a float of seconds since the epoch. `counter` increments per message on the
+process, so a gap means a message was dropped somewhere. `pid` is ExaBGP, `ppid` its
+parent.
+
 **Message types:**
-- `update` - Route announcement/withdrawal
-- `state` - BGP session state change
-- `notification` - BGP error/notification
-- `keepalive` - BGP keepalive received
-- `open` - BGP OPEN message received
-- `refresh` - Route refresh message
+- `update` - route announcement or withdrawal
+- `state` - the session reached `connected`, `up` or `down` (`neighbor-changes`)
+- `fsm` - the finite state machine moved, which is finer grained than `state` (`fsm`)
+- `negotiated` - what the two ends agreed after the OPEN exchange (`negotiated`)
+- `notification` - a BGP NOTIFICATION was sent or received
+- `keepalive` - a KEEPALIVE was sent or received
+- `open` - an OPEN was sent or received
+- `refresh` - a ROUTE-REFRESH was sent or received
+- `signal` - a signal was delivered to the process (`signal`)
+
+The name in brackets is the `api {}` option which turns that report on. Nothing is
+reported unless it is asked for.
+
+`direction` appears on any message which came from or went to the wire, and its values are
+`receive` and `send`. The `json:` lines recorded in `qa/` show `in` instead, because those
+captures are written by the test peer rather than by ExaBGP.
 
 ---
 
 ## Message Types
 
-### UPDATE
+Each example below was captured from a running session by giving the neighbour every
+reporting option and recording what the process received. To reproduce them, add to a
+neighbour:
 
-Route announcements and withdrawals.
-
-**Structure:**
-```json
-{
-  "type": "update",
-  "neighbor": {
-    "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
-    },
-    "asn": {
-      "local": 65001,
-      "peer": 65000
-    },
-    "direction": "receive",  // or "send"
-    "message": {
-      "update": {
-        "announce": { ... },  // New/updated routes
-        "withdraw": { ... }   // Withdrawn routes
-      }
-    }
-  }
+```
+api {
+    processes [ your-process ];
+    neighbor-changes;
+    negotiated;
+    fsm;
+    send    { parsed; update; }
+    receive { parsed; open; update; notification; keepalive; }
 }
 ```
+
+### UPDATE
+
+Covered in detail under [UPDATE Messages](#update-messages). The shape is
+`neighbor.message.update`, with `attribute` beside `announce` and `withdraw`.
 
 ---
 
 ### STATE
 
-BGP session state changes.
+`neighbor-changes` reports the session reaching a state. The values are `connected`,
+`up` and `down`, and a `down` also carries a `reason`.
 
-**Structure:**
 ```json
 {
+  "exabgp": "6.0.0",
+  "time": 1790493708.683239,
+  "host": "thomasmangin-J44N2XRXNR-770.local",
+  "pid": 91662,
+  "ppid": 91659,
+  "counter": 3,
   "type": "state",
   "neighbor": {
     "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
     },
     "asn": {
-      "local": 65001,
-      "peer": 65000
+      "local": 1,
+      "peer": 1
     },
-    "state": "up"  // or "down", "connected", etc.
+    "router-id": "1.2.3.4",
+    "state": "connected"
   }
 }
 ```
 
-**Possible states:**
-- `idle` - Not connected
-- `connect` - Attempting connection
-- `active` - Connection failed, retrying
-- `opensent` - OPEN message sent
-- `openconfirm` - OPEN message received
-- `up` - Session established ✅
-- `down` - Session terminated
+---
+
+### FSM
+
+`fsm` reports the BGP finite state machine instead, which is finer grained. One
+session produced IDLE, ACTIVE, CONNECT, OPENSENT, OPENCONFIRM and ESTABLISHED.
+
+```json
+{
+  "exabgp": "6.0.0",
+  "time": 1790493708.682559,
+  "host": "thomasmangin-J44N2XRXNR-770.local",
+  "pid": 91662,
+  "ppid": 91659,
+  "counter": 1,
+  "type": "fsm",
+  "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "state": "ACTIVE"
+  }
+}
+```
 
 ---
 
 ### NOTIFICATION
 
-BGP error notifications.
+`code` and `subcode` are the RFC 4271 error code and subcode, `data` is the hex of the
+notification data, and `message` is that data as text when it is text. The neighbour
+block is the same as in every other message, so only the notification member is shown:
 
 ```json
 {
-  "type": "notification",
-  "neighbor": {
-    "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
-    },
-    "message": {
-      "notification": {
-        "code": 6,
-        "subcode": 2,
-        "data": "Administrative Reset"
-      }
-    }
+  "notification": {
+    "code": 6,
+    "subcode": 2,
+    "data": "0x1761646D696E6973747261746976652073687574646F776E",
+    "message": "\u0017administrative shutdown"
   }
 }
 ```
-
-**Common notification codes:**
-- 1 - Message Header Error
-- 2 - OPEN Message Error
-- 3 - UPDATE Message Error
-- 4 - Hold Timer Expired
-- 5 - Finite State Machine Error
-- 6 - Cease
 
 ---
 
 ### KEEPALIVE
 
-BGP keepalive received (rarely needed to process).
-
 ```json
 {
+  "exabgp": "6.0.0",
+  "time": 1790493708.6846468,
+  "host": "thomasmangin-J44N2XRXNR-770.local",
+  "pid": 91662,
+  "ppid": 91659,
+  "counter": 9,
   "type": "keepalive",
   "neighbor": {
     "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
-    }
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "direction": "receive"
   }
 }
 ```
@@ -220,31 +263,47 @@ BGP keepalive received (rarely needed to process).
 
 ### OPEN
 
-BGP OPEN message received (session establishment).
+The capabilities the peer sent, as ExaBGP read them.
 
 ```json
 {
+  "exabgp": "6.0.0",
+  "time": 1790493708.68431,
+  "host": "thomasmangin-J44N2XRXNR-770.local",
+  "pid": 91662,
+  "ppid": 91659,
+  "counter": 6,
   "type": "open",
   "neighbor": {
     "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
     },
-    "message": {
-      "open": {
-        "version": 4,
-        "asn": 65000,
-        "hold_time": 180,
-        "router_id": "192.168.1.1",
-        "capabilities": {
-          "multiprotocol": [
-            "ipv4 unicast",
-            "ipv6 unicast",
-            "ipv4 flow"
-          ],
-          "four_bytes_asn": true,
-          "route_refresh": true,
-          "graceful_restart": false
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "direction": "receive",
+    "open": {
+      "version": 4,
+      "asn": 1,
+      "hold_time": 180,
+      "router_id": "1.2.3.5",
+      "capabilities": {
+        "1": {
+          "name": "multiprotocol",
+          "families": [
+            "ipv4/unicast"
+          ]
+        },
+        "65": {
+          "name": "asn4",
+          "asn4": 1
+        },
+        "6": {
+          "name": "extended-message",
+          "size": 65535
         }
       }
     }
@@ -254,40 +313,97 @@ BGP OPEN message received (session establishment).
 
 ---
 
-## UPDATE Messages
+### NEGOTIATED
 
-### IPv4 Unicast Announcement
+`negotiated` reports what the two ends agreed on, once the OPEN exchange is done.
 
 ```json
 {
-  "exabgp": "4.2.25",
-  "time": 1699564800.0,
+  "exabgp": "6.0.0",
+  "time": 1790493708.684469,
+  "host": "thomasmangin-J44N2XRXNR-770.local",
+  "pid": 91662,
+  "ppid": 91659,
+  "counter": 7,
+  "type": "negotiated",
+  "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "negotiated": {
+      "message_size": 65535,
+      "hold_time": 180,
+      "asn4": true,
+      "multisession": false,
+      "operational": false,
+      "refresh": "absent",
+      "families": [
+        "ipv4 unicast"
+      ],
+      "nexthop": [],
+      "add_path": {
+        "send": [],
+        "receive": []
+      }
+    }
+  }
+}
+```
+
+## UPDATE Messages
+
+Every example below was taken from a message this repository records and tests, and the
+file it came from is named under each one. To regenerate any of them, read the `json:`
+line of that capture, or decode its `raw:` line with `./sbin/exabgp decode`.
+
+The shape is the same for every family:
+
+```
+neighbor.message.update.attribute          the path attributes, once for the message
+neighbor.message.update.announce.<family>   next hop -> list of NLRI sharing it
+neighbor.message.update.withdraw.<family>   list of NLRI, with no next hop
+```
+
+A family key always contains a space, as in `ipv4 unicast` or `l2vpn vpls`.
+
+### IPv4 Unicast Announcement
+
+The family key holds one entry per next hop, and each entry is the list of NLRI which
+share it. The path attributes are a sibling of `announce`, not a member of a route,
+because one UPDATE carries one attribute set for every NLRI in it.
+
+```json
+{
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
     "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
     },
     "asn": {
-      "local": 65001,
-      "peer": 65000
+      "local": 1,
+      "peer": 1
     },
-    "direction": "receive",
+    "router-id": "1.2.3.4",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 100
+        },
         "announce": {
           "ipv4 unicast": {
-            "100.10.0.0/24": [
+            "101.1.101.1": [
               {
-                "next-hop": "192.168.1.1",
-                "origin": "igp",
-                "as-path": [ 65000 ],
-                "med": 100,
-                "local-preference": 100,
-                "community": [
-                  [ 65000, 100 ],
-                  [ 65000, 200 ]
-                ]
+                "nlri": "1.1.0.0/24"
               }
             ]
           }
@@ -298,25 +414,38 @@ BGP OPEN message received (session establishment).
 }
 ```
 
-**Key points:**
-- Address family: `"ipv4 unicast"` (space, not hyphen)
-- Attributes in array: `[ { ... } ]` even for single route
-- Communities as nested arrays: `[ [ AS, value ], [ AS, value ] ]`
+Recorded in `qa/api/api-ack-control.ci`.
 
 ---
 
 ### IPv4 Unicast Withdrawal
 
+A withdrawal has no next hop to group by, so the family key holds the list of NLRI
+directly. RFC 4760 section 3 also means there is nothing to say about attributes here.
+
 ```json
 {
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "direction": "in",
     "message": {
       "update": {
         "withdraw": {
-          "ipv4 unicast": {
-            "100.10.0.0/24": {}
-          }
+          "ipv4 unicast": [
+            {
+              "nlri": "1.1.0.0/24"
+            }
+          ]
         }
       }
     }
@@ -324,27 +453,40 @@ BGP OPEN message received (session establishment).
 }
 ```
 
-**Key points:**
-- Empty object `{}` for withdrawn route
-- No attributes needed
+Recorded in `qa/api/api-add-remove.ci`.
 
 ---
 
 ### IPv6 Unicast
 
+Identical in shape to IPv4. The family key is `ipv6 unicast`, with a space.
+
 ```json
 {
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 65512,
+      "peer": 65512
+    },
+    "router-id": "10.0.0.139",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 100
+        },
         "announce": {
           "ipv6 unicast": {
-            "2001:db8::/32": [
+            "::1": [
               {
-                "next-hop": "2001:db8::1",
-                "origin": "igp",
-                "as-path": [ 65000 ]
+                "nlri": "::1/128"
               }
             ]
           }
@@ -355,30 +497,56 @@ BGP OPEN message received (session establishment).
 }
 ```
 
+Recorded in `qa/api/api-check.ci`.
+
 ---
 
 ### FlowSpec
 
+A flow NLRI renders its components as named lists, and carries a `string` which is the
+rule as the configuration grammar would write it. RFC 8955 section 4 keeps the next hop
+out of a flow advertisement, so the next hop key is `no-nexthop`.
+
 ```json
 {
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 100,
+          "extended-community": [
+            {
+              "value": 9225060887780392960,
+              "string": "rate-limit:1"
+            }
+          ]
+        },
         "announce": {
           "ipv4 flow": {
-            "flow": {
-              "destination-prefix": "100.10.0.0/24",
-              "source-prefix": "10.0.0.0/8",
-              "protocol": [ "=6" ],
-              "destination-port": [ "=80" ],
-              "tcp-flags": [ "syn" ]
-            },
-            "attributes": {
-              "extended-community": [
-                "traffic-rate:0:0"  // Discard
-              ]
-            }
+            "no-nexthop": [
+              {
+                "destination-ipv4": [
+                  "170.170.170.170/32"
+                ],
+                "source-ipv4": [
+                  "170.170.170.170/32"
+                ],
+                "string": "flow destination-ipv4 170.170.170.170/32 source-ipv4 170.170.170.170/32"
+              }
+            ]
           }
         }
       }
@@ -387,40 +555,115 @@ BGP OPEN message received (session establishment).
 }
 ```
 
-**FlowSpec match operators:**
-- `=80` - Equals 80
-- `>1023` - Greater than
-- `<1024` - Less than
-- `>=1024&<=65535` - Range
-
-**FlowSpec actions (extended-community):**
-- `traffic-rate:0:0` - Discard (rate-limit to 0)
-- `traffic-rate:0:1000000` - Rate-limit to 1 MB/s (~8 Mbps) (bytes/sec per RFC 5575)
-- `redirect:65001:100` - Redirect to VRF
-- `traffic-marking:46` - Mark DSCP
+Recorded in `qa/api/api-broken-flow.ci`.
 
 ---
 
 ### L3VPN
 
+A VPN NLRI adds `rd` and `label` to the route object.
+
 ```json
 {
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": {
+            "0": {
+              "element": "as-sequence",
+              "value": [
+                100,
+                500
+              ]
+            }
+          },
+          "local-preference": 100,
+          "originator-id": "10.0.99.12",
+          "extended-community": [
+            {
+              "value": 562949953421312,
+              "string": "target:0:0"
+            }
+          ]
+        },
         "announce": {
           "ipv4 mpls-vpn": {
-            "65001:100:100.10.0.0/24": [
+            "10.0.99.12": [
               {
-                "next-hop": "192.168.1.1",
-                "origin": "igp",
-                "as-path": [ 65000 ],
-                "label": 10000,
-                "route-distinguisher": "65001:100",
-                "extended-community": [
-                  "target:65001:100",
-                  "origin:65001:100"
+                "nlri": "128.0.64.0/18",
+                "label": [
+                  [
+                    110,
+                    1761
+                  ]
+                ],
+                "rd": "63333:100"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Recorded in `qa/api/api-attributes-vpn.ci`.
+
+---
+
+### Labelled Unicast
+
+RFC 8277. The route object carries its `label` stack.
+
+```json
+{
+  "exabgp": "6.0.0",
+  "type": "update",
+  "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 65000,
+      "peer": 65000
+    },
+    "router-id": "198.51.100.200",
+    "direction": "in",
+    "message": {
+      "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 100,
+          "bgp-prefix-sid": {
+            "sr-label-index": 777
+          }
+        },
+        "announce": {
+          "ipv4 nlri-mpls": {
+            "198.51.100.1": [
+              {
+                "nlri": "198.51.100.100/32",
+                "label": [
+                  [
+                    800001,
+                    12800017
+                  ]
                 ]
               }
             ]
@@ -432,97 +675,82 @@ BGP OPEN message received (session establishment).
 }
 ```
 
-**Key format:**
-- Prefix format: `<RD>:<prefix>`
-- Example: `65001:100:100.10.0.0/24`
+Recorded in `qa/encoding/conf-prefix-sid.ci`.
 
 ---
 
-### EVPN
+### VPLS
 
-**EVPN Type 2 (MAC/IP Advertisement):**
+RFC 4761. The endpoint fields sit in the route object beside the route distinguisher.
 
 ```json
 {
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 1,
+      "peer": 1
+    },
+    "router-id": "1.2.3.4",
+    "direction": "in",
     "message": {
       "update": {
-        "announce": {
-          "evpn": {
-            "mac-ip-advertisement": {
-              "route-distinguisher": "65001:100",
-              "ethernet-segment-identifier": "00:00:00:00:00:00:00:00:00:00",
-              "ethernet-tag": 0,
-              "mac": "aa:bb:cc:dd:ee:ff",
-              "ip": "100.10.0.100",
-              "label": [ 10000 ],
-              "next-hop": "192.168.1.1",
-              "extended-community": [
-                "target:65001:100",
-                "encapsulation:vxlan"
+        "attribute": {
+          "origin": "igp",
+          "as-path": {
+            "0": {
+              "element": "as-sequence",
+              "value": [
+                30740,
+                30740,
+                30740,
+                30740,
+                30740,
+                30740,
+                30740
               ]
             }
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-**EVPN Type 3 (Inclusive Multicast):**
-
-```json
-{
-  "type": "update",
-  "neighbor": {
-    "message": {
-      "update": {
-        "announce": {
-          "evpn": {
-            "inclusive-multicast": {
-              "route-distinguisher": "65001:100",
-              "ethernet-tag": 0,
-              "originating-router": "192.168.1.1",
-              "next-hop": "192.168.1.1",
-              "extended-community": [
-                "target:65001:100"
-              ]
+          },
+          "med": 2000,
+          "local-preference": 100,
+          "community": [
+            [
+              54591,
+              123
+            ]
+          ],
+          "originator-id": "192.168.22.1",
+          "cluster-list": [
+            "3.3.3.3",
+            "192.168.201.1"
+          ],
+          "extended-community": [
+            {
+              "value": 797416513077254,
+              "string": "target:54591:6"
+            },
+            {
+              "value": 9226207677441114223,
+              "string": "l2info:19:0:1500:111"
             }
-          }
-        }
-      }
-    }
-  }
-}
-```
-
----
-
-### BGP-LS
-
-```json
-{
-  "type": "update",
-  "neighbor": {
-    "message": {
-      "update": {
+          ]
+        },
         "announce": {
-          "ipv4 link-state": {
-            "node": {
-              "protocol-id": "isis-level2",
-              "identifier": "0000.0000.0001.00",
-              "local-node-descriptors": {
-                "asn": 65000,
-                "bgp-ls-identifier": 0,
-                "router-id": "192.168.1.1"
-              },
-              "attributes": {
-                "node-name": "router1",
-                "isis-area-identifier": "49.0001"
+          "l2vpn vpls": {
+            "192.168.201.1": [
+              {
+                "rd": "192.168.201.1:123",
+                "endpoint": 5,
+                "base": 10702,
+                "offset": 1,
+                "size": 8
               }
-            }
+            ]
           }
         }
       }
@@ -530,6 +758,66 @@ BGP OPEN message received (session establishment).
   }
 }
 ```
+
+Recorded in `qa/api/api-vpls.ci`.
+
+---
+
+### Multicast VPN
+
+RFC 6514. An mcast-vpn route has no single string which names it, so it renders its own
+fields plus `code`, `name` and the `raw` wire bytes.
+
+```json
+{
+  "exabgp": "6.0.0",
+  "type": "update",
+  "neighbor": {
+    "address": {
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
+    },
+    "asn": {
+      "local": 65000,
+      "peer": 65000
+    },
+    "router-id": "32.32.32.32",
+    "direction": "in",
+    "message": {
+      "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 100,
+          "extended-community": [
+            {
+              "value": 72832373356232709,
+              "string": "target:192.168.94.12:5"
+            }
+          ]
+        },
+        "announce": {
+          "ipv4 mcast-vpn": {
+            "10.10.6.3": [
+              {
+                "code": 6,
+                "parsed": true,
+                "raw": "06160000FDE80001869F0000FDE8200A63C70120EFFBFFE4",
+                "name": "C-Multicast Shared Tree Join route",
+                "rd": "65000:99999",
+                "source-as": "65000",
+                "source": "10.99.199.1",
+                "group": "239.251.255.228"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Recorded in `qa/api/api-mvpn.ci`.
 
 ---
 
@@ -580,12 +868,16 @@ The SR Policy ENLP sub-TLV rendered as a bare number, `"enlp": 4`, while the log
 the name. The number is unchanged and stays an integer; the name arrives beside it as
 `enlp-name`.
 
+This is a fragment of the attribute block, not a whole message:
+
 ```json
-"tunnel-encap": {
-  "sr-policy": {
-    "preference": 400,
-    "enlp": 4,
-    "enlp-name": "no-push"
+{
+  "tunnel-encap": {
+    "sr-policy": {
+      "preference": 400,
+      "enlp": 4,
+      "enlp-name": "no-push"
+    }
   }
 }
 ```
@@ -594,84 +886,92 @@ the name. The number is unchanged and stays an integer; the name arrives beside 
 
 ## STATE Messages
 
+`neighbor-changes` reports three states. `connected` when the TCP session is established,
+`up` when BGP reaches ESTABLISHED, and `down` when it ends. Only `down` carries a `reason`.
+
 ### Session UP
 
 ```json
 {
-  "exabgp": "4.2.25",
-  "time": 1699564800.0,
+  "exabgp": "6.0.0",
+  "time": 1790493708.686909,
+  "host": "thomasmangin-J44N2XRXNR-770.local",
+  "pid": 91662,
+  "ppid": 91659,
+  "counter": 11,
   "type": "state",
   "neighbor": {
     "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
+      "local": "127.0.0.1",
+      "peer": "127.0.0.1"
     },
     "asn": {
-      "local": 65001,
-      "peer": 65000
+      "local": 1,
+      "peer": 1
     },
+    "router-id": "1.2.3.4",
     "state": "up"
   }
 }
 ```
 
+Captured from a running session.
+
 ### Session DOWN
+
+A `down` adds `reason`, which is the text ExaBGP would log for the same event:
 
 ```json
 {
   "type": "state",
   "neighbor": {
     "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
+      "local": "no-nexthop",
+      "peer": "no-nexthop"
+    },
+    "asn": {
+      "local": 0,
+      "peer": 0
     },
     "state": "down",
-    "reason": "Cease - Administrative Reset"
+    "reason": "Cease - administrative reset"
   }
 }
 ```
+
+The neighbour block is the same as above; the addresses here are absent because this one
+was produced by calling the writer rather than by running a session.
 
 ---
 
 ## NOTIFICATION Messages
 
-### Administrative Reset
+A NOTIFICATION is reported at `neighbor.notification`, which is not inside
+`neighbor.message`. Four members:
+
+- `code` and `subcode`, the RFC 4271 error code and subcode
+- `data`, the notification data as hex with an `0x` prefix
+- `message`, that data decoded as text when it is text
+
+`direction` says whether the NOTIFICATION was received or sent, so a session ExaBGP itself
+tears down reports one with `"direction": "send"`.
 
 ```json
 {
   "type": "notification",
   "neighbor": {
-    "address": {
-      "local": "192.168.1.2",
-      "peer": "192.168.1.1"
-    },
-    "message": {
-      "notification": {
-        "code": 6,
-        "subcode": 2,
-        "data": "Administrative Reset"
-      }
+    "notification": {
+      "code": 6,
+      "subcode": 2,
+      "data": "0x1761646D696E6973747261746976652073687574646F776E",
+      "message": "\u0017administrative shutdown"
     }
   }
 }
 ```
 
-### Hold Timer Expired
-
-```json
-{
-  "type": "notification",
-  "neighbor": {
-    "message": {
-      "notification": {
-        "code": 4,
-        "subcode": 0,
-        "data": "Hold Timer Expired"
-      }
-    }
-  }
-}
-```
+RFC 4271 section 4.5 and its IANA registry hold the code and subcode values. 6/2 above is
+Cease with subcode Administrative Shutdown.
 
 ---
 
