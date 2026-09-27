@@ -23,7 +23,7 @@ This document lists all RFC (Request for Comments) specifications implemented in
 
 ## Where the Answer Comes From
 
-**For twenty-four of the RFCs below, this page is no longer the best source. Read
+**For the thirty-one RFCs in the ledger, this page is no longer the best source. Read
 [doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md)
 instead, and where the two disagree, believe that one.**
 
@@ -36,8 +36,8 @@ run, so a requirement which is not in the document cannot be recorded as one. Te
 marker naming the requirements they prove. `./qa/bin/check_rfc_compliance` joins the two and
 fails the build when they disagree.
 
-It currently covers 24 RFCs and 213 binding requirements, of which 207 are proven by a
-named test. The remainder are not hidden: each one is listed with the reason it is not
+It currently covers 31 RFCs and one Internet Draft, 256 binding requirements, of which 249
+are proven by a named test. The remainder are not hidden: each one is listed with the reason it is not
 met, and several are demonstrated by a test which is expected to fail, so the day the
 behaviour arrives the suite says so. A requirement which never applied to ExaBGP at all,
 because it does not touch the FIB and re-advertises nothing, is recorded separately from
@@ -49,8 +49,9 @@ of the RFC, which you can check yourself rather than take on trust. The
 reading the code rather than the document, and several were wrong. The ones the ledger
 contradicts have been corrected, but treat the rest as a rough guide.
 
-In the ledger today: RFC 1997, 4271, 4360, 4364, 4456, 4659, 4724, 4760, 5082, 5492, 6514,
-6793, 7432, 7606, 7911, 8092, 8277, 8669, 8955, 8956, 9012, 9234, 9552 and 9830. The
+In the ledger today: RFC 1997, 4271, 4360, 4364, 4456, 4486, 4659, 4684, 4724, 4760, 5065,
+5082, 5492, 5668, 6514, 6793, 7313, 7432, 7606, 7911, 8092, 8277, 8669, 8955, 8956, 9003,
+9012, 9234, 9552, 9774 and 9830, and draft-ietf-idr-bgp-multisession-07. The
 coverage figures are deliberately not copied here, because a second copy drifts and this
 page has already done that once.
 
@@ -86,6 +87,31 @@ The foundational BGP-4 specification defining:
   one of them used to lose routes for it.
 
 **Implementation**: Core protocol implementation across all modules.
+
+### RFC 5065 - Autonomous System Confederations for BGP
+**Status**: Implemented since 6.0.0 (issue #96), on the ledger
+
+A neighbor `confederation { identifier; members; }` block makes ExaBGP a member of a
+confederation, with `local-as` as its Member-AS. The OPEN carries the identifier to a peer
+outside and the Member-AS to a peer inside; a route with no AS_PATH gets the one section 4.1
+gives an originated route; LOCAL_PREF is sent to the other members; confederation segments
+never reach a peer outside; and confederation segments from outside, or a path from another
+member not starting with an AS_CONFED_SEQUENCE, are treated as withdrawn. The rules for
+propagating learned routes, path selection, loop detection and aggregation do not apply,
+ExaBGP does none of those. Before 6.0.0 ExaBGP decoded the confederation segments but had no
+confederation configuration. See [Confederations](Neighbor-Configuration#confederations-600).
+
+**Implementation**: `src/exabgp/configuration/confederation.py`, `src/exabgp/bgp/neighbor/session.py`
+
+### RFC 9774 - Deprecation of AS_SET and AS_CONFED_SET in BGP
+**Status**: Implemented since 6.0.0, on the ledger
+
+A route received with an AS_SET or AS_CONFED_SET in its AS_PATH, or in the AS4_PATH of a two
+octet peer, is treated as withdrawn. `as-set accept;` on a neighbor keeps passing them on,
+the operator configuration section 3 allows, for route collectors. ExaBGP never builds a set
+itself, and sends one only when a route was written with it. It replaces RFC 6472 (BCP 172).
+
+**Implementation**: `src/exabgp/bgp/message/update/collection.py`
 
 ---
 

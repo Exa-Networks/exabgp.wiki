@@ -282,7 +282,11 @@ env exabgp.api.version=4 exabgp server config.conf
 ### api.terminate
 - **Default:** `false`
 - **Type:** boolean
-- **Description:** Terminate ExaBGP if any API process dies.
+- **Description:** Terminate ExaBGP if any API process dies. Every session is closed, so the
+  peers drop every route, and ExaBGP exits with 1. A process which dies is then not
+  respawned, whatever `api.respawn` says. Before 6.0.0 this had no effect on a process which
+  simply exited. To withdraw only the routes of the process which died, and keep running,
+  see `on-exit` in [Process Configuration](Process#when-a-process-exits-600).
 
 ### api.cli
 - **Default:** `true`

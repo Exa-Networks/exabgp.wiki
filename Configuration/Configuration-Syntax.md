@@ -351,6 +351,11 @@ static {
 }
 ```
 
+The `as-path` is a list of segments: `[ ]` for an AS_SEQUENCE, `( )` for an AS_SET, and
+`confed-sequence [ ]` and `confed-set [ ]` for the two confederation segments (6.0.0+),
+for example `as-path [ 65001 65002 ] ( 65003 65004 );`. It is sent exactly as written,
+nothing is prepended to it. See [as-path](Directives-Reference#as-path).
+
 ### IPv6 Static Routes
 
 ```ini

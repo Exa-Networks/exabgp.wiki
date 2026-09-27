@@ -107,19 +107,17 @@ process process-name {
     # API message format: text or json (default: text)
     encoder text;
 
-    # Receive neighbor state updates (default: false)
-    neighbor-changes;
+    # Start the program again if it exits (default: true)
+    respawn true;
 
-    # Receive route updates from peers (default: false)
-    receive-routes;
-
-    # Receive parsed routes (default: false)
-    receive-parsed;
-
-    # Receive raw BGP packets (default: false)
-    receive-packets;
+    # What happens to the routes it announced when it exits (6.0.0+, default: withdraw)
+    on-exit withdraw;
 }
 ```
+
+What a process receives from a peer (state changes, updates, packets) is not set here: it
+is chosen per neighbor, in the neighbor's `api` block. See
+[Process with Neighbor Updates](#process-with-neighbor-updates).
 
 ### Directive Reference
 
@@ -127,10 +125,8 @@ process process-name {
 |-----------|-------------|--------|---------|
 | `run` | Command to execute | Path + arguments | Required |
 | `encoder` | API message format | `text`, `json` | `text` |
-| `neighbor-changes` | Receive neighbor state updates | Flag | Disabled |
-| `receive-routes` | Receive route updates from peers | Flag | Disabled |
-| `receive-parsed` | Receive parsed route information | Flag | Disabled |
-| `receive-packets` | Receive raw BGP packets | Flag | Disabled |
+| `respawn` | Start the program again if it exits | `true`, `false` | `true` |
+| `on-exit` | What happens to the routes it announced when it exits (6.0.0+) | `withdraw`, `keep` | `withdraw` |
 
 ### Process with Arguments
 
@@ -143,14 +139,62 @@ process healthcheck {
 
 ### Process with Neighbor Updates
 
+The process is declared once, and each neighbor says what it sends it:
+
 ```ini
 process monitor {
     run /etc/exabgp/monitor.py;
     encoder json;
-    neighbor-changes;
-    receive-routes;
+}
+
+neighbor 192.0.2.1 {
+    router-id 192.0.2.2;
+    local-address 192.0.2.2;
+    local-as 65001;
+    peer-as 65000;
+
+    api {
+        processes [ monitor ];
+        neighbor-changes;
+        receive {
+            parsed;
+            update;
+        }
+    }
 }
 ```
+
+### When a Process Exits (6.0.0+)
+
+When a process exits, the routes it announced are withdrawn from every neighbor. A process
+which dies should not leave its routes behind: a crashed DDoS detector would otherwise keep
+its blackholes up with nothing left to withdraw them (issue #304).
+
+- If the process replaced a route from the configuration with one for the same prefix,
+  the configured route is announced again rather than the prefix going away.
+- The same happens when the process is respawned: the new process starts with nothing
+  announced, and announces its routes again.
+- The last process to announce a prefix owns it. A withdraw from anywhere, or the
+  configuration announcing the prefix again, takes it away from the process.
+- Routes sent from the CLI are never withdrawn this way.
+
+To keep the routes announced, as releases before 6.0.0 did:
+
+```ini
+process announcer {
+    run /etc/exabgp/announce.py;
+    encoder text;
+    on-exit keep;
+}
+```
+
+A process which announces its routes and then exits on purpose needs `on-exit keep`, or it
+should stay running (see [Keep Processes Running](#4-keep-processes-running)).
+
+To stop ExaBGP altogether when a process dies, set the environment variable
+`exabgp.api.terminate=true`. Every session is closed, so the peers drop every route, and
+ExaBGP exits with 1. A process is then not respawned, whatever `respawn` says. Before
+6.0.0 this setting had no effect on a process which simply exited.
 
 ## Environment Variables
 
@@ -565,7 +609,9 @@ print("announce route 198.51.100.0/24 next-hop self", flush=True)  # API command
 
 ### 4. Keep Processes Running
 
-Process must stay running to maintain routes:
+Since 6.0.0 the routes a process announced are withdrawn when it exits, unless the process
+is configured with `on-exit keep` (see [When a Process Exits](#when-a-process-exits-600)).
+Before 6.0.0 they stayed announced, with nothing left to withdraw them.
 
 ```python
 # GOOD: Process keeps running
@@ -575,7 +621,7 @@ while True:
 
 # BAD: Process exits after announcing
 print("announce route 198.51.100.0/24 next-hop self", flush=True)
-# Process exits here - routes will be withdrawn!
+# Process exits here - since 6.0.0 its routes are withdrawn
 ```
 
 ### 5. Make Scripts Executable

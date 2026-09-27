@@ -159,16 +159,26 @@ static {
 
     route 10.0.1.0/24 {
         next-hop 192.168.1.1;
-        as-path [ ( 65001 65002 ) ];        # AS_SET (for aggregation)
+        as-path [ 65001 ] ( 65002 65003 );  # AS_SEQUENCE then AS_SET
+    }
+
+    route 10.0.2.0/24 {
+        next-hop 192.168.1.1;
+        as-path confed-sequence [ 65010 ] [ 65001 ];  # 6.0.0+, see Confederations
     }
 }
 ```
+
+Segments follow each other: `[ ]` is an AS_SEQUENCE, `( )` an AS_SET, and
+`confed-sequence [ ]` / `confed-set [ ]` the confederation segments. The path is sent as
+written. AS_SET and AS_CONFED_SET are deprecated by RFC 9774: since 6.0.0 ExaBGP treats a
+received route carrying either as withdrawn, unless the neighbor has `as-set accept;`.
 
 **Text API:**
 
 ```python
 announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [ 65001 65002 65003 ]
-announce route 10.0.1.0/24 next-hop 192.0.2.1 as-path [ ( 65001 65002 ) ]
+announce route 10.0.1.0/24 next-hop 192.0.2.1 as-path [ 65001 ] ( 65002 65003 )
 ```
 
 **AS Path Prepending** (for traffic engineering):

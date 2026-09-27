@@ -329,6 +329,42 @@ error.
 **Migration required**: run `exabgp configuration validate` and delete the extra words. See
 [Only prefix-limit May Follow a Family](From-5.x-to-6.x#only-prefix-limit-may-follow-a-family).
 
+#### 14. Routes of a Process Which Exits Are Withdrawn (MEDIUM)
+
+**ExaBGP 5.x**: the routes a process announced stayed announced after it exited.
+
+**ExaBGP 6.0.0**: they are withdrawn from every neighbor when it exits, respawned or not, and a
+configured route it had replaced is announced again (issue #304).
+
+**Who is affected**: a process which announces its routes and exits on purpose, or whose routes
+must survive a respawn.
+
+**Migration required**: add `on-exit keep;` to that process. See
+[Routes of a Process Which Exits Are Withdrawn](From-5.x-to-6.x#routes-of-a-process-which-exits-are-withdrawn).
+
+#### 15. AS_SET and AS_CONFED_SET Are Treated as Withdrawn (MEDIUM)
+
+**ExaBGP 5.x**: a route received with either was passed on as an announcement.
+
+**ExaBGP 6.0.0**: it is treated as withdrawn, as RFC 9774 requires.
+
+**Who is affected**: route collectors and monitoring which want to see those routes.
+
+**Migration required**: add `as-set accept;` to the neighbor. See
+[AS_SET and AS_CONFED_SET Are Treated as Withdrawn](From-5.x-to-6.x#as_set-and-as_confed_set-are-treated-as-withdrawn).
+
+#### 16. AS Paths Print the Way the Configuration Writes Them (LOW)
+
+**ExaBGP 5.x**: a sequence printed in `( )` and a set in `[ ]`, swapped when read back.
+
+**ExaBGP 6.0.0**: `[ ]` for a sequence, `( )` for a set, `confed-sequence [ ]` and
+`confed-set [ ]` for the confederation segments. The JSON is unchanged.
+
+**Who is affected**: scripts parsing the text form of a route's as-path.
+
+**Migration required**: swap the brackets in the parser. See
+[AS Paths Print the Way the Configuration Writes Them](From-5.x-to-6.x#as-paths-print-the-way-the-configuration-writes-them).
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:
@@ -344,6 +380,10 @@ While not breaking changes, 6.0.0 adds major features:
   [ADD-PATH for FlowSpec](From-5.x-to-6.x#add-path-for-flowspec)
 - ✅ **Required Capabilities** - e.g. `asn4 require;` refuses a peer which does not advertise it
 - ✅ **Prefix Limit** - `ipv4 unicast prefix-limit 10000;`
+- ✅ **Confederations** - RFC 5065, a neighbor `confederation { identifier; members; }` block,
+  issue #96. See [Confederations](Neighbor-Configuration#confederations-600)
+- ✅ **api.terminate** - now stops ExaBGP as soon as a process exits, not only when writing to
+  it fails
 - ✅ **Two new JSON keys** - `link-local-next-hop` and `enlp-name`, both additive. Nothing was
   renamed or retyped, so an existing parser keeps working
 - ✅ **Async Reactor** - Modern async/await event loop
@@ -604,6 +644,9 @@ JSON encoder output format changed between 3.x and 4.x.
 | **5.x→6.0.0** | NOTIFICATION codes and Data fields, RFC 7313 BoRR/EoRR | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | `teardown` takes a code and a subcode | API Input | 🟢 Low | ✅ Yes (one number unchanged) |
 | **5.x→6.0.0** | Only `prefix-limit` may follow a family | Config | 🟢 Low | ❌ No (delete the extra words) |
+| **5.x→6.0.0** | Routes of a process which exits are withdrawn | API | 🟡 Medium | ✅ Yes (`on-exit keep;`) |
+| **5.x→6.0.0** | Received AS_SET / AS_CONFED_SET treated as withdrawn | Protocol | 🟡 Medium | ✅ Yes (`as-set accept;`) |
+| **5.x→6.0.0** | AS path text brackets swapped back to the configuration's | API Output | 🟢 Low | ❌ No (parser updates) |
 | **4.x→5.0.0** | Python 3.8+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
 | **4.x→5.0.0** | AS-PATH JSON format | API Output | 🔴 High | ❌ No (parser updates) |
 | **4.x→5.0.0** | BGP-LS field names | API Output | 🔴 High | ❌ No (parser updates) |

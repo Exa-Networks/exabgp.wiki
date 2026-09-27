@@ -379,6 +379,55 @@ role {
 
 ---
 
+### confederation
+
+**BGP confederation membership (RFC 5065, 6.0.0+)**
+
+```ini
+confederation {
+    identifier <asn>;          # the AS Confederation Identifier (required)
+    members [ <asn> ... ];     # the other Member-ASes
+}
+```
+
+**Example:**
+
+```ini
+local-as 65001;
+peer-as 65002;
+confederation {
+    identifier 65000;
+    members [ 65002 65003 ];
+}
+```
+
+**Notes:**
+- `local-as` is our Member-AS Number; a peer whose `peer-as` is `local-as` or a member is
+  inside the confederation
+- the OPEN carries the identifier to a peer outside, and `local-as` to a peer inside
+- confederation segments are removed from any AS_PATH sent to a peer outside
+- `local-as` and `peer-as` must be explicit, `local-as` can not be the identifier, and the
+  identifier can not be a member
+- See [Confederations](Neighbor-Configuration#confederations-600)
+
+---
+
+### as-set
+
+**Received AS_SET and AS_CONFED_SET (RFC 9774, 6.0.0+)**
+
+```ini
+as-set <withdraw|accept>;
+```
+
+**Default:** withdraw
+
+A received route whose AS_PATH, or the AS4_PATH of a two octet peer, holds an AS_SET or an
+AS_CONFED_SET is treated as withdrawn. `accept` passes it on as an announcement, as before
+6.0.0.
+
+---
+
 ## Family Directives
 
 ### family
@@ -466,12 +515,15 @@ neighbor 192.168.1.1 {
 process <name> {
     run <command>;
     encoder <text|json>;
+    respawn <true|false>;
+    on-exit <withdraw|keep>;
 }
 ```
 
 **Required fields:**
 - `run`: Command to execute
-- `encoder`: Output format (text or json)
+
+`encoder` defaults to `text`, `respawn` to `true` and `on-exit` to `withdraw`.
 
 **Example:**
 
@@ -527,6 +579,37 @@ encoder json;
 **See also:**
 - [Text API Reference](Text-API-Reference)
 - [JSON API Reference](JSON-API-Reference)
+
+---
+
+### respawn
+
+**Start the process again if it exits**
+
+```ini
+respawn <true|false>;
+```
+
+**Default:** true
+
+A process which exits more than five times in about a minute is not started again.
+
+---
+
+### on-exit
+
+**What happens to the routes a process announced when it exits (6.0.0+)**
+
+```ini
+on-exit <withdraw|keep>;
+```
+
+**Default:** withdraw
+
+With `withdraw`, the routes the process announced are withdrawn from every neighbor when it
+exits, respawned or not, and a configured route it had replaced is announced again. `keep`
+leaves them announced, as releases before 6.0.0 did. See
+[When a Process Exits](Process#when-a-process-exits-600).
 
 ---
 
@@ -782,6 +865,45 @@ route 100.10.0.0/24 {
 
 ---
 
+### as-path
+
+**AS_PATH of a route**
+
+```ini
+as-path <asn>;
+as-path [ <asn> ... ] ( <asn> ... ) confed-sequence [ <asn> ... ] confed-set [ <asn> ... ];
+as-path [ ];
+```
+
+| Written | Segment |
+|---------|---------|
+| `[ 65001 65002 ]` | AS_SEQUENCE |
+| `( 65003 65004 )` | AS_SET |
+| `confed-sequence [ 65010 ]` | AS_CONFED_SEQUENCE |
+| `confed-set [ 65011 65012 ]` | AS_CONFED_SET |
+
+**Examples:**
+
+```ini
+as-path 65001;
+as-path [ 65001 65002 ] ( 65003 65004 );
+as-path confed-sequence [ 65001 ] [ 65000 100 ];
+as-path [ ];                                       # the empty AS_PATH
+```
+
+**Notes:**
+- segments follow each other, in the order they are sent
+- a segment closes with the bracket which opened it, holds at most 255 AS numbers, and can
+  not be empty; `as-path [ ]` alone is the empty path
+- confederation segments can not be written with `{ }`, as braces delimit sections in the
+  configuration
+- ExaBGP prints a path the same way, so a route it shows can be given back to it. Before
+  6.0.0 it printed a sequence in `( )` and a set in `[ ]`, which swapped them when read back
+- AS_SET and AS_CONFED_SET are deprecated by RFC 9774; ExaBGP sends them when written, and
+  a peer implementing that RFC treats the route as withdrawn
+
+---
+
 ### flow
 
 **FlowSpec route**
@@ -929,9 +1051,12 @@ neighbor 192.168.1.1 {
 |-----------|---------|---------|
 | `add-path` | [Capability](#add-path) | ADD-PATH capability |
 | `api` | [API](#api) | Enable API processes |
+| `as-path` | [Static](#as-path) | AS_PATH of a route |
+| `as-set` | [Neighbor](#as-set) | Received AS_SET handling (RFC 9774) |
 | `asn4` | [Capability](#asn4) | 4-byte ASN capability |
 | `auto-flush` | [Neighbor](#auto-flush) | Auto-flush updates |
 | `capability` | [Capability](#capability-directives) | BGP capabilities |
+| `confederation` | [Neighbor](#confederation) | BGP confederation (RFC 5065) |
 | `connect` | [Session](#connect) | Remote TCP destination port |
 | `description` | [Neighbor](#description) | Neighbor description |
 | `encoder` | [Process](#encoder) | Process output format |
@@ -949,9 +1074,11 @@ neighbor 192.168.1.1 {
 | `local-as` | [Neighbor](#local-as) | Local AS number |
 | `md5-password` | [Neighbor](#md5-password) | TCP MD5 auth |
 | `neighbor` | [Neighbor](#neighbor) | Define neighbor |
+| `on-exit` | [Process](#on-exit) | Routes of a process which exits |
 | `passive` | [Session](#passive) | Passive mode |
 | `peer-as` | [Neighbor](#peer-as) | Peer AS number |
 | `process` | [Process](#process) | Define process |
+| `respawn` | [Process](#respawn) | Restart a process which exits |
 | `role` | [Neighbor](#role) | RFC 9234 role and OTC marking |
 | `route` | [Static](#route) | Static route |
 | `route-refresh` | [Capability](#route-refresh) | Route refresh capability |

@@ -11,6 +11,7 @@
 - [Required Parameters](#required-parameters)
 - [Optional Parameters](#optional-parameters)
 - [iBGP vs eBGP Configuration](#ibgp-vs-ebgp-configuration)
+- [Confederations](#confederations-600)
 - [Family Declarations](#family-declarations)
 - [TCP Settings](#tcp-settings)
 - [Timers and Keepalives](#timers-and-keepalives)
@@ -429,7 +430,43 @@ neighbor 192.168.1.1 {
 
 ---
 
+### as-set (6.0.0+)
+
+What happens to a received route whose AS_PATH holds an AS_SET or an AS_CONFED_SET.
+
+```ini
+as-set withdraw;   # Treat the route as withdrawn (default)
+as-set accept;     # Pass it on to the API as an announcement
+```
+
+**Default:** `withdraw`
+
+RFC 9774 deprecates both segment types, and a route received with either, in its AS_PATH or
+in the AS4_PATH of a peer without four octet AS support, is treated as withdrawn, as RFC 7606
+describes. The API sees a withdrawal for it. Before 6.0.0 these routes were passed on as
+announcements; `as-set accept` keeps that, which a route collector will want.
+
+Routes ExaBGP sends are not checked: a set only reaches the wire when a route was written
+with one, and the RFC leaves that to the operator.
+
+---
+
 ## iBGP vs eBGP Configuration
+
+ExaBGP compares `local-as` and `peer-as`: equal is iBGP, different is eBGP. It sends the
+attributes each route was configured with, and fills in only what a route leaves out:
+
+| Missing from the route | eBGP | iBGP |
+|------------------------|------|------|
+| ORIGIN | `igp` | `igp` |
+| AS_PATH | `[ local-as ]` | empty |
+| LOCAL_PREF | not sent | `100` |
+
+A configured `as-path` is sent exactly as written, on eBGP too: ExaBGP does not prepend
+`local-as` to it, so the route to an eBGP peer should start with your own AS. A configured
+`local-preference` is not sent to an eBGP peer. The next hop is the one the route was
+configured with, `next-hop self` when you want the local address. The TTL is the kernel's
+default unless `outgoing-ttl` or `incoming-ttl` is set.
 
 ### eBGP Configuration
 
@@ -452,18 +489,10 @@ neighbor 203.0.113.1 {
         ipv6 unicast;
     }
 
-    # eBGP automatically sets:
-    # - next-hop to self
-    # - TTL = 1 (unless outgoing-ttl is set)
-    # - AS-PATH prepended with local-as
+    # a route with no as-path is sent with [ 65001 ]
+    # LOCAL_PREF is not sent
 }
 ```
-
-**eBGP characteristics:**
-- TTL = 1 by default (directly connected)
-- AS-PATH is modified
-- Next-hop changed to self
-- No synchronization required
 
 ---
 
@@ -491,18 +520,12 @@ neighbor 10.0.0.2 {
         route-refresh;
     }
 
-    # iBGP characteristics:
-    # - next-hop NOT changed by default
-    # - Local preference can be set
-    # - AS-PATH NOT modified
+    # a route with no as-path is sent with an empty one
+    # LOCAL_PREF is sent, 100 unless configured
 }
 ```
 
-**iBGP characteristics:**
-- Next-hop preserved (not changed)
-- AS-PATH not modified
-- Local preference attribute used
-- Requires full mesh or route reflectors
+iBGP between routers needs a full mesh or route reflectors.
 
 **iBGP full mesh example:**
 ```ini
@@ -526,6 +549,57 @@ neighbor 10.0.0.3 {
 # Need N*(N-1)/2 sessions for N routers
 # 3 routers = 3 sessions per router
 ```
+
+---
+
+## Confederations (6.0.0+)
+
+A `confederation` block makes the neighbor a member of an RFC 5065 confederation (issue #96).
+`local-as` is then our Member-AS Number, and `identifier` is the AS the world outside sees.
+
+```ini
+neighbor 192.0.2.1 {
+    router-id 192.0.2.2;
+    local-address 192.0.2.2;
+    local-as 65001;               # our Member-AS
+    peer-as 65002;                # the peer's AS, inside or outside
+
+    confederation {
+        identifier 65000;         # the AS Confederation Identifier
+        members [ 65002 65003 ];  # the other Member-ASes
+    }
+}
+```
+
+A peer whose `peer-as` is our own `local-as` or one of the `members` is inside the
+confederation. Any other peer is outside it.
+
+| | Same Member-AS | Another member | Outside |
+|--|----------------|----------------|---------|
+| AS in the OPEN | `local-as` | `local-as` | `identifier` |
+| AS_PATH of a route without one | empty | `confed-sequence [ local-as ]` | `[ identifier ]` |
+| LOCAL_PREF | sent | sent | not sent |
+| Confederation segments of a configured as-path | kept | kept | removed |
+
+As outside a confederation, a configured `as-path` is sent as written and nothing is
+prepended to it. A route for another member should start with our Member-AS:
+
+```ini
+route 10.0.0.0/24 next-hop 192.0.2.2 as-path confed-sequence [ 65001 ] [ 65000 100 ];
+```
+
+Received routes are checked once a confederation is configured, and treated as withdrawn
+when:
+- a peer outside the confederation sends confederation segments
+- another member sends a path which does not start with a `confed-sequence`
+
+Without a `confederation` block these paths are accepted, as they always were.
+
+`local-as` and `peer-as` must be explicit, not `auto`, `local-as` can not be the identifier,
+and the identifier can not be one of the members.
+
+ExaBGP originates routes: it does not propagate what it learns or select paths, so the
+RFC 5065 rules for those do not apply to it.
 
 ---
 

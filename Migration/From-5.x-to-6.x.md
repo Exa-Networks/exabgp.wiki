@@ -16,6 +16,8 @@
 > - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
 > - ⚠️ Several NOTIFICATIONs ExaBGP sends change code, subcode or Data field
 > - ⚠️ `teardown` takes a code as well as a subcode (one number means what it did)
+> - ⚠️ The routes an API process announced are withdrawn when it exits
+> - ⚠️ A received route with an AS_SET or AS_CONFED_SET is treated as withdrawn (RFC 9774)
 > - ✅ Two new JSON keys, nothing renamed
 > - ✅ New shell completion (Bash, Zsh, Fish)
 > - ✅ Enhanced interactive CLI
@@ -44,12 +46,17 @@
   - [IPv6 FlowSpec Redirect](#ipv6-flowspec-redirect)
   - [Route Targets with a Four Octet AS](#route-targets-with-a-four-octet-as)
   - [FlowSpec Redirect to an IP Address](#flowspec-redirect-to-an-ip-address)
+  - [Routes of a Process Which Exits Are Withdrawn](#routes-of-a-process-which-exits-are-withdrawn)
+  - [AS_SET and AS_CONFED_SET Are Treated as Withdrawn](#as_set-and-as_confed_set-are-treated-as-withdrawn)
+  - [AS Paths Print the Way the Configuration Writes Them](#as-paths-print-the-way-the-configuration-writes-them)
 - [New Features in 6.0.0](#new-features-in-600)
   - [RT-Constraint](#rt-constraint)
   - [Disabling a Neighbour](#disabling-a-neighbour)
   - [ADD-PATH for FlowSpec](#add-path-for-flowspec)
   - [Requiring a Capability](#requiring-a-capability)
   - [Prefix Limit per Family](#prefix-limit-per-family)
+  - [Confederations](#confederations)
+  - [api.terminate Notices a Process Which Exits](#apiterminate-notices-a-process-which-exits)
   - [Shell Completion](#shell-completion)
   - [Enhanced Interactive CLI](#enhanced-interactive-cli)
   - [Health Monitoring API](#health-monitoring-api)
@@ -126,6 +133,9 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Route refresh** | BoRR/EoRR handled per RFC 7313, unknown subtype ignored | 🟢 **LOW** - No more full replay on a BoRR |
 | **API** | `teardown` accepts a code and a subcode, and text | 🟢 **LOW** - One number sends what it did |
 | **Configuration** | Only `prefix-limit N` may follow a family | 🟢 **LOW** - `ipv4 unicast foo;` no longer loads |
+| **API processes** | The routes a process announced are withdrawn when it exits, respawned or not | 🟡 **MEDIUM** - A process which announces and exits needs `on-exit keep;` |
+| **RFC 9774** | A received AS_SET or AS_CONFED_SET makes the route a withdrawal | 🟡 **MEDIUM** - Route collectors add `as-set accept;` |
+| **Configuration** | AS paths print `[ ]` for a sequence and `( )` for a set; confederation segments are `confed-sequence [ ]` / `confed-set [ ]` | 🟢 **LOW** - Scripts parsing the printed path see the brackets swap |
 
 ### New Major Features
 
@@ -137,6 +147,7 @@ because RFC 9234 forbids it, and it is not coming back.
 - ✅ **ADD-PATH for FlowSpec** - `path-information` on flow routes
 - ✅ **Required Capabilities** - `asn4 require;` and friends
 - ✅ **Prefix Limit** - `ipv4 unicast prefix-limit 10000;`
+- ✅ **Confederations** - RFC 5065, `confederation { identifier; members; }`
 - ✅ **Migration Tool** - Automatic config and API conversion
 - ✅ **Type Annotations** - Better IDE support and type safety
 - ✅ **Python 3.12/3.13/3.14** - Full support for latest Python versions
@@ -624,6 +635,78 @@ it; otherwise nothing to do.
 
 ---
 
+### Routes of a Process Which Exits Are Withdrawn
+
+In 5.x a process which announced routes and then died left them announced, with nothing
+left to withdraw them: a crashed DDoS detector kept its blackholes up (issue #304). In 6.0.0,
+when a process exits, the routes it announced are withdrawn from every neighbor.
+
+- It happens when the process is respawned too: the new process starts with nothing
+  announced and announces its routes again, so they flap once.
+- If the process had replaced a route from the configuration with one for the same prefix,
+  the configured route is announced again.
+- Routes sent from the CLI are never withdrawn this way.
+
+#### Migration Action
+
+A process which announces its routes and exits on purpose, or one whose routes must survive
+a respawn, needs:
+
+```ini
+process announcer {
+    run /etc/exabgp/announce.py;
+    encoder text;
+    on-exit keep;
+}
+```
+
+See [When a Process Exits](Process#when-a-process-exits-600).
+
+---
+
+### AS_SET and AS_CONFED_SET Are Treated as Withdrawn
+
+RFC 9774 deprecates both AS_PATH segment types. A route received with either in its AS_PATH,
+or in the AS4_PATH of a peer without four octet AS support, is now treated as withdrawn, as
+RFC 7606 describes: the API sees a withdrawal where 5.x passed on an announcement.
+
+#### Migration Action
+
+A route collector, or anything else which wants to see these routes, adds to the neighbor:
+
+```ini
+as-set accept;
+```
+
+Routes ExaBGP sends are unchanged: a set is sent when a route is written with one.
+
+---
+
+### AS Paths Print the Way the Configuration Writes Them
+
+5.x printed an AS_SEQUENCE in `( )` and an AS_SET in `[ ]`, the other way round from the
+configuration, so a route shown by ExaBGP and given back to it swapped the two. 6.0.0 prints
+them as the configuration writes them:
+
+| Path | 5.x printed | 6.0.0 prints |
+|------|-------------|--------------|
+| AS_SEQUENCE 65001 65002 | `( 65001 65002 )` | `[ 65001 65002 ]` |
+| AS_SET 65003 | `[ 65003 ]` | `( 65003 )` |
+| AS_CONFED_SEQUENCE 65010 | `{( 65010 )}` | `confed-sequence [ 65010 ]` |
+| AS_CONFED_SET 65011 | `{[ 65011 ]}` | `confed-set [ 65011 ]` |
+
+The configuration now reads the confederation segments with those keywords. The `{ }` form
+the parser used to claim never worked, as braces delimit sections of the configuration. A
+segment must close with the bracket which opened it, and can not be empty (`as-path [ ]`
+alone is the empty path).
+
+#### Migration Action
+
+Only scripts which parse the text form of a route's `as-path` are affected. The JSON is
+unchanged.
+
+---
+
 ## New Features in 6.0.0
 
 ### RT-Constraint
@@ -718,6 +801,36 @@ family {
 The route which takes it past the limit closes the session with Cease / Maximum Number of Prefixes
 Reached (RFC 4486), carrying the family and the limit. The limit is local, so a reload changes it
 without dropping the session.
+
+### Confederations
+
+ExaBGP can be a member of an RFC 5065 confederation (issue #96). `local-as` is the
+Member-AS, and a `confederation` block names the identifier and the other members:
+
+```ini
+neighbor 192.0.2.1 {
+    router-id 192.0.2.2;
+    local-address 192.0.2.2;
+    local-as 65001;
+    peer-as 65002;
+    confederation {
+        identifier 65000;
+        members [ 65002 65003 ];
+    }
+}
+```
+
+The OPEN carries the identifier to a peer outside and the Member-AS to a peer inside, a route
+without an AS_PATH gets the one RFC 5065 gives an originated route, LOCAL_PREF goes to the
+other members, and confederation segments never reach a peer outside. See
+[Confederations](Neighbor-Configuration#confederations-600).
+
+### api.terminate Notices a Process Which Exits
+
+`exabgp.api.terminate=true` is meant to stop ExaBGP when a process dies. In 5.x it only did
+so once writing to the dead process failed: a process which simply exited was never noticed.
+In 6.0.0 ExaBGP shuts down as soon as a process exits, closing every session, and exits with
+1. With it set, a process which dies is no longer respawned.
 
 ### Shell Completion
 
