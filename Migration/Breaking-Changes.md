@@ -42,7 +42,7 @@ A **breaking change** is a modification that requires users to update their:
 
 ### ⚠️ Breaking Changes in 6.0.0
 
-ExaBGP 6.0.0 brings modernization with the async reactor and Python 3.12+ requirement.
+ExaBGP 6.0.0 moves its event loop onto Python's asyncio and requires Python 3.12+.
 
 #### 1. Python Version Requirements (CRITICAL)
 
@@ -58,15 +58,16 @@ ExaBGP 6.0.0 brings modernization with the async reactor and Python 3.12+ requir
 
 **Migration required**: Upgrade Python before upgrading ExaBGP
 
-#### 2. Async Reactor Now Default (LOW IMPACT)
+#### 2. The Event Loop Runs on asyncio (LOW IMPACT)
+
+ExaBGP has always been asynchronous: one process, one event loop, every peer and API process.
 
 **ExaBGP 5.x**:
-- Generator-based reactor (default)
+- ExaBGP's own event loop, on `select.poll()` driving generators
 
 **ExaBGP 6.0.0**:
-- **Async/await-based reactor** (default and only mode)
-- No separate legacy reactor toggle option
-- Generators still work inside the async reactor (backward compatible)
+- The same reactor on Python's `asyncio`, with no setting to return to the old loop
+- Generator callbacks still work inside it, and a callback can also be a coroutine
 
 **Who is affected**: All users (most won't notice any difference)
 
@@ -386,7 +387,7 @@ While not breaking changes, 6.0.0 adds major features:
   it fails
 - ✅ **Two new JSON keys** - `link-local-next-hop` and `enlp-name`, both additive. Nothing was
   renamed or retyped, so an existing parser keeps working
-- ✅ **Async Reactor** - Modern async/await event loop
+- ✅ **asyncio Event Loop** - the reactor runs on Python's asyncio, and an API callback can be a coroutine
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing
 - ✅ **Health Monitoring** - `ping` and `status` API commands
@@ -633,7 +634,7 @@ JSON encoder output format changed between 3.x and 4.x.
 | Version | Change | Type | Severity | Workaround Available? |
 |---------|--------|------|----------|----------------------|
 | **5.x→6.0.0** | Python 3.12+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
-| **5.x→6.0.0** | Async reactor default | Runtime | 🟢 Low | ✅ Yes (generators still work) |
+| **5.x→6.0.0** | Event loop runs on asyncio | Runtime | 🟢 Low | ✅ Yes (generators still work) |
 | **5.x→6.0.0** | BGP-LS `ip` → `prefix` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `sr-adj` → `sr-adjs` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `remote-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |
@@ -704,12 +705,12 @@ JSON encoder output format changed between 3.x and 4.x.
 2. **Remove `otc disable` and `otc none`** (`grep -rn otc /etc/exabgp/`), or ExaBGP will not start
 3. **Run migration tool** (`exabgp migrate conf -f 5 -t main`)
 4. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
-5. **Test async reactor** (only mode in 6.0.0)
+5. **Test under load** (the event loop runs on asyncio)
 5. **Test thoroughly** in staging environment
 6. **Deploy to production** with rollback plan
 
 **Estimated effort**:
-- Text API only: 30 minutes (test async reactor)
+- Text API only: 30 minutes (test your API programs)
 - JSON API (no BGP-LS): 30 minutes
 - JSON API (with BGP-LS): 2-4 hours (parser updates)
 

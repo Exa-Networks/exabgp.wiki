@@ -10,7 +10,7 @@
 > - ❌ Python 3.7-3.11 dropped (Python 3.12+ required)
 > - ❌ `role { otc disable; }` and the per-route `otc none` removed. A configuration using
 >   either **will not load**
-> - ⚠️ Async reactor is now the **default** (no option to switch to legacy mode)
+> - ⚠️ The event loop runs on Python's asyncio (it was always asynchronous, it was ExaBGP's own)
 > - ⚠️ BGP-LS JSON API field changes (ip, sr-adj, remote-router-id)
 > - ⚠️ Several changes to the bytes ExaBGP puts on the wire, against an unchanged peer
 > - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
@@ -33,7 +33,7 @@
 - [What Changed](#what-changed)
 - [Breaking Changes](#breaking-changes)
   - [Python Version Requirements](#python-version-requirements)
-  - [Async Reactor Now Default](#async-reactor-now-default)
+  - [The Event Loop Runs on asyncio](#the-event-loop-runs-on-asyncio)
   - [BGP-LS JSON API Changes](#bgp-ls-json-api-changes)
   - [Only-to-Customer (OTC) Options Removed](#only-to-customer-otc-options-removed)
   - [JSON API: Two New Keys, Nothing Renamed](#json-api-two-new-keys-nothing-renamed)
@@ -80,7 +80,7 @@
 
 **Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0.0 remains LTS for stability.
 
-**Changes**: Async reactor default, Python 3.12+, BGP-LS JSON changes, new CLI features
+**Changes**: event loop on asyncio, Python 3.12+, BGP-LS JSON changes, new CLI features
 
 ---
 
@@ -88,7 +88,7 @@
 
 ### ✅ YES - Upgrade to 6.0.0 If:
 
-- ✅ You want the **async reactor** for modern event loop integration
+- ✅ You want to write API callbacks as coroutines on Python's **asyncio** loop
 - ✅ You need **shell completion** (Bash, Zsh, Fish)
 - ✅ You want **enhanced CLI** with tab completion and JSON pretty-printing
 - ✅ You need **health monitoring API** commands
@@ -116,7 +116,7 @@ because RFC 9234 forbids it, and it is not coming back.
 | Area | Change | Impact |
 |------|--------|--------|
 | **Python** | 3.12+ required (3.7-3.11 dropped) | 🔴 **CRITICAL** - System upgrade needed |
-| **Reactor** | Async mode now default (generators still work) | 🟢 **LOW** - Test your workloads |
+| **Reactor** | The event loop runs on asyncio, not ExaBGP's own select/poll loop (generators still work) | 🟢 **LOW** - Test your workloads |
 | **BGP-LS JSON** | `ip` → `prefix` (CIDR notation) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `sr-adj` → `sr-adjs` (array) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `remote-router-id` → `remote-router-ids` (array) | 🔴 **HIGH** - Parser updates required |
@@ -139,7 +139,7 @@ because RFC 9234 forbids it, and it is not coming back.
 
 ### New Major Features
 
-- ✅ **Async Reactor Default** - Modern async/await event loop
+- ✅ **asyncio Event Loop** - the reactor runs on Python's asyncio
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing, inline help
 - ✅ **Health Monitoring** - `session ping` and `daemon status` commands
@@ -191,25 +191,28 @@ python3.12 --version
 
 ---
 
-### Async Reactor Now Default
+### The Event Loop Runs on asyncio
 
 #### What Changed
 
-ExaBGP 6.0.0 uses a modern **async/await-based event loop** as the default reactor. The separate "legacy reactor" mode toggle has been removed - all execution now goes through the unified async system.
+ExaBGP has been asynchronous since its first version: one process handles every peer and
+every API process without threads, through an event loop. Up to 5.x that loop was ExaBGP's
+own, built on `select.poll()` driving Python generators. In 6.0.0 the same reactor runs on
+Python's `asyncio` library (`asyncio.run()`), and there is no setting to go back to the
+old loop.
 
 #### Why This Matters
 
-- **Performance**: Better event loop integration using Python's native asyncio
-- **Modern**: Uses Python's native async/await patterns
-- **Backward Compatible**: Generator-based callbacks still work (they run inside asyncio.run())
-- **Tested**: The full test suite runs on every commit (40 encoding and 22 decoding functional tests, over 3700 unit tests)
+- **Nothing to change in the configuration**: there is no new option, and no old one removed
+- **API callbacks**: generator-based callbacks still work, they run inside the asyncio loop,
+  and a callback can also be a coroutine
+- **Tested**: the full unit and functional suites run on every commit
 
 #### Migration Action
 
-1. **Test your workloads** - most users won't notice a difference since generators still work
+1. **Test your workloads**: the protocol and the API are unchanged, the loop underneath is not
 2. **Report issues** on GitHub if you encounter any problems
-3. There is no option to switch back to a separate legacy reactor mode
-4. Your existing generator-based API scripts should continue to work unchanged
+3. Your existing API programs should continue to work unchanged
 
 ---
 
@@ -1154,10 +1157,10 @@ tail -f /var/log/exabgp.log
 exabgpcli peer show
 ```
 
-### Step 8: Test Async Reactor
+### Step 8: Test Under Load
 
 ```bash
-# Test with async reactor
+# 6.0.0 runs its event loop on asyncio: run your real configuration and API programs
 exabgp /etc/exabgp/exabgp.conf
 ```
 
@@ -1201,7 +1204,7 @@ Only after thorough testing:
 
 ### Reactor Testing Checklist
 
-- [ ] Async reactor works correctly
+- [ ] Sessions and API programs behave as on 5.x
 - [ ] No performance regressions
 - [ ] Report any issues on GitHub
 
@@ -1259,12 +1262,12 @@ sudo apt install python3.12
 pip install exabgp
 ```
 
-### Issue 2: Async Reactor Issues
+### Issue 2: Event Loop Issues
 
 **Symptom**:
-Unexpected behavior or errors with async operations
+Unexpected behavior or errors in timing or ordering
 
-**Cause**: Async reactor is the only mode in 6.0.0
+**Cause**: 6.0.0 runs its event loop on asyncio, where 5.x had its own
 
 **Solution**:
 1. Report the issue on GitHub with detailed reproduction steps
@@ -1328,7 +1331,7 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 | **Text API** | Text encoder | Text encoder | ✅ Compatible |
 | **JSON API** | 5.x JSON | 6.0.0 JSON | ⚠️ BGP-LS fields changed |
 | **Python** | 3.8+ | 3.12+ only | ❌ 3.8-3.11 removed |
-| **Reactor** | Generator-based | Async (default) | ✅ Generators still work inside async |
+| **Reactor** | Own loop on `select.poll()` | Python `asyncio` | ✅ Generator callbacks still work |
 
 ---
 
@@ -1338,7 +1341,7 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 |----------------|----------------|--------|
 | Python < 3.12 | ⏸️ **Wait** | Upgrade Python first |
 | Using BGP-LS JSON | ⚠️ **Test carefully** | Update parsers before upgrading |
-| Using Text API only | ✅ **Safe to upgrade** | Test async reactor |
+| Using Text API only | ✅ **Safe to upgrade** | Test your API programs |
 | Need shell completion | ✅ **Upgrade** | Only in 6.0.0 |
 | Need health monitoring API | ✅ **Upgrade** | Only in 6.0.0 |
 | Production-critical | ⏸️ **Test first** | Validate in staging |
@@ -1353,7 +1356,7 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 1. ✅ **Test thoroughly in staging environment**
 2. ⚠️ **Update BGP-LS JSON parsers if using JSON encoder**
 3. ✅ **Upgrade Python to 3.12+ if needed**
-4. ✅ **Test async reactor (default)**
+4. ✅ **Test your sessions and API programs under load**
 5. ✅ **Deploy to production with rollback plan ready**
 
 **ExaBGP 6.0.0 is the development branch**. ExaBGP 5.x remains LTS (Long-Term Support) for production stability.

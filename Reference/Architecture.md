@@ -995,7 +995,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 ### ExaBGP 6.0.0 (Development - main branch)
 
 **New Features:**
-- **Async Reactor** - Modern async/await-based event loop (now default)
+- **asyncio Event Loop** - the reactor, asynchronous since the first version, now runs on Python's asyncio
 - **Shell Completion** - Bash, Zsh, Fish support (`exabgp shell install`)
 - **Enhanced CLI** - Tab completion, JSON pretty-printing, inline help
 - **Health Monitoring API** - `session ping` and `daemon status` commands
@@ -1005,7 +1005,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 **Breaking changes from 5.x:**
 - Python 3.12+ required (3.7-3.11 dropped)
 - BGP-LS JSON API field changes (ip→prefix, sr-adj→sr-adjs, etc.)
-- Async reactor now default (generators still work inside async)
+- The event loop runs on asyncio rather than ExaBGP's own select/poll loop (generators still work)
 
 **See also:** [Migration from 5.x to 6.0.0](From-5.x-to-6.x)
 

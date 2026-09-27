@@ -734,23 +734,16 @@ export exabgp_profile_enable=false  # Disable profiling
 
 ---
 
-### Async Reactor (ExaBGP 6.0.0+)
+### The Event Loop (ExaBGP 6.0.0+)
 
-ExaBGP 6.0.0 uses an async/await-based event loop as the **default** reactor, providing better performance and modern Python integration.
+ExaBGP has always been asynchronous: a single process serves every peer and every API
+process from one event loop, without threads. Up to 5.x that loop was ExaBGP's own, built on
+`select.poll()`; in 6.0.0 it runs on Python's `asyncio`. There is nothing to configure, and
+no setting to go back.
 
-**Async reactor (6.0.0):**
-```bash
-# 6.0.0 uses async reactor (only mode)
-exabgp /etc/exabgp/exabgp.conf
-```
-
-**Note**: ExaBGP 6.0.0 uses the async reactor as the only mode. Generator-based callbacks still work inside the async system for backward compatibility.
-
-**Benefits of async reactor:**
-- Modern Python async/await patterns
-- Better event loop integration
-- Potential performance improvements
-- The full functional and unit test suites run on every commit
+What matters for an API program is unchanged: ExaBGP reads your stdout without blocking, so a
+program which writes slowly delays only itself. Generator callbacks still work, and a callback
+can also be a coroutine.
 
 **If you encounter issues:**
 1. Report the issue on GitHub with detailed reproduction steps

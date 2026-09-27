@@ -20,7 +20,7 @@ ExaBGP has evolved through several major versions, each introducing important ch
 
 | Version | Status | Recommendation |
 |---------|--------|----------------|
-| **6.0.0 (main)** | Development | Latest features: async reactor, shell completion, enhanced CLI. Requires Python 3.12+. |
+| **6.0.0 (main)** | Development | Latest features: event loop on asyncio, shell completion, enhanced CLI. Requires Python 3.12+. |
 | **5.x** | **Stable LTS (Recommended)** | Production-ready. Long-Term Support. Requires Python 3.8+. |
 | **4.x** | Maintenance | Critical fixes only. Upgrade to 5.x recommended. |
 | **3.x** | Deprecated | No longer maintained. Upgrade immediately. |
@@ -39,7 +39,7 @@ ExaBGP has evolved through several major versions, each introducing important ch
 
 **Breaking Changes**:
 - ❌ **Python 3.12+ required** (3.7-3.11 dropped)
-- ⚠️ **Async reactor default** (generators still work inside async)
+- ⚠️ **Event loop runs on Python's asyncio** (generator callbacks still work)
 - ⚠️ **BGP-LS JSON changes** (`ip`→`prefix`, `sr-adj`→`sr-adjs`, `remote-router-id`→`remote-router-ids`)
 
 **New Features**:
@@ -136,7 +136,7 @@ This document is useful for:
 | FlowSpec | Limited | Full | Full + RFC 8955 | Full + RFC 8955 |
 | SRv6 | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
 | BGP-MUP | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
-| Async reactor | ❌ No | ❌ No | ❌ Optional | **✅ Default** |
+| Event loop | Own (select) | Own (select/poll) | Own (select/poll) | **Python asyncio** |
 | Shell completion | ❌ No | ❌ No | ❌ No | **✅ Yes** |
 | Enhanced CLI | ❌ No | ❌ No | Basic | **✅ Full** |
 | Migration tool | - | - | - | **✅ Yes** |

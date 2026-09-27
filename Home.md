@@ -162,7 +162,7 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 
 ### Migration
 - **[Migration Guide](Migration-Guide)** - Complete upgrade guide for all versions
-- **[From 5.x to 6.0.0](From-5.x-to-6.x)** - ⚠️ **Breaking changes** (Python 3.12+, async reactor, BGP-LS JSON)
+- **[From 5.x to 6.0.0](From-5.x-to-6.x)** - ⚠️ **Breaking changes** (Python 3.12+, event loop on asyncio, BGP-LS JSON)
 - **[From 4.x to 5.0.0](From-4.x-to-5.x)** - Breaking changes (Python 3.8+, JSON API, config syntax)
 - **[From 3.x to 4.x](From-3.4-to-4.x)** - Major breaking changes (configuration, JSON, ACK)
 - **[Breaking Changes](Breaking-Changes)** - Complete breaking changes reference
