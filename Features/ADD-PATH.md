@@ -162,7 +162,7 @@ ExaBGP                                  BGP Peer
 
 ## ExaBGP ADD-PATH Capabilities
 
-ExaBGP implements RFC 7911 ADD-PATH for the six families listed below:
+ExaBGP implements RFC 7911 ADD-PATH for the ten families listed below:
 
 ✅ **Send/Receive Support**:
 - Send multiple paths per prefix
@@ -176,10 +176,13 @@ ExaBGP implements RFC 7911 ADD-PATH for the six families listed below:
 - ✅ IPv6 Labelled Unicast (`ipv6 nlri-mpls`)
 - ✅ VPNv4 (L3VPN)
 - ✅ VPNv6 (L3VPN)
+- ✅ IPv4 FlowSpec (`ipv4 flow`, 6.0.0+)
+- ✅ IPv6 FlowSpec (`ipv6 flow`, 6.0.0+)
+- ✅ IPv4 FlowSpec VPN (`ipv4 flow-vpn`, 6.0.0+)
+- ✅ IPv6 FlowSpec VPN (`ipv6 flow-vpn`, 6.0.0+)
 
 ❌ **Not Supported**:
 - ❌ IPv4 and IPv6 Multicast
-- ❌ IPv4 and IPv6 FlowSpec
 - ❌ VPLS
 - ❌ EVPN
 - ❌ MVPN
@@ -188,18 +191,23 @@ ExaBGP implements RFC 7911 ADD-PATH for the six families listed below:
 - ❌ Route Target Constraint (RTC)
 - ❌ BGP-LS
 
-These are the six families ExaBGP offers in the ADD-PATH capability. You can name any
-family in `add-path`, but ExaBGP only puts the six above into the OPEN, and ADD-PATH is
+These are the ten families ExaBGP offers in the ADD-PATH capability. You can name any
+family in `add-path`, but ExaBGP only puts the ten above into the OPEN, and ADD-PATH is
 only active for a family both OPENs carried. Earlier versions of this page listed
-multicast, FlowSpec and VPLS as supported; they never were.
+multicast and VPLS as supported; they never were.
+
+The four FlowSpec families were added in 6.0.0 (issue #1140). Before that, `ipv4 flow` and
+the other flow families were accepted in `add-path` and then silently left out of the OPEN,
+so ADD-PATH was never negotiated for them. See [FlowSpec with ADD-PATH](#flowspec-with-add-path-600).
 
 MUP was in the list and has been taken out. Its encoder writes no Path Identifier, so
 offering ADD-PATH for MUP told the peer to expect four octets in front of every MUP NLRI
 which ExaBGP then did not send, and the peer mis-framed the rest of the field.
 
 ✅ **Path Identifier Management**:
-- Automatic Path ID assignment
-- Manual Path ID specification via API
+- Path ID set per route with `path-information`, in the configuration or via the API
+- No automatic assignment: a route without `path-information` is sent with Path ID 0 when
+  ADD-PATH send is negotiated for its family
 - Per-prefix Path ID tracking
 
 ✅ **API Integration**:
@@ -208,9 +216,11 @@ which ExaBGP then did not send, and the peer mis-framed the rest of the field.
 - Withdraw specific paths by ID
 
 **Implementation**:
-- `src/exabgp/bgp/message/open/capability/addpath.py`
-- `src/exabgp/bgp/neighbor.py` (configuration)
-- NLRI encoding/decoding with Path IDs
+- `src/exabgp/bgp/message/open/capability/addpath.py` (capability)
+- `src/exabgp/bgp/neighbor/neighbor.py` (neighbour settings)
+- `src/exabgp/configuration/neighbor/__init__.py` (which families are offered)
+- NLRI encoding/decoding with Path IDs (`src/exabgp/bgp/message/update/nlri/inet.py`,
+  `src/exabgp/bgp/message/update/nlri/flow.py`)
 
 **RFC Compliance**: RFC 7911 fully implemented
 
@@ -343,15 +353,105 @@ neighbor 2001:db8::1 {
     family {
         ipv4 unicast;
         ipv6 unicast;
-        ipv4 flow;  # carried on the session, but never with ADD-PATH
+        ipv4 flow;
+        l2vpn vpls;  # carried on the session, but never with ADD-PATH
     }
 }
 ```
 
 **Notes:**
 - ADD-PATH negotiated per AFI/SAFI
-- Not all families support ADD-PATH (see limitations). Here the capability covers the two
-  unicast families and not `ipv4 flow`
+- With no `add-path { }` block, every configured family is a candidate
+- Not all families support ADD-PATH (see [the list above](#exabgp-add-path-capabilities)).
+  Here the capability covers the two unicast families and, since 6.0.0, `ipv4 flow`, but
+  not `l2vpn vpls`
+
+### FlowSpec with ADD-PATH (6.0.0+)
+
+`ipv4 flow`, `ipv6 flow`, `ipv4 flow-vpn` and `ipv6 flow-vpn` can be put in `add-path { }`,
+and ADD-PATH is negotiated for them (issue #1140). A flow route takes `path-information <id>`
+next to `rd` in the route block, not inside `match`:
+
+```ini
+neighbor 127.0.0.1 {
+    router-id 1.2.3.4;
+    local-address 127.0.0.1;
+    local-as 1;
+    peer-as 1;
+
+    capability {
+        add-path send/receive;
+    }
+
+    family {
+        ipv4 flow;
+        ipv4 flow-vpn;
+    }
+
+    add-path {
+        ipv4 flow;
+        ipv4 flow-vpn;
+    }
+
+    flow {
+        route first-path {
+            path-information 1;
+            match {
+                destination 10.0.0.0/24;
+            }
+            then {
+                discard;
+            }
+        }
+        route second-path {
+            path-information 2;
+            match {
+                destination 10.0.0.0/24;
+            }
+            then {
+                rate-limit 9600;
+            }
+        }
+        route vpn-path {
+            rd 65000:1;
+            path-information 0.0.0.3;
+            match {
+                destination 10.0.1.0/24;
+            }
+            then {
+                discard;
+            }
+        }
+    }
+}
+```
+
+The one-line form and the `announce` section take it too:
+
+```ini
+flow {
+    route path-information 3 destination 10.0.2.0/24 discard;
+}
+announce {
+    ipv4 {
+        flow destination 10.0.3.0/24 path-information 4 discard;
+    }
+}
+```
+
+**Notes:**
+- The identifier is written as an integer (`1`) or as a dotted quad (`0.0.0.1`)
+- With ADD-PATH negotiated for the family, the identifier is sent in front of the NLRI, and
+  0 when the route has none configured
+- Two flow routes with the same match and different identifiers are two paths; before
+  6.0.0 one replaced the other
+- The full example is `etc/exabgp/conf-flow-addpath.conf` in the source tree
+
+**Upgrading from 5.x:** with `capability { add-path send/receive; }` (or `send`, or
+`receive`) and no `add-path { }` block, every configured family is offered. So from 6.0.0 a
+neighbour carrying a flow family also offers ADD-PATH for it, which 5.x silently did not.
+To keep flow without ADD-PATH, list the families you want in an `add-path { }` block, for
+example only `ipv4 unicast;` and `ipv6 unicast;`.
 
 ### Disable ADD-PATH
 
@@ -411,7 +511,7 @@ announce route <prefix> next-hop <ip> path-information <path-id>
 **Key Points:**
 - `path-information <id>`: Specifies the Path ID (32-bit unsigned integer)
 - Must be unique per prefix
-- If omitted, ExaBGP auto-assigns Path ID
+- If omitted, the route is sent with Path ID 0; ExaBGP does not pick one for you
 
 ### Withdraw Specific Paths
 
@@ -486,14 +586,15 @@ def process_received_paths():
             msg = json.loads(line)
 
             if msg.get('type') == 'update':
-                if 'announce' in msg:
-                    for afi_safi, announcements in msg['announce'].items():
-                        for nexthop, prefixes in announcements.items():
-                            for prefix_data in prefixes:
-                                prefix = prefix_data.get('nlri')
-                                path_id = prefix_data.get('path-id')
+                # the UPDATE is under neighbor.message.update, announce is keyed by family then next hop
+                update = msg['neighbor']['message']['update']
+                for family, by_nexthop in update.get('announce', {}).items():
+                    for nexthop, routes in by_nexthop.items():
+                        for route in routes:
+                            prefix = route.get('nlri')
+                            path_id = route.get('path-information')
 
-                                print(f"Received: {prefix} via {nexthop} (Path ID: {path_id})", file=sys.stderr)
+                            print(f"Received: {prefix} via {nexthop} (Path ID: {path_id})", file=sys.stderr)
 
         except json.JSONDecodeError:
             pass
@@ -736,15 +837,21 @@ announce_anycast_dns()
 
 ### Path ID Assignment
 
-**Automatic assignment** (ExaBGP assigns IDs):
+ExaBGP does not assign Path IDs. The sender of the route chooses them.
+
+**No `path-information`** (sent with Path ID 0):
 ```python
-# No path-information specified - ExaBGP auto-assigns
+# No path-information specified: with ADD-PATH send negotiated for the family,
+# the route goes out with Path ID 0 (four zero octets in front of the NLRI)
 sys.stdout.write("announce route 10.0.0.0/8 next-hop 192.168.1.1\n")
 ```
 
-**Manual assignment** (explicit Path ID):
+Every route announced this way for the same prefix carries the same Path ID 0, so to
+advertise several paths each one needs its own `path-information`.
+
+**Explicit Path ID**:
 ```python
-# Manually specify Path ID
+# Specify the Path ID
 sys.stdout.write("announce route 10.0.0.0/8 next-hop 192.168.1.1 path-information 42\n")
 ```
 
@@ -794,28 +901,26 @@ while True:
         msg = json.loads(line)
 
         if msg.get('type') == 'update':
-            # Process announcements
-            if 'announce' in msg:
-                for afi_safi, announcements in msg['announce'].items():
-                    for nexthop, prefixes in announcements.items():
-                        for prefix_data in prefixes:
-                            prefix = prefix_data.get('nlri')
-                            path_id = prefix_data.get('path-id', 'N/A')
+            update = msg['neighbor']['message']['update']
 
-                            if prefix not in paths_per_prefix:
-                                paths_per_prefix[prefix] = []
-                            paths_per_prefix[prefix].append(path_id)
+            # announce: family -> next hop -> list of routes
+            for family, by_nexthop in update.get('announce', {}).items():
+                for nexthop, routes in by_nexthop.items():
+                    for route in routes:
+                        prefix = route.get('nlri')
+                        path_id = route.get('path-information', 'N/A')
 
-                            print(f"ADD-PATH: {prefix} via {nexthop} (ID: {path_id})", file=sys.stderr)
+                        paths_per_prefix.setdefault(prefix, set()).add(path_id)
+                        print(f"ADD-PATH: {prefix} via {nexthop} (ID: {path_id})", file=sys.stderr)
 
-            # Process withdrawals
-            if 'withdraw' in msg:
-                for afi_safi, withdrawals in msg['withdraw'].items():
-                    for prefix_data in withdrawals:
-                        prefix = prefix_data.get('nlri')
-                        path_id = prefix_data.get('path-id', 'N/A')
+            # withdraw: family -> list of routes, no next hop
+            for family, routes in update.get('withdraw', {}).items():
+                for route in routes:
+                    prefix = route.get('nlri')
+                    path_id = route.get('path-information', 'N/A')
 
-                        print(f"WITHDRAW: {prefix} Path ID {path_id}", file=sys.stderr)
+                    paths_per_prefix.get(prefix, set()).discard(path_id)
+                    print(f"WITHDRAW: {prefix} Path ID {path_id}", file=sys.stderr)
 
         # Periodically report paths per prefix
         for prefix, path_ids in paths_per_prefix.items():
@@ -826,35 +931,40 @@ while True:
         pass
 ```
 
+The shape is the one ExaBGP emits, as recorded in `qa/encoding/conf-addpath.ci`:
+`{"nlri": "193.0.2.1/32", "path-information": "1.2.3.4"}` under
+`neighbor.message.update.announce["ipv4 unicast"]["10.0.0.1"]`. A route learned without ADD-PATH
+has no `path-information` key. The API process needs `api { receive { update; } }` and
+`encoder json` to be sent the UPDATEs.
+
 ### Via Logging
 
-**Enable ADD-PATH logging:**
+**Enable NLRI parsing logs:**
 
 ```ini
 [exabgp.log]
-level = INFO
-packets = true
-message = true
+level = DEBUG
+parser = true
 ```
 
-**Log output:**
+**Log output** (message part only, the logger adds its own prefix): the parser logs each
+received NLRI and whether it carried a Path ID. The payload starts with the four octets of
+the Path ID, here 1 and then 2, for `10.0.0.0/8`:
 
 ```
-INFO     Peer 192.168.1.1: ADD-PATH capability negotiated (send/receive)
-INFO     Peer 192.168.1.1: Received UPDATE with Path ID 1 for 10.0.0.0/8
-INFO     Peer 192.168.1.1: Received UPDATE with Path ID 2 for 10.0.0.0/8
-INFO     Peer 192.168.1.1: 2 paths for 10.0.0.0/8
+NLRI      ipv4 unicast       with path-information        payload 0000 0001 080A
+NLRI      ipv4 unicast       with path-information        payload 0000 0002 080A
 ```
+
+These lines were produced by calling ExaBGP's `lazynlri` formatter
+(`src/exabgp/logger/format.py`) with those two NLRI.
 
 ### Verification Checklist
 
 **Verify ADD-PATH negotiation:**
 ```bash
-# Check capability in logs
-grep -i "add-path" /var/log/exabgp.log
-
-# Verify Path IDs in UPDATE messages
-grep "Path ID" /var/log/exabgp.log
+# NLRI received with a Path ID (needs the parser logging above)
+grep "with path-information" /var/log/exabgp.log
 ```
 
 **Test multiple path advertisement:**
@@ -877,10 +987,9 @@ sys.stdout.flush()
 ### ExaBGP Limitations
 
 1. **Address Family Support**
-   - ❌ EVPN: Not yet supported (planned)
-   - ❌ MVPN: Not yet supported
-   - ❌ BGP-LS: Not yet supported
-   - ✅ All other families supported
+   - ✅ Unicast, labelled unicast, L3VPN and FlowSpec (FlowSpec since 6.0.0)
+   - ❌ Multicast, VPLS, EVPN, MVPN, MUP, SR-Policy, RTC and BGP-LS: not supported
+   - See [ExaBGP ADD-PATH Capabilities](#exabgp-add-path-capabilities) for the exact list
 
 2. **Path ID Management**
    - User must track Path IDs in API processes
@@ -932,10 +1041,10 @@ sys.stdout.flush()
 
 **Symptom**: ADD-PATH configured but not negotiated.
 
-**Logs**:
-```
-WARNING  Peer 192.168.1.1: ADD-PATH capability not negotiated
-```
+ExaBGP does not log a warning when the peer leaves ADD-PATH out of its OPEN; the routes
+are simply exchanged without Path IDs. A family named in `add-path { }` but missing from
+`family { }` is dropped, with a debug message (`configuration` logging):
+`skipping add-path family (<afi>, <safi>) as it is not negotiated`.
 
 **Causes**:
 1. Peer does not support ADD-PATH (RFC 7911)

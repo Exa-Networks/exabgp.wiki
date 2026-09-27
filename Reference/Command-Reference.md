@@ -135,6 +135,13 @@ announce flow route { match { source 10.0.0.0/8; } then { mark 10; } }
 announce flow route { match { source 10.0.0.0/8; destination 192.168.0.0/16; destination-port [ =80 =443 ]; protocol =tcp; } then { discard; community [65001:666]; } }
 ```
 
+**ADD-PATH (6.0.0+):** a flow route takes `path-information <id>` (written `0.0.0.2` or `2`), sent in front of the NLRI when ADD-PATH is negotiated for the flow family. It works in the block form and in the flat form:
+
+```python
+announce flow route { path-information 2; match { destination 10.0.0.0/24; } then { discard; } }
+announce flow route path-information 2 destination 10.0.0.0/24 discard
+```
+
 **Match Conditions:**
 - `source <prefix>` - Source IP prefix
 - `destination <prefix>` - Destination IP prefix
@@ -343,26 +350,88 @@ flush route
 
 #### shutdown
 
-**Shut down BGP session**
+**Stop ExaBGP**
 
 **Syntax:**
 ```
-shutdown
+shutdown           # v4
+daemon shutdown    # v6
 ```
 
 **Examples:**
 
 ```python
-# Gracefully shut down BGP session
+# Stop the daemon: every session is closed and the process exits
 shutdown
 ```
 
 **Behavior:**
-- Sends BGP NOTIFICATION message
-- Closes BGP session gracefully
-- ExaBGP process continues running (session can restart)
+- Answers `shutdown in progress` (or `{"status": "shutdown in progress"}` with the JSON encoder)
+- Stops listening, closes every BGP session, terminates the API processes, removes the PID file and exits
+- It is not a way to close one session: use [`teardown`](#teardown) for that, or [`disable`](#disable--enable-600) to keep a neighbor down
 
 **See also:** [Debugging Guide](Debugging)
+
+---
+
+#### teardown
+
+**Close a neighbor session with a NOTIFICATION**
+
+**Syntax:**
+```
+neighbor <selector> teardown                               # Cease / Administrative Shutdown (6,2), 6.0.0+
+neighbor <selector> teardown <subcode> [<text>]            # Cease / <subcode>
+neighbor <selector> teardown <code> <subcode> [<text>]     # any code and subcode, 6.0.0+
+peer <selector> teardown ...                               # 6.0.0 format, same arguments
+```
+
+**Examples:**
+
+```python
+neighbor 192.168.1.1 teardown                                   # 6/2
+neighbor 10.0.0.1 teardown 4                                    # 6/4 Administrative Reset
+neighbor 10.0.0.1 teardown 6 2 "[TICKET-1] upgrade, back in 2h"
+neighbor 10.0.0.1 teardown 4 "12 monkeys"                       # quoted: starts with a digit
+neighbor 10.0.0.1 teardown 3 1 testing                          # UPDATE / Malformed Attribute List
+peer * teardown                                                 # 6.0.0 format
+```
+
+**Arguments:**
+- One number is a **Cease subcode**, not an error code: `teardown 6` is Cease / Other Configuration Change (6/6). This is what the command has always done, whatever older documentation said.
+- Two numbers (6.0.0+) are the code and the subcode, any value from 0 to 255. A value IANA does not assign is logged as a warning, a value over 255 is answered with an error.
+- Text (6.0.0+): for (6,2) and (6,4) it is the RFC 9003 Shutdown Communication (UTF-8, cut to 128 octets), otherwise the NOTIFICATION Data field. Quote it if it starts with a digit.
+
+**Behavior:** only established sessions are closed, and the neighbor connects again. Use `disable` to keep it down.
+
+---
+
+#### disable / enable (6.0.0+)
+
+**Shut a neighbor down until it is enabled again**
+
+**Syntax:**
+```
+neighbor <selector> disable [<text>]
+neighbor <selector> enable
+peer <selector> disable [<text>]      # 6.0.0 format
+peer <selector> enable                # 6.0.0 format
+```
+
+**Examples:**
+
+```python
+neighbor 10.0.0.1 disable "[TICKET-1] upgrade, back in 2h"
+neighbor 10.0.0.1 enable
+peer * disable
+```
+
+**Behavior:**
+- `disable` closes an established session with Cease / Administrative Shutdown (6,2), the text being the RFC 9003 Shutdown Communication. A neighbor which is not established is disabled too.
+- While disabled, ExaBGP does not connect to the neighbor, refuses its connections with Cease / Connection Rejected (6,5), and `show neighbor` reports its state as disabled
+- The neighbor keeps its routes: what the API announces while it is disabled is sent once it is enabled, followed by End-of-RIB
+- `enable` takes no argument and connects straight away
+- `shutdown true;` in a neighbor starts it disabled, see [Neighbor Configuration](Neighbor-Configuration#shutdown-600). A reload only acts on `shutdown` when its value changed in the file.
 
 ---
 
@@ -577,6 +646,8 @@ silence-ack
 | `show adj-rib in` | `rib show in` | RIB view |
 | `show adj-rib out` | `rib show out` | RIB view |
 | `ping` | `session ping` | Health check |
+| `neighbor <ip> teardown ...` | `peer <ip> teardown ...` | Close a session |
+| `neighbor <ip> disable` / `enable` | `peer <ip> disable` / `enable` | Both forms new in 6.0.0 |
 
 **Note:** The 5.x format is not accepted by default, as the API version defaults to 6. To keep 5.x scripts running unchanged, start ExaBGP with `env exabgp_api_version=4`, switch at runtime with `system api version 4`, or wrap the script with `exabgp migrate api -f 5 -t main --exec <script>`.
 
@@ -991,6 +1062,7 @@ static {
 ```ini
 flow {
     route <name> {
+        path-information <id>;    # optional, 6.0.0+, sent when ADD-PATH is negotiated
         match { <conditions> }
         then { <actions> }
     }
@@ -1105,6 +1177,8 @@ Complete A-Z listing of all commands and directives.
 | `as-path` | Attribute | AS path attribute |
 | `community` | Attribute | BGP community attribute |
 | `description` | Config | Neighbor description |
+| `disable` | API | Shut a neighbor down until enabled (6.0.0+) |
+| `enable` | API | Let a disabled neighbor connect again (6.0.0+) |
 | `encoder` | Config | Process encoder (text/json) |
 | `eor` | API | Send End-of-RIB marker |
 | `[exabgp.api]` | Config | API configuration section |
@@ -1130,9 +1204,10 @@ Complete A-Z listing of all commands and directives.
 | `process` | Config | API process definition |
 | `router-id` | Config | BGP router ID |
 | `run` | Config | Process command to execute |
-| `shutdown` | API | Shut down BGP session |
+| `shutdown` | API | Stop ExaBGP (v6: `daemon shutdown`) |
 | `static` | Config | Static route block |
 | `incoming-ttl` | Config | TTL security (GTSM) |
+| `teardown` | API | Close a neighbor session with a NOTIFICATION |
 | `withdraw flow` | API | Withdraw FlowSpec rule |
 | `withdraw route` | API | Withdraw IPv4/IPv6 route |
 | `withdraw vpls` | API | Withdraw VPLS route |
@@ -1156,7 +1231,9 @@ Complete A-Z listing of all commands and directives.
 - `flush route` - Withdraw all routes
 
 #### Session Control
-- `shutdown` - Shut down BGP session
+- `shutdown` - Stop ExaBGP, closing every session (v6: `daemon shutdown`)
+- `teardown` - Close a neighbor session with a NOTIFICATION
+- `disable` / `enable` - Shut a neighbor down and bring it back (6.0.0+)
 - `eor` - Send End-of-RIB marker
 
 #### Configuration

@@ -265,13 +265,85 @@ understands the Simpson draft.
 not, write `redirect-simpson <ip>` or `copy-simpson <ip>` for it. See
 [FlowSpec Redirect to an IP Address](From-5.x-to-6.x#flowspec-redirect-to-an-ip-address).
 
+#### 11. teardown Takes a Code and a Subcode (LOW)
+
+**ExaBGP 5.x**: the documentation said the number was the error code, but the code sent Cease with
+the number as the subcode, so `teardown 6` sent Cease / Other Configuration Change. `teardown`
+alone, two numbers, or text after the number were answered with an error, and `teardown 300`
+closed the session without a NOTIFICATION.
+
+**ExaBGP 6.0.0**: one number keeps its old meaning, a Cease subcode, so existing scripts send what
+they sent before. What changes:
+
+- `teardown` alone sends Cease / Administrative Shutdown (6/2)
+- two numbers are the code and the subcode, any value from 0 to 255; a value IANA does not assign
+  is logged as a warning
+- text after the numbers is sent: the RFC 9003 Shutdown Communication for 6/2 and 6/4, the Data
+  field otherwise
+- a value over 255 is refused with an error
+
+```
+teardown 4                                      # 6/4, as in 5.x
+teardown 6 2 "[TICKET-1] upgrade, back in 2h"   # 6/2 with a Shutdown Communication
+teardown 3 1                                    # UPDATE Message Error / Malformed Attribute List
+```
+
+**Who is affected**: nobody passing one number. Only a script relying on the other forms failing.
+
+**Migration required**: none. See
+[teardown Takes a Code and a Subcode](From-5.x-to-6.x#teardown-takes-a-code-and-a-subcode).
+
+#### 12. NOTIFICATIONs ExaBGP Sends (MEDIUM)
+
+Behavioural, on top of the four subcodes in item 5:
+
+- a connection from a peer no neighbour matches gets 6/5 Connection Rejected, not 6/3 Peer
+  De-configured (RFC 4486 section 4)
+- waiting too long for the OPEN sends 4/0 Hold Timer Expired, not 5/1 (RFC 4271 section 8)
+- an API process which cannot be told the session is up closes it with 6/8 Out of Resources, not
+  the reserved 6/0
+- a ROUTE-REFRESH with an unknown subtype is ignored and logged, where 7/2 closed the session
+  (RFC 7313 section 5)
+- a BoRR or EoRR is handled as RFC 7313 section 4 describes, where both triggered a replay of
+  every route we send
+- a Shutdown Communication of up to 255 octets is read (RFC 9003)
+- the Data field holds what the RFCs define (the type octet, our version, the message, the
+  attribute as received); the English sentence it used to carry is now only in ExaBGP's log
+- code and subcode names in the log and the API follow the IANA registry
+
+**Who is affected**: anyone whose monitoring matches NOTIFICATION codes, subcodes or text, on the
+peer or in ExaBGP's own log and API output.
+
+**Migration required**: update those patterns. See
+[NOTIFICATIONs and Route Refresh](From-5.x-to-6.x#notifications-and-route-refresh).
+
+#### 13. Only prefix-limit May Follow a Family (LOW)
+
+**ExaBGP 5.x**: a family line accepted anything after the SAFI and ignored it.
+
+**ExaBGP 6.0.0**: only `prefix-limit N` may follow, so `ipv4 unicast foo;` is a configuration
+error.
+
+**Who is affected**: a configuration with anything else after a SAFI. ExaBGP will not start.
+
+**Migration required**: run `exabgp configuration validate` and delete the extra words. See
+[Only prefix-limit May Follow a Family](From-5.x-to-6.x#only-prefix-limit-may-follow-a-family).
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:
 
 - ✅ **RT-Constraint** - `family { ipv4 rtc; }` and `announce ipv4 rtc origin-as ... route-target ...`,
   RFC 4684 route target membership. See [RT Constraint](RT-Constraint)
-
+- ✅ **Disable/Enable a Neighbour** - `neighbor <ip> disable [<text>]` and `enable`, and
+  `shutdown true;` in a neighbor, issue #1013
+- ✅ **ADD-PATH for FlowSpec** - negotiated for the flow families, and `path-information` on a
+  flow route, issue #1140. With `add-path send/receive` and no `add-path { }` block the flow
+  families are now offered too, where 5.x silently left them out: list the wanted families in
+  an `add-path { }` block to keep flow without it. See
+  [ADD-PATH for FlowSpec](From-5.x-to-6.x#add-path-for-flowspec)
+- ✅ **Required Capabilities** - e.g. `asn4 require;` refuses a peer which does not advertise it
+- ✅ **Prefix Limit** - `ipv4 unicast prefix-limit 10000;`
 - ✅ **Two new JSON keys** - `link-local-next-hop` and `enlp-name`, both additive. Nothing was
   renamed or retyped, so an existing parser keeps working
 - ✅ **Async Reactor** - Modern async/await event loop
@@ -529,6 +601,9 @@ JSON encoder output format changed between 3.x and 4.x.
 | **5.x→6.0.0** | MP_REACH first, announce/withdraw split, one Capabilities parameter | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | Four NOTIFICATION subcodes corrected | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | `incoming-ttl` enforces the IPv4 inbound check | Protocol | 🟡 Medium | ⚠️ Yes (remove `incoming-ttl`) |
+| **5.x→6.0.0** | NOTIFICATION codes and Data fields, RFC 7313 BoRR/EoRR | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
+| **5.x→6.0.0** | `teardown` takes a code and a subcode | API Input | 🟢 Low | ✅ Yes (one number unchanged) |
+| **5.x→6.0.0** | Only `prefix-limit` may follow a family | Config | 🟢 Low | ❌ No (delete the extra words) |
 | **4.x→5.0.0** | Python 3.8+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
 | **4.x→5.0.0** | AS-PATH JSON format | API Output | 🔴 High | ❌ No (parser updates) |
 | **4.x→5.0.0** | BGP-LS field names | API Output | 🔴 High | ❌ No (parser updates) |
@@ -566,12 +641,12 @@ JSON encoder output format changed between 3.x and 4.x.
 |-------------------|--------------|--------------|----------------|----------------|
 | ExaBGP 3.x        | ✅ Yes        | ❌ No         | ❌ No           | ❌ No           |
 | ExaBGP 4.x        | ❌ No         | ✅ Yes        | ⚠️ Mostly       | ⚠️ Mostly       |
-| ExaBGP 5.x        | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ⚠️ Unless it uses `otc` |
+| ExaBGP 5.x        | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ⚠️ Unless it uses `otc` or has extra words after a family |
 | ExaBGP 6.0.0      | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ✅ Yes          |
 
 **Important**:
 - 4.x configs work on 5.0.0+ with minor updates: `route refresh` → `route-refresh`, `not-a-fragment` → `!is-fragment`
-- 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed. Delete those lines
+- 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed, or have anything but `prefix-limit N` after a family. Delete those
 - Use `exabgp migrate conf` to automatically convert configurations
 
 ---

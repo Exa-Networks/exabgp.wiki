@@ -20,6 +20,8 @@
 - [Operational Commands](#operational-commands)
   - [Refresh Routes](#refresh-routes)
   - [Operational Messages](#operational-messages)
+  - [Tearing Down a Session](#tearing-down-a-session)
+  - [Disabling and Enabling a Neighbor (6.0.0+)](#disabling-and-enabling-a-neighbor-600)
   - [ACK Control Commands (ExaBGP 5.x/main)](#ack-control-commands-exabgp-5xmain)
 - [Examples by Use Case](#examples-by-use-case)
 - [Common Errors](#common-errors)
@@ -840,6 +842,25 @@ print("withdraw flow route { "
       "}")
 ```
 
+### FlowSpec with ADD-PATH (6.0.0+)
+
+A flow route takes `path-information <id>` (written `0.0.0.2` or `2`). The Path Identifier is sent in front of the NLRI when ADD-PATH is negotiated for the flow family (`ipv4 flow` in the neighbor's `add-path` block, for example), so the same match can be announced more than once, each as its own path.
+
+```python
+# Block form
+print("announce flow route { "
+      "path-information 2; "
+      "match { destination 10.0.0.0/24; } "
+      "then { discard; } "
+      "}")
+
+# Flat form
+print("announce flow route path-information 2 destination 10.0.0.0/24 discard")
+
+# Withdraw that path
+print("withdraw flow route { path-information 2; match { destination 10.0.0.0/24; } }")
+```
+
 ### FlowSpec Examples
 
 **Block DDoS attack:**
@@ -1128,6 +1149,58 @@ Send operational messages:
 print("operational afi ipv4 safi unicast advisory rib in")
 ```
 
+### Tearing Down a Session
+
+Close a neighbor session with a NOTIFICATION. Only established sessions are closed, and the neighbor connects again afterwards.
+
+```python
+# Cease / Administrative Shutdown (6,2) (6.0.0+, older versions required a number)
+print("neighbor 192.168.1.1 teardown")
+
+# One number is a Cease subcode: 6/4 Administrative Reset
+print("neighbor 10.0.0.1 teardown 4")
+
+# Two numbers are code and subcode (6.0.0+), text is the RFC 9003 Shutdown Communication
+print('neighbor 10.0.0.1 teardown 6 2 "[TICKET-1] upgrade, back in 2h"')
+
+# Text starting with a digit must be quoted (6.0.0+)
+print('neighbor 10.0.0.1 teardown 4 "12 monkeys"')
+
+# Any code and subcode, here UPDATE / Malformed Attribute List with "testing" as Data
+print("neighbor 10.0.0.1 teardown 3 1 testing")
+
+# 6.0.0 target-first form
+print("peer * teardown")
+```
+
+**Notes:**
+- One number is always a **Cease subcode**, not an error code: `teardown 6` sends Cease / Other Configuration Change (6/6). This is what the command has always done, whatever older documentation said.
+- Two numbers accept any value from 0 to 255. A value IANA does not assign is logged as a warning, a value over 255 is answered with an error.
+- The text is the RFC 9003 Shutdown Communication for (6,2) and (6,4) (UTF-8, cut to 128 octets), and the NOTIFICATION Data field for anything else.
+
+### Disabling and Enabling a Neighbor (6.0.0+)
+
+`disable` closes the session and keeps the neighbor down until `enable`:
+
+```python
+# Close with Cease / Administrative Shutdown (6,2), text is the RFC 9003 Shutdown Communication
+print('neighbor 10.0.0.1 disable "[TICKET-1] upgrade, back in 2h"')
+
+# Connect again, straight away (takes no argument)
+print("neighbor 10.0.0.1 enable")
+
+# 6.0.0 target-first form
+print("peer * disable")
+print("peer * enable")
+```
+
+**While a neighbor is disabled:**
+- ExaBGP does not connect to it, and a connection from it is refused with Cease / Connection Rejected (6,5)
+- `show neighbor` reports its state as disabled
+- It keeps its routes: what you announce to it while it is disabled is sent once it is enabled, followed by End-of-RIB
+
+A neighbor which is not established can be disabled too. `shutdown true;` in the configuration starts a neighbor disabled, see [Neighbor Configuration](Neighbor-Configuration#shutdown-600). A reload only acts on `shutdown` when its value changed in the file, so it does not undo a `disable` or `enable` sent through the API.
+
 ### ACK Control Commands (ExaBGP 5.x/main)
 
 Dynamically control command acknowledgment behavior at runtime:
@@ -1376,17 +1449,25 @@ print("announce route 100.10.0.0/24 next-hop self")
 
 ---
 
-### 4. FlowSpec Missing Braces
+### 4. FlowSpec `match` and `then` Without Braces
+
+`match` and `then` open blocks, so they need their braces. A flow route can also be written
+on one line, but then without the two keywords: the match terms and the actions follow each
+other directly.
 
 **Wrong:**
 ```python
 print("announce flow route match destination 100.10.0.0/24 then discard")
-# Missing { } braces
+# match and then are block names, not separators
 ```
 
 **Correct:**
 ```python
+# block form
 print("announce flow route { match { destination 100.10.0.0/24; } then { discard; } }")
+
+# one line form, no match or then
+print("announce flow route destination 100.10.0.0/24 discard")
 ```
 
 ---
@@ -1424,6 +1505,14 @@ withdraw attributes nlri <prefix1> <prefix2> ...
 ```python
 announce flow route { match { <conditions>; } then { <action>; } }
 withdraw flow route { match { <conditions>; } }
+announce flow route { path-information <id>; match { <conditions>; } then { <action>; } }  # 6.0.0+, ADD-PATH
+```
+
+### Session Control
+```python
+neighbor <selector> teardown [[<code>] <subcode>] [<text>]
+neighbor <selector> disable [<text>]    # 6.0.0+
+neighbor <selector> enable              # 6.0.0+
 ```
 
 ### L3VPN

@@ -13,6 +13,8 @@
 - [Announce Commands](#announce-commands)
 - [Withdraw Commands](#withdraw-commands)
 - [Operational Commands](#operational-commands)
+  - [teardown](#teardown)
+  - [disable / enable (6.0.0+)](#disable--enable-600)
 - [Control Commands](#control-commands)
   - [flush](#flush)
   - [enable-ack](#enable-ack)
@@ -366,6 +368,13 @@ announce flow route { match { destination-port =443; tcp-flags [ syn ]; protocol
 announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001:100; } }
 ```
 
+**ADD-PATH (6.0.0+):** a flow route takes `path-information <id>` (written `0.0.0.2` or `2`). The Path Identifier is sent in front of the NLRI when ADD-PATH is negotiated for the flow family (`ipv4 flow` in the neighbor's `add-path` block, for example), so one match can be announced several times, each as its own path. Both the block form and the flat form accept it:
+
+```python
+announce flow route { path-information 2; match { destination 10.0.0.0/24; } then { discard; } }
+announce flow route path-information 2 destination 10.0.0.0/24 discard
+```
+
 **Match conditions:**
 - `source <prefix>` - Source IP
 - `destination <prefix>` - Destination IP
@@ -546,6 +555,9 @@ withdraw flow route { match { <conditions> } }
 # Withdraw by exact match
 withdraw flow route { match { source 10.0.0.0/8; destination-port =80; protocol =tcp; } }
 
+# Withdraw one path of a flow announced with ADD-PATH (6.0.0+)
+withdraw flow route { path-information 2; match { destination 10.0.0.0/24; } }
+
 # Auto-withdraw pattern
 import threading
 
@@ -700,8 +712,79 @@ version
 **Response (on STDIN):**
 
 ```
-exabgp 4.2.25
+exabgp 6.0.0
 ```
+
+With the JSON encoder: `{"version": "6.0.0", "application": "exabgp"}`. The number is the running version.
+
+---
+
+### teardown
+
+**Close a neighbor session with a NOTIFICATION**
+
+```python
+neighbor <selector> teardown                               # Cease / Administrative Shutdown (6,2), 6.0.0+
+neighbor <selector> teardown <subcode> [<text>]            # Cease / <subcode>
+neighbor <selector> teardown <code> <subcode> [<text>]     # any code and subcode, 6.0.0+
+peer <selector> teardown ...                               # v6 API form, same arguments
+```
+
+**Arguments:**
+- No number: Cease / Administrative Shutdown (6,2) (6.0.0+, older versions required a number)
+- One number: a **Cease subcode**, not an error code. `teardown 4` sends 6/4 (Administrative Reset), and `teardown 6` sends Cease / Other Configuration Change (6/6). This is what the command has always done, whatever older documentation said.
+- Two numbers (6.0.0+): the code and the subcode. Any value from 0 to 255 is accepted, so you can send anything to test another implementation. A value IANA does not assign is logged as a warning, a value over 255 is answered with an error.
+- Text (6.0.0+), after the numbers: for (6,2) and (6,4) it is the RFC 9003 Shutdown Communication (UTF-8, cut to 128 octets), for anything else it is the NOTIFICATION Data field. Quote it if it starts with a digit, or it is read as a number.
+
+**Examples:**
+
+```python
+neighbor 192.168.1.1 teardown                                   # 6/2
+neighbor 10.0.0.1 teardown 4                                    # 6/4 Administrative Reset
+neighbor 10.0.0.1 teardown 6 2 "[TICKET-1] upgrade, back in 2h"
+neighbor 10.0.0.1 teardown 4 "12 monkeys"                       # quoted: starts with a digit
+neighbor 10.0.0.1 teardown 3 1 testing                          # UPDATE / Malformed Attribute List
+neighbor * peer-as 65000 teardown
+peer 10.0.0.1 teardown 4                                        # v6 API
+```
+
+**Effect:**
+- Only established sessions are closed
+- The neighbor stays configured and connects again, use [`disable`](#disable--enable-600) to keep it down
+
+**Cease subcodes (RFC 4486, RFC 8538, RFC 9384):** 1 Maximum Number of Prefixes Reached, 2 Administrative Shutdown, 3 Peer De-configured, 4 Administrative Reset, 5 Connection Rejected, 6 Other Configuration Change, 7 Connection Collision Resolution, 8 Out of Resources, 9 Hard Reset, 10 BFD Down.
+
+---
+
+### disable / enable (6.0.0+)
+
+**Shut a neighbor down and keep it down, then let it connect again**
+
+```python
+neighbor <selector> disable [<text>]
+neighbor <selector> enable
+peer <selector> disable [<text>]      # v6 API form
+peer <selector> enable                # v6 API form
+```
+
+**Examples:**
+
+```python
+neighbor 10.0.0.1 disable "[TICKET-1] upgrade, back in 2h"
+neighbor 10.0.0.1 enable
+peer * disable
+```
+
+**Effect of `disable`:**
+- An established session is closed with Cease / Administrative Shutdown (6,2), the text being the RFC 9003 Shutdown Communication
+- A neighbor which is not established is disabled too
+- ExaBGP does not connect to it again until `enable`, and a connection from it is refused with Cease / Connection Rejected (6,5)
+- `show neighbor` reports its state as disabled
+- The neighbor keeps its routes: what the API announces to it while it is disabled is sent once it is enabled, followed by End-of-RIB
+
+**Effect of `enable`:** takes no argument, and connects to the neighbor straight away.
+
+**Configuration:** `shutdown true;` in a neighbor starts it disabled, see [Neighbor Configuration](Neighbor-Configuration#shutdown-600). A reload only acts on `shutdown` when its value changed in the file, so it does not undo a `disable` or `enable` sent through the API.
 
 ---
 
@@ -989,6 +1072,9 @@ group processed: 3 announced, 1 withdrawn
 | `restart` | Restart BGP session | `restart` |
 | `reload` | Reload configuration | `reload` |
 | `version` | Query version | `version` |
+| `teardown` | Close a session with a NOTIFICATION | `neighbor 10.0.0.1 teardown 6 2 "maintenance"` |
+| `disable` | Shut a neighbor down until enabled (6.0.0+) | `neighbor 10.0.0.1 disable "maintenance"` |
+| `enable` | Let a disabled neighbor connect again (6.0.0+) | `neighbor 10.0.0.1 enable` |
 | `flush` | Flush pending updates | `flush` |
 | `enable-ack` | Re-enable ACK responses (5.x/main, safe on 4.x) | `enable-ack` |
 | `disable-ack` | Disable ACK gracefully (5.x/main, safe on 4.x) | `disable-ack` |

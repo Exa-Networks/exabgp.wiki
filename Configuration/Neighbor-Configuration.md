@@ -381,6 +381,54 @@ group-updates false;  # Disable
 
 ---
 
+### shutdown (6.0.0+)
+
+Start the neighbour administratively disabled (issue #1013).
+
+```ini
+shutdown true;    # Start disabled
+shutdown false;   # Start normally (default)
+```
+
+**Default:** `false`
+
+While the neighbour is disabled:
+- ExaBGP does not open a connection to the peer
+- A connection from the peer is refused with Cease / Connection Rejected (6, 5)
+- The neighbour keeps its routes; what the API announces to it meanwhile is sent once it is enabled
+- `show neighbor` reports its state as disabled
+
+**Enable and disable at runtime:**
+
+```bash
+neighbor 192.168.1.1 enable                     # connect again, straight away
+neighbor 192.168.1.1 disable "maintenance, 2h"  # Cease / Administrative Shutdown (6, 2)
+peer 192.168.1.1 enable                         # v6 API
+peer 192.168.1.1 disable                        # v6 API
+```
+
+The optional text given to `disable` is sent as the RFC 9003 Shutdown Communication.
+
+**Typical use:** let an API process load all its routes before the session exists, then enable the neighbour so the peer receives the full table from the start.
+
+```ini
+neighbor 192.168.1.1 {
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+    shutdown true;    # wait for "neighbor 192.168.1.1 enable" from the API
+
+    api {
+        processes [ route-loader ];
+    }
+}
+```
+
+**Configuration reload:** a reload only acts on `shutdown` when its value changed in the file. Changing it to `true` disables the neighbour, changing it to `false` enables it. A reload which leaves the value as it was does not undo an `enable` or `disable` sent through the API.
+
+---
+
 ## iBGP vs eBGP Configuration
 
 ### eBGP Configuration

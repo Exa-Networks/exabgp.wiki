@@ -596,6 +596,66 @@ while True:
 
 ---
 
+### ADD-PATH for FlowSpec (6.0.0+)
+
+ADD-PATH (RFC 7911) can be negotiated for `ipv4 flow`, `ipv6 flow`, `ipv4 flow-vpn` and
+`ipv6 flow-vpn` (issue #1140). Before 6.0.0 these families were accepted in `add-path { }`
+and silently left out of the OPEN.
+
+A flow route takes `path-information <id>` in the route block, next to `rd`, not inside
+`match`. Two routes with the same match and different identifiers are two paths:
+
+```ini
+neighbor 192.168.1.1 {
+    # ... config ...
+
+    capability {
+        add-path send/receive;
+    }
+
+    family {
+        ipv4 flow;
+    }
+
+    add-path {
+        ipv4 flow;
+    }
+
+    flow {
+        route first-path {
+            path-information 1;
+            match {
+                destination 10.0.0.0/24;
+            }
+            then {
+                discard;
+            }
+        }
+        route second-path {
+            path-information 2;
+            match {
+                destination 10.0.0.0/24;
+            }
+            then {
+                rate-limit 9600;
+            }
+        }
+        # the one-line form takes it too
+        route path-information 3 destination 10.0.2.0/24 discard;
+    }
+}
+```
+
+**Notes:**
+- With ADD-PATH negotiated, the identifier is sent in front of the NLRI, and 0 for a route
+  with none configured
+- Without ADD-PATH negotiated, the identifier is not sent
+- A received flow route with a path identifier shows it as `"path-information": "0.0.0.1"`
+  in the JSON API
+- See [ADD-PATH](ADD-PATH#flowspec-with-add-path-600) and `etc/exabgp/conf-flow-addpath.conf`
+
+---
+
 ## DDoS Mitigation
 
 ### Automated DDoS Response

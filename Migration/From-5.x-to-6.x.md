@@ -14,6 +14,8 @@
 > - ⚠️ BGP-LS JSON API field changes (ip, sr-adj, remote-router-id)
 > - ⚠️ Several changes to the bytes ExaBGP puts on the wire, against an unchanged peer
 > - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
+> - ⚠️ Several NOTIFICATIONs ExaBGP sends change code, subcode or Data field
+> - ⚠️ `teardown` takes a code as well as a subcode (one number means what it did)
 > - ✅ Two new JSON keys, nothing renamed
 > - ✅ New shell completion (Bash, Zsh, Fish)
 > - ✅ Enhanced interactive CLI
@@ -34,12 +36,24 @@
   - [Only-to-Customer (OTC) Options Removed](#only-to-customer-otc-options-removed)
   - [JSON API: Two New Keys, Nothing Renamed](#json-api-two-new-keys-nothing-renamed)
   - [What Changes on the Wire](#what-changes-on-the-wire)
+  - [NOTIFICATIONs and Route Refresh](#notifications-and-route-refresh)
+  - [teardown Takes a Code and a Subcode](#teardown-takes-a-code-and-a-subcode)
+  - [Only prefix-limit May Follow a Family](#only-prefix-limit-may-follow-a-family)
   - [ttl-security Now Actually Runs on IPv4](#ttl-security-now-actually-runs-on-ipv4)
   - [FlowSpec Rules Match One Address Family](#flowspec-rules-match-one-address-family)
   - [IPv6 FlowSpec Redirect](#ipv6-flowspec-redirect)
   - [Route Targets with a Four Octet AS](#route-targets-with-a-four-octet-as)
   - [FlowSpec Redirect to an IP Address](#flowspec-redirect-to-an-ip-address)
 - [New Features in 6.0.0](#new-features-in-600)
+  - [RT-Constraint](#rt-constraint)
+  - [Disabling a Neighbour](#disabling-a-neighbour)
+  - [ADD-PATH for FlowSpec](#add-path-for-flowspec)
+  - [Requiring a Capability](#requiring-a-capability)
+  - [Prefix Limit per Family](#prefix-limit-per-family)
+  - [Shell Completion](#shell-completion)
+  - [Enhanced Interactive CLI](#enhanced-interactive-cli)
+  - [Health Monitoring API](#health-monitoring-api)
+  - [Type Annotations](#type-annotations)
 - [Migration Tool](#migration-tool)
   - [Configuration Migration](#configuration-migration)
   - [API Command Migration](#api-command-migration)
@@ -108,6 +122,10 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Extended communities** | `target:` and `origin:` with a four octet AS use type 0x02 (RFC 5668), not the IPv4 address type | 🟡 **MEDIUM** - The route target a peer receives changes |
 | **Families** | No `family` block no longer negotiates `ipv4 rtc` (RFC 4684) | 🟢 **LOW** - Add `ipv4 rtc` if you read RT membership from the API |
 | **FlowSpec** | `redirect <ip>` and `copy <ip>` use the IETF redirect-to-IP community, not the Simpson next hop | 🟡 **MEDIUM** - A router which only knows the Simpson draft needs `redirect-simpson` |
+| **NOTIFICATION** | Unconfigured peer gets 6/5, OPEN wait gets 4/0, Data field holds what the RFCs define, IANA names in the log | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
+| **Route refresh** | BoRR/EoRR handled per RFC 7313, unknown subtype ignored | 🟢 **LOW** - No more full replay on a BoRR |
+| **API** | `teardown` accepts a code and a subcode, and text | 🟢 **LOW** - One number sends what it did |
+| **Configuration** | Only `prefix-limit N` may follow a family | 🟢 **LOW** - `ipv4 unicast foo;` no longer loads |
 
 ### New Major Features
 
@@ -115,6 +133,10 @@ because RFC 9234 forbids it, and it is not coming back.
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing, inline help
 - ✅ **Health Monitoring** - `session ping` and `daemon status` commands
+- ✅ **Disable/Enable a Neighbour** - `neighbor <ip> disable` / `enable`, and `shutdown true;`
+- ✅ **ADD-PATH for FlowSpec** - `path-information` on flow routes
+- ✅ **Required Capabilities** - `asn4 require;` and friends
+- ✅ **Prefix Limit** - `ipv4 unicast prefix-limit 10000;`
 - ✅ **Migration Tool** - Automatic config and API conversion
 - ✅ **Type Annotations** - Better IDE support and type safety
 - ✅ **Python 3.12/3.13/3.14** - Full support for latest Python versions
@@ -371,6 +393,89 @@ nothing to do; capture a session in staging if you want to see the framing chang
 
 ---
 
+### NOTIFICATIONs and Route Refresh
+
+Several NOTIFICATIONs ExaBGP sends now carry what the RFCs define, and route refresh follows
+RFC 7313. Nothing here needs a configuration change, but a peer's log, and any monitoring
+matching on code, subcode or text, will see the difference.
+
+| Situation | 5.x | 6.0.0 |
+|-----------|-----|-------|
+| Connection from a peer no neighbour matches | 6/3 Peer De-configured | 6/5 Connection Rejected (RFC 4486 section 4). A neighbour a reload just removed still gets 6/3 |
+| No OPEN received in time | 5/1, the RFC 6608 subcode for an unexpected message | 4/0 Hold Timer Expired (RFC 4271 section 8) |
+| API process cannot be told the session is up | 6/0, reserved by IANA | 6/8 Out of Resources |
+| ROUTE-REFRESH with a subtype other than 0, 1 or 2 | 7/2, from an expired draft, closing the session | Ignored and logged (RFC 7313 section 5) |
+| BoRR or EoRR received | Taken for a refresh request: every route we send was replayed | A BoRR marks the peer's routes for that family stale in the adj-rib-in, the EoRR removes those not sent again (RFC 7313 section 4) |
+| Shutdown Communication received, 129 to 255 octets | Reported invalid | Read (RFC 9003) |
+| Shutdown Communication sent with a non-ASCII character | Could raise instead of being sent | UTF-8, cut to 128 octets on a character boundary |
+
+The Data field of a NOTIFICATION holds what the RFCs define: a Bad Message Type carries the type
+octet, an Unsupported Version Number the version we support, an Invalid Message Length for a
+ROUTE-REFRESH the whole message, and an UPDATE error about an attribute the attribute as received.
+The English sentence those used to carry is now only in ExaBGP's log. Where no RFC defines the
+field the peer still gets the sentence; with no sentence the field is empty, where it used to
+repeat the subcode name.
+
+The names of codes and subcodes in the log and on the API follow the IANA registry, e.g.
+"Finite State Machine Error" rather than "State machine error".
+
+Around Graceful Restart, a BoRR from the peer before its End-of-RIB is ignored, and ExaBGP no
+longer sends a BoRR before its own End-of-RIB. `rib flush out` only brackets the refresh with
+BoRR and EoRR when the peer advertised Enhanced Route Refresh; it used to go by ExaBGP's own
+configuration.
+
+#### Migration Action
+
+If you alert on NOTIFICATION code and subcode pairs, on the text a peer logs, or on the names in
+ExaBGP's log or API output, update the patterns. In particular, a stray connection now shows as
+6/5 on the peer rather than 6/3.
+
+---
+
+### teardown Takes a Code and a Subcode
+
+The documentation said the number given to `teardown` was the error code. The code always sent
+Cease with the number as the **subcode**, so `teardown 6` sent Cease / Other Configuration Change.
+One number keeps that meaning, so existing scripts send what they sent before. What changes is
+everything 5.x refused or mishandled:
+
+| Command | 5.x | 6.0.0 |
+|---------|-----|-------|
+| `teardown` | Error | 6/2 Administrative Shutdown |
+| `teardown 4` | 6/4 Administrative Reset | Unchanged |
+| `teardown 6` | 6/6 Other Configuration Change, not code 6 | Unchanged |
+| `teardown 3 1` | Error | 3/1, any code and subcode from 0 to 255 |
+| `teardown 2 "[TICKET-1] upgrade, back in 2h"` | Error | 6/2 with the text as the RFC 9003 Shutdown Communication |
+| `teardown 300` | Session closed without a NOTIFICATION | Refused with an error |
+
+Two numbers are the code and the subcode, for anyone testing how another implementation reacts; a
+value IANA does not assign is logged as a warning. Text after the numbers is the Shutdown
+Communication for 6/2 and 6/4 (UTF-8, cut to 128 octets) and the Data field for anything else.
+Quote it if it starts with a digit, or it is read as a number.
+
+#### Migration Action
+
+None if your scripts pass one number. If you followed the old documentation and wrote
+`teardown 6` meaning code 6, you got 6/6 then and still do.
+
+---
+
+### Only prefix-limit May Follow a Family
+
+A family line accepted anything after the SAFI and ignored it. Now only `prefix-limit N` may
+follow (see [Prefix Limit per Family](#prefix-limit-per-family)), so `ipv4 unicast foo;` is a
+configuration error.
+
+#### Migration Action
+
+```bash
+exabgp configuration validate /etc/exabgp/exabgp.conf
+```
+
+Delete whatever follows the SAFI on any line it reports.
+
+---
+
 ### ttl-security Now Actually Runs on IPv4
 
 If you have `incoming-ttl` configured, read this. On 5.x and earlier the IPv4 inbound TTL
@@ -533,6 +638,86 @@ A neighbor with no `family` block no longer negotiates RTC. On 5.x it did, and a
 with RTC enabled then sent no VPN routes to a speaker which never announced membership. If you
 read a peer's RT membership from the API, add `ipv4 rtc` to the family block (or use
 `family { all; }`, which still includes it).
+
+### Disabling a Neighbour
+
+Issue #1013. `neighbor <ip> disable [<text>]` (or `peer <ip> disable` on the v6 API) closes the
+session with Cease / Administrative Shutdown, the text being the RFC 9003 Shutdown Communication,
+and ExaBGP does not open another until `neighbor <ip> enable`. A connection from the peer
+meanwhile is refused with 6/5 Connection Rejected, and `show neighbor` reports it as `disabled`.
+
+The peer keeps its routes, and what the API announces to it while it is down is sent when it
+comes back. `shutdown true;` in the neighbor section starts it disabled, so an API process can
+load its routes before the session exists. A reload only acts on `shutdown` when its value
+changed, so it does not undo what the API did.
+
+```bash
+exabgp> neighbor 10.0.0.1 disable "[TICKET-1] upgrade, back in 2h"
+exabgp> neighbor 10.0.0.1 enable
+```
+
+### ADD-PATH for FlowSpec
+
+Issue #1140. On 5.x, `add-path { ipv4 flow; }` and the other flow families were accepted and then
+left out of the capability, so ADD-PATH was never negotiated for them. They are now, and a flow
+route takes `path-information <id>`, in a route block, in the one line form and on the API:
+
+```
+flow {
+    route first-path {
+        path-information 1;
+        match { destination 10.0.0.0/24; }
+        then { discard; }
+    }
+}
+```
+
+The identifier is sent in front of the NLRI once ADD-PATH is negotiated. Two routes with the same
+match and different identifiers are two paths, where one used to replace the other.
+
+**Check this if you use ADD-PATH and FlowSpec on one neighbor.** With `capability { add-path
+send/receive; }` and no `add-path { }` block, every family of the neighbor is offered. On 5.x the
+flow families were dropped from that list without a word; on 6.0.0 they are offered, so a peer
+which also offers ADD-PATH for flow now receives a four octet path identifier (0 when none is
+configured) in front of every flow NLRI. To keep flow without ADD-PATH, list the families you
+want in an `add-path { }` block:
+
+```
+add-path {
+    ipv4 unicast;
+    ipv6 unicast;
+}
+```
+
+### Requiring a Capability
+
+`require` as the value of a capability advertises it and refuses a peer which does not:
+
+```
+capability {
+    asn4 require;
+}
+```
+
+A peer whose OPEN lacks it gets Unsupported Capability (RFC 5492), the Data field listing our
+capabilities it left out, and is not reconnected until the configuration is reloaded. Accepted by
+`asn4`, `route-refresh`, `extended-message`, `operational`, `software-version`, `nexthop` and
+`link-local-nexthop`. Without `require`, a missing capability is logged and the session runs
+without it, as before.
+
+### Prefix Limit per Family
+
+`prefix-limit N` after a family caps how many routes the peer may hold with us in that family:
+
+```
+family {
+    ipv4 unicast prefix-limit 10000;
+}
+```
+
+The route which takes it past the limit closes the session with Cease / Maximum Number of Prefixes
+Reached (RFC 4486), carrying the family and the limit. The limit is local, so a reload changes it
+without dropping the session.
 
 ### Shell Completion
 
@@ -913,7 +1098,7 @@ Only after thorough testing:
 - [ ] Routes announced correctly
 - [ ] Health checks work (if using healthcheck module)
 - [ ] CLI commands work (`exabgpcli`)
-- [ ] Monitoring/alerting still works
+- [ ] Monitoring/alerting still works, including anything matching NOTIFICATION codes or text
 
 ---
 

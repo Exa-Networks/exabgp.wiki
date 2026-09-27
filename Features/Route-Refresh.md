@@ -103,19 +103,21 @@ ExaBGP provides **full Route Refresh implementation**:
 - EoRR (End-of-Route-Refresh) marker
 - Demarcate refresh operation boundaries
 
-✅ **All Address Families**:
-- IPv4/IPv6 Unicast
-- IPv4/IPv6 Multicast
-- VPNv4/VPNv6
-- FlowSpec (IPv4/IPv6)
-- EVPN
-- BGP-LS
-- All supported AFI/SAFI combinations
+✅ **Any Configured Address Family**:
+- Route refresh is not tied to a list of families: it works for any family the neighbour has
+  in its `family` block
+- `announce route-refresh <afi> <safi>` takes any AFI name ExaBGP knows (`ipv4`, `ipv6`,
+  `l2vpn`, `bgp-ls`) followed by any SAFI name (`unicast`, `multicast`, `nlri-mpls`,
+  `labeled-unicast`, `mpls-vpn`, `mcast-vpn`, `flow`, `flow-vpn`, `mup`, `sr-policy`, `rtc`,
+  `vpls`, `evpn`, `bgp-ls`, `bgp-ls-vpn`)
+- The request is only queued when that family is configured on the neighbour; otherwise
+  ExaBGP logs `the route family (<afi>, <safi>) is not configured on neighbor <neighbor>`
+- A request received from a peer is answered from ExaBGP's adj-rib-out for that family
 
 ✅ **API Integration**:
-- Trigger route refresh via API commands
-- Receive route refresh requests from peers
-- JSON and text format support
+- Trigger route refresh with the text command `announce route-refresh <afi> <safi>`
+- API processes can be told about ROUTE-REFRESH messages received from peers
+- Received messages are reported in JSON or text, following the process `encoder`
 
 **Implementation**: `src/exabgp/bgp/message/refresh.py`
 
@@ -253,86 +255,75 @@ announce route-refresh <afi> <safi>
 announce route-refresh ipv4 unicast
 announce route-refresh ipv6 unicast
 announce route-refresh ipv4 multicast
-announce route-refresh ipv4 vpn
+announce route-refresh ipv4 mpls-vpn
 announce route-refresh ipv4 flow
-announce route-refresh evpn
-announce route-refresh bgpls
+announce route-refresh l2vpn evpn
+announce route-refresh bgp-ls bgp-ls
 ```
 
-### Request Route Refresh (JSON Format)
+The command takes exactly two words after `route-refresh`, an AFI and a SAFI, so
+`announce route-refresh evpn` or `announce route-refresh ipv4 vpn` are rejected.
 
-**JSON API format:**
-
-```python
-#!/usr/bin/env python3
-import sys
-import json
-
-def request_refresh_json():
-    """Request route refresh using JSON API"""
-    command = {
-        "exabgp": "5.0",
-        "time": 1699564800.0,
-        "neighbor": "192.168.1.1",
-        "message": {
-            "refresh": {
-                "afi": "ipv4",
-                "safi": "unicast"
-            }
-        }
-    }
-
-    sys.stdout.write(json.dumps(command) + "\n")
-    sys.stdout.flush()
-
-request_refresh_json()
+**v6 API syntax** (target first):
+```bash
+peer * announce route-refresh ipv4 unicast
+peer 192.168.1.1 announce route-refresh ipv6 unicast
 ```
+
+There is no JSON form of this command: API processes send commands as text, whatever their
+`encoder`. The encoder only chooses how ExaBGP writes messages to the process.
 
 ### Receive Route Refresh Requests
 
-**Handle incoming refresh requests:**
+When a peer sends a ROUTE-REFRESH request, **ExaBGP answers it itself**: it re-sends the
+routes of that family from its own adj-rib-out (bracketed by BoRR and EoRR when Enhanced
+Route Refresh was negotiated). The API process does not need to re-announce anything.
+Enabling `route-refresh` turns `adj-rib-out` on for the neighbour, since the replay needs it.
+
+An API process can still be told that the request happened, if it asks for refresh messages:
+
+```ini
+neighbor 192.168.1.1 {
+    # ... neighbor config ...
+    api {
+        processes [ refresh-monitor ];
+        receive {
+            refresh;
+        }
+    }
+}
+
+process refresh-monitor {
+    run python3 /etc/exabgp/api/refresh-monitor.py;
+    encoder json;
+}
+```
+
+**Log incoming refresh requests (no action needed):**
 
 ```python
 #!/usr/bin/env python3
 import sys
 import json
 
-# Configure process for JSON
-# encoder = json
-
 while True:
-    line = sys.stdin.readline().strip()
+    line = sys.stdin.readline()
     if not line:
         break
 
     try:
         msg = json.loads(line)
-
-        # Detect route refresh request from peer
-        if msg.get('type') == 'refresh':
-            afi = msg['refresh']['afi']
-            safi = msg['refresh']['safi']
-
-            print(f"Peer requested refresh: {afi}/{safi}", file=sys.stderr)
-
-            # Re-announce all routes for this AFI/SAFI
-            if afi == 'ipv4' and safi == 'unicast':
-                re_announce_ipv4_routes()
-
     except json.JSONDecodeError:
-        pass
+        continue
 
-def re_announce_ipv4_routes():
-    """Re-announce all IPv4 routes after refresh request"""
-    routes = [
-        "announce route 10.0.0.0/8 next-hop 192.168.1.2",
-        "announce route 172.16.0.0/12 next-hop 192.168.1.2",
-        "announce route 192.168.0.0/16 next-hop 192.168.1.2",
-    ]
+    if msg.get('type') != 'refresh':
+        continue
 
-    for route in routes:
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+    refresh = msg['neighbor']['route-refresh']
+    if refresh['subtype'] == 'query':
+        peer = msg['neighbor']['address']['peer']
+        print(f"{peer} requested refresh: {refresh['afi']}/{refresh['safi']}", file=sys.stderr)
+        # ExaBGP is already re-sending its routes, nothing to do here
 ```
 
 ---
@@ -353,12 +344,13 @@ def re_announce_ipv4_routes():
 ```
 ExaBGP                                  BGP Peer
    │                                        │
-   │──── Enhanced Route Refresh Request ───▶│
+   │──── Route Refresh Request ────────────▶│
    │     AFI: IPv4, SAFI: Unicast           │
-   │     Subtype: BoRR (1)                  │
+   │     Subtype: Request (0)               │
    │                                        │
    │◀──── BoRR Marker ──────────────────────│
    │     (Beginning-of-Route-Refresh)       │
+   │     Subtype: BoRR (1)                  │
    │                                        │
    │◀──── UPDATE (route 1) ─────────────────│
    │◀──── UPDATE (route 2) ─────────────────│
@@ -367,9 +359,10 @@ ExaBGP                                  BGP Peer
    │                                        │
    │◀──── EoRR Marker ──────────────────────│
    │     (End-of-Route-Refresh)             │
+   │     Subtype: EoRR (2)                  │
    │                                        │
-   │  All routes between BoRR and EoRR      │
-   │  are part of refresh operation         │
+   │  Routes not re-sent between BoRR and   │
+   │  EoRR are removed as stale             │
 ```
 
 **BoRR/EoRR Subtypes:**
@@ -377,7 +370,46 @@ ExaBGP                                  BGP Peer
 - **1**: BoRR (Beginning-of-Route-Refresh)
 - **2**: EoRR (End-of-Route-Refresh)
 
-**ExaBGP Support**: Fully implemented in `src/exabgp/bgp/message/refresh.py`
+A request is always subtype 0. BoRR and EoRR are sent by the speaker which re-advertises
+its routes, around them; they are not requests.
+
+The subtypes only have this meaning when Enhanced Route Refresh was negotiated, that is when
+both OPENs carried it. ExaBGP advertises Enhanced Route Refresh whenever `route-refresh` is
+enabled. Without it, the octet is the RFC 2918 Reserved field and every ROUTE-REFRESH
+received is taken as a request.
+
+**ExaBGP Support**: message in `src/exabgp/bgp/message/refresh.py`, handling in
+`src/exabgp/reactor/peer/handlers/route_refresh.py`
+
+### How ExaBGP Handles BoRR and EoRR (6.0.0+)
+
+ExaBGP 6.0.0 follows RFC 7313 section 4. Before 6.0.0, a BoRR or EoRR received from a peer
+was taken as a refresh request, and ExaBGP answered it by re-sending all its routes.
+
+**Receiving, from a peer refreshing its routes:**
+- A **BoRR** marks the peer's routes of that family stale in the adj-rib-in
+- The **EoRR** removes the routes still stale, those the peer did not send again, and logs
+  how many were removed. They are not reported to API processes as withdrawals
+- An **EoRR with no BoRR** before it is ignored and logged
+- If the peer advertised **Graceful Restart**, a BoRR received before its End-of-RIB for that
+  family is ignored and logged
+- The prefix limit count is released for the removed routes, with `adj-rib-in` off too
+
+**Sending, when ExaBGP re-advertises its routes:**
+- A request from the peer is answered with the routes bracketed by BoRR and EoRR when
+  Enhanced Route Refresh was negotiated, and without the markers otherwise
+- `rib flush out` (v4 API: `flush adj-rib out`) only brackets the refresh with BoRR and EoRR
+  when the peer advertised Enhanced Route Refresh. Before 6.0.0 it went by ExaBGP's own
+  configuration
+- When ExaBGP advertised Graceful Restart, it does not send a BoRR for a family before its
+  own End-of-RIB for that family; that refresh goes out without the markers
+
+**Malformed or unknown messages:**
+- A ROUTE-REFRESH with a subtype other than 0, 1 or 2 is ignored and logged (RFC 7313
+  section 5). Before 6.0.0 it was answered with NOTIFICATION code 7 subcode 2, which closed
+  the session
+- A ROUTE-REFRESH of the wrong length is answered with NOTIFICATION code 7 subcode 1
+  (Invalid Message Length), with the whole message in the Data field
 
 ---
 
@@ -530,7 +562,7 @@ def refresh_from_rr():
     families = [
         "ipv4 unicast",
         "ipv6 unicast",
-        "ipv4 vpn",
+        "ipv4 mpls-vpn",
     ]
 
     for family in families:
@@ -548,6 +580,22 @@ refresh_from_rr()
 
 ### Via API (JSON Format)
 
+With `receive { refresh; }` in the neighbour's `api` block and `encoder json`, each
+ROUTE-REFRESH received is written to the process as one line. This is what ExaBGP 6.0.0
+emits for a BoRR, produced by calling the JSON encoder's `refresh()` writer
+(`src/exabgp/reactor/api/response/json.py`); the `time`, `host`, `pid`, `ppid` and
+`counter` values change on every run, and the host name is shortened here:
+
+```json
+{ "exabgp": "6.0.0", "time": 1790532816.722024, "host" : "myhost", "pid" : 34780, "ppid" : 34774, "counter": 2, "type": "refresh", "neighbor": { "address": { "local": "192.168.1.2", "peer": "192.168.1.1" }, "asn": { "local": 65001, "peer": 65000 }, "router-id": "192.168.1.2" , "direction": "receive", "route-refresh": { "afi": "ipv4", "safi": "unicast", "subtype": "begin" } } }
+```
+
+The fields are under `neighbor` → `route-refresh`, and `subtype` is one of:
+- `query`: a request (subtype 0)
+- `begin`: BoRR (subtype 1)
+- `end`: EoRR (subtype 2)
+- `invalid`: any other value
+
 **Monitor route refresh events:**
 
 ```python
@@ -557,27 +605,29 @@ import sys
 import json
 
 while True:
-    line = sys.stdin.readline().strip()
+    line = sys.stdin.readline()
     if not line:
         break
 
     try:
         msg = json.loads(line)
-
-        # Incoming route refresh request from peer
-        if msg.get('type') == 'refresh':
-            print(f"REFRESH REQUEST: {msg}", file=sys.stderr)
-
-        # BoRR marker (Enhanced Route Refresh)
-        if msg.get('type') == 'refresh' and msg.get('subtype') == 'bor':
-            print(f"BoRR: Route refresh starting for {msg['afi']}/{msg['safi']}", file=sys.stderr)
-
-        # EoRR marker (Enhanced Route Refresh)
-        if msg.get('type') == 'refresh' and msg.get('subtype') == 'eor':
-            print(f"EoRR: Route refresh complete for {msg['afi']}/{msg['safi']}", file=sys.stderr)
-
     except json.JSONDecodeError:
-        pass
+        continue
+
+    if msg.get('type') != 'refresh':
+        continue
+
+    neighbor = msg['neighbor']
+    refresh = neighbor['route-refresh']
+    family = f"{refresh['afi']}/{refresh['safi']}"
+    peer = neighbor['address']['peer']
+
+    if refresh['subtype'] == 'query':
+        print(f"REFRESH REQUEST from {peer} for {family}", file=sys.stderr)
+    elif refresh['subtype'] == 'begin':
+        print(f"BoRR: {peer} starts refreshing {family}", file=sys.stderr)
+    elif refresh['subtype'] == 'end':
+        print(f"EoRR: {peer} finished refreshing {family}", file=sys.stderr)
 ```
 
 ### Via Logging
@@ -591,14 +641,27 @@ packets = true
 message = true
 ```
 
-**Log output:**
+**Log messages:**
+
+These are the route refresh messages in the code
+(`src/exabgp/reactor/peer/handlers/route_refresh.py`). Only the message part is shown; the
+logger adds its own prefix in front:
 
 ```
-INFO     Peer 192.168.1.1: Received ROUTE-REFRESH for ipv4/unicast
-INFO     Peer 192.168.1.1: Sending ROUTE-REFRESH for ipv4/unicast
-INFO     Peer 192.168.1.1: Enhanced Route Refresh BoRR received
-INFO     Peer 192.168.1.1: Enhanced Route Refresh EoRR received
+route-refresh.eorr family=ipv4/unicast purged=3
+route-refresh.eorr.without-borr family=ipv4/unicast
+route-refresh.borr.before-eor family=ipv4/unicast
+route-refresh.ignored subtype=7 family=ipv4/unicast
 ```
+
+- `route-refresh.eorr` (info): an EoRR closed the peer's refresh, `purged` is how many stale
+  routes were removed
+- `route-refresh.eorr.without-borr` (warning): an EoRR arrived with no BoRR before it
+- `route-refresh.borr.before-eor` (warning): a BoRR arrived before the peer's End-of-RIB
+  while it was doing Graceful Restart
+- `route-refresh.ignored` (warning): a ROUTE-REFRESH with an unknown subtype
+
+With `packets = true` the ROUTE-REFRESH messages themselves are logged too.
 
 ### Verification Checklist
 
@@ -638,11 +701,9 @@ print("Route refresh requested - check logs for UPDATE messages", file=sys.stder
 
 **Symptom**: Route refresh request fails or ignored.
 
-**Logs**:
-```
-WARNING  Peer 192.168.1.1: Route Refresh capability not negotiated
-ERROR    Cannot send route refresh - capability not available
-```
+ExaBGP only sends the queued ROUTE-REFRESH when `route-refresh` is enabled in the
+neighbour's `capability` block; otherwise the request is not sent, and nothing specific is
+logged about it.
 
 **Causes**:
 1. Peer does not support Route Refresh (RFC 2918)
@@ -674,10 +735,13 @@ router bgp 65000
 
 **Symptom**: Route refresh for specific address family fails.
 
-**Logs**:
+**Logs** (message part only):
 ```
-ERROR    Route refresh failed: ipv6/unicast not negotiated
+the route family (ipv6, unicast) is not configured on neighbor <neighbor>
 ```
+
+A command ExaBGP cannot parse, such as one with a missing SAFI, is reported as
+`api.failure report=Command could not parse route-refresh command : <command>`.
 
 **Causes**:
 1. Address family not configured in `family` block
@@ -746,10 +810,8 @@ message = true
 
 **Symptom**: Too many route refresh requests causing instability.
 
-**Logs**:
-```
-WARNING  Peer 192.168.1.1: Route refresh requested 10 times in 60 seconds
-```
+ExaBGP does not rate-limit or warn about repeated `announce route-refresh` commands; each
+one is sent. Any limit has to live in the API process.
 
 **Causes**:
 1. API process bug (refresh loop)

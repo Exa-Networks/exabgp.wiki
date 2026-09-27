@@ -687,6 +687,34 @@ passive true;  # Wait for peer to connect
 
 ---
 
+### shutdown
+
+**Start the session administratively disabled (6.0.0+)**
+
+```ini
+shutdown <true|false>;
+```
+
+**Default:** false
+
+**Example:**
+
+```ini
+shutdown true;  # Stay down until "neighbor <ip> enable"
+```
+
+**Notes:**
+- While disabled, ExaBGP does not connect and refuses the peer's connections with Cease /
+  Connection Rejected (6, 5); the neighbour keeps its routes
+- `neighbor <ip> enable` (v6 API: `peer <ip> enable`) brings it up; `neighbor <ip> disable
+  [<text>]` takes it down again with Cease / Administrative Shutdown (6, 2)
+- Lets an API process load its routes before the session exists
+- A configuration reload only acts on `shutdown` when its value changed in the file, so it
+  does not undo an API `disable` or `enable`
+- See [Neighbor Configuration](Neighbor-Configuration#shutdown-600)
+
+---
+
 ## Static Route Directives
 
 ### static
@@ -793,6 +821,12 @@ neighbor 192.168.1.1 {
     }
 }
 ```
+
+**Notes:**
+- `rd <rd>;` (flow-vpn), `path-information <id>;` and `next-hop <ip>;` go in the `route`
+  block, next to `match` and `then`, not inside them
+- `path-information` (6.0.0+) is the ADD-PATH path identifier, sent when ADD-PATH is
+  negotiated for the flow family; see [ADD-PATH](ADD-PATH)
 
 **See also:**
 - [FlowSpec Overview](FlowSpec-Overview)
@@ -923,6 +957,7 @@ neighbor 192.168.1.1 {
 | `route-refresh` | [Capability](#route-refresh) | Route refresh capability |
 | `router-id` | [Neighbor](#router-id) | BGP router ID |
 | `run` | [Process](#run) | Process command |
+| `shutdown` | [Session](#shutdown) | Start the neighbour disabled |
 | `static` | [Static](#static-route-directives) | Static routes |
 | `template` | [Template](#template) | Define template |
 | `incoming-ttl` | [Neighbor](#incoming-ttl) | TTL security (GTSM) |
