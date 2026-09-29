@@ -73,6 +73,7 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 - **[Neighbor Configuration](Neighbor-Configuration)** - Neighbor settings
 - **[Templates & Inheritance](Templates-and-Inheritance)** - Template system
 - **[Directives Reference](Directives-Reference)** - A-Z directive listing
+- **[Syntax Reference](Syntax-Reference)** - Every keyword, generated from the parser
 
 ### API Documentation
 - **[API Overview](API-Overview)** - API concepts, architecture, and ACK feature

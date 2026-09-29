@@ -15,6 +15,7 @@
 - [Configuration Syntax](Configuration-Syntax)
 - [Neighbor Configuration](Neighbor-Configuration)
 - [Directives A-Z](Directives-Reference)
+- [Syntax Reference](Syntax-Reference)
 - [Templates](Templates-and-Inheritance)
 - [Environment Variables](Environment-Variables)
 - [Process Configuration](Process)

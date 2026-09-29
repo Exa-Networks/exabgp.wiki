@@ -3,6 +3,8 @@
 **A-Z alphabetical reference for all ExaBGP configuration directives**
 
 > 📚 **For complete configuration examples**, see [Configuration Syntax](Configuration-Syntax)
+>
+> 📋 **For every keyword the parser reads**, generated from the parser itself, see [Syntax Reference](Syntax-Reference)
 
 ---
 

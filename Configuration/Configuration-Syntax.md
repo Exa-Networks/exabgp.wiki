@@ -2,6 +2,8 @@
 
 **Complete reference for ExaBGP configuration file format**
 
+> 📋 **Every keyword and what it takes**, generated from the parser: [Syntax Reference](Syntax-Reference)
+
 ---
 
 ## Table of Contents
