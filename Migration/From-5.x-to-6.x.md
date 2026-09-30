@@ -18,7 +18,12 @@
 > - ⚠️ `teardown` takes a code as well as a subcode (one number means what it did)
 > - ⚠️ The routes an API process announced are withdrawn when it exits
 > - ⚠️ A received route with an AS_SET or AS_CONFED_SET is treated as withdrawn (RFC 9774)
-> - ✅ Two new JSON keys, nothing renamed
+> - ⚠️ JSON API: the capabilities of an OPEN are keyed by name, the `data` of a received
+>   NOTIFICATION is the Data field in hex
+> - ⚠️ Routes from an EBGP neighbour must start with its AS, and the attributes it may not
+>   send (LOCAL_PREF, ORIGINATOR_ID, CLUSTER_LIST, Tunnel Encapsulation) are dropped
+> - ⚠️ A labelled route is sent with one label unless the peer announced Multiple Labels
+> - ✅ Two new JSON keys
 > - ✅ New shell completion (Bash, Zsh, Fish)
 > - ✅ Enhanced interactive CLI
 > - ✅ Health monitoring API commands
@@ -36,7 +41,7 @@
   - [The Event Loop Runs on asyncio](#the-event-loop-runs-on-asyncio)
   - [BGP-LS JSON API Changes](#bgp-ls-json-api-changes)
   - [Only-to-Customer (OTC) Options Removed](#only-to-customer-otc-options-removed)
-  - [JSON API: Two New Keys, Nothing Renamed](#json-api-two-new-keys-nothing-renamed)
+  - [JSON API: What a Parser Has to Change](#json-api-what-a-parser-has-to-change)
   - [What Changes on the Wire](#what-changes-on-the-wire)
   - [NOTIFICATIONs and Route Refresh](#notifications-and-route-refresh)
   - [teardown Takes a Code and a Subcode](#teardown-takes-a-code-and-a-subcode)
@@ -49,6 +54,12 @@
   - [Routes of a Process Which Exits Are Withdrawn](#routes-of-a-process-which-exits-are-withdrawn)
   - [AS_SET and AS_CONFED_SET Are Treated as Withdrawn](#as_set-and-as_confed_set-are-treated-as-withdrawn)
   - [AS Paths Print the Way the Configuration Writes Them](#as-paths-print-the-way-the-configuration-writes-them)
+  - [Routes from an EBGP Neighbour Must Start with Its AS](#routes-from-an-ebgp-neighbour-must-start-with-its-as)
+  - [Attributes an EBGP Neighbour May Not Send](#attributes-an-ebgp-neighbour-may-not-send)
+  - [Labelled Routes Carry One Label Unless the Peer Takes More](#labelled-routes-carry-one-label-unless-the-peer-takes-more)
+  - [FlowSpec: No Next Hop, and Rules Which Cannot Match](#flowspec-no-next-hop-and-rules-which-cannot-match)
+  - [Routes Passed from One Neighbour to Another](#routes-passed-from-one-neighbour-to-another)
+  - [Smaller Changes to What Is Accepted](#smaller-changes-to-what-is-accepted)
 - [New Features in 6.0.0](#new-features-in-600)
   - [RT-Constraint](#rt-constraint)
   - [Disabling a Neighbour](#disabling-a-neighbour)
@@ -56,6 +67,9 @@
   - [Requiring a Capability](#requiring-a-capability)
   - [Prefix Limit per Family](#prefix-limit-per-family)
   - [Confederations](#confederations)
+  - [Flow Validation](#flow-validation)
+  - [Graceful Restart Keeps the Routes of a Peer](#graceful-restart-keeps-the-routes-of-a-peer)
+  - [An OPEN Refused for Its Capabilities Is Sent without Them](#an-open-refused-for-its-capabilities-is-sent-without-them)
   - [api.terminate Notices a Process Which Exits](#apiterminate-notices-a-process-which-exits)
   - [Shell Completion](#shell-completion)
   - [Enhanced Interactive CLI](#enhanced-interactive-cli)
@@ -80,7 +94,7 @@
 
 **Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0.0 remains LTS for stability.
 
-**Changes**: event loop on asyncio, Python 3.12+, BGP-LS JSON changes, new CLI features
+**Changes**: Python 3.12+, event loop on asyncio, two configuration options removed, stricter checks on routes from EBGP neighbours, JSON API changes (OPEN capabilities, NOTIFICATION data, BGP-LS), new CLI features
 
 ---
 
@@ -99,6 +113,7 @@
 
 - ⏸️ You cannot upgrade to Python 3.12+
 - ⏸️ You're using BGP-LS JSON API (field names changed - see below)
+- ⏸️ Your API programs read the capabilities of an OPEN by their code (see below)
 - ⏸️ You need guaranteed stability for production
 - ⏸️ You cannot test the migration thoroughly
 
@@ -123,7 +138,10 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Configuration** | `role { otc disable; }` and `otc none` removed | 🔴 **CRITICAL** - Configuration will not load |
 | **Wire format** | MP_REACH first, announce and withdraw split, one Capabilities parameter, four NOTIFICATION subcodes corrected | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
 | **Security** | `incoming-ttl` installs the IPv4 inbound check for the first time | 🟡 **MEDIUM** - A peer further away than your minimum allows will now fail |
-| **JSON API** | `link-local-next-hop` and `enlp-name` added | 🟢 **LOW** - Additive, nothing renamed |
+| **JSON API** | `link-local-next-hop` and `enlp-name` added | 🟢 **LOW** - Additive |
+| **JSON API** | The capabilities of an OPEN are keyed by name, with `code` inside each one | 🟡 **MEDIUM** - A parser reading `capabilities["65"]` from a received OPEN finds nothing |
+| **JSON API** | The `data` of a received NOTIFICATION is the Data field in hex, as for a sent one | 🟢 **LOW** - Read `message` for the text |
+| **BGP-LS JSON** | A sub-TLV repeated in an SRv6 End.X or LAN End.X SID is an array | 🟢 **LOW** - The second occurrence used to be lost |
 | **FlowSpec** | A rule mixing IPv4 and IPv6 prefixes is refused, in the configuration and on the API | 🔴 **HIGH** - Configuration will not load, API announce returns an error |
 | **FlowSpec** | IPv6 redirect encoded as RFC 8956 type 0x000d and printed `redirect [address]:number` | 🟢 **LOW** - Text of one extended community changes |
 | **Extended communities** | `target:` and `origin:` with a four octet AS use type 0x02 (RFC 5668), not the IPv4 address type | 🟡 **MEDIUM** - The route target a peer receives changes |
@@ -136,6 +154,10 @@ because RFC 9234 forbids it, and it is not coming back.
 | **API processes** | The routes a process announced are withdrawn when it exits, respawned or not | 🟡 **MEDIUM** - A process which announces and exits needs `on-exit keep;` |
 | **RFC 9774** | A received AS_SET or AS_CONFED_SET makes the route a withdrawal | 🟡 **MEDIUM** - Route collectors add `as-set accept;` |
 | **Configuration** | AS paths print `[ ]` for a sequence and `( )` for a set; confederation segments are `confed-sequence [ ]` / `confed-set [ ]` | 🟢 **LOW** - Scripts parsing the printed path see the brackets swap |
+| **EBGP** | A route whose AS_PATH does not start with the neighbour's AS is treated as withdrawn | 🟡 **MEDIUM** - The neighbour of a route server needs `enforce-first-as false;` |
+| **EBGP** | LOCAL_PREF, ORIGINATOR_ID and CLUSTER_LIST from an EBGP neighbour are discarded, the Tunnel Encapsulation attribute filtered | 🟢 **LOW** - `tunnel-encapsulation accept;` keeps the last |
+| **Labels** | A route configured with several labels is sent with the first only, unless both ends sent the Multiple Labels Capability | 🟡 **MEDIUM** - Add `capability { multiple-labels N; }` where the peer supports RFC 8277 |
+| **FlowSpec** | A flow route is sent with a next hop length of 0; one matching an ICMP type or code with a port is not announced | 🟢 **LOW** - Look for the warning in the log |
 
 ### New Major Features
 
@@ -148,6 +170,9 @@ because RFC 9234 forbids it, and it is not coming back.
 - ✅ **Required Capabilities** - `asn4 require;` and friends
 - ✅ **Prefix Limit** - `ipv4 unicast prefix-limit 10000;`
 - ✅ **Confederations** - RFC 5065, `confederation { identifier; members; }`
+- ✅ **Flow Validation** - `flow-validation enable;` holds back a flow route with no matching unicast route (RFC 8955 6)
+- ✅ **Graceful Restart** - the routes of a peer whose session is lost are kept, stale, until its End-of-RIB (RFC 4724)
+- ✅ **Multiple Labels** - `capability { multiple-labels N; }` (RFC 8277)
 - ✅ **Migration Tool** - Automatic config and API conversion
 - ✅ **Type Annotations** - Better IDE support and type safety
 - ✅ **Python 3.12/3.13/3.14** - Full support for latest Python versions
@@ -366,11 +391,41 @@ the relationship you actually have with that neighbour.
 
 ---
 
-### JSON API: Two New Keys, Nothing Renamed
+### JSON API: What a Parser Has to Change
 
-Two keys were added to the JSON output and nothing was renamed, retyped or removed, so a
-program parsing 5.x output does not need a change to run against 6.0.0. This is deliberate
-and held by tests rather than by intention.
+Outside BGP-LS, UPDATE messages keep their shape, so a program reading unicast, VPN or
+FlowSpec routes from 5.x output keeps working. Two keys are added, and three things change
+shape: two of them are in other messages, the third in BGP-LS.
+
+**The capabilities of an OPEN are keyed by their name.** 5.x keyed a received OPEN by the
+capability code (`"1"`, `"65"`) and a sent one by the name, without the code. Both now use the
+name, and the code is inside each capability as `code`:
+
+```json
+"capabilities": {
+  "multiprotocol": { "code": 1, "name": "multiprotocol", "families": [ "ipv4/unicast" ] },
+  "asn4": { "code": 65, "name": "asn4", "asn4": 1 },
+  "extended-message": { "code": 6, "name": "extended-message", "size": 65535 }
+}
+```
+
+**The `data` of a received NOTIFICATION is its Data field.** For a NOTIFICATION ExaBGP sends
+it always was: the octets in hex, with `message` holding the same octets as text. For a
+received one 5.x put a display string there, so a Shutdown Communication came through as
+`Shutdown Communication: "..."`. Both directions are now the same:
+
+```json
+"notification": { "code": 6, "subcode": 2, "data": "0x0B6D61696E74656E616E6365", "message": "\u000bmaintenance" }
+```
+
+The first octet of a Shutdown Communication is its length, which is why `message` starts
+with `\u000b`.
+
+**A sub-TLV repeated inside a BGP-LS SRv6 End.X or LAN End.X SID is an array** of every
+occurrence. 5.x kept the first and lost the others. The other BGP-LS changes are in
+[BGP-LS JSON API Changes](#bgp-ls-json-api-changes).
+
+The two added keys:
 
 - **`link-local-next-hop`** on an IPv6 route entry, the second address of an RFC 2545 32
   octet next hop. ExaBGP used to decode it and throw it away, which made a 32 octet next hop
@@ -379,7 +434,24 @@ and held by tests rather than by intention.
 - **`enlp-name`** beside the existing numeric `enlp` in an SR Policy tunnel encapsulation.
   `enlp` is still an integer.
 
-See [JSON API Reference](JSON-API-Reference#new-keys-in-600).
+See [JSON API Reference](JSON-API-Reference#changed-in-600).
+
+#### Migration Action
+
+```python
+# 5.x, a received OPEN
+asn4 = message['neighbor']['open']['capabilities']['65']['asn4']
+
+# 6.0.0, sent or received
+asn4 = message['neighbor']['open']['capabilities']['asn4']['asn4']
+
+# or by code, which works on both versions for a received OPEN
+by_code = {str(value.get('code', key)): value for key, value in capabilities.items()}
+asn4 = by_code['65']['asn4']
+```
+
+A program which reads the text of a received NOTIFICATION reads `message`; one which reads
+`data` gets hex, as it already did for the NOTIFICATIONs ExaBGP sends.
 
 ---
 
@@ -399,6 +471,7 @@ will show up in a packet capture or a diff of your monitoring.
 | A non-zero reserved octet in MP_REACH no longer ends the session | RFC 4760 3 says ignore it | A session which used to reset against certain peers stops resetting |
 | A labelled-unicast label stack is bounded by the NLRI length, not by a sentinel value | RFC 8277 2.4: the Compatibility field MUST be ignored | A legal RFC 8277 withdraw used to get a NOTIFICATION and reset the session. If you saw unexplained resets on a labelled or VPN session, this is a likely cause |
 | An attribute with a reserved flag bit set keeps its route | RFC 4271 4.3 | Routes which used to vanish from a peer that set a reserved bit now arrive |
+| The Graceful Restart Restart State bit is set on the first OPEN a process sends, not on every reconnection | RFC 4724 4.2 allows it only after a restart | A reconnection no longer tells the peer ExaBGP restarted. The `restart` command and a reload which changed the neighbour still set it |
 
 #### Migration Action
 
@@ -710,6 +783,118 @@ unchanged.
 
 ---
 
+### Routes from an EBGP Neighbour Must Start with Its AS
+
+A route received from an EBGP neighbour whose AS_PATH does not start with that neighbour's AS
+is treated as withdrawn (RFC 4271 6.3, and RFC 8955 6 for flow routes). 5.x accepted it. A
+route server does not put its own AS in the path of the routes it passes on, so every route
+it sends fails this check.
+
+#### Migration Action
+
+On the neighbour of a route server, and of anything else which does not prepend:
+
+```ini
+neighbor 192.0.2.1 {
+    enforce-first-as false;
+}
+```
+
+---
+
+### Attributes an EBGP Neighbour May Not Send
+
+LOCAL_PREF, ORIGINATOR_ID and CLUSTER_LIST received from an EBGP neighbour are discarded and
+the rest of the UPDATE is processed, as RFC 7606 7.5, 7.9 and 7.10 require. The API no longer
+shows `local-preference`, `originator-id` or `cluster-list` on those routes. A neighbour in
+another Member-AS of our confederation is not EBGP for this purpose and keeps them.
+
+The Tunnel Encapsulation attribute of RFC 9012 is removed from the UPDATEs an EBGP neighbour
+sends, as its section 11 requires. `tunnel-encapsulation` on the neighbour decides:
+
+| Value | Effect |
+|-------|--------|
+| `auto` (default) | removed from an EBGP neighbour's routes, kept from an IBGP one |
+| `accept` | always kept |
+| `filter` | always removed, IBGP included |
+
+#### Migration Action
+
+If an API program uses the Tunnel Encapsulation attribute from an EBGP neighbour, add
+`tunnel-encapsulation accept;` to that neighbour. The three other attributes have no option:
+the RFC leaves none, and a value set by another AS means nothing in ours.
+
+---
+
+### Labelled Routes Carry One Label Unless the Peer Takes More
+
+A labelled unicast or VPN route configured with more than one label is sent with its first
+label only, unless both ends sent the Multiple Labels Capability of RFC 8277, and never with
+more labels than the peer said it can take. 5.x sent the whole stack, which a peer without the
+capability reads as part of the prefix: it installed a different, longer route than the one
+announced.
+
+#### Migration Action
+
+Nothing if your routes carry one label. If they carry a stack and the peer supports RFC 8277,
+tell it ExaBGP does too:
+
+```ini
+neighbor 192.0.2.1 {
+    capability {
+        multiple-labels 3;
+    }
+}
+```
+
+The number, 2 to 255, is sent in the capability for every labelled family of the neighbour.
+The capability is off by default.
+
+---
+
+### FlowSpec: No Next Hop, and Rules Which Cannot Match
+
+- A flow route is sent with a next hop length of 0, as RFC 8955 section 4 asks, unless it
+  carries the draft-simpson redirect-to-next-hop community, which needs one.
+- The IPv6 flow label is always encoded in four octets (RFC 8956 3.7).
+- A flow route matching an ICMP type or code together with a port is not announced, and a
+  warning is logged: no packet carries both (RFC 8955 4.2). 5.x sent it, and it matched
+  nothing on the router either.
+
+#### Migration Action
+
+After the upgrade, look in the log for the warning about ICMP and ports: each one is a rule
+which never filtered anything, so the intent behind it needs another look.
+
+---
+
+### Routes Passed from One Neighbour to Another
+
+A route received from one peer and sent on to another neighbour now honours the RFC 1997
+communities NO_EXPORT, NO_ADVERTISE and NO_EXPORT_SUBCONFED, loses its non-transitive
+extended communities when it goes to another AS (RFC 4360), and is sent under an ADD-PATH
+identifier ExaBGP chose rather than the one it arrived with (RFC 7911). Routes from the
+configuration or the API are not affected: a configured `community no-export` still goes
+to an EBGP neighbour, as you asked.
+
+#### Migration Action
+
+None, unless you relied on ExaBGP passing on a route its communities told it to keep.
+
+---
+
+### Smaller Changes to What Is Accepted
+
+| Change | 5.x | 6.0.0 |
+|--------|-----|-------|
+| The AS of a peer which sent the four octet AS capability | The capability only when the OPEN's My Autonomous System field is AS_TRANS | Always the capability (RFC 6793 4.1). A peer whose two fields disagree is checked against `peer-as` by the capability |
+| A BGP Prefix-SID without a Label-Index TLV on a labelled unicast route | Kept | Discarded, the route kept (RFC 8669). Other families unchanged |
+| An OPERATIONAL message too short for its own header | 5/0 | 1/2 Bad Message Length, from the header check |
+
+No action is needed for any of these unless a peer was relying on the old behaviour.
+
+---
+
 ## New Features in 6.0.0
 
 ### RT-Constraint
@@ -827,6 +1012,33 @@ The OPEN carries the identifier to a peer outside and the Member-AS to a peer in
 without an AS_PATH gets the one RFC 5065 gives an originated route, LOCAL_PREF goes to the
 other members, and confederation segments never reach a peer outside. See
 [Confederations](Neighbor-Configuration#confederations-600).
+
+### Flow Validation
+
+`flow-validation` on a neighbour validates the flow routes it sends, as RFC 8955 section 6
+describes. A flow route without the longest matching unicast route from the same neighbour
+and the same originator is held back from the API and the adj-rib-in, and handed to the API
+when a unicast route makes it valid. `relaxed` also accepts a flow route with no destination.
+It is off by default.
+
+```ini
+neighbor 192.0.2.1 {
+    flow-validation enable;
+}
+```
+
+### Graceful Restart Keeps the Routes of a Peer
+
+When the TCP session of a neighbour which advertised Graceful Restart is lost, its routes stay
+in the adj-rib-in, marked stale (RFC 4724 4.2), where 5.x cleared them when the session came
+back. They are withdrawn, with a withdrawal to the API, at its End-of-RIB, when its new OPEN
+drops the family or its Forwarding State bit, or once its Restart Time has passed.
+
+### An OPEN Refused for Its Capabilities Is Sent without Them
+
+A peer which answers our OPEN with Unsupported Optional Parameter (2/4) is sent OPENs with no
+capabilities from then on, as RFC 5492 section 3 describes, rather than the same refused OPEN
+again and again.
 
 ### api.terminate Notices a Process Which Exits
 

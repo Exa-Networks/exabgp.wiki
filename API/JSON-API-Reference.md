@@ -10,6 +10,7 @@
 - [Message Structure](#message-structure)
 - [Message Types](#message-types)
 - [UPDATE Messages](#update-messages)
+- [Changed in 6.0.0](#changed-in-600)
 - [New Keys in 6.0.0](#new-keys-in-600)
 - [STATE Messages](#state-messages)
 - [NOTIFICATION Messages](#notification-messages)
@@ -217,7 +218,9 @@ session produced IDLE, ACTIVE, CONNECT, OPENSENT, OPENCONFIRM and ESTABLISHED.
 ### NOTIFICATION
 
 `code` and `subcode` are the RFC 4271 error code and subcode, `data` is the hex of the
-notification data, and `message` is that data as text when it is text. The neighbour
+notification data, and `message` is that data as text when it is text. This holds for a
+NOTIFICATION received as well as one sent; before 6.0.0 a received one had a display string
+in `data`. The neighbour
 block is the same as in every other message, so only the notification member is shown:
 
 ```json
@@ -263,7 +266,8 @@ block is the same as in every other message, so only the notification member is 
 
 ### OPEN
 
-The capabilities the peer sent, as ExaBGP read them.
+The capabilities the peer sent, as ExaBGP read them. Each is keyed by its name, with its
+capability code inside as `code`; an OPEN ExaBGP sends is reported the same way.
 
 ```json
 {
@@ -291,17 +295,20 @@ The capabilities the peer sent, as ExaBGP read them.
       "hold_time": 180,
       "router_id": "1.2.3.5",
       "capabilities": {
-        "1": {
+        "multiprotocol": {
+          "code": 1,
           "name": "multiprotocol",
           "families": [
             "ipv4/unicast"
           ]
         },
-        "65": {
+        "asn4": {
+          "code": 65,
           "name": "asn4",
           "asn4": 1
         },
-        "6": {
+        "extended-message": {
+          "code": 6,
           "name": "extended-message",
           "size": 65535
         }
@@ -821,10 +828,21 @@ Recorded in `qa/api/api-mvpn.ci`.
 
 ---
 
+## Changed in 6.0.0
+
+Three things change shape against 5.x. Outside BGP-LS, UPDATE messages are not among them.
+
+- **OPEN capabilities** are keyed by their name, where a received OPEN used their code
+  (`"65"`). The code is inside each capability as `code`, so a program can still match on it.
+  See [OPEN](#open).
+- **The `data` of a received NOTIFICATION** is its Data field in hex, as for one ExaBGP sends;
+  the text is in `message`. See [NOTIFICATION](#notification).
+- **BGP-LS** members which a peer may repeat are arrays. See
+  [BGP-LS JSON API Changes](From-5.x-to-6.x#bgp-ls-json-api-changes).
+
 ## New Keys in 6.0.0
 
-Two keys were added. Nothing was renamed, nothing changed type, and nothing was removed, so
-a program parsing today's output keeps working without a change.
+Two keys were added, and neither is a rename or a change of type.
 
 ### link-local-next-hop
 

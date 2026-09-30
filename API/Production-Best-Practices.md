@@ -349,7 +349,7 @@ def handle_update(msg):
 def handle_notification(msg):
     """Process NOTIFICATION messages"""
     peer = msg['neighbor']['address']['peer']
-    notification = msg['neighbor']['message']['notification']
+    notification = msg['neighbor']['notification']
 
     code = notification.get('code', 0)
     subcode = notification.get('subcode', 0)

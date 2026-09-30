@@ -461,7 +461,7 @@ def handle_notification(msg):
     """Process NOTIFICATION messages"""
     try:
         peer = msg['neighbor']['address']['peer']
-        notification = msg['neighbor']['message']['notification']
+        notification = msg['neighbor']['notification']
         code = notification.get('code', 'unknown')
         log(f"[NOTIFICATION] From {peer}: code={code}")
     except Exception as e:

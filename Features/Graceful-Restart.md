@@ -572,15 +572,25 @@ process monitor-gr {
 
 **Capability negotiation:**
 
+The capability is in the OPEN the peer sent, keyed by its name, only the `open` member of
+the message is shown:
+
 ```json
 {
-  "type": "open",
-  "neighbor": {
-    "address": { "peer": "192.168.1.1" },
+  "open": {
+    "version": 4,
+    "asn": 65001,
+    "hold_time": 180,
+    "router_id": "192.168.1.1",
     "capabilities": {
       "graceful-restart": {
-        "enabled": true,
-        "restart-time": 120
+        "code": 64,
+        "name": "graceful restart",
+        "time": 120,
+        "address-family-flags": {
+          "ipv4/unicast": [ "restart" ]
+        },
+        "restart-flags": []
       }
     }
   }

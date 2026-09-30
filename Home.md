@@ -41,7 +41,7 @@ Both 5.0 and `main` are supported. **If you have no preference, use 5.0** (`git 
 
 Note that `git clone` and `docker pull ghcr.io/exa-networks/exabgp:latest` both give you `main`, as it is the repository default branch.
 
-**Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON, and the removal of `role { otc disable; }` and the per-route `otc none`, which stops a configuration using either from loading at all). It also changes some of the bytes ExaBGP puts on the wire against an unchanged peer, and makes `incoming-ttl` enforce the IPv4 inbound TTL check it never actually installed before. See [5.x to 6.0.0 Migration Guide](From-5.x-to-6.x).
+**Existing 5.x users:** 6.0.0 has breaking changes (Python 3.12+, BGP-LS JSON, and the removal of `role { otc disable; }` and the per-route `otc none`, which stops a configuration using either from loading at all). It also changes some of the bytes ExaBGP puts on the wire against an unchanged peer, and makes `incoming-ttl` enforce the IPv4 inbound TTL check it never actually installed before. A route from an EBGP neighbour whose AS_PATH does not start with its AS is now treated as withdrawn, so the neighbour of a route server needs `enforce-first-as false;`, and API programs reading the capabilities of an OPEN by their code, or the text of a received NOTIFICATION from `data`, need a small change. See [5.x to 6.0.0 Migration Guide](From-5.x-to-6.x).
 
 ## Quick Navigation
 

@@ -41,6 +41,11 @@ ExaBGP has evolved through several major versions, each introducing important ch
 - ❌ **Python 3.12+ required** (3.7-3.11 dropped)
 - ⚠️ **Event loop runs on Python's asyncio** (generator callbacks still work)
 - ⚠️ **BGP-LS JSON changes** (`ip`→`prefix`, `sr-adj`→`sr-adjs`, `remote-router-id`→`remote-router-ids`)
+- ⚠️ **OPEN capabilities in the JSON API** keyed by name, with `code` inside; the `data` of a received NOTIFICATION is hex
+- ⚠️ **EBGP routes checked**: the AS_PATH must start with the neighbour's AS (`enforce-first-as false;` for a route server)
+- ⚠️ **Label stacks** sent whole only with the Multiple Labels Capability
+- ⚠️ **Configuration**: `role { otc disable; }` and `otc none` removed, the configuration will not load
+- ⚠️ **API processes**: their routes are withdrawn when they exit (`on-exit keep;` to keep them)
 
 **New Features**:
 - ✅ **Shell completion** for Bash, Zsh, Fish

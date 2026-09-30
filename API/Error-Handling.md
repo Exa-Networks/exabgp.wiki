@@ -97,16 +97,21 @@ BGP NOTIFICATION messages indicate errors or session termination.
       "local": "192.168.1.2",
       "peer": "192.168.1.1"
     },
-    "message": {
-      "notification": {
-        "code": 6,
-        "subcode": 2,
-        "data": "Administrative Reset"
-      }
+    "notification": {
+      "code": 6,
+      "subcode": 2,
+      "data": "0x0B6D61696E74656E616E6365",
+      "message": "\u000bmaintenance"
     }
   }
 }
 ```
+
+`data` is the Data field of the NOTIFICATION in hex and `message` the same octets as text,
+for a NOTIFICATION received as well as one sent. Here it is an RFC 9003 Shutdown
+Communication, whose first octet is its length. What the Data field holds depends on the
+error, so the examples below leave it out. See
+[JSON API Reference](JSON-API-Reference#notification).
 
 ---
 
@@ -126,8 +131,7 @@ BGP NOTIFICATION messages indicate errors or session termination.
 {
   "notification": {
     "code": 1,
-    "subcode": 2,
-    "data": "bad message length"
+    "subcode": 2
   }
 }
 ```
@@ -158,8 +162,7 @@ if notification['code'] == 1:
 {
   "notification": {
     "code": 2,
-    "subcode": 2,
-    "data": "peer AS mismatch"
+    "subcode": 2
   }
 }
 ```
@@ -199,8 +202,7 @@ if notification['code'] == 2:
 {
   "notification": {
     "code": 3,
-    "subcode": 3,
-    "data": "missing ORIGIN attribute"
+    "subcode": 3
   }
 }
 ```
@@ -224,8 +226,7 @@ if notification['code'] == 3:
 {
   "notification": {
     "code": 4,
-    "subcode": 0,
-    "data": "hold timer expired"
+    "subcode": 0
   }
 }
 ```
@@ -260,7 +261,8 @@ if notification['code'] == 4:
   "notification": {
     "code": 6,
     "subcode": 2,
-    "data": "administrative shutdown"
+    "data": "0x1761646D696E6973747261746976652073687574646F776E",
+    "message": "\u0017administrative shutdown"
   }
 }
 ```
@@ -291,7 +293,7 @@ def handle_notification(msg):
     """Process BGP NOTIFICATION messages"""
     try:
         peer = msg['neighbor']['address']['peer']
-        notification = msg['neighbor']['message']['notification']
+        notification = msg['neighbor']['notification']
 
         code = notification.get('code', 0)
         subcode = notification.get('subcode', 0)

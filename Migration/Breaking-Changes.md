@@ -366,6 +366,98 @@ must survive a respawn.
 **Migration required**: swap the brackets in the parser. See
 [AS Paths Print the Way the Configuration Writes Them](From-5.x-to-6.x#as-paths-print-the-way-the-configuration-writes-them).
 
+#### 17. The Capabilities of an OPEN Are Keyed by Name in the JSON API (MEDIUM)
+
+**ExaBGP 5.x**: a received OPEN keyed its capabilities by code (`"1"`, `"65"`), a sent one by
+name, without the code.
+
+**ExaBGP 6.0.0**: both are keyed by name, and each capability carries its code as `code`:
+`"asn4": { "code": 65, "name": "asn4", "asn4": 65001 }`.
+
+**Who is affected**: API programs reading the capabilities of a received OPEN.
+
+**Migration required**: read `capabilities["asn4"]` rather than `capabilities["65"]`, or match
+on `code`. See [JSON API: What a Parser Has to Change](From-5.x-to-6.x#json-api-what-a-parser-has-to-change).
+
+#### 18. The `data` of a Received NOTIFICATION Is Its Data Field (LOW)
+
+**ExaBGP 5.x**: a display string, e.g. `Shutdown Communication: "..."`, for a received
+NOTIFICATION only.
+
+**ExaBGP 6.0.0**: the Data field in hex, as it always was for a NOTIFICATION ExaBGP sends, with
+`message` holding the same octets as text.
+
+**Who is affected**: API programs reading the text of a received NOTIFICATION from `data`.
+
+**Migration required**: read `message` instead. See
+[JSON API: What a Parser Has to Change](From-5.x-to-6.x#json-api-what-a-parser-has-to-change).
+
+#### 19. A Route from an EBGP Neighbour Must Start with Its AS (MEDIUM)
+
+**ExaBGP 5.x**: accepted whatever the first AS of the path.
+
+**ExaBGP 6.0.0**: a route whose AS_PATH does not start with the neighbour's AS is treated as
+withdrawn (RFC 4271 6.3, RFC 8955 6).
+
+**Who is affected**: the neighbour of a route server, which does not prepend its AS.
+
+**Migration required**: `enforce-first-as false;` on that neighbour. See
+[Routes from an EBGP Neighbour Must Start with Its AS](From-5.x-to-6.x#routes-from-an-ebgp-neighbour-must-start-with-its-as).
+
+#### 20. Attributes an EBGP Neighbour May Not Send Are Dropped (LOW)
+
+**ExaBGP 5.x**: LOCAL_PREF, ORIGINATOR_ID, CLUSTER_LIST and the Tunnel Encapsulation attribute
+from an EBGP neighbour were kept.
+
+**ExaBGP 6.0.0**: the first three are discarded (RFC 7606), the Tunnel Encapsulation attribute is
+filtered (RFC 9012 11) unless `tunnel-encapsulation accept;` is set on the neighbour.
+
+**Who is affected**: API programs reading those attributes on routes from an EBGP neighbour.
+
+**Migration required**: `tunnel-encapsulation accept;` for the Tunnel Encapsulation attribute;
+nothing can keep the other three. See
+[Attributes an EBGP Neighbour May Not Send](From-5.x-to-6.x#attributes-an-ebgp-neighbour-may-not-send).
+
+#### 21. Labelled Routes Carry One Label Unless the Peer Takes More (MEDIUM)
+
+**ExaBGP 5.x**: a route configured with a label stack was sent with the whole stack.
+
+**ExaBGP 6.0.0**: only the first label is sent, unless both ends sent the Multiple Labels
+Capability (RFC 8277), and never more than the peer said it can take.
+
+**Who is affected**: labelled unicast and VPN routes configured with more than one label.
+
+**Migration required**: `capability { multiple-labels N; }` where the peer supports RFC 8277.
+See [Labelled Routes Carry One Label Unless the Peer Takes More](From-5.x-to-6.x#labelled-routes-carry-one-label-unless-the-peer-takes-more).
+
+#### 22. FlowSpec: No Next Hop, and Rules Which Cannot Match (LOW)
+
+**ExaBGP 5.x**: a flow route was sent with a next hop, and one matching an ICMP type or code
+with a port was sent although no packet can match it.
+
+**ExaBGP 6.0.0**: the next hop length is 0 unless the route carries the draft-simpson
+redirect-to-next-hop community (RFC 8955 4), the flow label is always four octets
+(RFC 8956 3.7), and the ICMP and port rule is not announced, with a warning.
+
+**Who is affected**: rules which mix ICMP and ports, which never matched anything.
+
+**Migration required**: none; the warning names the rules to look at. See
+[FlowSpec: No Next Hop, and Rules Which Cannot Match](From-5.x-to-6.x#flowspec-no-next-hop-and-rules-which-cannot-match).
+
+#### 23. Routes Passed from One Neighbour to Another Honour Their Communities (LOW)
+
+**ExaBGP 5.x**: a route received from one peer and sent on to another ignored NO_EXPORT,
+NO_ADVERTISE and NO_EXPORT_SUBCONFED, kept its non-transitive extended communities and its
+ADD-PATH identifier.
+
+**ExaBGP 6.0.0**: it honours them (RFC 1997, RFC 4360) and is sent under an identifier of our
+own (RFC 7911). Routes from the configuration or the API are unchanged.
+
+**Who is affected**: setups passing received routes on to another neighbour.
+
+**Migration required**: none. See
+[Routes Passed from One Neighbour to Another](From-5.x-to-6.x#routes-passed-from-one-neighbour-to-another).
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:
@@ -385,8 +477,14 @@ While not breaking changes, 6.0.0 adds major features:
   issue #96. See [Confederations](Neighbor-Configuration#confederations-600)
 - ✅ **api.terminate** - now stops ExaBGP as soon as a process exits, not only when writing to
   it fails
-- ✅ **Two new JSON keys** - `link-local-next-hop` and `enlp-name`, both additive. Nothing was
-  renamed or retyped, so an existing parser keeps working
+- ✅ **Two new JSON keys** - `link-local-next-hop` and `enlp-name`, both additive
+- ✅ **Flow Validation** - `flow-validation enable;` holds back a flow route with no matching
+  unicast route (RFC 8955 6)
+- ✅ **Graceful Restart** - the routes of a peer whose session is lost stay in the adj-rib-in,
+  stale, until its End-of-RIB or its Restart Time (RFC 4724)
+- ✅ **Multiple Labels** - `capability { multiple-labels N; }` (RFC 8277)
+- ✅ **OPEN without capabilities** - a peer refusing our OPEN with 2/4 is sent one without
+  capabilities (RFC 5492 3)
 - ✅ **asyncio Event Loop** - the reactor runs on Python's asyncio, and an API callback can be a coroutine
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing
