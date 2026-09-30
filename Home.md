@@ -33,8 +33,8 @@ If you need FIB manipulation, consider alternatives like [BIRD](http://bird.netw
 
 ## Version Compatibility
 
-- **5.0 (stable):** The released version (5.0.9), installed by `pip`, `pipx` and most OS packages. SRv6, BGP-MUP, security fixes. Python 3.8+.
-- **`main` (development):** Will become 6.0, but it is not 6.0 yet and nothing is tagged. Work in progress towards the asyncio engine, interactive CLI, shell completion and health monitoring API. The full unit and functional test suites run on every commit. **Python 3.12+ required**. See [5.x to 6.0.0 Migration](From-5.x-to-6.x).
+- **5.0 (stable):** The released version (5.0.13), installed by `pip`, `pipx` and most OS packages. SRv6, BGP-MUP, security fixes. Python 3.8+.
+- **`main` (development):** Will become 6.0, but it is not 6.0 yet and nothing is tagged. Work in progress towards the asyncio engine, interactive CLI, shell completion and health monitoring API. The message code can also be compiled with mypyc for 1.4 to 2.1 times the speed, experimentally: see [Compiled Build](Compiled-Build). The full unit and functional test suites run on every commit. **Python 3.12+ required**. See [5.x to 6.0.0 Migration](From-5.x-to-6.x).
 - **4.x (End of Life):** Critical fixes only. Python 3.6+. See [4.x to 5.0.0 Migration Guide](From-4.x-to-5.x).
 
 Both 5.0 and `main` are supported. **If you have no preference, use 5.0** (`git checkout 5.0`, or `pip install exabgp`). Use `main` if you want the features being built for 6.0 and run Python 3.12 or later.
@@ -139,6 +139,7 @@ exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 10.0.0.1/32
 - **[Debugging](Debugging)** - Complete debugging and troubleshooting guide
 - **[Monitoring](Monitoring)** - Prometheus and Grafana integration
 - **[Performance Tuning](Performance-Tuning)** - Optimization guide
+- **[Compiled Build (mypyc)](Compiled-Build)** - Route processing 1.4 to 2.1 times as fast on `main`, experimental
 - **[Security Hardening](Security-Hardening)** - Production security best practices
 - **[Log Analysis](Log-Analysis)** - Log interpretation and analysis
 

@@ -76,6 +76,7 @@
 - [Debugging](Debugging)
 - [Monitoring](Monitoring)
 - [Performance Tuning](Performance-Tuning)
+- [Compiled Build (mypyc)](Compiled-Build)
 - [Security Hardening](Security-Hardening)
 - [Log Analysis](Log-Analysis)
 

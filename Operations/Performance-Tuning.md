@@ -422,6 +422,11 @@ done
 
 ## CPU Optimization
 
+On `main`, the message code and the RIB can be compiled with mypyc, which decodes,
+encodes and prints BGP messages between 1.4 and 2.1 times as fast from the same source.
+It is the largest single saving on route processing. See
+[Compiled Build (mypyc)](Compiled-Build).
+
 ### CPU Usage Patterns
 
 **What consumes CPU:**

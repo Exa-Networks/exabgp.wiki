@@ -116,7 +116,7 @@ cd exabgp
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 git tag -l                    # List available tags
-git checkout 4.2.21           # Checkout specific version
+git checkout 5.0.13           # Checkout specific version
 ```
 
 **Specific branch:**
@@ -125,6 +125,13 @@ git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 git checkout -b my-branch origin/some-feature-branch
 ```
+
+### Compiled Build (main only)
+
+From a checkout of `main`, `uv sync` then `./qa/bin/build_mypyc` compiles the message code
+and the RIB with mypyc into `build/mypyc`, for 1.4 to 2.1 times the speed on route
+processing. It needs a C compiler and the Python headers. See
+[Compiled Build (mypyc)](Compiled-Build).
 
 ### Install from Source (Development Mode)
 
@@ -193,8 +200,8 @@ sudo apt-get install -y \
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
 
-# Checkout specific version (example: 4.2.21)
-git checkout 4.2.21
+# Checkout specific version (example: 5.0.13)
+git checkout 5.0.13
 ```
 
 **Step 2: Retrieve Debian packaging files**
@@ -206,7 +213,7 @@ git checkout origin/debian/sid -- debian
 **Step 3: Update changelog**
 ```bash
 # Update version in changelog
-dch -v 4.2.21-1 "New upstream release"
+dch -v 5.0.13-1 "New upstream release"
 
 # Or manually edit
 editor debian/changelog
@@ -310,11 +317,11 @@ rpmbuild -ba python-exabgp.spec
 ```bash
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
-git checkout 4.2.21
+git checkout 5.0.13
 
 # Create tarball
-git archive --format=tar.gz --prefix=exabgp-4.2.21/ \
-    -o ~/rpmbuild/SOURCES/exabgp-4.2.21.tar.gz 4.2.21
+git archive --format=tar.gz --prefix=exabgp-5.0.13/ \
+    -o ~/rpmbuild/SOURCES/exabgp-5.0.13.tar.gz 5.0.13
 ```
 
 **Step 2: Create basic SPEC file**
@@ -325,7 +332,7 @@ cat > ~/rpmbuild/SPECS/exabgp.spec << 'EOF'
 %global srcname exabgp
 
 Name:           python-%{srcname}
-Version:        4.2.21
+Version:        5.0.13
 Release:        1%{?dist}
 Summary:        BGP route injector
 
@@ -365,7 +372,7 @@ install -D -m 644 etc/exabgp/exabgp.conf %{buildroot}%{_sysconfdir}/exabgp/exabg
 %config(noreplace) %{_sysconfdir}/exabgp/
 
 %changelog
-* $(date +"%a %b %d %Y") Your Name <your@email.com> - 4.2.21-1
+* $(date +"%a %b %d %Y") Your Name <your@email.com> - 5.0.13-1
 - New upstream release
 EOF
 ```
@@ -546,8 +553,8 @@ sudo setcap cap_net_bind_service=+ep $(which exabgp)
 **Solution**:
 ```bash
 # Create .orig tarball
-git archive --format=tar.gz --prefix=exabgp-4.2.21/ \
-    -o ../exabgp_4.2.21.orig.tar.gz 4.2.21
+git archive --format=tar.gz --prefix=exabgp-5.0.13/ \
+    -o ../exabgp_5.0.13.orig.tar.gz 5.0.13
 
 # Then run debuild again
 debuild -us -uc
