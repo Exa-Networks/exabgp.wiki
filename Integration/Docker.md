@@ -31,26 +31,23 @@ ExaBGP runs excellently in Docker containers, providing isolated, reproducible d
 
 ## Official Docker Images
 
-### Docker Hub
-
-```bash
-# Pull latest version
-docker pull exabgp/exabgp:latest
-
-# Pull specific version
-docker pull exabgp/exabgp:5.0.0
-
-# Available tags
-docker pull exabgp/exabgp:main      # Development version
-docker pull exabgp/exabgp:4.2       # Maintenance 4.x branch
-```
-
 ### GitHub Container Registry
 
+The images are published on the GitHub Container Registry, not on Docker Hub.
+
 ```bash
-# Alternative source
+# The latest release, 5.0.13
+docker pull ghcr.io/exa-networks/exabgp:5.0.13
+
+# The same image, and whichever 5.0 release comes next
+docker pull ghcr.io/exa-networks/exabgp:5.0
+
+# The latest tag
 docker pull ghcr.io/exa-networks/exabgp:latest
 ```
+
+The 5.0 releases have their own tags. There is no image for 4.x or for the `main` branch;
+build one from the repository for those.
 
 ### Image Details
 
@@ -86,7 +83,7 @@ docker run -d \
     --name exabgp \
     --network host \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    exabgp/exabgp:latest \
+    ghcr.io/exa-networks/exabgp:latest \
     /etc/exabgp/exabgp.conf
 ```
 
@@ -120,7 +117,7 @@ docker run -d \
     --network host \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
     -v $(pwd)/health_check.py:/usr/local/bin/health_check.py:ro \
-    exabgp/exabgp:latest \
+    ghcr.io/exa-networks/exabgp:latest \
     /etc/exabgp/exabgp.conf
 ```
 
@@ -129,7 +126,7 @@ docker run -d \
 ### Basic Dockerfile
 
 ```dockerfile
-FROM exabgp/exabgp:latest
+FROM ghcr.io/exa-networks/exabgp:latest
 
 # Add custom health check scripts
 COPY health_checks/ /opt/exabgp/health_checks/
@@ -221,7 +218,7 @@ version: '3.8'
 
 services:
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     container_name: exabgp
     network_mode: host
     restart: unless-stopped
@@ -255,7 +252,7 @@ version: '3.8'
 services:
   # ExaBGP Node 1
   exabgp-node1:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     hostname: exabgp-node1
     network_mode: host
     restart: unless-stopped
@@ -274,7 +271,7 @@ services:
 
   # ExaBGP Node 2
   exabgp-node2:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     hostname: exabgp-node2
     network_mode: host
     restart: unless-stopped
@@ -314,7 +311,7 @@ version: '3.8'
 
 services:
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     network_mode: host
     restart: unless-stopped
     volumes:
@@ -375,7 +372,7 @@ Mount configuration as read-only:
 ```bash
 docker run -d \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 ### Scripts Directory
@@ -386,7 +383,7 @@ Mount scripts directory with execute permissions:
 docker run -d \
     -v $(pwd)/scripts:/opt/scripts:ro \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 Ensure scripts are executable:
@@ -403,7 +400,7 @@ Persist logs using named volume:
 docker run -d \
     -v exabgp-logs:/var/log/exabgp \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 View logs:
@@ -420,7 +417,7 @@ For interactive control:
 docker run -d \
     -v $(pwd)/run:/run/exabgp \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 Send commands:
@@ -444,7 +441,7 @@ services:
       - exabgp
 
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     hostname: app-bgp
     ports:
       - "179:179"  # BGP port
@@ -464,7 +461,7 @@ Multiple containers sharing network:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     network_mode: host
     volumes:
       - ./exabgp.conf:/etc/exabgp/exabgp.conf:ro
@@ -483,7 +480,7 @@ services:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     environment:
       - SERVICE_NAME=web
       - SERVICE_IP=203.0.113.1
@@ -513,7 +510,7 @@ services:
 
   # ExaBGP FlowSpec announcer
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     network_mode: host
     volumes:
       - ./flowspec.conf:/etc/exabgp/exabgp.conf:ro
@@ -553,7 +550,7 @@ spec:
       hostNetwork: true
       containers:
       - name: exabgp
-        image: exabgp/exabgp:latest
+        image: ghcr.io/exa-networks/exabgp:latest
         args: ["/etc/exabgp/exabgp.conf"]
         volumeMounts:
         - name: config
@@ -646,7 +643,7 @@ while True:
 **Recommended** for BGP (needs direct access to network):
 
 ```bash
-docker run -d --network host exabgp/exabgp:latest
+docker run -d --network host ghcr.io/exa-networks/exabgp:latest
 ```
 
 **Advantages:**
@@ -668,7 +665,7 @@ For development/testing only:
 docker run -d \
     -p 179:179 \
     --network bridge \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 **Not recommended for production** - BGP requires proper network access.
@@ -683,7 +680,7 @@ docker network create --driver bridge bgp-network
 docker run -d \
     --network bgp-network \
     --name exabgp \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 ### Macvlan (Advanced)
@@ -703,7 +700,7 @@ docker run -d \
     --network bgp-macvlan \
     --ip 192.168.1.10 \
     --name exabgp1 \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 ## Troubleshooting
@@ -748,7 +745,7 @@ Validate configuration:
 # Check configuration syntax
 docker run --rm \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    exabgp/exabgp:latest \
+    ghcr.io/exa-networks/exabgp:latest \
     configuration validate /etc/exabgp/exabgp.conf
 ```
 
@@ -779,7 +776,7 @@ Or use environment variable:
 ```bash
 docker run -d \
     -e EXABGP_LOG_LEVEL=DEBUG \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 ### Performance Issues
@@ -794,7 +791,7 @@ docker stats exabgp
 docker run -d \
     --memory="512m" \
     --cpus="1.0" \
-    exabgp/exabgp:latest
+    ghcr.io/exa-networks/exabgp:latest
 ```
 
 ## Production Best Practices
@@ -803,10 +800,10 @@ docker run -d \
 
 ```yaml
 # Good
-image: exabgp/exabgp:5.0.0
+image: ghcr.io/exa-networks/exabgp:5.0.13
 
 # Avoid
-image: exabgp/exabgp:latest
+image: ghcr.io/exa-networks/exabgp:latest
 ```
 
 ### 2. Read-Only Root Filesystem
@@ -814,7 +811,7 @@ image: exabgp/exabgp:latest
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     read_only: true
     tmpfs:
       - /tmp
@@ -826,7 +823,7 @@ services:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     deploy:
       resources:
         limits:
@@ -842,7 +839,7 @@ services:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     restart: unless-stopped
 ```
 
@@ -851,7 +848,7 @@ services:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     logging:
       driver: "json-file"
       options:
@@ -864,7 +861,7 @@ services:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -893,7 +890,7 @@ git/
 ```yaml
 services:
   exabgp-test:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     profiles: ["test"]
     command: configuration validate /etc/exabgp/exabgp.conf
     volumes:
@@ -913,7 +910,7 @@ Expose metrics:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     labels:
       - "prometheus.scrape=true"
       - "prometheus.port=9576"
@@ -937,7 +934,7 @@ version: '3.8'
 
 services:
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     container_name: exabgp-prod
     hostname: bgp-node1
     network_mode: host

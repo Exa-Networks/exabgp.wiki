@@ -1442,7 +1442,7 @@ systemctl stop exabgp
 cp /etc/exabgp/exabgp.conf.5.x.bak /etc/exabgp/exabgp.conf
 
 # 3. Reinstall 5.x
-pip install exabgp==5.0.0
+pip install exabgp==5.0.13
 
 # 4. Restart ExaBGP
 systemctl start exabgp

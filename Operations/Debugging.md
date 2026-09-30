@@ -1010,7 +1010,7 @@ show route 100.10.0.100 detail
 
 ```markdown
 ## Environment
-- ExaBGP version: 4.2.25
+- ExaBGP version: 5.0.13
 - Python version: 3.9.2
 - OS: Ubuntu 20.04
 

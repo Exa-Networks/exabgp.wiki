@@ -181,7 +181,7 @@ exabgp /etc/exabgp/exabgp.conf
 
 ```
 INFO:     Welcome to ExaBGP
-INFO:     Performing reload of exabgp 4.2.25
+INFO:     Performing reload of exabgp 5.0.13
 INFO:     New neighbor 192.168.1.1 (local AS 65001, peer AS 65000)
 INFO:     BGP session established with 192.168.1.1
 INFO:     Announced route 100.10.0.0/24 next-hop 192.168.1.2
@@ -877,14 +877,14 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 ### Which Version Should You Use?
 
-**ExaBGP 5.0.0 (LTS - Recommended)**
-- ✅ Latest LTS release (November 2025)
+**ExaBGP 5.0 (LTS - Recommended, currently 5.0.13)**
+- ✅ Latest LTS series (5.0.0 released November 2025)
 - ✅ All newest features (SRv6, BGP-MUP, etc.)
 - ✅ Security fixes (TOCTOU vulnerability)
 - ✅ Python 3.8-3.13 support
 - ✅ Recommended for all new deployments
 - ⚠️ **Breaking changes from 4.x** - See [migration guide](From-4.x-to-5.x)
-- ✅ This documentation covers 5.0.0
+- ✅ This documentation covers 5.0
 
 **ExaBGP 4.2.x (Previous Stable)**
 - ✅ Production-proven
@@ -1027,7 +1027,7 @@ exabgp version
 
 Output:
 ```
-ExaBGP : 4.2.25
+ExaBGP : 5.0.13
 Python : 3.9.16
 ```
 

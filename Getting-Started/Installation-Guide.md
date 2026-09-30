@@ -244,13 +244,13 @@ Official Docker images for containerized deployments via GitHub Container Regist
 docker pull ghcr.io/exa-networks/exabgp:latest
 
 # ExaBGP 5.x - Stable LTS
-docker pull ghcr.io/exa-networks/exabgp:5.0.0
+docker pull ghcr.io/exa-networks/exabgp:5.0.13
 ```
 
 **Specific version:**
 ```bash
-docker pull ghcr.io/exa-networks/exabgp:5.0.0
-docker pull ghcr.io/exa-networks/exabgp:4.2.25
+docker pull ghcr.io/exa-networks/exabgp:5.0.13
+docker pull ghcr.io/exa-networks/exabgp:5.0      # follows each 5.0 release
 ```
 
 #### Run Container

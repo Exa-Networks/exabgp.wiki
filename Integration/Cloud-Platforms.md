@@ -212,7 +212,7 @@ Deploy ExaBGP in ECS:
   "containerDefinitions": [
     {
       "name": "exabgp",
-      "image": "exabgp/exabgp:5.0.0",
+      "image": "ghcr.io/exa-networks/exabgp:5.0.13",
       "essential": true,
       "command": ["/etc/exabgp/exabgp.conf"],
       "mountPoints": [
@@ -692,7 +692,7 @@ spec:
       hostNetwork: true
       containers:
       - name: exabgp
-        image: exabgp/exabgp:5.0.0
+        image: ghcr.io/exa-networks/exabgp:5.0.13
         args: ["/etc/exabgp/exabgp.conf"]
         volumeMounts:
         - name: config

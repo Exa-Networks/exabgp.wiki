@@ -651,12 +651,12 @@ If found, update to supported alternatives.
 
 ```bash
 # From PyPI
-pip install --upgrade exabgp==5.0.0
+pip install --upgrade exabgp==5.0.13
 
 # Or from source
 git clone https://github.com/Exa-Networks/exabgp.git
 cd exabgp
-git checkout 5.0.0
+git checkout 5.0.13
 pip install .
 ```
 
@@ -736,7 +736,7 @@ systemctl stop exabgp
 cp /etc/exabgp/exabgp.conf.4.x.bak /etc/exabgp/exabgp.conf
 
 # 3. Reinstall 4.x
-pip install exabgp==4.2.22
+pip install exabgp==4.2.25
 
 # 4. Restart ExaBGP
 systemctl start exabgp
@@ -765,7 +765,7 @@ SyntaxError: invalid syntax
 # Upgrade Python to 3.8+
 # Ubuntu/Debian:
 sudo apt install python3.9
-pip3.9 install exabgp==5.0.0
+pip3.9 install exabgp==5.0.13
 ```
 
 <!-- verified: src/exabgp/bgp/message/update/attribute/aspath.py json() returns dict with element/value -->

@@ -133,7 +133,7 @@ spec:
 
       containers:
       - name: exabgp
-        image: exabgp/exabgp:5.0.0
+        image: ghcr.io/exa-networks/exabgp:5.0.13
         args:
           - /etc/exabgp/exabgp.conf
 
@@ -255,7 +255,7 @@ spec:
 
       containers:
       - name: exabgp
-        image: exabgp/exabgp:5.0.0
+        image: ghcr.io/exa-networks/exabgp:5.0.13
         args: ["/etc/exabgp/exabgp.conf"]
 
         env:
@@ -624,7 +624,7 @@ spec:
       serviceAccountName: exabgp
       containers:
       - name: exabgp
-        image: exabgp/exabgp:5.0.0
+        image: ghcr.io/exa-networks/exabgp:5.0.13
         args: ["/etc/exabgp/exabgp.conf"]
         env:
         - name: NODE_NAME
@@ -763,7 +763,7 @@ spec:
           value: "5000"
 
       - name: exabgp
-        image: exabgp/exabgp:5.0.0
+        image: ghcr.io/exa-networks/exabgp:5.0.13
         args: ["/etc/exabgp/flowspec.conf"]
         volumeMounts:
         - name: config

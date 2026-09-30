@@ -409,7 +409,7 @@ docker run -d \
 # docker-compose.yml
 services:
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     network_mode: host
     volumes:
       - ./exabgp.conf:/etc/exabgp/exabgp.conf:ro
@@ -817,7 +817,7 @@ version: '3.8'
 services:
   # ExaBGP
   exabgp:
-    image: exabgp/exabgp:5.0.0
+    image: ghcr.io/exa-networks/exabgp:5.0.13
     network_mode: host
     volumes:
       - ./config/exabgp.conf:/etc/exabgp/exabgp.conf:ro

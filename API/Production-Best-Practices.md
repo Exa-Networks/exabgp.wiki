@@ -1157,7 +1157,7 @@ fi
   become: yes
 
   vars:
-    exabgp_version: "4.2.25"
+    exabgp_version: "5.0.13"
     service_ip: "100.10.0.100"
     peer_ip: "192.168.1.1"
     local_as: 65001

@@ -404,7 +404,7 @@ Environment variables are particularly useful in Docker/Kubernetes deployments:
 ```yaml
 services:
   exabgp:
-    image: exabgp/exabgp:latest
+    image: ghcr.io/exa-networks/exabgp:latest
     environment:
       - exabgp.daemon.daemonize=false
       - exabgp.log.level=INFO
