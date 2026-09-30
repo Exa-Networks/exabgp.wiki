@@ -20,6 +20,8 @@
 - [Verification](#verification)
 - [Configuration File Locations](#configuration-file-locations)
 - [Troubleshooting](#troubleshooting)
+- [Upgrading](#upgrading)
+- [Uninstallation](#uninstallation)
 - [Next Steps](#next-steps)
 
 ---
@@ -77,7 +79,7 @@ Install for current user only (no sudo):
 pip install --user exabgp
 ```
 
-The binary will be in `~/.local/bin/exabgp` — ensure this is in your PATH:
+The binary will be in `~/.local/bin/exabgp`: ensure this is in your PATH:
 ```bash
 export PATH=$PATH:~/.local/bin
 ```
@@ -90,7 +92,7 @@ For development, testing, or running the latest unreleased features.
 
 > 📚 **Comprehensive Guide**: See [Building From Source](Building-From-Source) for complete instructions on building ExaBGP from source, creating Debian/RPM packages, and development workflow.
 
-#### Quick Start — Clone and Install
+#### Quick Start: Clone and Install
 
 ```bash
 git clone https://github.com/Exa-Networks/exabgp.git
@@ -128,9 +130,72 @@ cd exabgp
 ./sbin/exabgp --help
 ```
 
+`git clone` gives you `main`, the development branch which will become 6.0 (Python 3.12+).
+To switch between branches, or to check out a specific release:
+
+```bash
+git checkout 5.0      # Stable branch (Python 3.8+)
+git checkout main     # Development branch (future 6.0)
+git checkout 5.0.13   # Specific release tag
+./sbin/exabgp version
+```
+
+The healthcheck program can be run from the checkout in any of these ways:
+
+```bash
+./sbin/exabgp healthcheck --help
+env PYTHONPATH=./src python3 -m exabgp healthcheck --help
+./bin/healthcheck --help
+```
+
+Should you encounter an issue, we will ask you to install the latest code from git, so it
+is worth knowing how to do it even if you use a package.
+
+#### Zipapp (Self-Contained Executable)
+
+From the source folder, you can create a self-contained executable which only requires an
+installed python3 interpreter:
+
+```bash
+git clone https://github.com/Exa-Networks/exabgp.git
+cd exabgp
+./release binary /usr/local/sbin/exabgp
+/usr/local/sbin/exabgp version
+```
+
+`./release binary` is a helper which creates a python3 zipapp. The same can be done by
+hand:
+
+```bash
+python3 -m zipapp -o /usr/local/sbin/exabgp -m exabgp.application.main:main -p "/usr/bin/env python3" src
+/usr/local/sbin/exabgp version
+```
+
+#### GitHub Release Archive
+
+Releases can also be downloaded from GitHub and run from the extracted folder:
+
+```bash
+curl -L https://github.com/Exa-Networks/exabgp/archive/5.0.13.tar.gz | tar zx
+cd exabgp-5.0.13
+./sbin/exabgp version
+./sbin/exabgp --help
+```
+
 ---
 
 ### Package Managers
+
+ExaBGP is packaged for many systems, among them
+[Debian](https://packages.debian.org/search?keywords=exabgp),
+[Ubuntu](https://packages.ubuntu.com/search?keywords=exabgp),
+[ArchLinux](https://aur.archlinux.org/packages/exabgp),
+[Gentoo](https://packages.gentoo.org/packages/net-misc/exabgp),
+[FreeBSD](https://www.freshports.org/net/exabgp/) and
+[macOS (MacPorts)](https://ports.macports.org/port/exabgp/).
+Many distributions ship an older release, but on the plus side the packaged version is
+integrated with systemd. Use whichever you prefer, but should you encounter an issue, we
+will ask you to reproduce it with the latest code from git.
 
 #### Debian/Ubuntu
 
@@ -291,6 +356,23 @@ Run:
 ```bash
 docker-compose up -d
 ```
+
+#### Build Your Own Image
+
+Official images are published on
+[GitHub](https://github.com/Exa-Networks/exabgp/pkgs/container/exabgp), but you can also
+build one from the repository:
+
+```bash
+git clone https://github.com/Exa-Networks/exabgp exabgp-git
+cd exabgp-git
+docker build -t exabgp ./
+docker run -p 179:1790 --mount type=bind,source=`pwd`/etc/exabgp,target=/etc/exabgp -it exabgp -v /etc/exabgp/parse-simple-v4.conf
+```
+
+You can add your configuration file to the image and/or use the container like the
+exabgp binary. `Dockerfile.remote` builds an image by installing ExaBGP with pip from
+GitHub, and does not need any other file from the repository.
 
 ---
 
@@ -768,6 +850,28 @@ sudo setcap 'cap_net_bind_service=+ep' $(which exabgp)
 ```
 
 This allows exabgp binary to bind to privileged ports without running as root.
+
+---
+
+## Upgrading
+
+ExaBGP is self-contained and easy to upgrade or downgrade:
+
+- for a release downloaded from GitHub, replace the extracted folder
+- for a git checkout, run `git pull` in the repository folder
+- for a pip installation, run `pip install -U exabgp` (or `pipx upgrade exabgp`)
+- for Debian/Ubuntu, run `apt update; apt upgrade exabgp`
+
+Read the [CHANGELOG](https://github.com/Exa-Networks/exabgp/blob/main/doc/CHANGELOG.rst)
+and check your setup after any upgrade. Moving from 5.0 to `main` has its own guide:
+[From 5.x to 6.x](From-5.x-to-6.x).
+
+### Running Several Versions Side by Side
+
+Several versions can be used at the same time without conflict when ExaBGP is run from
+extracted archives, containers and/or local git checkouts. On `main`, `exabgp version`
+prints the location of the installation which is running, so you can check which one you
+are using.
 
 ---
 

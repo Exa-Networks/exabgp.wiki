@@ -223,6 +223,8 @@ are named. Read
 for a per-sentence answer to "does ExaBGP do X", and
 [RFC Information](RFC-Information) for the full list of documents and where each one lives in
 the source.
+The ledger is a concept taken from [Ze](https://github.com/ze-software/ze), the successor of ExaBGP, and backported
+here in a simpler form.
 
 ---
 

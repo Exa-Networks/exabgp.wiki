@@ -584,6 +584,24 @@ env exabgp.tcp.bind='' exabgp decode -c /etc/exabgp/exabgp.conf \
   FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:003C:02:0000001C4001010040020040030465016501800404000000C840050400000064000000002001010101
 ```
 
+The message is printed as JSON, with the neighbour taken from the configuration, and the
+attributes and NLRI under `message.update`.
+
+---
+
+### Developer Debug Options
+
+These options are unsupported and exist to help with development:
+
+```bash
+exabgp.debug.configuration  # Trace configuration parsing errors with pdb
+exabgp.debug.pdb            # Start the python debugger on runtime errors
+                            # (be ready to use `killall python` for orphaned processes)
+exabgp.debug.route          # Similar to using decode, but using the environment
+```
+
+Pass them on the command line, for example `env exabgp.debug.pdb=true exabgp /etc/exabgp/exabgp.conf`.
+
 ---
 
 ## Logging

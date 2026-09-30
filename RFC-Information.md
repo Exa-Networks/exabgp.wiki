@@ -27,6 +27,9 @@ This document lists all RFC (Request for Comments) specifications implemented in
 [doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md)
 instead, and where the two disagree, believe that one.**
 
+The ledger is a concept taken from [Ze](https://github.com/ze-software/ze), the successor of ExaBGP, and backported
+here in a simpler form.
+
 "ExaBGP implements RFC 4271" is a claim about a few hundred separate sentences, and a
 passing test suite says nothing about which of them are covered. So the repository now
 carries `qa/rfc/`: one entry per normative sentence of an RFC, quoted verbatim, with its

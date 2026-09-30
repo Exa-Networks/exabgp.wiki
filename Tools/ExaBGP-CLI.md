@@ -176,6 +176,9 @@ env exabgp.daemon.user='' exabgp /etc/exabgp/exabgp.conf
 
 ExaBGP 6.0.0 introduces dynamic shell completion for Bash, Zsh, and Fish shells.
 
+The feature is new and has not been extensively tested yet. Feedback and bug reports are
+welcome.
+
 ### Installation
 
 ```bash
@@ -186,18 +189,33 @@ exabgp shell install
 exabgp shell install bash
 exabgp shell install zsh
 exabgp shell install fish
+
+# Uninstall (auto-detects the shell, or name it)
+exabgp shell uninstall
+exabgp shell uninstall bash
 ```
 
+The completion script is generated when you run the command and installed in your user's
+completion directory (for Bash, `~/.local/share/bash-completion/completions/`).
+
 ### Manual Installation
+
+`exabgp shell completion <shell>` writes the script to stdout, for you to install it
+yourself:
 
 ```bash
 # Bash
 exabgp shell completion bash > ~/.local/share/bash-completion/completions/exabgp
+source ~/.local/share/bash-completion/completions/exabgp
 
 # Zsh
+mkdir -p ~/.zsh/completions
 exabgp shell completion zsh > ~/.zsh/completions/_exabgp
+echo 'fpath=(~/.zsh/completions $fpath)' >> ~/.zshrc
+autoload -Uz compinit && compinit
 
 # Fish
+mkdir -p ~/.config/fish/completions
 exabgp shell completion fish > ~/.config/fish/completions/exabgp.fish
 ```
 

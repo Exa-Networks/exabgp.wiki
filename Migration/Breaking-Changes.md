@@ -42,7 +42,7 @@ A **breaking change** is a modification that requires users to update their:
 
 ### ⚠️ Breaking Changes in 6.0.0
 
-ExaBGP 6.0.0 moves its event loop onto Python's asyncio and requires Python 3.12+.
+ExaBGP 6.0.0 requires Python 3.12+. Its event loop now runs on Python's asyncio, which is not a breaking change: nothing changes for a user.
 
 #### 1. Python Version Requirements (CRITICAL)
 
@@ -58,22 +58,7 @@ ExaBGP 6.0.0 moves its event loop onto Python's asyncio and requires Python 3.12
 
 **Migration required**: Upgrade Python before upgrading ExaBGP
 
-#### 2. The Event Loop Runs on asyncio (LOW IMPACT)
-
-ExaBGP has always been asynchronous: one process, one event loop, every peer and API process.
-
-**ExaBGP 5.x**:
-- ExaBGP's own event loop, on `select.poll()` driving generators
-
-**ExaBGP 6.0.0**:
-- The same reactor on Python's `asyncio`, with no setting to return to the old loop
-- Generator callbacks still work inside it, and a callback can also be a coroutine
-
-**Who is affected**: All users (most won't notice any difference)
-
-**Migration required**: Test workloads. Generator-based callbacks continue to work unchanged.
-
-#### 3. BGP-LS JSON API Changes (HIGH IMPACT)
+#### 2. BGP-LS JSON API Changes (HIGH IMPACT)
 
 ##### IP Reachability TLV
 
@@ -127,7 +112,7 @@ ExaBGP has always been asynchronous: one process, one event loop, every peer and
 
 **Migration required**: Update field names in parsers
 
-#### 4. OTC Configuration Options Removed (CRITICAL)
+#### 3. OTC Configuration Options Removed (CRITICAL)
 
 **ExaBGP 5.x**:
 ```ini
@@ -152,7 +137,7 @@ will not start.
 **Migration required**: `grep -rn otc /etc/exabgp/` and delete the matching lines. See
 [5.x → 6.0.0 Migration](From-5.x-to-6.x#only-to-customer-otc-options-removed).
 
-#### 5. Wire Format and NOTIFICATION Subcodes (MEDIUM)
+#### 4. Wire Format and NOTIFICATION Subcodes (MEDIUM)
 
 Behavioural rather than a syntax change, but it alters the bytes an unchanged peer receives.
 MP_REACH_NLRI is now the first path attribute, an announce and a withdrawal of the same
@@ -164,7 +149,7 @@ per capability, and four NOTIFICATION subcodes were corrected.
 **Migration required**: none otherwise. See
 [What Changes on the Wire](From-5.x-to-6.x#what-changes-on-the-wire).
 
-#### 6. ttl-security Enforces the IPv4 Inbound Check (MEDIUM)
+#### 5. ttl-security Enforces the IPv4 Inbound Check (MEDIUM)
 
 `incoming-ttl` did not install the IPv4 inbound TTL check on any platform before 6.0.0, and
 said nothing about it, so an operator who configured GTSM got a session, no warning and no
@@ -177,7 +162,7 @@ minimum allows will now fail to establish where it used to work.
 **Migration required**: verify the minimum is reachable. See
 [ttl-security Now Actually Runs on IPv4](From-5.x-to-6.x#ttl-security-now-actually-runs-on-ipv4).
 
-#### 7. FlowSpec Rules Mixing IPv4 and IPv6 Prefixes Are Refused (HIGH)
+#### 6. FlowSpec Rules Mixing IPv4 and IPv6 Prefixes Are Refused (HIGH)
 
 **ExaBGP 5.x**:
 ```
@@ -213,7 +198,7 @@ the answer to its announce will not notice the rule is missing.
 **Migration required**: split the rule in two, one per family. See
 [FlowSpec Rules Match One Address Family](From-5.x-to-6.x#flowspec-rules-match-one-address-family).
 
-#### 8. FlowSpec IPv6 Redirect Text and Encoding (LOW)
+#### 7. FlowSpec IPv6 Redirect Text and Encoding (LOW)
 
 `redirect [2001:db8::1]:100;`, the IPv6 route-target redirect of RFC 8956 section 6.1, could not
 be configured before 6.0.0, and the code behind it encoded the wrong type (0x0002 instead of
@@ -231,7 +216,7 @@ where it used to be empty.
 **Migration required**: expect the address in brackets. See
 [IPv6 FlowSpec Redirect](From-5.x-to-6.x#ipv6-flowspec-redirect).
 
-#### 9. Route Targets with a Four Octet AS (MEDIUM)
+#### 8. Route Targets with a Four Octet AS (MEDIUM)
 
 **ExaBGP 5.x**: `extended-community target:4200000000:100` was encoded as an IPv4 address
 specific community (type 0x01), so the peer received the address `250.86.234.0`.
@@ -247,7 +232,7 @@ target on the wire changes, so a peer importing by the old, wrong, value stops m
 **Migration required**: check the import policy on the receiving side matches the route target
 you meant. See [Route Targets with a Four Octet AS](From-5.x-to-6.x#route-targets-with-a-four-octet-as).
 
-#### 10. FlowSpec Redirect and Copy to an IP Address (MEDIUM)
+#### 9. FlowSpec Redirect and Copy to an IP Address (MEDIUM)
 
 **ExaBGP 5.x**: `redirect <ip>` and `copy <ip>` used the Simpson draft: the address went in the
 MP_REACH_NLRI next hop, with a flag community, against RFC 8955 section 4's "the Length of the
@@ -266,7 +251,7 @@ understands the Simpson draft.
 not, write `redirect-simpson <ip>` or `copy-simpson <ip>` for it. See
 [FlowSpec Redirect to an IP Address](From-5.x-to-6.x#flowspec-redirect-to-an-ip-address).
 
-#### 11. teardown Takes a Code and a Subcode (LOW)
+#### 10. teardown Takes a Code and a Subcode (LOW)
 
 **ExaBGP 5.x**: the documentation said the number was the error code, but the code sent Cease with
 the number as the subcode, so `teardown 6` sent Cease / Other Configuration Change. `teardown`
@@ -294,7 +279,7 @@ teardown 3 1                                    # UPDATE Message Error / Malform
 **Migration required**: none. See
 [teardown Takes a Code and a Subcode](From-5.x-to-6.x#teardown-takes-a-code-and-a-subcode).
 
-#### 12. NOTIFICATIONs ExaBGP Sends (MEDIUM)
+#### 11. NOTIFICATIONs ExaBGP Sends (MEDIUM)
 
 Behavioural, on top of the four subcodes in item 5:
 
@@ -318,7 +303,7 @@ peer or in ExaBGP's own log and API output.
 **Migration required**: update those patterns. See
 [NOTIFICATIONs and Route Refresh](From-5.x-to-6.x#notifications-and-route-refresh).
 
-#### 13. Only prefix-limit May Follow a Family (LOW)
+#### 12. Only prefix-limit May Follow a Family (LOW)
 
 **ExaBGP 5.x**: a family line accepted anything after the SAFI and ignored it.
 
@@ -330,7 +315,7 @@ error.
 **Migration required**: run `exabgp configuration validate` and delete the extra words. See
 [Only prefix-limit May Follow a Family](From-5.x-to-6.x#only-prefix-limit-may-follow-a-family).
 
-#### 14. Routes of a Process Which Exits Are Withdrawn (MEDIUM)
+#### 13. Routes of a Process Which Exits Are Withdrawn (MEDIUM)
 
 **ExaBGP 5.x**: the routes a process announced stayed announced after it exited.
 
@@ -343,7 +328,7 @@ must survive a respawn.
 **Migration required**: add `on-exit keep;` to that process. See
 [Routes of a Process Which Exits Are Withdrawn](From-5.x-to-6.x#routes-of-a-process-which-exits-are-withdrawn).
 
-#### 15. AS_SET and AS_CONFED_SET Are Treated as Withdrawn (MEDIUM)
+#### 14. AS_SET and AS_CONFED_SET Are Treated as Withdrawn (MEDIUM)
 
 **ExaBGP 5.x**: a route received with either was passed on as an announcement.
 
@@ -354,7 +339,7 @@ must survive a respawn.
 **Migration required**: add `as-set accept;` to the neighbor. See
 [AS_SET and AS_CONFED_SET Are Treated as Withdrawn](From-5.x-to-6.x#as_set-and-as_confed_set-are-treated-as-withdrawn).
 
-#### 16. AS Paths Print the Way the Configuration Writes Them (LOW)
+#### 15. AS Paths Print the Way the Configuration Writes Them (LOW)
 
 **ExaBGP 5.x**: a sequence printed in `( )` and a set in `[ ]`, swapped when read back.
 
@@ -366,7 +351,7 @@ must survive a respawn.
 **Migration required**: swap the brackets in the parser. See
 [AS Paths Print the Way the Configuration Writes Them](From-5.x-to-6.x#as-paths-print-the-way-the-configuration-writes-them).
 
-#### 17. The Capabilities of an OPEN Are Keyed by Name in the JSON API (MEDIUM)
+#### 16. The Capabilities of an OPEN Are Keyed by Name in the JSON API (MEDIUM)
 
 **ExaBGP 5.x**: a received OPEN keyed its capabilities by code (`"1"`, `"65"`), a sent one by
 name, without the code.
@@ -379,7 +364,7 @@ name, without the code.
 **Migration required**: read `capabilities["asn4"]` rather than `capabilities["65"]`, or match
 on `code`. See [JSON API: What a Parser Has to Change](From-5.x-to-6.x#json-api-what-a-parser-has-to-change).
 
-#### 18. The `data` of a Received NOTIFICATION Is Its Data Field (LOW)
+#### 17. The `data` of a Received NOTIFICATION Is Its Data Field (LOW)
 
 **ExaBGP 5.x**: a display string, e.g. `Shutdown Communication: "..."`, for a received
 NOTIFICATION only.
@@ -392,7 +377,7 @@ NOTIFICATION only.
 **Migration required**: read `message` instead. See
 [JSON API: What a Parser Has to Change](From-5.x-to-6.x#json-api-what-a-parser-has-to-change).
 
-#### 19. A Route from an EBGP Neighbour Must Start with Its AS (MEDIUM)
+#### 18. A Route from an EBGP Neighbour Must Start with Its AS (MEDIUM)
 
 **ExaBGP 5.x**: accepted whatever the first AS of the path.
 
@@ -404,7 +389,7 @@ withdrawn (RFC 4271 6.3, RFC 8955 6).
 **Migration required**: `enforce-first-as false;` on that neighbour. See
 [Routes from an EBGP Neighbour Must Start with Its AS](From-5.x-to-6.x#routes-from-an-ebgp-neighbour-must-start-with-its-as).
 
-#### 20. Attributes an EBGP Neighbour May Not Send Are Dropped (LOW)
+#### 19. Attributes an EBGP Neighbour May Not Send Are Dropped (LOW)
 
 **ExaBGP 5.x**: LOCAL_PREF, ORIGINATOR_ID, CLUSTER_LIST and the Tunnel Encapsulation attribute
 from an EBGP neighbour were kept.
@@ -418,7 +403,7 @@ filtered (RFC 9012 11) unless `tunnel-encapsulation accept;` is set on the neigh
 nothing can keep the other three. See
 [Attributes an EBGP Neighbour May Not Send](From-5.x-to-6.x#attributes-an-ebgp-neighbour-may-not-send).
 
-#### 21. Labelled Routes Carry One Label Unless the Peer Takes More (MEDIUM)
+#### 20. Labelled Routes Carry One Label Unless the Peer Takes More (MEDIUM)
 
 **ExaBGP 5.x**: a route configured with a label stack was sent with the whole stack.
 
@@ -430,7 +415,7 @@ Capability (RFC 8277), and never more than the peer said it can take.
 **Migration required**: `capability { multiple-labels N; }` where the peer supports RFC 8277.
 See [Labelled Routes Carry One Label Unless the Peer Takes More](From-5.x-to-6.x#labelled-routes-carry-one-label-unless-the-peer-takes-more).
 
-#### 22. FlowSpec: No Next Hop, and Rules Which Cannot Match (LOW)
+#### 21. FlowSpec: No Next Hop, and Rules Which Cannot Match (LOW)
 
 **ExaBGP 5.x**: a flow route was sent with a next hop, and one matching an ICMP type or code
 with a port was sent although no packet can match it.
@@ -444,7 +429,7 @@ redirect-to-next-hop community (RFC 8955 4), the flow label is always four octet
 **Migration required**: none; the warning names the rules to look at. See
 [FlowSpec: No Next Hop, and Rules Which Cannot Match](From-5.x-to-6.x#flowspec-no-next-hop-and-rules-which-cannot-match).
 
-#### 23. Routes Passed from One Neighbour to Another Honour Their Communities (LOW)
+#### 22. Routes Passed from One Neighbour to Another Honour Their Communities (LOW)
 
 **ExaBGP 5.x**: a route received from one peer and sent on to another ignored NO_EXPORT,
 NO_ADVERTISE and NO_EXPORT_SUBCONFED, kept its non-transitive extended communities and its
@@ -732,7 +717,6 @@ JSON encoder output format changed between 3.x and 4.x.
 | Version | Change | Type | Severity | Workaround Available? |
 |---------|--------|------|----------|----------------------|
 | **5.x→6.0.0** | Python 3.12+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
-| **5.x→6.0.0** | Event loop runs on asyncio | Runtime | 🟢 Low | ✅ Yes (generators still work) |
 | **5.x→6.0.0** | BGP-LS `ip` → `prefix` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `sr-adj` → `sr-adjs` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `remote-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |
@@ -803,7 +787,7 @@ JSON encoder output format changed between 3.x and 4.x.
 2. **Remove `otc disable` and `otc none`** (`grep -rn otc /etc/exabgp/`), or ExaBGP will not start
 3. **Run migration tool** (`exabgp migrate conf -f 5 -t main`)
 4. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
-5. **Test under load** (the event loop runs on asyncio)
+5. **Test under load**
 5. **Test thoroughly** in staging environment
 6. **Deploy to production** with rollback plan
 

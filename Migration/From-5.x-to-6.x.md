@@ -10,7 +10,6 @@
 > - ❌ Python 3.7-3.11 dropped (Python 3.12+ required)
 > - ❌ `role { otc disable; }` and the per-route `otc none` removed. A configuration using
 >   either **will not load**
-> - ⚠️ The event loop runs on Python's asyncio (it was always asynchronous, it was ExaBGP's own)
 > - ⚠️ BGP-LS JSON API field changes (ip, sr-adj, remote-router-id)
 > - ⚠️ Several changes to the bytes ExaBGP puts on the wire, against an unchanged peer
 > - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
@@ -38,7 +37,6 @@
 - [What Changed](#what-changed)
 - [Breaking Changes](#breaking-changes)
   - [Python Version Requirements](#python-version-requirements)
-  - [The Event Loop Runs on asyncio](#the-event-loop-runs-on-asyncio)
   - [BGP-LS JSON API Changes](#bgp-ls-json-api-changes)
   - [Only-to-Customer (OTC) Options Removed](#only-to-customer-otc-options-removed)
   - [JSON API: What a Parser Has to Change](#json-api-what-a-parser-has-to-change)
@@ -71,6 +69,7 @@
   - [Graceful Restart Keeps the Routes of a Peer](#graceful-restart-keeps-the-routes-of-a-peer)
   - [An OPEN Refused for Its Capabilities Is Sent without Them](#an-open-refused-for-its-capabilities-is-sent-without-them)
   - [api.terminate Notices a Process Which Exits](#apiterminate-notices-a-process-which-exits)
+  - [The Event Loop Runs on asyncio](#the-event-loop-runs-on-asyncio)
   - [Shell Completion](#shell-completion)
   - [Enhanced Interactive CLI](#enhanced-interactive-cli)
   - [Health Monitoring API](#health-monitoring-api)
@@ -94,7 +93,7 @@
 
 **Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0.0 remains LTS for stability.
 
-**Changes**: Python 3.12+, event loop on asyncio, two configuration options removed, stricter checks on routes from EBGP neighbours, JSON API changes (OPEN capabilities, NOTIFICATION data, BGP-LS), new CLI features
+**Changes**: Python 3.12+, two configuration options removed, stricter checks on routes from EBGP neighbours, JSON API changes (OPEN capabilities, NOTIFICATION data, BGP-LS), new CLI features
 
 ---
 
@@ -131,7 +130,6 @@ because RFC 9234 forbids it, and it is not coming back.
 | Area | Change | Impact |
 |------|--------|--------|
 | **Python** | 3.12+ required (3.7-3.11 dropped) | 🔴 **CRITICAL** - System upgrade needed |
-| **Reactor** | The event loop runs on asyncio, not ExaBGP's own select/poll loop (generators still work) | 🟢 **LOW** - Test your workloads |
 | **BGP-LS JSON** | `ip` → `prefix` (CIDR notation) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `sr-adj` → `sr-adjs` (array) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `remote-router-id` → `remote-router-ids` (array) | 🔴 **HIGH** - Parser updates required |
@@ -213,31 +211,6 @@ python3.12 --version
 ```
 
 **Impact**: If you're on Python 3.8-3.11, you **must upgrade Python** before upgrading ExaBGP.
-
----
-
-### The Event Loop Runs on asyncio
-
-#### What Changed
-
-ExaBGP has been asynchronous since its first version: one process handles every peer and
-every API process without threads, through an event loop. Up to 5.x that loop was ExaBGP's
-own, built on `select.poll()` driving Python generators. In 6.0.0 the same reactor runs on
-Python's `asyncio` library (`asyncio.run()`), and there is no setting to go back to the
-old loop.
-
-#### Why This Matters
-
-- **Nothing to change in the configuration**: there is no new option, and no old one removed
-- **API callbacks**: generator-based callbacks still work, they run inside the asyncio loop,
-  and a callback can also be a coroutine
-- **Tested**: the full unit and functional suites run on every commit
-
-#### Migration Action
-
-1. **Test your workloads**: the protocol and the API are unchanged, the loop underneath is not
-2. **Report issues** on GitHub if you encounter any problems
-3. Your existing API programs should continue to work unchanged
 
 ---
 
@@ -1047,6 +1020,18 @@ so once writing to the dead process failed: a process which simply exited was ne
 In 6.0.0 ExaBGP shuts down as soon as a process exits, closing every session, and exits with
 1. With it set, a process which dies is no longer respawned.
 
+### The Event Loop Runs on asyncio
+
+This is not a breaking change: nothing changes for a user. ExaBGP has been asynchronous
+since its first version, one process handling every peer and every API process through an
+event loop. Up to 5.x that loop was ExaBGP's own, built on `select.poll()` driving Python
+generators. In 6.0.0 the same reactor runs on Python's `asyncio` (`asyncio.run()`), with no
+setting to go back to the old loop.
+
+The configuration, the API and the behaviour are the same, API callbacks written as
+generators still work inside the new loop, and a callback can also be a coroutine. The full
+unit and functional suites run on every commit.
+
 ### Shell Completion
 
 Dynamic completion generation for Bash, Zsh, and Fish:
@@ -1372,7 +1357,7 @@ exabgpcli peer show
 ### Step 8: Test Under Load
 
 ```bash
-# 6.0.0 runs its event loop on asyncio: run your real configuration and API programs
+# run your real configuration and API programs, with real traffic
 exabgp /etc/exabgp/exabgp.conf
 ```
 
@@ -1474,19 +1459,7 @@ sudo apt install python3.12
 pip install exabgp
 ```
 
-### Issue 2: Event Loop Issues
-
-**Symptom**:
-Unexpected behavior or errors in timing or ordering
-
-**Cause**: 6.0.0 runs its event loop on asyncio, where 5.x had its own
-
-**Solution**:
-1. Report the issue on GitHub with detailed reproduction steps
-2. Include debug output: `env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf`
-3. Check for any blocking operations in your API scripts
-
-### Issue 3: BGP-LS JSON Parser Fails
+### Issue 2: BGP-LS JSON Parser Fails
 
 **Symptom**:
 ```python
@@ -1501,7 +1474,7 @@ KeyError: 'ip'
 prefix = data['bgp-ls']['prefix']  # Now "10.134.2.88/30"
 ```
 
-### Issue 4: BGP-LS Adjacency SID Missing
+### Issue 3: BGP-LS Adjacency SID Missing
 
 **Symptom**:
 ```python
@@ -1518,7 +1491,7 @@ for sid in adj_sids:
     print(sid)
 ```
 
-### Issue 5: Remote Router ID Missing
+### Issue 4: Remote Router ID Missing
 
 **Symptom**:
 ```python
