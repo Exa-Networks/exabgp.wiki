@@ -68,6 +68,11 @@ ExaBGP reads `exabgp.env` in its `etc/exabgp` directory, or the file named by
 the file. `exabgp env` prints every setting in this format. This file is separate from the
 configuration file, which does not accept these sections.
 
+A line starting with `#` or `;` is a comment. In 6.0, a `#` after a value, with a space
+before it, starts a comment too (`ack = true  # answer every command`). 5.x reads it as part
+of the value, and a boolean with a comment after it is read as false: put comments on their
+own line there.
+
 ---
 
 ## Network & Connection (tcp.*)

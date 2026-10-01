@@ -591,16 +591,16 @@ the message is shown (here from an ExaBGP peer, after it started):
         "name": "graceful restart",
         "time": 120,
         "address-family-flags": {
-          "ipv4/unicast": [ "restart" ]
+          "ipv4/unicast": [ "forwarding" ]
         },
-        "restart-flags": [ "forwarding" ]
+        "restart-flags": [ "restart" ]
       }
     }
   }
 }
 ```
 
-The names of the flags are swapped in this JSON, in 5.x and 6.0: `"restart"` against a family is the Forwarding State bit of that family, and `"restart-flags": [ "forwarding" ]` is the Restart State (R) bit of the OPEN.
+`"forwarding"` against a family is the Forwarding State (F) bit of that family, and `"restart-flags": [ "restart" ]` is the Restart State (R) bit of the OPEN. 5.x swaps the two names: it prints `"restart"` against a family for its F bit, and `"restart-flags": [ "forwarding" ]` for the R bit.
 
 ### Via Logging
 

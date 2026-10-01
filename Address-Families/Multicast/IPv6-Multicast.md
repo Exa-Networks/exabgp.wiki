@@ -2,13 +2,13 @@
 
 **IPv6 Multicast** is a BGP address family (AFI 2, SAFI 2) that enables BGP to carry multicast routing information for IPv6 networks. It provides Reverse Path Forwarding (RPF) information for IPv6 multicast protocols like PIMv6 (Protocol Independent Multicast for IPv6) and MLDv2 (Multicast Listener Discovery version 2), enabling inter-domain IPv6 multicast routing.
 
-ExaBGP carries IPv6 Multicast (SAFI 2) on the wire, but the family cannot be named in a `family` block (see the warning below). This page describes the family and how it is used to programmatically announce and receive IPv6 multicast routes for next-generation multicast services, IPv6-only content delivery, and modern IPTV deployments.
+ExaBGP carries IPv6 Multicast (SAFI 2) on the wire; in 5.x the family cannot be named in a `family` block (see the note below). This page describes the family and how it is used to programmatically announce and receive IPv6 multicast routes for next-generation multicast services, IPv6-only content delivery, and modern IPTV deployments.
 
-> ⚠️ **Cannot be named in a `family` block.** The configuration parser accepts `ipv4 multicast` but has
-> no `ipv6 multicast` keyword (in 5.0 and 6.0), so `family { ipv6 multicast; }` is rejected by `exabgp configuration validate`.
-> The family is negotiated when the neighbour has `family { all; }` or no `family` block at all, since both
-> negotiate every family ExaBGP knows, IPv6 multicast included. The configuration examples below use `all;` for this reason. Follow the
-> [issue tracker](https://github.com/Exa-Networks/exabgp/issues) if you need the keyword.
+> ⚠️ **5.x: cannot be named in a `family` block.** 6.0 accepts `family { ipv6 multicast; }`. The 5.x
+> configuration parser accepts `ipv4 multicast` but has no `ipv6 multicast` keyword, so `family { ipv6 multicast; }`
+> is rejected by `exabgp configuration validate`. There, the family is negotiated when the neighbour has
+> `family { all; }` or no `family` block at all, since both negotiate every family ExaBGP knows, IPv6 multicast
+> included. The configuration examples below use `all;`, which works with both versions.
 
 ## Table of Contents
 
@@ -565,7 +565,16 @@ print("announce ipv6 multicast 2001:db8:100::/48 "
 
 **Solution**: Enable IPv6 multicast address family on both peers.
 
-**ExaBGP** (there is no `ipv6 multicast` keyword, `all` negotiates the family with every other one ExaBGP knows):
+**ExaBGP 6.0**:
+```ini
+neighbor 2001:db8::1 {
+    family {
+        ipv6 multicast;
+    }
+}
+```
+
+**ExaBGP 5.x** (there is no `ipv6 multicast` keyword, `all` negotiates the family with every other one ExaBGP knows):
 ```ini
 neighbor 2001:db8::1 {
     family {

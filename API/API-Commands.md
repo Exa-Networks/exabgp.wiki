@@ -922,7 +922,8 @@ print("peer 192.0.2.1 group announce route 10.0.0.0/24 next-hop self ; announce 
 
 ### Multi-Line Group
 
-Use `group start` and `group end` to buffer commands across multiple lines:
+Use `group start` and `group end` to buffer commands across multiple lines. The commands in between are the API 4
+`announce ...` and `withdraw ...`, and both API 4 and API 6 programs may use `group start` and `group end`:
 
 ```python
 import sys
