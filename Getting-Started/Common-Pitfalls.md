@@ -70,6 +70,7 @@ systemctl start myservice
 ```python
 #!/usr/bin/env python3
 import sys
+import time
 
 print("announce route 100.64.1.0/24 next-hop self")
 # Missing sys.stdout.flush()!
@@ -77,12 +78,13 @@ print("announce route 100.64.1.0/24 next-hop self")
 time.sleep(60)
 ```
 
-**Problem:** ExaBGP reads from STDIN line by line. Without flushing, commands buffer and may not be sent immediately.
+**Problem:** ExaBGP reads the program's STDOUT line by line. Without flushing, commands buffer and may not be sent immediately.
 
 **✅ Correct Code:**
 ```python
 #!/usr/bin/env python3
 import sys
+import time
 
 print("announce route 100.64.1.0/24 next-hop self")
 sys.stdout.flush()  # Always flush!
@@ -139,7 +141,7 @@ neighbor 192.0.2.1 {
 }
 ```
 
-**Problem:** For non-default address families (EVPN, FlowSpec, VPNv4, etc.), you must explicitly enable them.
+**Problem:** Without a `family` block, ExaBGP offers every address family it supports (6.0 leaves out `ipv4 rtc`, which has to be listed), and the session carries every family the router also accepts. Listing the families keeps the session to the ones you use.
 
 **✅ Correct:**
 ```ini
@@ -150,6 +152,7 @@ neighbor 192.0.2.1 {
     peer-as 65000;
 
     family {
+        ipv4 unicast;   # IPv4 unicast
         ipv4 flow;      # FlowSpec
         l2vpn evpn;           # EVPN
         ipv4 mpls-vpn;       # VPNv4
@@ -157,7 +160,7 @@ neighbor 192.0.2.1 {
 }
 ```
 
-**Note:** IPv4 unicast is enabled by default; others must be explicit.
+**Note:** A `family` block replaces the default set: only the families it lists are negotiated, so a block without `ipv4 unicast` stops IPv4 unicast.
 
 ---
 
@@ -171,7 +174,7 @@ router-id 192.0.2.2;  # No indentation!
 }
 ```
 
-**Problem:** ExaBGP's config parser is sensitive to indentation.
+**Problem:** None for ExaBGP: its configuration parser ignores indentation, and both versions above load. Inconsistent indentation only makes the configuration harder for people to read.
 
 **✅ Correct:**
 ```ini
@@ -187,14 +190,8 @@ neighbor 192.0.2.1 {
 
 ### Pitfall #6: Wrong ASN Format
 
-**❌ Wrong:**
-```ini
-neighbor 192.0.2.1 {
-    local-as 65001.100;  # Dot notation not supported
-}
-```
+ExaBGP accepts an AS number as a plain integer or in asdot notation, `<high>.<low>` with each part from 0 to 65535:
 
-**✅ Correct:**
 ```ini
 neighbor 192.0.2.1 {
     local-as 65001;      # Plain integer
@@ -203,8 +200,11 @@ neighbor 192.0.2.1 {
 
 **For 4-byte ASNs:**
 ```ini
-local-as 4200000000;  # Use integer form, not asdot
+local-as 4200000000;  # Integer form
+local-as 64086.59904; # The same AS in asdot form
 ```
+
+The two forms name different AS numbers when the dot is misplaced: `65001.100` is AS 4259905636 (65001 × 65536 + 100), not AS 65001.
 
 ---
 
@@ -235,6 +235,7 @@ while True:
 ```python
 import signal
 import sys
+import time
 
 def signal_handler(signum, frame):
     sys.exit(0)
@@ -394,9 +395,7 @@ neighbor 192.0.2.2 {
 **❌ Wrong:**
 ```ini
 neighbor 192.0.2.1 {
-    tcp {
-        md5-password "secret123";
-    }
+    md5-password "secret123";
 }
 
 # But peer router has "secret456"
@@ -407,9 +406,7 @@ neighbor 192.0.2.1 {
 **✅ Solution:**
 ```ini
 neighbor 192.0.2.1 {
-    tcp {
-        md5-password "secret456";  # Must match peer exactly
-    }
+    md5-password "secret456";  # Must match peer exactly
 }
 ```
 
@@ -418,7 +415,7 @@ neighbor 192.0.2.1 {
 # On peer router
 show bgp neighbors 192.0.2.2 | include password
 
-# Check logs for TCP connection refused
+# Check logs for TCP connection attempts which time out
 env exabgp.log.level=DEBUG exabgp config.ini
 ```
 
@@ -540,18 +537,17 @@ neighbor 192.0.2.1 {
 **✅ Correct:**
 ```ini
 neighbor 192.0.2.1 {
-    tcp {
-        md5-password "strong-random-password-here";
-    }
+    md5-password "strong-random-password-here";
 }
 ```
 
-**Better (TCP-AO):**
+**Better (TCP-AO, ExaBGP 6.0):**
 ```ini
 neighbor 192.0.2.1 {
-    tcp {
-        ao-keyid 1;
-        ao-key "hex:deadbeef...";
+    tcp-ao {
+        keyid 1;
+        algorithm hmac-sha-256;   # or hmac-sha-1-96, aes-128-cmac-96
+        password "strong-random-password-here";
     }
 }
 ```
@@ -561,22 +557,19 @@ neighbor 192.0.2.1 {
 ### Pitfall #19: Running API Process as Root
 
 **❌ Wrong:**
-```ini
-process route-injector {
-    run /root/inject.py;  # Runs as root!
-}
+```bash
+# ExaBGP started as root, keeping its privileges
+env exabgp.daemon.drop=false exabgp /etc/exabgp/exabgp.conf
 ```
 
 **Problem:** If your script has vulnerabilities, attacker gets root access.
+
+A program runs as the user ExaBGP runs as when it starts the program; the `process` block has no setting for it. ExaBGP started as root drops its privileges to the user named by `exabgp.daemon.user` (default `nobody`) before it starts its programs, unless `exabgp.daemon.drop` is false.
 
 **✅ Correct:**
 ```ini
 process route-injector {
     run /opt/exabgp/inject.py;
-    user exabgp;  # Run as unprivileged user
-    env {
-        exabgp.user = exabgp;
-    }
 }
 ```
 
@@ -584,6 +577,9 @@ process route-injector {
 # Create unprivileged user
 useradd -r -s /bin/false exabgp
 chown exabgp:exabgp /opt/exabgp/inject.py
+
+# ExaBGP drops to this user before starting inject.py
+env exabgp.daemon.user=exabgp exabgp /etc/exabgp/exabgp.conf
 ```
 
 ---
@@ -687,9 +683,9 @@ kill -9 $(pidof exabgp)
 # Graceful shutdown
 kill -TERM $(pidof exabgp)
 
-# Or withdraw routes first
-echo "withdraw route 100.64.1.0/24 next-hop self" | \
-    socat - UNIX-CONNECT:/run/exabgp/exabgp.sock
+# Or withdraw routes first, through ExaBGP's command line interface
+exabgp run peer '*' withdraw route 100.64.1.0/24   # 6.0
+exabgp cli withdraw route 100.64.1.0/24             # 5.x
 
 sleep 30  # Wait for BGP convergence
 systemctl stop exabgp

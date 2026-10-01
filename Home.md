@@ -208,10 +208,9 @@ ExaBGP has code for **55+ RFCs** including:
 - SRv6 (RFC 9514) - Segment Routing over IPv6
 - And many more...
 
-`main` also carries a requirement ledger: for 24 of those RFCs, every normative sentence is
-recorded verbatim, checked against the published text on every test run, and joined to the
-tests which prove it. 207 of 213 binding requirements are proven, and the six which are not
-are named. Read
+`main` also carries a requirement ledger: for 32 documents (31 RFCs and one draft), every normative
+sentence is recorded verbatim, checked against the published text on every test run, and joined to
+the tests which prove it. All 288 binding requirements are proven. Read
 [doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md)
 for a per-sentence answer to "does ExaBGP do X", and
 [RFC Information](RFC-Information) for the full list of documents and where each one lives in

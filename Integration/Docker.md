@@ -53,7 +53,7 @@ build one from the repository for those.
 
 - **Base**: Python 3.13 slim-bookworm
 - **Size**: ~150MB
-- **User**: Non-root user `exa`
+- **User**: the container starts as root, and ExaBGP changes to the user `exa` (set as `exabgp.daemon.user` in the image's `/opt/exabgp/etc/exabgp/exabgp.env`) before starting its processes
 - **Init**: Uses dumb-init for proper signal handling
 - **Dependencies**: iproute2 included
 
@@ -109,7 +109,7 @@ neighbor 192.168.1.1 {
 }
 ```
 
-The health checker runs `health_check.py` every 5 seconds, and announces `203.0.113.1/32` once the script has exited with 0 three times in a row, withdrawing it after three failures. The script only checks the service, as in [Application Health Integration](#application-health-integration). The image runs ExaBGP as an unprivileged user, so `--no-ip-setup` stops the checker from trying to add the address to the loopback. The [Healthcheck](Healthcheck-Module) page describes every option.
+The health checker runs `health_check.py` every 5 seconds, and announces `203.0.113.1/32` once the script has exited with 0 three times in a row, withdrawing it after three failures. The script only checks the service, as in [Application Health Integration](#application-health-integration). ExaBGP in the image starts its processes as the unprivileged user `exa`, so `--no-ip-setup` stops the checker from trying to add the address to the loopback. The [Healthcheck](Healthcheck-Module) page describes every option.
 
 Run with health check script:
 
@@ -191,18 +191,21 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Create ExaBGP user and directories
+# (RUN uses /bin/sh, which does not expand exabgp.{in,out}: each name is written out)
 RUN useradd -r -u 1000 exa && \
     mkdir -p /etc/exabgp /run/exabgp /var/log/exabgp && \
-    mkfifo /run/exabgp/exabgp.{in,out} && \
+    mkfifo /run/exabgp/exabgp.in /run/exabgp/exabgp.out && \
     chown -R exa:exa /etc/exabgp /run/exabgp /var/log/exabgp && \
-    chmod 600 /run/exabgp/exabgp.{in,out}
+    chmod 600 /run/exabgp/exabgp.in /run/exabgp/exabgp.out
 
-# Environment configuration
-RUN echo "[exabgp.daemon]" > /etc/exabgp/exabgp.env && \
-    echo "user = 'exa'" >> /etc/exabgp/exabgp.env && \
-    echo "[exabgp.log]" >> /etc/exabgp/exabgp.env && \
-    echo "all = false" >> /etc/exabgp/exabgp.env && \
-    echo "configuration = true" >> /etc/exabgp/exabgp.env
+# Environment configuration: ExaBGP installed in /opt/exabgp reads
+# /opt/exabgp/etc/exabgp/exabgp.env
+RUN mkdir -p /opt/exabgp/etc/exabgp && \
+    echo "[exabgp.daemon]" > /opt/exabgp/etc/exabgp/exabgp.env && \
+    echo "user = 'exa'" >> /opt/exabgp/etc/exabgp/exabgp.env && \
+    echo "[exabgp.log]" >> /opt/exabgp/etc/exabgp/exabgp.env && \
+    echo "all = false" >> /opt/exabgp/etc/exabgp/exabgp.env && \
+    echo "configuration = true" >> /opt/exabgp/etc/exabgp/exabgp.env
 
 USER exa
 WORKDIR /etc/exabgp
@@ -231,8 +234,8 @@ services:
       - exabgp-logs:/var/log/exabgp
 
     environment:
-      - EXABGP_LOG_LEVEL=INFO
-      - EXABGP_API_ACK=true
+      - exabgp_log_level=INFO
+      - exabgp_api_ack=true
 
     command: /etc/exabgp/exabgp.conf
 
@@ -329,9 +332,8 @@ services:
     image: lusis/exabgp_exporter:latest
     ports:
       - "9576:9576"
-    environment:
-      - EXABGP_HOST=localhost
-      - EXABGP_PORT=5000
+    # ExaBGP has no network API: an exporter has to receive ExaBGP's
+    # messages as an ExaBGP process, see Prometheus Integration
     depends_on:
       - exabgp
 
@@ -396,36 +398,21 @@ chmod +x scripts/*.py
 
 ### Logs
 
-Persist logs using named volume:
+ExaBGP writes its log on its standard error by default, which Docker keeps:
 
 ```bash
-docker run -d \
-    -v exabgp-logs:/var/log/exabgp \
-    -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    ghcr.io/exa-networks/exabgp:latest
+docker logs -f exabgp
 ```
 
-View logs:
+To write it to a file instead, set `exabgp_log_destination` to a path the user `exa` can write to; ExaBGP opens the file after changing to that user.
+
+### Command Line Control
+
+The image includes ExaBGP's command line client, which talks to the running ExaBGP:
 
 ```bash
-docker exec exabgp tail -f /var/log/exabgp/exabgp.log
-```
-
-### Named Pipes (FIFO)
-
-For interactive control:
-
-```bash
-docker run -d \
-    -v $(pwd)/run:/run/exabgp \
-    -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
-    ghcr.io/exa-networks/exabgp:latest
-```
-
-Send commands:
-
-```bash
-echo "announce route 203.0.113.1/32 next-hop self" > run/exabgp.in
+# image 5.0.x
+docker exec exabgp exabgp cli announce route 203.0.113.1/32 next-hop self
 ```
 
 ## Multi-Container Patterns
@@ -502,11 +489,11 @@ services:
 ```yaml
 services:
   # FlowSpec controller
+  # ExaBGP has no network API: the controller has to give its commands
+  # to a process of ExaBGP, through a named pipe on a shared volume for
+  # example (see the FastNetMon page)
   flowspec-controller:
     image: myorg/flowspec-controller:latest
-    environment:
-      - EXABGP_HOST=exabgp
-      - EXABGP_PORT=5000
     depends_on:
       - exabgp
 
@@ -530,7 +517,7 @@ services:
 
 ## Kubernetes Deployment
 
-See [Kubernetes.md](Kubernetes) for comprehensive Kubernetes integration documentation.
+See [Kubernetes](Kubernetes) for comprehensive Kubernetes integration documentation.
 
 **Quick Example:**
 
@@ -617,17 +604,19 @@ Monitor application and announce via BGP. The script only checks the application
 # health_check.py
 
 import sys
-import requests
+import urllib.request
 
 def check_app_health():
     try:
-        response = requests.get('http://localhost:8080/health', timeout=2)
-        return response.status_code == 200
-    except:
+        with urllib.request.urlopen('http://localhost:8080/health', timeout=2) as response:
+            return response.status == 200
+    except OSError:
         return False
 
 sys.exit(0 if check_app_health() else 1)
 ```
+
+The script uses the standard library only, because the image has no other Python package than ExaBGP.
 
 When the decision needs logic the checker cannot express, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
@@ -737,11 +726,11 @@ docker exec exabgp ps aux | grep exabgp
 Validate configuration:
 
 ```bash
-# Check configuration syntax
+# Check configuration syntax (5.x image; ExaBGP 6.0 uses "configuration validate")
 docker run --rm \
     -v $(pwd)/exabgp.conf:/etc/exabgp/exabgp.conf:ro \
     ghcr.io/exa-networks/exabgp:latest \
-    configuration validate /etc/exabgp/exabgp.conf
+    validate /etc/exabgp/exabgp.conf
 ```
 
 ### Script Not Executing
@@ -770,7 +759,7 @@ Or use environment variable:
 
 ```bash
 docker run -d \
-    -e EXABGP_LOG_LEVEL=DEBUG \
+    -e exabgp_log_level=DEBUG \
     ghcr.io/exa-networks/exabgp:latest
 ```
 
@@ -887,7 +876,7 @@ services:
   exabgp-test:
     image: ghcr.io/exa-networks/exabgp:5.0.13
     profiles: ["test"]
-    command: configuration validate /etc/exabgp/exabgp.conf
+    command: validate /etc/exabgp/exabgp.conf    # 5.x image
     volumes:
       - ./config:/etc/exabgp:ro
 ```
@@ -900,7 +889,7 @@ docker compose --profile test up exabgp-test
 
 ### 9. Monitoring
 
-Expose metrics:
+ExaBGP serves no metrics itself: these labels describe the exporter process ExaBGP runs in the container, see [Prometheus Integration](Prometheus):
 
 ```yaml
 services:
@@ -937,7 +926,7 @@ services:
 
     volumes:
       - ./config/exabgp.conf:/etc/exabgp/exabgp.conf:ro
-      - ./config/exabgp.env:/etc/exabgp/exabgp.env:ro
+      - ./config/exabgp.env:/etc/exabgp/exabgp.env:ro    # read with --env-file, see command
       - ./scripts:/opt/scripts:ro
       - exabgp-logs:/var/log/exabgp
 
@@ -978,7 +967,7 @@ services:
       - "prometheus.scrape=true"
       - "prometheus.port=9576"
 
-    command: /etc/exabgp/exabgp.conf
+    command: --env-file /etc/exabgp/exabgp.env /etc/exabgp/exabgp.conf
 
 volumes:
   exabgp-logs:
@@ -1001,7 +990,7 @@ volumes:
 
 ## References
 
-- [Official ExaBGP Docker Image](https://hub.docker.com/r/exabgp/exabgp)
+- [Official Docker Images](#official-docker-images) - the images on the GitHub Container Registry
 - [Docker Documentation](https://docs.docker.com/)
 - [Docker Compose Documentation](https://docs.docker.com/compose/)
 - [Facebook Katran](https://github.com/facebookincubator/katran) - ExaBGP at hyperscale

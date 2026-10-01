@@ -269,8 +269,8 @@ Tier 3: HAProxy (L7 application routing)
 
 **MED (Multi-Exit Discriminator)** is a BGP attribute that influences path selection.
 
-- **Lower MED = Preferred path** (receives more traffic)
-- **Higher MED = Less preferred** (receives less traffic)
+- **Lower MED = Preferred path** (receives all the traffic)
+- **Higher MED = Less preferred** (receives no traffic while a path with a lower MED exists)
 - MED compared only among routes from same AS
 
 ### Basic MED Example
@@ -289,7 +289,7 @@ process med-announcer {
 
 [Healthcheck](Healthcheck-Module) describes the checker and the MED it uses in each state.
 
-**Result:** High-end server (MED 50) receives most traffic
+**Result:** High-end server (MED 50) receives all the traffic. The mid-range server (MED 100) takes over when it withdraws its route, and the low-end server (MED 150) when both have
 
 ---
 
@@ -302,8 +302,8 @@ The checker uses a fixed MED for each state, so a MED computed from the load nee
 ```python
 #!/usr/bin/env python3
 """
-Dynamic load-based traffic distribution
-Higher CPU usage → Higher MED → Less traffic
+Dynamic load-based MED
+Higher CPU usage → Higher MED → Less preferred
 """
 import sys
 import time
@@ -372,12 +372,12 @@ while True:
 
 **How it works:**
 ```
-Server 1: 30% CPU → MED 130 → Lower metric → More traffic ✓
-Server 2: 60% CPU → MED 160 → Medium metric → Medium traffic
-Server 3: 90% CPU → MED 190 → Higher metric → Less traffic
+Server 1: 30% CPU → MED 130 → Lowest metric → All the traffic ✓
+Server 2: 60% CPU → MED 160 → Higher metric → No traffic
+Server 3: 90% CPU → MED 190 → Highest metric → No traffic
 ```
 
-**Result:** Traffic automatically distributed based on available capacity
+**Result:** All the traffic goes to the least loaded server at its last announcement. That server then becomes the most loaded, so the traffic can swing as a whole from server to server
 
 ---
 
@@ -515,13 +515,24 @@ Server 3: 16 GB RAM,  4 CPU cores (low-capacity)
 **What you CAN do:**
 
 **Option 1: ECMP with Load-Based Withdrawal**
-Binary health check, withdraw when overloaded: each server announces the same route, ECMP distributes equally, and overloaded servers withdraw to prevent failure. The checker counts any command exiting with zero as a pass, so the check can be a one-line CPU test:
+Binary health check, withdraw when overloaded: each server announces the same route, ECMP distributes equally, and overloaded servers withdraw to prevent failure. The checker counts any command exiting with zero as a pass, so the check can be a short CPU test, `/etc/exabgp/cpu-ok.py`:
 
-```ini
+```python
+#!/usr/bin/env python3
+import sys
+
+import psutil
+
 # Low-capacity server: withdraw above 80% CPU
 # High-capacity server: withdraw above 95% CPU
+sys.exit(psutil.cpu_percent(interval=1) > 80)
+```
+
+The test is a script because the configuration parser cannot read a quoted `--cmd` argument which contains a second pair of quotes.
+
+```ini
 process overload {
-    run exabgp healthcheck --cmd "python3 -c 'import sys, psutil; sys.exit(psutil.cpu_percent(interval=1) > 80)'" --ip 100.10.0.100/32 --next-hop 192.0.2.1 --withdraw-on-down;
+    run exabgp healthcheck --cmd /etc/exabgp/cpu-ok.py --ip 100.10.0.100/32 --next-hop 192.0.2.1 --withdraw-on-down;
     encoder text;
 }
 ```
@@ -612,9 +623,18 @@ neighbor 192.168.1.1 {
 }
 
 process tier1-announcer {
-    run exabgp healthcheck --name tier1 --cmd "test -f /etc/lb/v6-ready && ipvsadm -L -n | grep -q ActiveConn && echo 'show stat' | socat stdio /var/run/haproxy.sock | grep -q UP" --disable /etc/lb/disable --withdraw-on-down;
+    run exabgp healthcheck --name tier1 --cmd /etc/exabgp/tier1-ready.sh --disable /etc/lb/disable --withdraw-on-down;
     encoder text;
 }
+```
+
+The check is a script, `/etc/exabgp/tier1-ready.sh`, because the configuration parser cannot read a quoted `--cmd` argument which contains a second pair of quotes:
+
+```bash
+#!/bin/sh
+test -f /etc/lb/v6-ready &&
+ipvsadm -L -n | grep -q ActiveConn &&
+echo 'show stat' | socat stdio /var/run/haproxy.sock | grep -q UP
 ```
 
 **Health Check:**
@@ -855,16 +875,19 @@ run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdra
 ### 4. Monitor BGP Sessions
 
 ```python
+import json
 import subprocess
 
-def check_bgp_session():
-    """Verify BGP session is established"""
-    result = subprocess.run(
-        ['exabgpcli', 'show', 'neighbor', 'summary'],
-        capture_output=True
-    )
-    return b'Established' in result.stdout
+def check_bgp_session(peer='192.168.1.1'):
+    """Verify BGP session is established (ExaBGP 6.0)"""
+    result = subprocess.run(['exabgp', 'run', 'peer', 'list'], capture_output=True, text=True)
+    if result.returncode != 0:
+        return False  # ExaBGP is not running, or does not answer
+    peers = json.loads(result.stdout)
+    return any(p['peer-address'] == peer and p['state'] == 'ESTABLISHED' for p in peers)
 ```
+
+`exabgp run peer list` asks the running ExaBGP for its neighbours and the state of each session. With ExaBGP 5.x, `exabgp cli show neighbor summary` gives the same information as text.
 
 ---
 
@@ -919,7 +942,11 @@ def announce_route():
 
 ```python
 #!/usr/bin/env python3
+import time
 from prometheus_client import start_http_server, Gauge, Counter
+
+# check_health(), announce_route() and withdraw_route() are the program's own,
+# as in the sections above
 
 # Metrics
 route_announced = Gauge('lb_route_announced', 'Route announcement status')
@@ -929,6 +956,8 @@ route_changes_total = Counter('lb_route_changes_total', 'Route changes', ['actio
 
 # Start metrics server
 start_http_server(9100)
+
+announced = False
 
 while True:
     healthy = check_health()
@@ -947,6 +976,8 @@ while True:
         route_announced.set(0)
         route_changes_total.labels(action='withdraw').inc()
         announced = False
+
+    time.sleep(5)
 ```
 
 ---
@@ -1007,14 +1038,14 @@ show ip bgp neighbors 192.168.1.10 | include Last
 # Check BGP timers
 show ip bgp neighbors 192.168.1.10
 
-# Check health check frequency
-tail -f /var/log/exabgp.log
+# Check health check frequency (the health checker logs to syslog)
+journalctl -f -t healthcheck
 ```
 
 **Solutions:**
 - Reduce health check interval (5s recommended)
 - Tune BGP timers (keepalive 10s, hold 30s)
-- Enable BFD for fast failure detection
+- Enable BFD for fast failure detection, with a BFD daemon on the server, as ExaBGP has no BFD of its own
 
 ---
 

@@ -18,18 +18,18 @@ Virtual Private LAN Service (VPLS) is a Layer 2 VPN technology that provides mul
 - **[VPLS Overview](VPLS-Overview)** - Complete VPLS documentation with configuration examples
 
 ### Related Documentation
-- [Address Families Overview](../Address-Families-Overview) - All supported address families
+- [Address Families Overview](Address-Families-Overview) - All supported address families
 - [EVPN Overview](EVPN-Overview) - Next-generation L2VPN
 - [L3VPN Overview](L3VPN-Overview) - Layer 3 VPN services
 
 ### Use Cases
-- [Service Provider L2VPN](../../Use-Cases/Use-Cases-Service-Provider-L2VPN) - L2VPN services including VPLS
-- [Data Center Interconnect](../../Use-Cases/Use-Cases-Data-Center-Interconnect) - DCI with VPLS
-- [Multi-Tenant](../../Use-Cases/Use-Cases-Multi-Tenant) - Multi-tenant networking
+- [Service Provider L2VPN](Use-Cases-Service-Provider-L2VPN) - L2VPN services including VPLS
+- [Data Center Interconnect](Use-Cases-Data-Center-Interconnect) - DCI with VPLS
+- [Multi-Tenant](Use-Cases-Multi-Tenant) - Multi-tenant networking
 
 ### Configuration
-- [Configuration Syntax](../../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ## ExaBGP and VPLS
 

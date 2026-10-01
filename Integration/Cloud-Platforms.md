@@ -797,7 +797,7 @@ process anycast {
 
 ### Pattern 1: Cloud Bursting
 
-On-premises announces routes, cloud takes overflow:
+On-premises announces routes, and raises its MED when it is loaded. A router sends all the traffic for a prefix to the path with the lowest MED, it does not share it, so the cloud site, announcing the same prefix with a MED between the two, takes all the traffic while the on-premises site is loaded:
 
 ```ini
 # on-premises-exabgp.conf

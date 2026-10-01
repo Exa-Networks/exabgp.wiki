@@ -9,7 +9,7 @@
 > **Key Changes**:
 > - ❌ Python 2 completely removed (Python 3.8+ required)
 > - ⚠️ JSON API format changes (AS-PATH, BGP-LS fields)
-> - ⚠️ Configuration syntax changes (route-refresh, FlowSpec)
+> - ⚠️ Configuration syntax changes (FlowSpec)
 > - ⚠️ Deprecated features removed (Prefix-SID Type-2/4)
 > - ✅ Major protocol enhancements (SRv6, BGP-MUP, RFC 9072)
 > - ✅ Security fixes (TOCTOU vulnerability)
@@ -79,7 +79,7 @@
 | **JSON API** | AS-PATH format changed | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | Field names changed | 🔴 **HIGH** - Parser updates required |
 | **CLI** | `--test` flag → `validate` subcommand; `--env` flag → `--env-file` or `EXABGP_ENVFILE` env var | 🟡 **MEDIUM** - Scripts must be updated |
-| **Configuration** | route-refresh, FlowSpec syntax | 🟡 **MEDIUM** - Config updates needed |
+| **Configuration** | FlowSpec syntax | 🟡 **MEDIUM** - Config updates needed |
 | **Prefix-SID** | Type-2/4 removed | 🟡 **MEDIUM** - Only if using these types |
 | **tcp.once** | Replaced by tcp.attempts | 🟢 **LOW** - Env var only, internal/debug |
 
@@ -90,7 +90,6 @@
 - ✅ **RFC 9072** - Extended Optional Parameters Length
 - ✅ **RFC 6514** - MCAST-VPN Route Types 5, 6, 7
 - ✅ **ACK Runtime Control** - disable-ack, enable-ack, silence-ack commands
-- ✅ **Neighbor Wildcards** - `neighbor * announce ...` syntax
 - ✅ **Security Fixes** - TOCTOU race condition fixed
 - ✅ **Official Docker Images** - ghcr.io/exa-networks/exabgp:5.0.0
 
@@ -177,6 +176,8 @@ brew install python@3.9
 | `as-set` | AS_SET | Unordered set of ASNs (route aggregation) |
 | `as-confed-sequence` | CONFED_SEQUENCE | Confederation sequence |
 | `as-confed-set` | CONFED_SET | Confederation set |
+
+5.x reports the two confederation segments as `as-sequence` too; the names `as-confed-sequence` and `as-confed-set` are those of 6.0.
 
 **Example with multiple segment types**:
 ```json
@@ -266,25 +267,8 @@ segments = parse_as_path(as_path_obj)
 
 ### Configuration Syntax Changes
 
-<!-- verified: src/exabgp/configuration/neighbor/__init__.py route-refresh capability -->
-#### 1. Route Refresh Command
-
-**ExaBGP 4.x**:
-```ini
-# Old syntax (space separator)
-route refresh
-```
-
-**ExaBGP 5.0.0**:
-```ini
-# New syntax (hyphenated)
-route-refresh
-```
-
-**Migration Action**: Update any scripts or configurations using `route refresh` to `route-refresh`.
-
 <!-- verified: src/exabgp/application/migrate.py line 151: not-a-fragment → !is-fragment -->
-#### 2. FlowSpec Fragment Syntax
+#### 1. FlowSpec Fragment Syntax
 
 **ExaBGP 4.x**:
 ```ini
@@ -313,7 +297,7 @@ flow route {
 **Migration Action**: Update FlowSpec configurations:
 - `not-a-fragment` → `!is-fragment`
 
-#### 3. TCP Connection Attempts
+#### 2. TCP Connection Attempts
 
 ⚠️ **Note**: `tcp.attempts` is an internal/debugging option. **Not recommended for production use.**
 
@@ -403,34 +387,30 @@ EXABGP_ENVFILE=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
 - ❌ Prefix-SID Type-2 **REMOVED**
 - ✅ Prefix-SID Type-3 (Originator SRGB)
 - ❌ Prefix-SID Type-4 **REMOVED**
-- ✅ Prefix-SID Type-5 (NEW - SRv6 Locator)
-- ✅ Prefix-SID Type-6 (NEW - SRv6 Endpoint Behavior)
+- ✅ Prefix-SID Type-5 (SRv6 L3 Service, already in 4.x)
+- ✅ Prefix-SID Type-6 (NEW - SRv6 L2 Service)
 
-**Migration Action**: If using Type-2 or Type-4, migrate to Type-1/3 or new Type-5/6.
+**Migration Action**: If using Type-2 or Type-4, migrate to Type-1/3 or Type-5/6.
 
 #### 2. Hostname Capability Auto-Send
 
 **ExaBGP 4.x**:
-- Hostname (FQDN) capability sent by default
+- Hostname (FQDN) capability not sent
 
 **ExaBGP 5.0.0**:
-- Hostname capability **NOT sent by default**
-- Must explicitly enable if needed
-
-**Migration Action**: If you rely on hostname capability, explicitly enable it:
+- Hostname capability **sent by default**, with no setting to stop it
+- `host-name` and `domain-name` in the neighbor choose the names it carries
 
 ```ini
 neighbor 192.168.1.1 {
-    capability {
-        hostname enable;  # Explicitly enable
-    }
+    host-name router1;
 }
 ```
 
 #### 3. Syslog Facility Changed
 
 **ExaBGP 4.x**:
-- Syslog facility: `syslog`
+- Syslog facility: `user`
 
 **ExaBGP 5.0.0**:
 - Syslog facility: `daemon`
@@ -463,7 +443,7 @@ announce ipv4 mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001::1 \
 - ✅ SRv6 Endpoint Behavior TLV
 - ✅ SRv6 SID NLRI
 
-**See**: [SRv6 and MUP Documentation](../Address-Families/SRv6/Address-Families-SRv6-and-MUP)
+**See**: [SRv6 and MUP Documentation](Address-Families-SRv6-and-MUP)
 
 <!-- verified: qa/encoding/conf-srv6-mup.ci and src/exabgp/configuration/announce/mup.py -->
 #### BGP-MUP (Mobile User Plane)
@@ -527,14 +507,6 @@ sys.stdout.flush()
 
 **See**: [Reading the answers](Writing-API-Programs#reading-the-answers)
 
-#### Neighbor Wildcards (NEW)
-
-```python
-# Announce to ALL neighbors
-sys.stdout.write("neighbor * announce route 100.10.0.0/24 next-hop self\n")
-sys.stdout.flush()
-```
-
 #### CLI Improvements
 
 ```bash
@@ -542,7 +514,7 @@ sys.stdout.flush()
 env exabgp_api_pipename=cli1 exabgp /etc/exabgp/exabgp.conf
 
 # JSON output for neighbor info
-exabgpcli show neighbor json
+exabgp cli show neighbor json
 ```
 
 <!-- verified: src/exabgp/application/healthcheck.py setargs() -->
@@ -562,8 +534,6 @@ exabgp healthcheck --label-exact-match
 ```
 
 **Features**:
-- Path ID support for advertised routes
-- Per-neighbor route filtering
 - Automatic announcement of user-defined loopback IPs
 
 ### Container Support
@@ -580,7 +550,7 @@ docker run -d --name exabgp \
   ghcr.io/exa-networks/exabgp:5.0.0
 ```
 
-**See**: [Docker Deployment Guide](../Integration/Docker)
+**See**: [Docker Deployment Guide](Docker)
 
 ### Security Fixes
 
@@ -610,7 +580,6 @@ If Python < 3.8, **upgrade Python first**.
 cp /etc/exabgp/exabgp.conf /etc/exabgp/exabgp.conf.4.x.bak
 
 # Update config syntax if needed:
-# - route refresh → route-refresh
 # - not-a-fragment → !is-fragment
 # - tcp.once → tcp.attempts (env var only, internal/debug)
 
@@ -672,7 +641,7 @@ exabgp /etc/exabgp/exabgp.conf
 tail -f /var/log/exabgp.log
 
 # Verify BGP sessions establish
-exabgpcli show neighbor summary
+exabgp cli show neighbor summary
 ```
 
 ### Step 7: Validate API Programs
@@ -702,14 +671,13 @@ Only after thorough testing:
 ### Configuration Testing Checklist
 
 - [ ] Configuration syntax valid: `exabgp validate /etc/exabgp/exabgp.conf` (5.x) or `exabgp configuration validate` (6.x)
-- [ ] No deprecated syntax (route refresh, not-a-fragment)
+- [ ] No deprecated syntax (not-a-fragment)
 - [ ] No Prefix-SID Type-2 or Type-4 usage
-- [ ] Hostname capability explicitly enabled if needed
 - [ ] Updated CLI from `--test` flag (4.x) to `validate` subcommand (5.x)
 
 ### API Testing Checklist
 
-- [ ] JSON parser handles AS-PATH as string
+- [ ] JSON parser handles AS-PATH as an object of segments
 - [ ] BGP-LS JSON parser uses new field names
 - [ ] ACK handling still works
 - [ ] Route announcements work
@@ -803,22 +771,7 @@ sr_flags = data['bgp-ls']['sr-capability-flags']  # Changed
 iface_addrs = data['bgp-ls']['interface-addresses']  # Changed
 ```
 
-### Issue 4: Configuration Syntax Errors
-
-**Symptom**:
-```
-Error: unknown command 'route refresh'
-```
-
-**Cause**: Syntax changed to `route-refresh`
-
-**Solution**:
-```bash
-# Update config
-sed -i 's/route refresh/route-refresh/g' /etc/exabgp/exabgp.conf
-```
-
-### Issue 5: Prefix-SID Type-2/4 Errors
+### Issue 4: Prefix-SID Type-2/4 Errors
 
 **Symptom**:
 ```
@@ -891,7 +844,7 @@ The bridge provides bidirectional transformation:
 - Script outputs v4 commands → transformed to v6 for ExaBGP
 - ExaBGP sends v6 JSON → transformed to v4 for the script
 
-**See**: [5.x → 6.x Migration Guide - Bridge Mode](From-5.x-to-6.x#bridge-mode-exec) for complete details.
+**See**: [5.x → 6.x Migration Guide - Bridge Mode](From-5.x-to-6.x#bridge-mode---exec) for complete details.
 
 ---
 
@@ -900,10 +853,10 @@ The bridge provides bidirectional transformation:
 - **[Breaking Changes Reference](Breaking-Changes)** - Complete breaking changes list
 - **[Migration Guide](Migration-Guide)** - Main migration entry page
 - **[5.x → 6.x Migration](From-5.x-to-6.x)** - Continue to 6.0.0 with bridge mode
-- **[Installation Guide](../Getting-Started/Installation-Guide)** - Installing 5.0.0
-- **[Version Differences](../Getting-Started/First-BGP-Session#exabgp-version-differences)** - Detailed comparison
-- **[API Overview](../API/API-Overview)** - API changes and new features
-- **[SRv6 Documentation](../Address-Families/SRv6/Address-Families-SRv6-and-MUP)** - New SRv6 features
+- **[Installation Guide](Installation-Guide)** - Installing 5.0.0
+- **[Version Differences](First-BGP-Session#exabgp-version-differences)** - Detailed comparison
+- **[API Overview](API-Overview)** - API changes and new features
+- **[SRv6 Documentation](Address-Families-SRv6-and-MUP)** - New SRv6 features
 
 ---
 

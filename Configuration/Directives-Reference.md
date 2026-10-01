@@ -11,7 +11,7 @@
 ## Table of Contents
 
 - [Overview](#overview)
-- [Global Directives](#global-directives)
+- [Global Settings](#global-settings-environment-variables)
 - [Neighbor Directives](#neighbor-directives)
 - [Family Directives](#family-directives)
 - [API Directives](#api-directives)
@@ -58,7 +58,7 @@ process announce-routes {
 
 ## Global Settings (Environment Variables)
 
-> **Note:** In ExaBGP 6.x, global settings are configured via **environment variables**, not an `exabgp.env` file (which was removed). See [Environment Variables](Environment-Variables) for the complete reference.
+> **Note:** Global settings are not part of the configuration file. They are **environment variables**, which can also be written in an environment file given with `exabgp --env-file`. See [Environment Variables](Environment-Variables) for the complete reference.
 
 **Common settings:**
 
@@ -77,10 +77,6 @@ env exabgp.log.level=DEBUG exabgp server config.conf
 **See also:**
 - [Environment Variables](Environment-Variables) — complete reference
 - [Writing API Programs - Reading the answers](Writing-API-Programs#reading-the-answers)
-
----
-
-### [exabgp.daemon]
 
 ---
 
@@ -117,7 +113,7 @@ neighbor 192.168.1.1 {
 router-id <ip-address>;
 ```
 
-**Required:** Yes
+**Required:** No when `local-address` is an IPv4 address, which is then used
 
 **Example:**
 
@@ -140,7 +136,7 @@ router-id 192.168.1.2;
 local-address <ip-address>;
 ```
 
-**Required:** Yes
+**Required:** No: without it, or with `local-address auto;`, the address is found when connecting, and `router-id` has to be given. It is required with `listen`
 
 **Example:**
 
@@ -352,7 +348,7 @@ auto-flush true;
 
 ### role
 
-**BGP role and route leak prevention (RFC 9234)**
+**BGP role and route leak prevention (RFC 9234, 6.0.0+)**
 
 ```ini
 role {
@@ -682,7 +678,7 @@ capability {
 route-refresh <enable|disable>;
 ```
 
-**Default:** enable
+**Default:** disable
 
 **Example:**
 
@@ -702,7 +698,7 @@ capability {
 graceful-restart <seconds>;
 ```
 
-**Default:** 120
+**Default:** disabled. `graceful-restart;` with no time uses the hold time.
 
 **Example:**
 
@@ -959,14 +955,17 @@ neighbor 192.168.1.1 {
 
 ---
 
-### vpnv4 / vpnv6
+### L3VPN routes
 
 **L3VPN routes**
 
+A `route` in `static` with a route distinguisher and a label is a VPN route (`ipv4 mpls-vpn`
+or `ipv6 mpls-vpn`):
+
 ```ini
-vpnv4 <prefix> {
+route <prefix> {
     next-hop <ip>;
-    route-distinguisher <rd>;
+    rd <rd>;
     label <label>;
     extended-community [ <communities> ];
 }
@@ -975,13 +974,15 @@ vpnv4 <prefix> {
 **Example:**
 
 ```ini
-vpnv4 10.0.0.0/24 {
+route 10.0.0.0/24 {
     next-hop 192.168.1.2;
-    route-distinguisher 65001:100;
+    rd 65001:100;
     label 16;
     extended-community [ target:65001:100 ];
 }
 ```
+
+`route-distinguisher` is accepted as another name for `rd`.
 
 ---
 
@@ -1062,10 +1063,7 @@ neighbor 192.168.1.1 {
 | `connect` | [Session](#connect) | Remote TCP destination port |
 | `description` | [Neighbor](#description) | Neighbor description |
 | `encoder` | [Process](#encoder) | Process output format |
-| `[exabgp.api]` | [Global](#exabgpapi) | API settings |
-| `[exabgp.daemon]` | [Global](#exabgpdaemon) | Daemon settings |
-| `[exabgp.log]` | [Global](#exabgplog) | Logging settings |
-| `[exabgp.tcp]` | [Global](#exabgptcp) | TCP settings |
+| `exabgp.*` | [Global](#global-settings-environment-variables) | Environment settings (API, daemon, log, TCP) |
 | `family` | [Family](#family) | Address families |
 | `flow` | [Static](#flow) | FlowSpec routes |
 | `graceful-restart` | [Capability](#graceful-restart) | Graceful restart time |
@@ -1091,8 +1089,8 @@ neighbor 192.168.1.1 {
 | `template` | [Template](#template) | Define template |
 | `incoming-ttl` | [Neighbor](#incoming-ttl) | TTL security (GTSM) |
 | `outgoing-ttl` | [Neighbor](#outgoing-ttl) | Multihop TTL |
-| `vpnv4` | [Static](#vpnv4--vpnv6) | L3VPN IPv4 route |
-| `vpnv6` | [Static](#vpnv4--vpnv6) | L3VPN IPv6 route |
+| `rd` | [Static](#l3vpn-routes) | Route distinguisher of an L3VPN route |
+| `label` | [Static](#l3vpn-routes) | MPLS label of an L3VPN route |
 
 ---
 

@@ -42,61 +42,56 @@ Receive BGP-LS updates and build topology map:
 
 ```python
 #!/usr/bin/env python3
-import sys
 import json
+import sys
 
 # Topology database
 NODES = {}
 LINKS = {}
 
-def process_bgp_ls_update(data):
+
+def descriptor(descriptors, key):
+    """The value of one key, such as router-id, in a list of node descriptors"""
+    for item in descriptors:
+        if key in item:
+            return item[key]
+    return None
+
+
+def process_bgp_ls_update(update):
     """Process BGP-LS update and build topology"""
-    try:
-        neighbor = data.get('neighbor', {})
-        message = data.get('message', {})
+    attributes = update.get('attribute', {})
+    # announce: family -> next hop -> list of NLRI
+    for nlri_list in update.get('announce', {}).get('bgp-ls bgp-ls', {}).values():
+        for nlri in nlri_list:
+            nlri_type = nlri.get('ls-nlri-type')
 
-        if 'update' in message:
-            update = message['update']
+            if nlri_type == 'bgpls-node':
+                # Store node information (node name, flags, ... are attributes)
+                node_id = descriptor(nlri.get('node-descriptors', []), 'router-id')
+                NODES[node_id] = attributes.get('bgp-ls', {})
 
-            # Process BGP-LS announcements
-            if 'announce' in update:
-                bgp_ls = update['announce'].get('bgp-ls bgp-ls', {})
+            elif nlri_type == 'bgpls-link':
+                # Store link information
+                local_node = descriptor(nlri.get('local-node-descriptors', []), 'router-id')
+                remote_node = descriptor(nlri.get('remote-node-descriptors', []), 'router-id')
+                link_id = f"{local_node}_{remote_node}"
+                LINKS[link_id] = nlri
 
-                for nlri_list in bgp_ls.values():
-                    for nlri in nlri_list:
-                        nlri_type = nlri.get('ls-nlri-type')
 
-                        if nlri_type == 'node':
-                            # Store node information
-                            node_id = nlri.get('router-id')
-                            NODES[node_id] = nlri
-
-                        elif nlri_type == 'link':
-                            # Store link information
-                            local_node = nlri.get('local-node-descriptors', {}).get('router-id')
-                            remote_node = nlri.get('remote-node-descriptors', {}).get('router-id')
-                            link_id = f"{local_node}_{remote_node}"
-                            LINKS[link_id] = nlri
-
-    except Exception as e:
-        # Log error
-        pass
-
-# Listen for BGP-LS updates
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
+# Listen for BGP-LS updates, until ExaBGP closes the pipe
+for line in sys.stdin:
     try:
         data = json.loads(line)
-        if data.get('type') == 'update':
-            process_bgp_ls_update(data)
-
-            # Print topology summary
-            print(f"# Nodes: {len(NODES)}, Links: {len(LINKS)}", file=sys.stderr)
-    except:
-        pass
+    except ValueError:
+        continue  # not JSON: the answer to a command
+    if data.get('type') != 'update':
+        continue
+    update = data['neighbor']['message'].get('update')
+    if update:
+        process_bgp_ls_update(update)
+        # Print topology summary
+        print(f"# Nodes: {len(NODES)}, Links: {len(LINKS)}", file=sys.stderr)
 ```
 
 ### Export Topology to Grafana
@@ -124,18 +119,14 @@ def update_metrics():
     topology_nodes.set(len(NODES))
     topology_links.set(len(LINKS))
 
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
+for line in sys.stdin:
     try:
         data = json.loads(line)
-        # Process BGP-LS updates
-        # ... parse and update NODES/LINKS ...
-        update_metrics()
-    except:
-        pass
+    except ValueError:
+        continue  # not JSON: the answer to a command
+    # Process BGP-LS updates (data['neighbor']['message']['update'])
+    # ... parse and update NODES/LINKS ...
+    update_metrics()
 ```
 
 ## Route Analysis
@@ -187,16 +178,12 @@ def analyze_routing_stability():
         print(f"WARNING: High route churn detected: {churn_rate:.2f}",
               file=sys.stderr, flush=True)
 
-# Listen for route updates
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
+# Listen for route updates, until ExaBGP closes the pipe
+for line in sys.stdin:
     try:
         data = json.loads(line)
         neighbor_ip = data.get('neighbor', {}).get('address', {}).get('peer')
-        message = data.get('message', {})
+        message = data.get('neighbor', {}).get('message', {})
 
         if 'update' in message:
             update = message['update']
@@ -244,7 +231,17 @@ EXPECTED_OWNERSHIP = {
     # ... more mappings ...
 }
 
-def check_route_legitimacy(prefix, as_path):
+def origin_of(attributes):
+    """The last AS of the AS_PATH, the AS which originated the route"""
+    # as-path: {"0": {"element": "as-sequence", "value": [65000, 65001]}, ...}
+    segments = attributes.get('as-path', {})
+    if not segments:
+        return None
+    values = segments[str(len(segments) - 1)]['value']
+    return values[-1] if values else None
+
+
+def check_route_legitimacy(prefix, origin_as):
     """Check if route announcement is legitimate"""
     try:
         # Check if prefix is more specific than expected
@@ -256,8 +253,6 @@ def check_route_legitimacy(prefix, as_path):
             # Check if announced prefix is within expected range
             if prefix_obj.subnet_of(expected_obj):
                 # Check if origin AS matches
-                origin_as = as_path[-1] if as_path else None
-
                 if origin_as not in expected_asns:
                     return False, f"Unexpected AS {origin_as} for {prefix}"
 
@@ -266,27 +261,24 @@ def check_route_legitimacy(prefix, as_path):
 
     return True, None
 
-# Monitor for hijacks
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
+# Monitor for hijacks, until ExaBGP closes the pipe
+for line in sys.stdin:
     try:
         data = json.loads(line)
-        message = data.get('message', {})
+        message = data.get('neighbor', {}).get('message', {})
 
         if 'update' in message:
             update = message['update']
+            # the attributes are shared by every route of the UPDATE
+            origin_as = origin_of(update.get('attribute', {}))
 
             if 'announce' in update:
                 for family, routes in update['announce'].items():
                     for next_hop, prefixes in routes.items():
                         for prefix_data in prefixes:
                             prefix = prefix_data.get('nlri')
-                            as_path = prefix_data.get('attribute', {}).get('as-path', [])
 
-                            legitimate, reason = check_route_legitimacy(prefix, as_path)
+                            legitimate, reason = check_route_legitimacy(prefix, origin_as)
                             if not legitimate:
                                 print(f"ALERT: Possible route hijack - {reason}",
                                       file=sys.stderr, flush=True)
@@ -338,12 +330,8 @@ def update_route_metrics(family, count):
     ROUTES[family] = count
     bgp_routes.labels(family=family).set(count)
 
-# Process BGP updates
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
+# Process BGP updates, until ExaBGP closes the pipe
+for line in sys.stdin:
     try:
         data = json.loads(line)
         msg_type = data.get('type')
@@ -357,7 +345,7 @@ while True:
 
         elif msg_type == 'update':
             # Route update
-            message = data.get('message', {})
+            message = data.get('neighbor', {}).get('message', {})
 
             if 'announce' in message.get('update', {}):
                 bgp_updates.labels(type='announce', family='ipv4').inc()
@@ -381,12 +369,8 @@ import syslog
 
 syslog.openlog('exabgp', syslog.LOG_PID, syslog.LOG_DAEMON)
 
-# Process events
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
+# Process events, until ExaBGP closes the pipe
+for line in sys.stdin:
     try:
         data = json.loads(line)
         msg_type = data.get('type')
@@ -482,12 +466,12 @@ neighbor 10.0.0.1 {
 - [Traffic Engineering](Traffic-Engineering)
 
 ### Operations
-- [Monitoring](../Operations/Monitoring)
-- [Debugging](../Operations/Debugging)
+- [Monitoring](Monitoring)
+- [Debugging](Debugging)
 
 ### API
-- [API Overview](../API/API-Overview)
-- [JSON API Reference](../API/JSON-API-Reference)
+- [API Overview](API-Overview)
+- [JSON API Reference](JSON-API-Reference)
 
 ---
 

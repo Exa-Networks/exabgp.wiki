@@ -301,7 +301,7 @@ FastNetMon continuously analyzes traffic and detects attacks based on:
    ↓
 3. FastNetMon writes rule to /var/run/exabgp.cmd
    ↓
-4. ExaBGP reads rule from named pipe
+4. The relay process reads the rule from the named pipe and passes it to ExaBGP
    ↓
 5. ExaBGP announces FlowSpec rule via BGP
    ↓
@@ -332,19 +332,11 @@ Edge routers rate-limit UDP traffic to 198.51.100.50
 
 ### FastNetMon FlowSpec Output
 
-When FastNetMon detects an attack, it writes FlowSpec rules to the ExaBGP pipe:
+When FastNetMon detects an attack, it writes FlowSpec rules to the ExaBGP pipe. ExaBGP reads one command per line, so a rule has to be written on a single line:
 
 ```bash
-# Example FlowSpec rule sent by FastNetMon
-announce flow route {
-    match {
-        destination 198.51.100.50/32;
-        protocol udp;
-    }
-    then {
-        discard;
-    }
-}
+# Example FlowSpec rule sent to the pipe
+announce flow route { match { destination 198.51.100.50/32; protocol udp; } then { discard; } }
 ```
 
 ### FlowSpec Actions
@@ -361,8 +353,8 @@ then { rate-limit 9600; }  # 9600 bytes/sec
 # Redirect to scrubbing center
 then { redirect 65001:100; }
 
-# Mark traffic
-then { mark 100; }
+# Mark traffic (DSCP, 0-63)
+then { mark 10; }
 ```
 
 ### Custom FlowSpec Templates
@@ -415,49 +407,18 @@ EXABGP_PIPE = "/var/run/exabgp.cmd"
 COMMUNITY = "65001:666"
 
 def send_flowspec_rule(target_ip, protocol, action):
-    """Send FlowSpec rule to ExaBGP"""
+    """Send FlowSpec rule to ExaBGP, as one line: ExaBGP reads one command per line"""
 
     # Build FlowSpec rule
     if protocol == "udp":
-        rule = f"""announce flow route {{
-    match {{
-        destination {target_ip}/32;
-        protocol udp;
-    }}
-    then {{
-        {action};
-    }}
-}}"""
+        match = f"destination {target_ip}/32; protocol udp;"
     elif protocol == "tcp_syn":
-        rule = f"""announce flow route {{
-    match {{
-        destination {target_ip}/32;
-        protocol tcp;
-        tcp-flags syn;
-    }}
-    then {{
-        {action};
-    }}
-}}"""
+        match = f"destination {target_ip}/32; protocol tcp; tcp-flags syn;"
     elif protocol == "icmp":
-        rule = f"""announce flow route {{
-    match {{
-        destination {target_ip}/32;
-        protocol icmp;
-    }}
-    then {{
-        {action};
-    }}
-}}"""
+        match = f"destination {target_ip}/32; protocol icmp;"
     else:
-        rule = f"""announce flow route {{
-    match {{
-        destination {target_ip}/32;
-    }}
-    then {{
-        {action};
-    }}
-}}"""
+        match = f"destination {target_ip}/32;"
+    rule = f"announce flow route {{ match {{ {match} }} then {{ {action}; }} }}"
 
     # Write to ExaBGP pipe
     try:
@@ -560,29 +521,15 @@ import os
 EXABGP_PIPE = "/var/run/exabgp.cmd"
 
 def withdraw_flowspec_rule(target_ip, protocol):
-    """Withdraw FlowSpec rule from ExaBGP"""
+    """Withdraw FlowSpec rule from ExaBGP, as one line: ExaBGP reads one command per line"""
 
     if protocol == "udp":
-        rule = f"""withdraw flow route {{
-    match {{
-        destination {target_ip}/32;
-        protocol udp;
-    }}
-}}"""
+        match = f"destination {target_ip}/32; protocol udp;"
     elif protocol == "tcp_syn":
-        rule = f"""withdraw flow route {{
-    match {{
-        destination {target_ip}/32;
-        protocol tcp;
-        tcp-flags syn;
-    }}
-}}"""
+        match = f"destination {target_ip}/32; protocol tcp; tcp-flags syn;"
     else:
-        rule = f"""withdraw flow route {{
-    match {{
-        destination {target_ip}/32;
-    }}
-}}"""
+        match = f"destination {target_ip}/32;"
+    rule = f"withdraw flow route {{ match {{ {match} }} }}"
 
     try:
         with open(EXABGP_PIPE, 'w') as pipe:
@@ -624,7 +571,8 @@ sudo tail -f /var/log/fastnetmon.log | grep -i "exabgp\|flowspec"
 # View ExaBGP logs
 sudo tail -f /var/log/exabgp/exabgp.log
 
-# Filter for FlowSpec announcements
+# Filter for FlowSpec announcements (the commands are logged with
+# exabgp_log_level=DEBUG and exabgp_log_processes=true)
 sudo tail -f /var/log/exabgp/exabgp.log | grep -i "flow\|announce"
 ```
 
@@ -652,9 +600,9 @@ echo "Recent Attacks (last 10):"
 tail -20 /var/log/fastnetmon.log | grep "Attack" | tail -10
 echo ""
 
-# Active FlowSpec rules
+# FlowSpec rules sent to the routers (ExaBGP 6.0)
 echo "Active FlowSpec Rules:"
-grep "announce flow" /var/log/exabgp/exabgp.log | tail -10
+exabgp run rib show out
 echo ""
 ```
 
@@ -735,9 +683,10 @@ exabgp_community = 65001:666
 ls -la /var/run/exabgp.cmd
 ```
 
-2. Verify ExaBGP is reading from pipe:
+2. Verify the relay process is running and reading from the pipe; it writes the commands ExaBGP refused on its standard error, which appears in ExaBGP's output:
 ```bash
-tail -f /var/log/exabgp/exabgp.log | grep pipe
+pgrep -f fifo-relay.sh
+tail -f /var/log/exabgp/exabgp.log | grep refused
 ```
 
 3. Test writing to pipe manually:
@@ -798,11 +747,11 @@ match { destination 198.51.100.50/32; destination-port =80; }
 
 ## See Also
 
-- [FlowSpec Overview](../Address-Families/FlowSpec/FlowSpec-Overview) - FlowSpec documentation
-- [DDoS Mitigation](../Use-Cases/DDoS-Mitigation) - DDoS mitigation patterns
-- [API Overview](../API/API-Overview) - ExaBGP API documentation
-- [Match Conditions](../Address-Families/FlowSpec/Match-Conditions) - FlowSpec match conditions
-- [Actions Reference](../Address-Families/FlowSpec/Actions-Reference) - FlowSpec actions
+- [FlowSpec Overview](FlowSpec-Overview) - FlowSpec documentation
+- [DDoS Mitigation](DDoS-Mitigation) - DDoS mitigation patterns
+- [API Overview](API-Overview) - ExaBGP API documentation
+- [Match Conditions](Match-Conditions) - FlowSpec match conditions
+- [Actions Reference](Actions-Reference) - FlowSpec actions
 
 ---
 

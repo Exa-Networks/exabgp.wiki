@@ -16,7 +16,6 @@
   - [teardown](#teardown)
   - [disable / enable (6.0.0+)](#disable--enable-600)
 - [Control Commands](#control-commands)
-  - [flush](#flush)
   - [enable-ack](#enable-ack)
   - [disable-ack](#disable-ack)
   - [silence-ack](#silence-ack)
@@ -62,7 +61,7 @@ When you have **multiple BGP peers** configured with the same API process, you c
 neighbor <ip> [<selector-options>] <command>
 ```
 
-**By default, commands apply to all configured neighbors** (equivalent to `neighbor *`). Use the `neighbor` keyword when you want to target specific peer(s) instead of broadcasting to all neighbors.
+**By default, commands apply to every neighbor whose `api` block names the program** (equivalent to `neighbor *`). Use the `neighbor` keyword when you want to target specific peer(s) instead.
 
 ### Selector Options
 
@@ -82,7 +81,7 @@ Use these optional filters to differentiate between multiple peers with the same
 **Multiple neighbors (comma-separated):**
 ```python
 # Target multiple specific neighbors
-neighbor 127.0.0.1,192.168.1.1 announce route 10.0.0.0/24 next-hop self
+neighbor 127.0.0.1 , neighbor 192.168.1.1 announce route 10.0.0.0/24 next-hop self
 ```
 
 **Wildcard (all neighbors):**
@@ -90,6 +89,8 @@ neighbor 127.0.0.1,192.168.1.1 announce route 10.0.0.0/24 next-hop self
 # Target ALL configured neighbors
 neighbor * announce route 10.0.0.0/24 next-hop self
 ```
+
+`neighbor *` selects every neighbor, and ExaBGP ignores the selectors written after the `*`.
 
 ### Basic Examples
 
@@ -110,7 +111,7 @@ sys.stdout.flush()
 **Multiple neighbors:**
 ```python
 # Announce to two specific neighbors
-sys.stdout.write("neighbor 10.0.0.1,10.0.0.2 announce route 100.10.0.0/24 next-hop self\n")
+sys.stdout.write("neighbor 10.0.0.1 , neighbor 10.0.0.2 announce route 100.10.0.0/24 next-hop self\n")
 sys.stdout.flush()
 ```
 
@@ -139,16 +140,12 @@ sys.stdout.flush()
 
 **Filter by address family:**
 ```python
-# Target neighbors that support IPv4 unicast
-sys.stdout.write("neighbor * family-allowed ipv4-unicast announce route 10.0.0.0/24 next-hop self\n")
+# Target 127.0.0.1 if it is a multi-session neighbor configured for IPv4 unicast only
+sys.stdout.write("neighbor 127.0.0.1 family-allowed ipv4-unicast announce route 10.0.0.0/24 next-hop self\n")
 sys.stdout.flush()
 
-# Target neighbors supporting both IPv4 and IPv6 unicast (multi-session)
-sys.stdout.write("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
-sys.stdout.flush()
-
-# Target neighbors with FlowSpec capability
-sys.stdout.write("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }\n")
+# Target 127.0.0.1 if it is a multi-session neighbor configured for IPv4 and IPv6 unicast
+sys.stdout.write("neighbor 127.0.0.1 family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
 sys.stdout.flush()
 ```
 
@@ -173,7 +170,7 @@ sys.stdout.write("neighbor 192.168.1.1 announce route 100.20.0.0/24 next-hop sel
 sys.stdout.flush()
 
 # Announce to multiple neighbors
-sys.stdout.write("neighbor 192.168.1.1,192.168.1.2 announce route 100.30.0.0/24 next-hop self\n")
+sys.stdout.write("neighbor 192.168.1.1 , neighbor 192.168.1.2 announce route 100.30.0.0/24 next-hop self\n")
 sys.stdout.flush()
 
 # Target by peer AS
@@ -187,7 +184,7 @@ while True:
 
 ### Understanding family-allowed
 
-The `family-allowed` selector filters neighbors based on their negotiated address family capabilities. The value format depends on the neighbor configuration:
+The `family-allowed` selector filters neighbors based on the address families in their configuration. The value has to match the neighbor's whole value, and the format depends on the neighbor configuration:
 
 **Single-session neighbors** (default):
 - Value: `in-open`
@@ -197,13 +194,13 @@ The `family-allowed` selector filters neighbors based on their negotiated addres
 **Multi-session neighbors** (when `multi-session` capability is enabled):
 - Value: Slash-separated list of address families
 - Format: `<afi>-<safi>/<afi>-<safi>/...`
-- Example: `family-allowed ipv4-unicast/ipv6-unicast/ipv4-flowspec`
+- Example: `family-allowed ipv4-unicast/ipv6-unicast/ipv4-flow`
 
 **Common address family values:**
 - `ipv4-unicast` - IPv4 unicast routes
 - `ipv6-unicast` - IPv6 unicast routes
-- `ipv4-flowspec` - IPv4 FlowSpec rules
-- `ipv6-flowspec` - IPv6 FlowSpec rules
+- `ipv4-flow` - IPv4 FlowSpec rules
+- `ipv6-flow` - IPv6 FlowSpec rules
 - `ipv4-mpls-vpn` - IPv4 L3VPN (VPNv4)
 - `ipv6-mpls-vpn` - IPv6 L3VPN (VPNv6)
 - `l2vpn-evpn` - EVPN routes
@@ -213,16 +210,16 @@ The `family-allowed` selector filters neighbors based on their negotiated addres
 **Examples:**
 
 ```python
-# Target only neighbors with FlowSpec capability (multi-session)
-sys.stdout.write("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }\n")
+# Target 127.0.0.1 if it is a multi-session neighbor configured for IPv4 FlowSpec only
+sys.stdout.write("neighbor 127.0.0.1 family-allowed ipv4-flow announce flow route { match { destination 10.0.0.0/8; } then { discard; } }\n")
 sys.stdout.flush()
 
-# Target neighbors with dual-stack unicast capability
-sys.stdout.write("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
+# Target 127.0.0.1 if it is a multi-session neighbor configured for IPv4 and IPv6 unicast
+sys.stdout.write("neighbor 127.0.0.1 family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
 sys.stdout.flush()
 
-# Target single-session neighbors (all families negotiated in OPEN)
-sys.stdout.write("neighbor * family-allowed in-open announce route 10.0.0.0/24 next-hop self\n")
+# Target 127.0.0.1 if it is a single-session neighbor (all families negotiated in OPEN)
+sys.stdout.write("neighbor 127.0.0.1 family-allowed in-open announce route 10.0.0.0/24 next-hop self\n")
 sys.stdout.flush()
 ```
 
@@ -253,18 +250,18 @@ sys.stdout.flush()
 
 **3. ASN-Based Filtering:**
 ```python
-# Only announce to peers in specific AS
-sys.stdout.write("neighbor * peer-as 65000 announce route 10.0.0.0/8 next-hop self\n")
+# Only announce to 192.168.1.1 if it is in AS 65000
+sys.stdout.write("neighbor 192.168.1.1 peer-as 65000 announce route 10.0.0.0/8 next-hop self\n")
 sys.stdout.flush()
 ```
 
 ### Important Notes
 
-- 💡 **Default behavior**: Commands without `neighbor` selector apply to **all configured neighbors** (equivalent to `neighbor *`)
+- 💡 **Default behavior**: Commands without `neighbor` selector apply to **every neighbor whose `api` block names the program** (equivalent to `neighbor *`)
 - 💡 **Selective targeting**: Use `neighbor` keyword to target specific peer(s) instead of all neighbors
 - 💡 The `neighbor` selector always comes **before** the command (announce/withdraw)
 - 💡 Selectors are evaluated as **AND logic** - all specified selectors must match
-- 💡 If no neighbor matches your selectors, the command is silently ignored
+- 💡 If no neighbor matches your selectors, ExaBGP answers `error` and logs `no neighbor matching the command`
 
 ### Configuration Example
 
@@ -408,17 +405,17 @@ announce flow route path-information 2 destination 10.0.0.0/24 discard
 **Announce L3VPN IPv4 route**
 
 ```python
-announce ipv4 mpls-vpn <prefix> next-hop <ip|self> route-distinguisher <rd> [attributes]
+announce ipv4 mpls-vpn <prefix> next-hop <ip|self> rd <rd> [attributes]
 ```
 
 **Examples:**
 
 ```python
 # Basic VPNv4
-announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self route-distinguisher 65001:100 label 10000
+announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self rd 65001:100 label 10000
 
 # With label and route-target
-announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self route-distinguisher 65001:100 label 10000 extended-community [ target:65001:100 ]
+announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self rd 65001:100 label 10000 extended-community [ target:65001:100 ]
 ```
 
 **See also:**
@@ -431,39 +428,18 @@ announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self route-distinguisher 65001:100
 **Announce L3VPN IPv6 route**
 
 ```python
-announce ipv6 mpls-vpn <prefix> next-hop <ip|self> route-distinguisher <rd> [attributes]
+announce ipv6 mpls-vpn <prefix> next-hop <ip|self> rd <rd> [attributes]
 ```
 
 **Examples:**
 
 ```python
-announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 label 10000
-announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 label 10000 extended-community [ target:65001:100 ]
+announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 rd 65001:100 label 10000
+announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 rd 65001:100 label 10000 extended-community [ target:65001:100 ]
 ```
 
 **See also:**
 - [Text API Reference - L3VPN](Text-API-Reference#l3vpn-vpnv4vpnv6)
-
----
-
-### announce ipv4 evpn
-
-**Announce EVPN route (via `announce ipv4` with l2vpn evpn family)**
-
-**EVPN MAC Advertisement:**
-
-```python
-announce ipv4 evpn macadvertisement aa:bb:cc:dd:ee:ff 100.10.0.1 1000 rd 65001:100 route-target [ target:65001:100 ]
-```
-
-**EVPN Multicast:**
-
-```python
-announce ipv4 evpn multicast 192.168.1.1 rd 65001:100 route-target [ target:65001:100 ]
-```
-
-**See also:**
-- [Text API Reference - EVPN](Text-API-Reference#evpn)
 
 ---
 
@@ -472,13 +448,13 @@ announce ipv4 evpn multicast 192.168.1.1 rd 65001:100 route-target [ target:6500
 **Announce VPLS route**
 
 ```python
-announce vpls <endpoint> <offset> <size> rd <rd> route-target [ <rt> ]
+announce vpls rd <rd> endpoint <ve-id> offset <n> size <n> base <label> next-hop <ip> [attributes]
 ```
 
 **Example:**
 
 ```python
-announce vpls 192.168.1.1 10 8 rd 65001:100 route-target [ target:65001:100 ]
+announce vpls rd 65001:100 endpoint 2 offset 10 size 8 base 10000 next-hop 192.168.1.1 extended-community [ target:65001:100 ]
 ```
 
 **See also:**
@@ -486,22 +462,22 @@ announce vpls 192.168.1.1 10 8 rd 65001:100 route-target [ target:65001:100 ]
 
 ---
 
-### announce refresh
+### announce route-refresh
 
 **Request route refresh from peer**
 
 ```python
-announce refresh <afi> <safi>
+announce route-refresh <afi> <safi>
 ```
 
 **Examples:**
 
 ```python
 # Request IPv4 unicast refresh
-announce refresh ipv4 unicast
+announce route-refresh ipv4 unicast
 
 # Request FlowSpec refresh
-announce refresh ipv4 flow
+announce route-refresh ipv4 flow
 ```
 
 **See also:**
@@ -518,7 +494,7 @@ Commands to remove previously announced routes.
 **Withdraw IPv4/IPv6 unicast route**
 
 ```python
-withdraw route <prefix> next-hop <ip>
+withdraw route <prefix> [next-hop <ip>]
 ```
 
 **Examples:**
@@ -530,11 +506,11 @@ withdraw route 100.10.0.100/32 next-hop self
 # Withdraw IPv6
 withdraw route 2001:db8::1/128 next-hop 2001:db8::2
 
-# Alternative: withdraw by prefix only (if unique)
+# Alternative: withdraw by prefix only
 withdraw route 100.10.0.100/32
 ```
 
-**Important:** Withdrawal must match announcement (prefix + next-hop + attributes).
+**Important:** ExaBGP finds the route to withdraw by its prefix, and its path-information with ADD-PATH; the next-hop and attributes written on a withdraw are not compared with the announcement.
 
 **See also:**
 - [Text API Reference - IPv4 Unicast](Text-API-Reference#ipv4-unicast)
@@ -559,7 +535,9 @@ withdraw flow route { match { source 10.0.0.0/8; destination-port =80; protocol 
 withdraw flow route { path-information 2; match { destination 10.0.0.0/24; } }
 
 # Auto-withdraw pattern
+import sys
 import threading
+import time
 
 def auto_withdraw(rule, timeout=300):
     time.sleep(timeout)
@@ -584,13 +562,13 @@ threading.Thread(target=auto_withdraw, args=(rule,)).start()
 **Withdraw L3VPN IPv4 route**
 
 ```python
-withdraw ipv4 mpls-vpn <prefix> route-distinguisher <rd>
+withdraw ipv4 mpls-vpn <prefix> rd <rd>
 ```
 
 **Example:**
 
 ```python
-withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100
+withdraw ipv4 mpls-vpn 100.10.0.0/24 rd 65001:100
 ```
 
 ---
@@ -600,23 +578,13 @@ withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100
 **Withdraw L3VPN IPv6 route**
 
 ```python
-withdraw ipv6 mpls-vpn <prefix> route-distinguisher <rd>
+withdraw ipv6 mpls-vpn <prefix> rd <rd>
 ```
 
 **Example:**
 
 ```python
-withdraw ipv6 mpls-vpn 2001:db8::/32 route-distinguisher 65001:100
-```
-
----
-
-### withdraw ipv4 evpn
-
-**Withdraw EVPN route (via `withdraw ipv4` with l2vpn evpn family)**
-
-```python
-withdraw ipv4 evpn macadvertisement aa:bb:cc:dd:ee:ff 100.10.0.1 1000 rd 65001:100
+withdraw ipv6 mpls-vpn 2001:db8::/32 rd 65001:100
 ```
 
 ---
@@ -626,7 +594,7 @@ withdraw ipv4 evpn macadvertisement aa:bb:cc:dd:ee:ff 100.10.0.1 1000 rd 65001:1
 **Withdraw VPLS route**
 
 ```python
-withdraw vpls 192.168.1.1 10 8 rd 65001:100
+withdraw vpls rd 65001:100 endpoint 2 offset 10 size 8 base 10000 next-hop 192.168.1.1
 ```
 
 ---
@@ -744,7 +712,7 @@ neighbor 10.0.0.1 teardown 4                                    # 6/4 Administra
 neighbor 10.0.0.1 teardown 6 2 "[TICKET-1] upgrade, back in 2h"
 neighbor 10.0.0.1 teardown 4 "12 monkeys"                       # quoted: starts with a digit
 neighbor 10.0.0.1 teardown 3 1 testing                          # UPDATE / Malformed Attribute List
-neighbor * peer-as 65000 teardown
+neighbor * teardown                                             # every neighbor
 peer 10.0.0.1 teardown 4                                        # v6 API
 ```
 
@@ -790,30 +758,7 @@ peer * disable
 
 ## Control Commands
 
-Commands for flow control and debugging.
-
-### flush
-
-**Flush pending route updates**
-
-```python
-flush
-```
-
-**Use case:**
-
-```python
-# Announce multiple routes, then flush
-for prefix in prefixes:
-    sys.stdout.write(f"announce route {prefix} next-hop self\n")
-
-sys.stdout.write("flush\n")
-sys.stdout.flush()
-```
-
-**Effect:** Forces ExaBGP to send pending BGP UPDATEs immediately.
-
----
+Commands controlling the answers ExaBGP sends.
 
 ### enable-ack
 
@@ -1001,7 +946,7 @@ Use `attributes` as the first command to set shared attributes for subsequent co
 
 ```python
 # All routes get the same attributes
-print("group attributes med 100 community [ 65001:100 ] ; announce route 10.0.0.0/24 next-hop self ; announce route 10.0.1.0/24 next-hop self")
+print("peer * group attributes med 100 community [ 65001:100 ] ; announce route 10.0.0.0/24 next-hop self ; announce route 10.0.1.0/24 next-hop self")
 ```
 
 ### Response Format
@@ -1057,17 +1002,15 @@ group processed: 3 announced, 1 withdrawn
 |---------|---------|---------|
 | `announce route` | Announce IPv4/IPv6 route | `announce route 1.1.1.1/32 next-hop self` |
 | `announce flow` | Announce FlowSpec rule | `announce flow route { match { ... } then { ... } }` |
-| `announce ipv4 mpls-vpn` | Announce L3VPN IPv4 | `announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self route-distinguisher 65001:100 label 10000` |
-| `announce ipv6 mpls-vpn` | Announce L3VPN IPv6 | `announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 route-distinguisher 65001:100 label 10000` |
-| `announce ipv4 evpn` | Announce EVPN route | `announce ipv4 evpn macadvertisement ...` |
-| `announce vpls` | Announce VPLS route | `announce vpls 192.168.1.1 ...` |
-| `announce refresh` | Request route refresh | `announce refresh ipv4 unicast` |
+| `announce ipv4 mpls-vpn` | Announce L3VPN IPv4 | `announce ipv4 mpls-vpn 100.10.0.0/24 next-hop self rd 65001:100 label 10000` |
+| `announce ipv6 mpls-vpn` | Announce L3VPN IPv6 | `announce ipv6 mpls-vpn 2001:db8::/32 next-hop 2001:db8::1 rd 65001:100 label 10000` |
+| `announce vpls` | Announce VPLS route | `announce vpls rd 65001:100 endpoint 2 ...` |
+| `announce route-refresh` | Request route refresh | `announce route-refresh ipv4 unicast` |
 | `withdraw route` | Withdraw IPv4/IPv6 route | `withdraw route 1.1.1.1/32` |
 | `withdraw flow` | Withdraw FlowSpec rule | `withdraw flow route { match { ... } }` |
-| `withdraw ipv4 mpls-vpn` | Withdraw L3VPN IPv4 | `withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100` |
-| `withdraw ipv6 mpls-vpn` | Withdraw L3VPN IPv6 | `withdraw ipv6 mpls-vpn 2001:db8::/32 route-distinguisher 65001:100` |
-| `withdraw ipv4 evpn` | Withdraw EVPN route | `withdraw ipv4 evpn macadvertisement ...` |
-| `withdraw vpls` | Withdraw VPLS route | `withdraw vpls 192.168.1.1 ...` |
+| `withdraw ipv4 mpls-vpn` | Withdraw L3VPN IPv4 | `withdraw ipv4 mpls-vpn 100.10.0.0/24 rd 65001:100` |
+| `withdraw ipv6 mpls-vpn` | Withdraw L3VPN IPv6 | `withdraw ipv6 mpls-vpn 2001:db8::/32 rd 65001:100` |
+| `withdraw vpls` | Withdraw VPLS route | `withdraw vpls rd 65001:100 endpoint 2 ...` |
 | `shutdown` | Gracefully shutdown | `shutdown` |
 | `restart` | Restart BGP session | `restart` |
 | `reload` | Reload configuration | `reload` |
@@ -1075,7 +1018,6 @@ group processed: 3 announced, 1 withdrawn
 | `teardown` | Close a session with a NOTIFICATION | `neighbor 10.0.0.1 teardown 6 2 "maintenance"` |
 | `disable` | Shut a neighbor down until enabled (6.0.0+) | `neighbor 10.0.0.1 disable "maintenance"` |
 | `enable` | Let a disabled neighbor connect again (6.0.0+) | `neighbor 10.0.0.1 enable` |
-| `flush` | Flush pending updates | `flush` |
 | `enable-ack` | Re-enable ACK responses (5.x, `session ack enable` in 6.0) | `enable-ack` |
 | `disable-ack` | Disable ACK gracefully (5.x, `session ack disable` in 6.0) | `disable-ack` |
 | `silence-ack` | Disable ACK immediately, errors included (5.x, `session ack silence` in 6.0) | `silence-ack` |
@@ -1135,7 +1077,7 @@ announce route 100.10.0.100/32
 announce route 100.10.0.100/32 next-hop self
 
 # ❌ Invalid FlowSpec syntax
-announce flow route { match { source 10.0.0.0/8 } }  # Missing 'then'
+announce flow route { match { source 10.0.0.0/8 } }  # Missing ';' after the match condition
 
 # ✅ Correct
 announce flow route { match { source 10.0.0.0/8; } then { discard; } }
@@ -1149,7 +1091,7 @@ announce flow route { match { source 10.0.0.0/8; } then { discard; } }
 
 **Symptom:** Route not withdrawn.
 
-**Cause:** Withdrawal doesn't match announcement exactly.
+**Cause:** The withdrawn prefix is not the announced one. ExaBGP finds the route by its prefix, and its path-information with ADD-PATH; the next-hop and attributes are not compared.
 
 **Example:**
 
@@ -1157,14 +1099,14 @@ announce flow route { match { source 10.0.0.0/8; } then { discard; } }
 # Announce with community
 announce route 100.10.0.100/32 next-hop self community [65001:100]
 
-# ❌ Withdraw without community (doesn't match)
-withdraw route 100.10.0.100/32 next-hop self
+# ❌ Different prefix length (doesn't match)
+withdraw route 100.10.0.0/24
 
-# ✅ Withdraw with same attributes
-withdraw route 100.10.0.100/32 next-hop self community [65001:100]
+# ✅ Same prefix, attributes not needed
+withdraw route 100.10.0.100/32
 ```
 
-**Fix:** Withdrawal must match all attributes from announcement.
+**Fix:** Withdraw the prefix exactly as it was announced.
 
 ---
 
@@ -1189,12 +1131,12 @@ withdraw route 100.10.0.100/32 next-hop self community [65001:100]
 ```python
 # ❌ WRONG (too fast)
 for prefix in range(1000):
-    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop self\n")
+    sys.stdout.write(f"announce route 10.{prefix // 256}.{prefix % 256}.0/24 next-hop self\n")
     sys.stdout.flush()
 
 # ✅ CORRECT (batched)
 for prefix in range(1000):
-    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop self\n")
+    sys.stdout.write(f"announce route 10.{prefix // 256}.{prefix % 256}.0/24 next-hop self\n")
 
     if prefix % 100 == 0:
         sys.stdout.flush()
@@ -1203,15 +1145,6 @@ for prefix in range(1000):
 sys.stdout.flush()
 ```
 
-**Or use flush command:**
-
-```python
-for prefix in range(1000):
-    sys.stdout.write(f"announce route 10.0.{prefix}.0/24 next-hop self\n")
-
-sys.stdout.write("flush\n")
-sys.stdout.flush()
-```
 
 ---
 

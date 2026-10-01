@@ -26,6 +26,8 @@ ExaBGP supports multiple Address Family Identifiers (AFI) and Subsequent Address
 |-----|-------|----------|-----|---------|
 | **IPv4** | 1 | Internet Protocol version 4 | RFC 4760 | ✅ Full |
 | **IPv6** | 2 | Internet Protocol version 6 | RFC 4760 | ✅ Full |
+| **L2VPN** | 25 | Layer 2 VPN (VPLS, EVPN) | RFC 4761, RFC 7432 | ✅ Full |
+| **BGP-LS** | 16388 | BGP Link-State | RFC 7752 | ✅ Full |
 
 **ExaBGP supports both IPv4 and IPv6** for all applicable SAFI types.
 
@@ -43,11 +45,15 @@ ExaBGP supports multiple Address Family Identifiers (AFI) and Subsequent Address
 | **Multicast** | 2 | Multicast forwarding | RFC 4760 | ✅ Full |
 | **NLRI-MPLS** | 4 | MPLS Labels | RFC 8277 | ✅ Full |
 | **MPLS-VPN** | 128 | MPLS/BGP VPN | RFC 4364 | ✅ Full |
-| **FlowSpec** | 133 | Flow Specification | RFC 5575, RFC 8955 | ✅ Full |
+| **FlowSpec** | 133 | Flow Specification | RFC 5575, RFC 8955, RFC 8956 | ✅ Full |
 | **Flow-VPN** | 134 | FlowSpec VPN | RFC 5575 | ✅ Full |
 | **EVPN** | 70 | Ethernet VPN | RFC 7432 | ✅ Full |
 | **BGP-LS** | 71 | BGP Link-State | RFC 7752 | ✅ Full |
 | **RT-Constrain** | 132 | Route Target Constraint | RFC 4684 | ✅ Full |
+| **VPLS** | 65 | Virtual Private LAN Service | RFC 4761 | ✅ Full |
+
+ExaBGP also knows MCAST-VPN (5), BGP-LS-VPN (72), SR Policy (73) and MUP (85), see
+[Syntax Reference](Syntax-Reference).
 
 ---
 
@@ -69,7 +75,7 @@ ExaBGP supports multiple Address Family Identifiers (AFI) and Subsequent Address
 | Family | AFI | SAFI | Configuration | Use Case |
 |--------|-----|------|---------------|----------|
 | **IPv6 Unicast** | 2 | 1 | `ipv6 unicast` | Standard IPv6 routing |
-| **IPv6 Multicast** | 2 | 2 | `ipv6 multicast` | IPv6 multicast routing |
+| **IPv6 Multicast** | 2 | 2 | no keyword: negotiated with `all` or without a `family` block | IPv6 multicast routing |
 | **IPv6 MPLS** | 2 | 4 | `ipv6 nlri-mpls` | MPLS label distribution |
 | **IPv6 VPN (VPNv6)** | 2 | 128 | `ipv6 mpls-vpn` | MPLS L3VPN |
 | **IPv6 FlowSpec** | 2 | 133 | `ipv6 flow` | DDoS mitigation, traffic filtering |
@@ -135,29 +141,18 @@ ExaBGP automatically negotiates capabilities during BGP session establishment (O
 
 ### Viewing Negotiated Capabilities
 
-**ExaBGP logs show negotiated capabilities:**
+**From the command line**, ask the running ExaBGP (6.0), which answers in JSON with the
+capabilities and families of both sides:
 
-```
-neighbor 192.0.2.1 negotiated capability families ( ipv4 unicast ipv4 flow )
+```bash
+exabgp run "peer 192.0.2.1 show extensive"
 ```
 
-**API messages (JSON):**
+**API messages (JSON):** with `negotiated;` in the neighbor's `api` block, a process receives
+what the OPEN messages negotiated (ExaBGP 6.0, one line):
 
 ```json
-{
-  "exabgp": "5.0",
-  "type": "state",
-  "neighbor": {
-    "address": {"peer": "192.0.2.1"},
-    "state": "established"
-  },
-  "capabilities": {
-    "families": [
-      {"afi": "ipv4", "safi": "unicast"},
-      {"afi": "ipv4", "safi": "flow"}
-    ]
-  }
-}
+{ "exabgp": "6.0.0", "time": 1790848104.41, "host": "exabgp-host", "pid": 12345, "ppid": 1, "counter": 2, "type": "negotiated", "neighbor": { "address": { "local": "192.0.2.2", "peer": "192.0.2.1" }, "asn": { "local": 65001, "peer": 65000 }, "router-id": "192.0.2.2", "negotiated": { "message_size": 65535, "hold_time": 180, "asn4": true, "multisession": false, "operational": false, "refresh": "absent", "families": ["ipv4 unicast", "ipv4 flow"], "nexthop": [], "add_path": {"send": [], "receive": []} } } }
 ```
 
 ---
@@ -175,8 +170,9 @@ neighbor 192.0.2.1 negotiated capability families ( ipv4 unicast ipv4 flow )
 ## References
 
 - **[RFC 4760](https://tools.ietf.org/html/rfc4760)** - Multiprotocol Extensions for BGP-4 (AFI/SAFI)
-- **[RFC 5575](https://tools.ietf.org/html/rfc5575)** - Dissemination of Flow Specification Rules (FlowSpec IPv4)
-- **[RFC 8955](https://tools.ietf.org/html/rfc8955)** - Dissemination of Flow Specification Rules (FlowSpec IPv6)
+- **[RFC 5575](https://tools.ietf.org/html/rfc5575)** - Dissemination of Flow Specification Rules (FlowSpec IPv4, obsoleted by RFC 8955)
+- **[RFC 8955](https://tools.ietf.org/html/rfc8955)** - Dissemination of Flow Specification Rules (FlowSpec IPv4)
+- **[RFC 8956](https://tools.ietf.org/html/rfc8956)** - Dissemination of Flow Specification Rules for IPv6 (FlowSpec IPv6)
 - **[RFC 4364](https://tools.ietf.org/html/rfc4364)** - BGP/MPLS IP Virtual Private Networks (VPNs)
 - **[RFC 7432](https://tools.ietf.org/html/rfc7432)** - BGP MPLS-Based Ethernet VPN (EVPN)
 - **[RFC 7752](https://tools.ietf.org/html/rfc7752)** - North-Bound Distribution of Link-State and Traffic Engineering (BGP-LS)

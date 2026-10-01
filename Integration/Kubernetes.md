@@ -220,7 +220,7 @@ subjects:
 
 ## StatefulSet Deployment
 
-For dedicated BGP route reflectors:
+For a pair of dedicated BGP speakers (ExaBGP does not pass the routes it receives from one neighbour on to another, so it is not a route reflector):
 
 ```yaml
 apiVersion: apps/v1
@@ -263,24 +263,18 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.name
-        - name: ROUTER_ID
-          value: "10.0.0.$(POD_ORDINAL + 1)"
 
         volumeMounts:
         - name: config
           mountPath: /etc/exabgp
-        - name: data
-          mountPath: /var/lib/exabgp
 
-  volumeClaimTemplates:
-  - metadata:
-      name: data
-    spec:
-      accessModes: ["ReadWriteOnce"]
-      resources:
-        requests:
-          storage: 1Gi
+      volumes:
+      - name: config
+        configMap:
+          name: exabgp-config
 ```
+
+ExaBGP keeps no state on disk, so the StatefulSet needs no persistent volume, and it reads no router-id from the environment: each pod uses the configuration it is given (the `router-id` defaults to the local address).
 
 ## Configuration Management
 
@@ -331,6 +325,8 @@ data:
     [exabgp.api]
     ack = true
 ```
+
+The image reads its own environment file, `/opt/exabgp/etc/exabgp/exabgp.env`. To use the `exabgp.env` of this ConfigMap, start the container with `args: ["--env-file", "/etc/exabgp/exabgp.env", "/etc/exabgp/exabgp.conf"]`.
 
 ### ConfigMap for Scripts
 
@@ -425,7 +421,7 @@ data:
                         continue
 
                     # Withdraw route
-                    send(f'withdraw route {ip}/32 next-hop self')
+                    send(f'withdraw route {ip}/32')
 
                     del announced[route_key]
                     print(f"Withdrew: {ip}/32 for service {svc_name}", file=sys.stderr)
@@ -469,7 +465,7 @@ spec:
     targetPort: 8443
 ```
 
-ExaBGP automatically announces 203.0.113.100 via BGP.
+The controller of [ConfigMap for Scripts](#configmap-for-scripts) announces 203.0.113.100 via BGP once the service has this address.
 
 ### With Linkerd
 
@@ -608,6 +604,8 @@ data:
         encoder json;
     }
 
+    # {{ NODE_IP }} is not expanded by ExaBGP: replace it before ExaBGP
+    # starts, for example from an init container
     neighbor 192.168.1.1 {
         router-id {{ NODE_IP }};
         local-address {{ NODE_IP }};
@@ -782,11 +780,9 @@ spec:
       containers:
       - name: controller
         image: myorg/flowspec-controller:latest
-        env:
-        - name: EXABGP_HOST
-          value: "localhost"
-        - name: EXABGP_PORT
-          value: "5000"
+        volumeMounts:
+        - name: commands
+          mountPath: /run/exabgp-cmd
 
       - name: exabgp
         image: ghcr.io/exa-networks/exabgp:5.0.13
@@ -799,21 +795,34 @@ spec:
       - name: config
         configMap:
           name: flowspec-config
+      - name: commands
+        emptyDir: {}
 ```
+
+ExaBGP has no network API: the controller gives its commands to ExaBGP through a named pipe on the volume both containers share, read by a process of ExaBGP, as in [Custom Kubernetes Operator](#custom-kubernetes-operator) (the `exabgp` container also mounts `commands`).
 
 ## Operators and Controllers
 
 ### Custom Kubernetes Operator
 
-Build a Kubernetes operator for ExaBGP:
+Build a Kubernetes operator for ExaBGP. ExaBGP has no network API, so the operator runs as a second container in the ExaBGP pod, and writes its commands to a named pipe on a volume both containers share. A process of ExaBGP reads the pipe and passes each command to ExaBGP:
 
 ```python
 #!/usr/bin/env python3
 # exabgp_operator.py
 
+import os
+
 import kopf
-import kubernetes.client as k8s_client
-from kubernetes.client.rest import ApiException
+
+COMMAND_PIPE = '/run/exabgp-cmd/commands'  # read by the relay process of ExaBGP
+
+def send(command):
+    """Write one command for ExaBGP to the named pipe, one line per command"""
+    if not os.path.exists(COMMAND_PIPE):
+        os.mkfifo(COMMAND_PIPE)
+    with open(COMMAND_PIPE, 'w') as pipe:  # waits until the relay reads the pipe
+        pipe.write(command + '\n')
 
 @kopf.on.create('v1', 'services')
 @kopf.on.update('v1', 'services')
@@ -850,39 +859,70 @@ def service_deleted(spec, status, namespace, name, **kwargs):
 
 def announce_route(ip, namespace, name):
     """Send announce command to ExaBGP"""
-    # Implementation: send to ExaBGP via API/FIFO
+    send(f'announce route {ip}/32 next-hop self')
     print(f"Announcing {ip}/32 for {namespace}/{name}")
 
 def withdraw_route(ip, namespace, name):
     """Send withdraw command to ExaBGP"""
+    send(f'withdraw route {ip}/32')
     print(f"Withdrawing {ip}/32 for {namespace}/{name}")
 ```
 
+The relay is the process ExaBGP runs (`process relay { run /opt/scripts/fifo-relay.sh; }`, named in the neighbour's `api { processes [ relay ]; }`). It is the relay of the [FastNetMon](FastNetMon#pipe-relay) page, waiting for the operator to create the pipe:
+
+```sh
+#!/bin/sh
+# /opt/scripts/fifo-relay.sh
+PIPE=/run/exabgp-cmd/commands
+send() {
+    echo "$1"
+    while read -r answer; do
+        case "$answer" in
+            done) return 0 ;;
+            error) echo "refused: $1" >&2; return 1 ;;
+        esac
+    done
+    exit 0   # ExaBGP closed the pipe: it is stopping
+}
+
+while [ ! -p "$PIPE" ]; do sleep 1; done
+while true; do
+    while read -r command <&3; do
+        send "$command"
+    done 3< "$PIPE"
+done
+```
+
+ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ### Deploy Operator
 
+The operator is a second container in the pod of the ExaBGP DaemonSet, sharing the `commands` volume:
+
 ```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: exabgp-operator
-  namespace: kube-system
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: exabgp-operator
-  template:
-    metadata:
-      labels:
-        app: exabgp-operator
-    spec:
-      serviceAccountName: exabgp-operator
       containers:
+      - name: exabgp
+        image: ghcr.io/exa-networks/exabgp:5.0.13
+        args: ["/etc/exabgp/exabgp.conf"]
+        volumeMounts:
+        - name: config
+          mountPath: /etc/exabgp
+        - name: scripts
+          mountPath: /opt/scripts
+        - name: commands
+          mountPath: /run/exabgp-cmd
       - name: operator
         image: myorg/exabgp-operator:latest
         env:
         - name: PYTHONUNBUFFERED
           value: "1"
+        volumeMounts:
+        - name: commands
+          mountPath: /run/exabgp-cmd
+      volumes:
+      - name: commands
+        emptyDir: {}
+      # ... config and scripts volumes as in the DaemonSet above
 ```
 
 ## Best Practices
@@ -949,13 +989,11 @@ affinity:
 
 ### 8. Logging
 
-Enable structured logging:
+Set the log level (ExaBGP reads its environment variables in lower case, and has no JSON log format):
 
 ```yaml
 env:
-- name: EXABGP_LOG_FORMAT
-  value: json
-- name: EXABGP_LOG_LEVEL
+- name: exabgp_log_level
   value: INFO
 ```
 
@@ -1026,7 +1064,7 @@ kubectl exec -n kube-system <exabgp-pod> -- netstat -tn | grep :179
 ```bash
 # Validate config
 kubectl exec -n kube-system <exabgp-pod> -- \
-    exabgp configuration validate /etc/exabgp/exabgp.conf
+    exabgp validate /etc/exabgp/exabgp.conf   # 5.x image; 6.0: exabgp configuration validate
 
 # Check ConfigMap
 kubectl get configmap -n kube-system exabgp-config -o yaml
@@ -1059,7 +1097,7 @@ kubectl get clusterrolebinding -l app=exabgp
 
 ```bash
 # Enable debug logging
-kubectl set env daemonset/exabgp -n kube-system EXABGP_LOG_LEVEL=DEBUG
+kubectl set env daemonset/exabgp -n kube-system exabgp_log_level=DEBUG exabgp_log_processes=true
 
 # Watch logs for announcements
 kubectl logs -n kube-system -l app=exabgp -f | grep announce

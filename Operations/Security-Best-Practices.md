@@ -76,9 +76,6 @@ md5-password "abc";
 
 # GOOD: Strong random password
 md5-password "K8$mP9#nQ2@vR5!wX7^yZ4&bC1";
-
-# BEST: Use password from secure file
-md5-password include "/etc/exabgp/secrets/neighbor-192.0.2.1.pwd";
 ```
 
 #### Storing Passwords Securely
@@ -100,20 +97,28 @@ cat /etc/exabgp/secrets/neighbor-192.0.2.1.pwd
 
 #### Configuration with Password File
 
-```ini
+The configuration has no way to read the password from another file: `md5-password` takes the password itself, and `md5-password include "/path"` sets the password to the word `include`. To keep the password out of the configuration you keep in version control, generate the configuration from a template when deploying:
+
+```bash
+#!/bin/bash
+# Generate the configuration with the password from the secret file
+PASSWORD=$(cat /etc/exabgp/secrets/neighbor-192.0.2.1.pwd)
+
+cat > /etc/exabgp/exabgp.conf <<EOF
 neighbor 192.0.2.1 {
     router-id 192.0.2.10;
     local-address 192.0.2.10;
     local-as 65001;
     peer-as 65001;
 
-    # Load password from secure file
-    md5-password include "/etc/exabgp/secrets/neighbor-192.0.2.1.pwd";
+    md5-password "${PASSWORD}";
 
     family {
         ipv4 unicast;
     }
 }
+EOF
+chmod 640 /etc/exabgp/exabgp.conf
 ```
 
 ### Peer Verification
@@ -125,7 +130,7 @@ neighbor 192.0.2.1 {
     # Verify peer identity
     peer-as 65001;  # Expected AS number
 
-    # Only accept connections from this address
+    # Only accept connections made to this address
     local-address 192.0.2.10;
 
     # Prevent address spoofing
@@ -156,7 +161,7 @@ neighbor 192.0.2.1 {
 ```
 
 **How it works**:
-- ExaBGP sends packets with TTL=255
+- ExaBGP sends packets with TTL=255 (in 6.0, `incoming-ttl` alone sets this; `outgoing-ttl` sets it explicitly)
 - The kernel drops anything arriving with TTL < 255
 - Effective against remote attackers (packets traversing routers will have TTL < 255)
 
@@ -175,8 +180,7 @@ protected.
 
 ### Bounding What a Peer Can Make You Store
 
-There is no `maximum-prefix` directive. ExaBGP is a speaker driven by your program, so the limit lives
-in two places: whether ExaBGP keeps the received routes at all, and what your program does with them.
+ExaBGP 6.0 can limit the number of prefixes a peer sends for each family with `prefix-limit`: once a peer sends more, ExaBGP ends the session with a Cease NOTIFICATION (maximum number of prefixes reached, RFC 4486). 5.x has no such limit, so there the limit lives in whether ExaBGP keeps the received routes at all, and in what your program does with them.
 
 ```ini
 neighbor 192.0.2.1 {
@@ -190,13 +194,13 @@ neighbor 192.0.2.1 {
     adj-rib-in false;
 
     family {
-        ipv4 unicast;
-        ipv6 unicast;
+        ipv4 unicast prefix-limit 1000;   # ExaBGP 6.0 only
+        ipv6 unicast prefix-limit 1000;   # ExaBGP 6.0 only
     }
 }
 ```
 
-Count the prefixes in your own process and tear the session down (`peer 192.0.2.1 teardown`) when a
+With 5.x, count the prefixes in your own process and tear the session down (`neighbor 192.0.2.1 teardown` in 5.x, `peer 192.0.2.1 teardown` in 6.0) when a
 peer sends more than you are willing to accept. `exabgp_bgp_paths_limit_audit=true` (the default) logs
 a warning when a peer sends more paths per prefix than the PATHS-LIMIT you advertised.
 
@@ -412,7 +416,9 @@ PEER1="192.0.2.1"
 PEER2="192.0.2.2"
 LOCAL_IP="192.0.2.10"
 
-# Default: DROP all BGP traffic
+# Default: log, then DROP, all other BGP traffic
+# (a rule after DROP is never reached)
+iptables -A INPUT -p tcp --dport 179 -j LOG --log-prefix "DROPPED BGP: "
 iptables -A INPUT -p tcp --dport 179 -j DROP
 iptables -A OUTPUT -p tcp --sport 179 -j DROP
 
@@ -423,9 +429,6 @@ iptables -I INPUT -s $PEER2 -d $LOCAL_IP -p tcp --dport 179 -m state --state NEW
 # Allow BGP to authorized peers only
 iptables -I OUTPUT -s $LOCAL_IP -d $PEER1 -p tcp --sport 179 -m state --state ESTABLISHED -j ACCEPT
 iptables -I OUTPUT -s $LOCAL_IP -d $PEER2 -p tcp --sport 179 -m state --state ESTABLISHED -j ACCEPT
-
-# Log dropped BGP attempts
-iptables -A INPUT -p tcp --dport 179 -j LOG --log-prefix "DROPPED BGP: "
 ```
 
 #### nftables Rules
@@ -587,36 +590,24 @@ send(f"announce route {validated_route} next-hop self")
 
 ### API Process Isolation
 
-Run API processes with minimal privileges:
+ExaBGP starts its API processes itself, so they run as the user ExaBGP runs as, under the same systemd restrictions. When ExaBGP is started as root, it changes to the user named by `exabgp.daemon.user` (`nobody` by default) before starting them, as long as `exabgp.daemon.drop` is true (the default):
 
-```ini
-# Systemd service for API process
-[Service]
-User=exabgp-api
-Group=exabgp-api
-CapabilityBoundingSet=
-PrivateDevices=true
-ProtectKernelTunables=true
-NoNewPrivileges=true
+```bash
+env exabgp_daemon_user=exabgp exabgp /etc/exabgp/exabgp.conf
 ```
 
 ## Monitoring and Logging
 
 ### Enable Comprehensive Logging
 
+Logging is configured through the environment (the configuration file has no logging section):
+
 ```ini
-# /etc/exabgp/exabgp.conf
-
-# Logging configuration
-log {
-    all = true;
-    destination = /var/log/exabgp/exabgp.log;
-    level = INFO;
-}
-
-neighbor 192.0.2.1 {
-    # ... neighbor config ...
-}
+# /etc/exabgp/exabgp.env
+[exabgp.log]
+all = true
+destination = /var/log/exabgp/exabgp.log
+level = INFO
 ```
 
 ### Log Security Events
@@ -748,8 +739,8 @@ neighbor 192.0.2.1 {
     local-as 65001;
     peer-as 65001;
 
-    # MD5 authentication
-    md5-password include "/etc/exabgp/secrets/neighbor-192.0.2.1.pwd";
+    # MD5 authentication (see "Configuration with Password File")
+    md5-password "your-strong-password-here";
 
     # TTL security
     incoming-ttl 255;
@@ -784,7 +775,7 @@ Use this checklist for production deployments:
 
 ### BGP Protocol Security
 - [ ] TTL security enabled (where supported)
-- [ ] Maximum prefix limits configured
+- [ ] Maximum prefix limits configured (`prefix-limit`, ExaBGP 6.0)
 - [ ] Only required address families enabled
 - [ ] Unnecessary capabilities disabled
 - [ ] Route filtering implemented in API processes
@@ -825,7 +816,7 @@ Use this checklist for production deployments:
 
 ## See Also
 
-- [Configuration Syntax](../Configuration/Configuration-Syntax) - ExaBGP configuration reference
+- [Configuration Syntax](Configuration-Syntax) - ExaBGP configuration reference
 - [Debugging](Debugging) - Troubleshooting and diagnostics
 - [Monitoring](Monitoring) - Production monitoring
 - [Security Hardening](Security-Hardening) - System hardening guide

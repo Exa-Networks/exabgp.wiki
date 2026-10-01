@@ -78,9 +78,11 @@
 #### Architecture
 
 ```
-ExaBGP → node_exporter → Prometheus → Grafana
-         (metrics)        (storage)    (visualization)
+ExaBGP → custom exporter (:9101) → Prometheus → Grafana
+         (metrics)                  (storage)    (visualization)
 ```
+
+node_exporter adds the metrics of the host itself (CPU, memory, network).
 
 #### Setup
 
@@ -98,23 +100,23 @@ cd node_exporter-1.6.1.linux-amd64
 
 **2. Create custom metrics exporter for ExaBGP:**
 
+The exporter asks ExaBGP for the state of its sessions and the routes it sends with `exabgp run`, which talks to a running ExaBGP 6.0 through its CLI socket and answers in JSON.
+
 ```python
 #!/usr/bin/env python3
 """
-ExaBGP Prometheus exporter
-Exposes metrics on :9100/metrics
+ExaBGP Prometheus exporter (ExaBGP 6.0)
+Exposes metrics on :9101/metrics
 """
-from prometheus_client import start_http_server, Gauge, Counter, Info
+from prometheus_client import start_http_server, Gauge, Info
+import json
 import subprocess
 import time
-import re
 
 # Define metrics
 exabgp_up = Gauge('exabgp_up', 'ExaBGP process status (1=up, 0=down)')
 exabgp_bgp_session_up = Gauge('exabgp_bgp_session_up', 'BGP session status', ['neighbor'])
 exabgp_routes_announced = Gauge('exabgp_routes_announced', 'Number of routes announced')
-exabgp_routes_withdrawn = Counter('exabgp_routes_withdrawn_total', 'Total routes withdrawn')
-exabgp_process_restarts = Counter('exabgp_process_restarts_total', 'Total process restarts')
 exabgp_info = Info('exabgp', 'ExaBGP version information')
 
 def check_exabgp_running():
@@ -122,39 +124,37 @@ def check_exabgp_running():
     try:
         result = subprocess.run(['pgrep', '-f', 'exabgp'], capture_output=True)
         return result.returncode == 0
-    except:
+    except OSError:
         return False
 
-def get_bgp_session_state(neighbor_ip):
-    """Check BGP session state (example - adapt to your setup)"""
-    # This would query your router or parse ExaBGP logs
-    # For demo, return True
-    return True
+def exabgp_run(*command):
+    """Run an ExaBGP CLI command, return its JSON answer or None"""
+    try:
+        result = subprocess.run(['exabgp', 'run', *command], capture_output=True, text=True, timeout=10)
+        return json.loads(result.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
 
 def update_metrics():
     """Update all metrics"""
     # Process status
-    if check_exabgp_running():
-        exabgp_up.set(1)
-    else:
-        exabgp_up.set(0)
-        exabgp_process_restarts.inc()
+    exabgp_up.set(1 if check_exabgp_running() else 0)
 
-    # BGP session status (example)
-    neighbors = ['192.168.1.1', '192.168.1.2']
-    for neighbor in neighbors:
-        state = get_bgp_session_state(neighbor)
-        exabgp_bgp_session_up.labels(neighbor=neighbor).set(1 if state else 0)
+    # BGP session status: [{"peer-address": ..., "peer-as": ..., "state": "ESTABLISHED"}]
+    for peer in exabgp_run('peer', 'list') or []:
+        up = peer['state'] == 'ESTABLISHED'
+        exabgp_bgp_session_up.labels(neighbor=peer['peer-address']).set(1 if up else 0)
 
-    # Version info (one-time)
-    try:
-        result = subprocess.run(['exabgp', '--version'], capture_output=True, text=True)
-        version = result.stdout.strip()
-        exabgp_info.info({'version': version})
-    except:
-        pass
+    # Routes sent: {"<peer>": {"routes": [{"family": ..., "prefix": ...}]}}
+    rib = exabgp_run('rib', 'show', 'out')
+    if rib is not None:
+        exabgp_routes_announced.set(sum(len(peer.get('routes', [])) for peer in rib.values()))
 
 if __name__ == '__main__':
+    # Version info (one-time): the first line of "exabgp version"
+    result = subprocess.run(['exabgp', 'version'], capture_output=True, text=True)
+    exabgp_info.info({'version': result.stdout.split('\n')[0].split(':', 1)[-1].strip()})
+
     # Start metrics server
     start_http_server(9101)  # Metrics on :9101/metrics
 
@@ -226,6 +226,10 @@ define service {
 ```python
 from datadog import initialize, api
 import subprocess
+
+def check_exabgp_running():
+    """Check if ExaBGP process is running"""
+    return subprocess.run(['pgrep', '-f', 'exabgp'], capture_output=True).returncode == 0
 
 # Initialize
 initialize(api_key='YOUR_API_KEY', app_key='YOUR_APP_KEY')
@@ -359,26 +363,30 @@ else:
 
 ---
 
-### Log-Based Monitoring
+### Session State from ExaBGP
 
-**Parse ExaBGP logs for session state:**
+**Ask a running ExaBGP 6.0 for the state of its sessions:**
 
 ```bash
 #!/bin/bash
-# Check BGP session from logs
+# Check a BGP session with the ExaBGP 6.0 CLI
 
-LOG="/var/log/exabgp.log"
 NEIGHBOR="192.168.1.1"
 
-# Check for recent "neighbor up" message
-if tail -100 "$LOG" | grep -q "neighbor $NEIGHBOR up"; then
+# exabgp run peer list answers:
+# [{"peer-address": "192.168.1.1", "peer-as": 65000, "state": "ESTABLISHED"}]
+state=$(exabgp run peer list | jq -r --arg n "$NEIGHBOR" '.[] | select(.["peer-address"] == $n) | .state')
+
+if [ "$state" = "ESTABLISHED" ]; then
     echo "OK: BGP session to $NEIGHBOR established"
     exit 0
 else
-    echo "CRITICAL: BGP session to $NEIGHBOR not established"
+    echo "CRITICAL: BGP session to $NEIGHBOR not established (${state:-unknown})"
     exit 2
 fi
 ```
+
+The log is a poor source for this: it records sessions coming up and closing (see [Log Analysis](Log-Analysis)) and holds no current state.
 
 ---
 
@@ -386,57 +394,40 @@ fi
 
 ### Track Announced Routes
 
-**Monitor route announcements:**
+**Monitor the routes ExaBGP sends (ExaBGP 6.0):**
+
+ExaBGP does not log the routes it announces at INFO level, but it can be asked for the routes it sends to each neighbour:
 
 ```python
 #!/usr/bin/env python3
 """
-Monitor routes announced by ExaBGP
-Parse logs and track counts
+Monitor routes announced by ExaBGP, with "exabgp run rib show out"
 """
-import re
+import json
+import subprocess
 import time
-from collections import defaultdict
 
-routes_announced = defaultdict(int)
-routes_withdrawn = defaultdict(int)
-
-def parse_log_line(line):
-    """Parse log line for route announcements/withdrawals"""
-    # Match: announce route 100.10.0.100/32
-    announce_match = re.search(r'announce route ([\d\.]+/\d+)', line)
-    if announce_match:
-        prefix = announce_match.group(1)
-        routes_announced[prefix] += 1
-        return ('announce', prefix)
-
-    # Match: withdraw route 100.10.0.100/32
-    withdraw_match = re.search(r'withdraw route ([\d\.]+/\d+)', line)
-    if withdraw_match:
-        prefix = withdraw_match.group(1)
-        routes_withdrawn[prefix] += 1
-        return ('withdraw', prefix)
-
-    return None
+def routes_sent():
+    """Return {neighbor: set of prefixes} from ExaBGP's adj-rib-out"""
+    result = subprocess.run(['exabgp', 'run', 'rib', 'show', 'out'], capture_output=True, text=True)
+    try:
+        rib = json.loads(result.stdout)
+    except ValueError:
+        return {}
+    return {peer: {route['prefix'] for route in data.get('routes', [])} for peer, data in rib.items()}
 
 def monitor_routes():
-    """Monitor route changes"""
-    with open('/var/log/exabgp.log', 'r') as f:
-        # Seek to end
-        f.seek(0, 2)
-
-        while True:
-            line = f.readline()
-            if line:
-                result = parse_log_line(line)
-                if result:
-                    action, prefix = result
-                    print(f"[{action.upper()}] {prefix}")
-
-                    # Export metrics (Prometheus, etc.)
-                    export_route_metrics()
-
-            time.sleep(1)
+    """Print the routes which appear and disappear"""
+    previous = {}
+    while True:
+        current = routes_sent()
+        for peer in set(previous) | set(current):
+            for prefix in current.get(peer, set()) - previous.get(peer, set()):
+                print(f"[ANNOUNCE] {peer} {prefix}")
+            for prefix in previous.get(peer, set()) - current.get(peer, set()):
+                print(f"[WITHDRAW] {peer} {prefix}")
+        previous = current
+        time.sleep(10)
 
 if __name__ == '__main__':
     monitor_routes()
@@ -585,6 +576,7 @@ if not check_exabgp_running():
 **2. Slack Alerts:**
 
 ```python
+import time
 import requests
 
 def send_slack_alert(message, severity='warning'):
@@ -657,11 +649,11 @@ send_pagerduty_alert("ExaBGP process down!", severity='critical')
     delaycompress
     missingok
     notifempty
-    postrotate
-        systemctl reload exabgp > /dev/null 2>&1 || true
-    endscript
+    copytruncate
 }
 ```
+
+The log is written by systemd (`StandardOutput=append:`), which keeps the file open, so logrotate has to copy and truncate it, see [Log Rotation](Log-Analysis#log-rotation).
 
 ---
 
@@ -670,13 +662,13 @@ send_pagerduty_alert("ExaBGP process down!", severity='critical')
 **Search for errors:**
 
 ```bash
-# Critical errors
+# Errors
 grep -i "error\|critical\|fatal" /var/log/exabgp.log
 
-# BGP session changes
-grep "neighbor.*up\|neighbor.*down" /var/log/exabgp.log
+# BGP session changes (ExaBGP 6.0)
+grep -E "peer.connected|connection.closed" /var/log/exabgp.log
 
-# Route changes
+# Route changes (logged with exabgp_log_level=DEBUG and exabgp_log_processes=true)
 grep "announce\|withdraw" /var/log/exabgp.log | tail -20
 ```
 
@@ -726,12 +718,8 @@ output.elasticsearch:
 - Visualization: Graph
 - Time series of routes
 
-**Panel 4: CPU Usage**
-- Metric: `process_cpu_percent{job="exabgp"}`
-- Visualization: Graph
-
-**Panel 5: Memory Usage**
-- Metric: `process_resident_memory_bytes{job="exabgp"}`
+**Panel 4: CPU Usage** and **Panel 5: Memory Usage**
+- The `process_*` metrics of the `exabgp` job describe the exporter itself. ExaBGP's own CPU and memory have to be exported separately, for example with the psutil code of [CPU and Memory](#cpu-and-memory) added to the exporter
 - Visualization: Graph
 
 ---

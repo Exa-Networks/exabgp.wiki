@@ -228,9 +228,11 @@ target:65001:100
 # Type 0x0102: IP:Value
 target:192.0.2.1:100
 
-# Type 0x0202: AS:Value (4-byte AS)
-target4:4200000000:100
+# Type 0x0202: AS:Value (4-byte AS), chosen by ExaBGP 6.0 when the AS is above 65535
+target:4200000000:100
 ```
+
+ExaBGP 5.x encodes `target:4200000000:100` with the IPv4 type 0x0102 instead, so with 5.x a 4-byte AS route target has to be written in hexadecimal: `0x0202fa56ea000064`. `target4:` is the IPv4 type, with the first field read as a 32 bit number: `target4:4200000000:100` is `target:250.86.234.0:100`.
 
 **Example:**
 ```python
@@ -251,50 +253,40 @@ route = (
 ```
 origin:65001:100     # 2-byte AS
 origin:192.0.2.1:100 # IPv4
-origin4:4200000000:100 # 4-byte AS
+origin:4200000000:100 # 4-byte AS (ExaBGP 6.0)
 ```
 
-#### Traffic Engineering
+#### Traffic Engineering (FlowSpec)
 
-**Rate Limiting (FlowSpec):**
+The FlowSpec actions (traffic-rate, traffic-marking, redirect) are extended communities on the wire. ExaBGP writes them as actions in the `then` block of a flow route:
+
 ```
-# Rate limit to 1 Mbps
-rate-limit:1000000
+then {
+    rate-limit 1000000;   # traffic-rate, bytes per second (0 drops the traffic)
+    mark 10;              # traffic-marking: the DSCP to set
+    redirect 65001:100;   # redirect to the VRF of this route target
+    discard;              # a traffic-rate of 0
+}
 ```
 
-**Traffic Marking:**
-```
-# DSCP marking
-mark:<dscp-value>
-```
-
-**Traffic Action (FlowSpec):**
-```
-# Redirect to VRF
-redirect:65001:100
-
-# Traffic rate (rate-limit in bytes/sec)
-traffic-rate:0  # 0 = drop
-```
+`redirect:65001:100` is also accepted as an `extended-community`. See [FlowSpec Actions](Actions-Reference).
 
 #### Encapsulation
 
-**Purpose**: Specify tunnel encapsulation type
+**Purpose**: Specify tunnel encapsulation type (RFC 9012)
 
-**Example:**
+ExaBGP has no name for this extended community in the configuration or the API, so it is written in hexadecimal, and printed as `encap:` in what ExaBGP sends to a program:
+
 ```
-encapsulation:vxlan   # VXLAN encapsulation
-encapsulation:gre     # GRE encapsulation
+0x030c000000000008    # encap:VXLAN
+0x030c000000000002    # encap:GRE
 ```
 
 #### MAC Mobility (EVPN)
 
 **Purpose**: MAC address mobility in EVPN
 
-**Format:**
-```
-mac-mobility:<sequence>
-```
+ExaBGP prints it as `mac-mobility:<sequence>` in the EVPN routes it receives. It has no name for it in the configuration or the API, and ExaBGP cannot announce EVPN routes (see [EVPN Overview](EVPN-Overview)).
 
 ### Configuration Example
 
@@ -360,15 +352,6 @@ flowspec = (
 )
 
 send(flowspec)
-
-# EVPN with MAC mobility
-evpn_route = (
-    "announce route-distinguisher 65001:1 "
-    "ethernet-segment-identifier 00:11:22:33:44:55:66:77:88:99 "
-    "extended-community [ mac-mobility:1 ]"
-)
-
-send(evpn_route)
 ```
 
 ---
@@ -577,17 +560,14 @@ route = (
 
 ---
 
-### Informational Communities (RFC 8642)
+### Other Well-Known Communities
 
-ExaBGP supports these informational well-known communities:
+ExaBGP has names for the five communities above (`no-export`, `no-advertise`, `no-export-subconfed`, `nopeer`, `blackhole`). The other well-known communities registered with IANA are written as numbers, for example:
 
 ```
-ACCEPT_OWN          0xFFFF0001    # Accept routes with own AS in path
-ROUTE_FILTER_v4     0xFFFF0003    # Carry IPv4 route filtering
-ROUTE_FILTER_v6     0xFFFF0004    # Carry IPv6 route filtering
-LLGR_STALE          0xFFFF0006    # Long-lived graceful restart stale
-NO_LLGR             0xFFFF0007    # Do not treat as LLGR
-STANDBY_PE          0xFFFF0009    # Standby PE (EVPN)
+65535:1     # ACCEPT_OWN (RFC 7611)
+65535:6     # LLGR_STALE (RFC 9494)
+65535:7     # NO_LLGR (RFC 9494)
 ```
 
 ---
@@ -755,10 +735,10 @@ send(
     "extended-community [ target:192.0.2.1:100 ]"
 )
 
-# 4-byte ASN Route Target
+# 4-byte ASN Route Target (ExaBGP 6.0, see above for 5.x)
 send(
     "announce route 10.0.3.0/24 next-hop 192.168.1.2 rd 65001:1 label 103 "
-    "extended-community [ target4:4200000000:100 ]"
+    "extended-community [ target:4200000000:100 ]"
 )
 ```
 
@@ -806,58 +786,27 @@ send(
 
 ### JSON API - Communities
 
-```python
-#!/usr/bin/env python3
-"""Communities via JSON API"""
-import sys
-import json
+Commands are always written as text, as above. JSON is the format of what ExaBGP sends to a program: a route received with communities arrives like this (the `update` part of the message), with the attributes shared by every route of the UPDATE, and each community as a list of numbers:
 
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it."""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == "done":
-            return True
-        if answer == "error":
-            sys.stderr.write(f"ExaBGP refused: {command}\n")
-            return False
-
-# Route with communities
-route = {
-    "exabgp": "5.0",
-    "time": 1699564800.0,
-    "neighbor": "192.168.1.1",
-    "message": {
-        "update": {
-            "announce": {
-                "ipv4 unicast": {
-                    "192.168.1.2": [
-                        {
-                            "nlri": "10.0.0.0/8",
-                            "attribute": {
-                                "community": [
-                                    [65001, 100],
-                                    [65001, 200]
-                                ],
-                                "large-community": [
-                                    [4200000000, 1, 1]
-                                ]
-                            }
-                        }
-                    ]
-                }
-            }
-        }
+```json
+{
+  "update": {
+    "attribute": {
+      "origin": "igp",
+      "local-preference": 100,
+      "community": [ [ 65001, 100 ], [ 65001, 200 ] ],
+      "large-community": [ [ 4200000000, 1, 1 ] ]
+    },
+    "announce": {
+      "ipv4 unicast": {
+        "192.168.1.2": [ { "nlri": "10.0.0.0/8" } ]
+      }
     }
+  }
 }
-
-send(json.dumps(route))
 ```
+
+The message is under `neighbor.message` in the JSON object; [Community Matching and Filtering](#community-matching-and-filtering) shows a program reading it.
 
 ---
 
@@ -889,10 +838,14 @@ def send(command):
             sys.stderr.write(f"ExaBGP refused: {command}\n")
             return False
 
+# Two paths for the same prefix need ADD-PATH and a path-information each:
+# without them, the second announcement replaces the first
+
 # Prefer path via ISP-1
 route_isp1 = (
     "announce route 10.0.0.0/8 "
     "next-hop 192.168.1.10 "
+    "path-information 1 "
     "community [ 65001:100 ]"  # Tag: ISP-1
 )
 
@@ -900,6 +853,7 @@ route_isp1 = (
 route_isp2 = (
     "announce route 10.0.0.0/8 "
     "next-hop 192.168.1.20 "
+    "path-information 2 "
     "community [ 65001:200 ]"  # Tag: ISP-2 (backup)
 )
 
@@ -955,7 +909,7 @@ def blackhole_ip(attacker_ip):
     """Blackhole attacker IP via BGP"""
     route = (
         f"announce route {attacker_ip}/32 "
-        f"next-hop 192.0.2.1 "  # RFC 5735 discard next-hop
+        f"next-hop 192.0.2.1 "  # next hop the routers send to their discard interface
         f"community [ blackhole ]"
     )
 
@@ -1091,10 +1045,10 @@ def send(command):
 
 # Define geographic regions
 REGIONS = {
-    "us-east": 4200000000:1000:1,
-    "us-west": 4200000000:1000:2,
-    "eu-central": 4200000000:2000:1,
-    "apac": 4200000000:3000:1,
+    "us-east": "4200000000:1000:1",
+    "us-west": "4200000000:1000:2",
+    "eu-central": "4200000000:2000:1",
+    "apac": "4200000000:3000:1",
 }
 
 def announce_regional_route(prefix, region, nexthop):
@@ -1182,20 +1136,22 @@ import json
 def process_route_with_communities():
     """Process routes and filter by community"""
 
-    while True:
-        line = sys.stdin.readline().strip()
-        if not line:
-            break
+    for line in sys.stdin:
+        line = line.strip()
+        if line in ('done', 'error') or line.startswith('error:'):
+            continue  # the answer to a command
 
         try:
             msg = json.loads(line)
 
-            if msg.get('type') == 'update' and 'announce' in msg:
-                for afi_safi, announcements in msg['announce'].items():
+            if msg.get('type') == 'update':
+                update = msg['neighbor']['message']['update']
+                # the attributes are shared by every route of the UPDATE
+                communities = update.get('attribute', {}).get('community', [])
+                for afi_safi, announcements in update.get('announce', {}).items():
                     for nexthop, prefixes in announcements.items():
                         for prefix_data in prefixes:
                             prefix = prefix_data.get('nlri')
-                            communities = prefix_data.get('attribute', {}).get('community', [])
 
                             # Check for specific community
                             if [65001, 100] in communities:
@@ -1227,7 +1183,10 @@ import sys
 import json
 
 def select_path_by_community(routes):
-    """Select path with preferred community"""
+    """Select path with preferred community
+
+    routes: the "update" objects (neighbor.message.update) of the received paths
+    """
 
     PREFER_COMMUNITIES = [
         [65001, 100],  # Highest preference
@@ -1297,9 +1256,10 @@ grep -i community /var/log/exabgp.log
 
 **Symptom**: Community parsing error.
 
-**Logs**:
+**Answer and log (ExaBGP 6.0)**:
 ```
-ERROR    Invalid community format: 65001-100
+error: Could not parse route: route 10.0.0.0/8 next-hop 192.168.1.2 community 65001-100
+configuration.parse.error message=line 1:49: invalid community name 65001-100
 ```
 
 **Correct Formats**:
@@ -1310,7 +1270,7 @@ ERROR    Invalid community format: 65001-100
 
 # Extended community: type:AS:Value
 "extended-community target:65001:100"  # Correct
-"extended-community 65001:100"         # Wrong (missing type)
+"extended-community 65001:100"         # Also accepted: read as target:65001:100
 
 # Large community: ASN:Val1:Val2
 "large-community 4200000000:100:200"   # Correct
@@ -1325,7 +1285,7 @@ ERROR    Invalid community format: 65001-100
 
 **Correct Syntax**:
 ```python
-# Correct (lowercase, hyphen):
+# Correct (hyphen, in any case: NO-EXPORT works too):
 "community no-export"
 "community no-advertise"
 "community blackhole"
@@ -1336,8 +1296,9 @@ ERROR    Invalid community format: 65001-100
 "community 65535:65282"  # NO_ADVERTISE
 "community 65535:666"    # BLACKHOLE
 
+# Also accepted: the underscore forms no_export and no_advertise
+
 # Wrong:
-"community NO_EXPORT"    # Wrong case
 "community noexport"     # Wrong format
 ```
 
@@ -1350,16 +1311,14 @@ ERROR    Invalid community format: 65001-100
 **Causes**:
 1. Peer does not support RFC 8092
 2. Peer running old software version
-3. Large community capability not negotiated
+
+Large communities are an optional transitive attribute: there is no capability to negotiate, so a peer which does not support them accepts them and passes them on without acting on them (RFC 4271 section 5).
 
 **Solutions**:
 ```bash
 # Verify peer supports large communities (2017+ software)
 # Cisco IOS XR 6.0.0+, IOS XE 16.6+, NX-OS 7.0(3)I5+
 # Juniper Junos 14.2+
-
-# Check capability negotiation
-grep -i "large" /var/log/exabgp.log
 
 # Fallback to standard communities for legacy peers
 # Use standard communities for 2-byte ASNs

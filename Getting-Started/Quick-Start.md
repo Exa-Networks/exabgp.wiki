@@ -6,7 +6,7 @@
 >
 > This guide covers **ExaBGP 6.0.0** (main branch). Python 3.12+ required.
 >
-> Upgrading from an older version? See [Migration Guides](../Migration/Migration-Guide).
+> Upgrading from an older version? See [Migration Guides](Migration-Guide).
 
 ---
 
@@ -126,11 +126,7 @@ neighbor 192.168.1.1 {
 exabgp /etc/exabgp/exabgp.conf
 ```
 
-You should see:
-```
-INFO:     Welcome to ExaBGP
-INFO:     Established connection to 192.168.1.1
-```
+ExaBGP logs the loading of its configuration, then the connection to the neighbor; the router shows the session as established and the route as received.
 
 **That's it!** Your first BGP session is established and the route is announced.
 
@@ -269,8 +265,8 @@ Control traffic paths with BGP communities and metrics:
 # Prefer this path (lower MED)
 print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100")
 
-# Backup path (higher MED)
-print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1 med 200")
+# Backup path (higher MED), announced by the backup server
+print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.2 med 200")
 ```
 
 ---
@@ -334,7 +330,7 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 # Reload configuration (send SIGUSR1)
 kill -USR1 $(pidof exabgp)
 
-# Graceful restart (send SIGTERM)
+# Graceful shutdown (send SIGTERM)
 kill -TERM $(pidof exabgp)
 ```
 

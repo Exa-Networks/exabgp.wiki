@@ -2,12 +2,13 @@
 
 **IPv6 Multicast** is a BGP address family (AFI 2, SAFI 2) that enables BGP to carry multicast routing information for IPv6 networks. It provides Reverse Path Forwarding (RPF) information for IPv6 multicast protocols like PIMv6 (Protocol Independent Multicast for IPv6) and MLDv2 (Multicast Listener Discovery version 2), enabling inter-domain IPv6 multicast routing.
 
-ExaBGP carries IPv6 Multicast (SAFI 2) on the wire, but the configuration parser cannot enable the family yet (see the warning below). This page describes the family and how it would be used to programmatically announce and receive IPv6 multicast routes for next-generation multicast services, IPv6-only content delivery, and modern IPTV deployments.
+ExaBGP carries IPv6 Multicast (SAFI 2) on the wire, but the family cannot be named in a `family` block (see the warning below). This page describes the family and how it is used to programmatically announce and receive IPv6 multicast routes for next-generation multicast services, IPv6-only content delivery, and modern IPTV deployments.
 
-> ⚠️ **Not configurable on this branch.** The configuration parser accepts `ipv4 multicast` but has
-> no `ipv6 multicast` keyword, so the `family` blocks below are rejected by `exabgp configuration validate`.
-> The protocol code knows AFI 2 / SAFI 2, only the configuration keyword is missing. Follow
-> [issue tracker](https://github.com/Exa-Networks/exabgp/issues) if you need it.
+> ⚠️ **Cannot be named in a `family` block.** The configuration parser accepts `ipv4 multicast` but has
+> no `ipv6 multicast` keyword (in 5.0 and 6.0), so `family { ipv6 multicast; }` is rejected by `exabgp configuration validate`.
+> The family is negotiated when the neighbour has `family { all; }` or no `family` block at all, since both
+> negotiate every family ExaBGP knows, IPv6 multicast included. The configuration examples below use `all;` for this reason. Follow the
+> [issue tracker](https://github.com/Exa-Networks/exabgp/issues) if you need the keyword.
 
 ## Table of Contents
 
@@ -89,7 +90,7 @@ IPv6 Multicast Source (2001:db8:1::10)
 
 ## ExaBGP IPv6 Multicast Capabilities
 
-ExaBGP provides **full IPv6 Multicast (AFI 2, SAFI 2) support**:
+ExaBGP supports IPv6 Multicast (AFI 2, SAFI 2), with the configuration limitation described in the warning above:
 
 ### Supported Features
 
@@ -238,7 +239,6 @@ Examples:
 
 ### Basic IPv6 Multicast Configuration
 
-<!-- check-documentation: ignore -->
 ```ini
 # /etc/exabgp/ipv6-multicast.conf
 
@@ -248,9 +248,10 @@ neighbor 2001:db8::1 {
     local-as 65001;
     peer-as 65000;
 
-    # Enable IPv6 Multicast address family
+    # IPv6 multicast (AFI 2, SAFI 2) has no keyword of its own:
+    # "all" negotiates every family ExaBGP knows, IPv6 multicast included
     family {
-        ipv6 multicast;            # AFI 2, SAFI 2
+        all;
     }
 
     # API process for dynamic IPv6 multicast route announcements
@@ -267,7 +268,6 @@ process ipv6-multicast-controller {
 
 ### Dual-Stack Multicast Configuration
 
-<!-- check-documentation: ignore -->
 ```ini
 # /etc/exabgp/dual-stack-multicast.conf
 
@@ -277,12 +277,10 @@ neighbor 2001:db8::1 {
     local-as 65001;
     peer-as 65000;
 
-    # Enable both IPv4 and IPv6 multicast
+    # "all" negotiates IPv4 and IPv6 unicast and multicast, with every
+    # other family ExaBGP knows (IPv6 multicast has no keyword of its own)
     family {
-        ipv4 unicast;
-        ipv4 multicast;
-        ipv6 unicast;
-        ipv6 multicast;            # IPv6 multicast for RPF
+        all;
     }
 
     api {
@@ -301,6 +299,8 @@ process dual-stack-controller {
 ## API Examples
 
 ### Announce IPv6 Multicast Route (Text API)
+
+A multicast route is announced with the family keywords `ipv6 multicast` in place of `route`. The command `announce route 2001:db8:1::/48 ...` announces an IPv6 unicast (SAFI 1) route.
 
 **Basic IPv6 multicast route announcement:**
 
@@ -327,7 +327,7 @@ def send(command):
 
 def announce_ipv6_multicast(prefix, nexthop="self", local_pref=None):
     """Announce IPv6 multicast route for RPF"""
-    cmd = f"announce route {prefix} next-hop {nexthop}"
+    cmd = f"announce ipv6 multicast {prefix} next-hop {nexthop}"
 
     if local_pref:
         cmd += f" local-preference {local_pref}"
@@ -336,7 +336,7 @@ def announce_ipv6_multicast(prefix, nexthop="self", local_pref=None):
 
 def withdraw_ipv6_multicast(prefix, nexthop="self"):
     """Withdraw IPv6 multicast route"""
-    return send(f"withdraw route {prefix} next-hop {nexthop}")
+    return send(f"withdraw ipv6 multicast {prefix} next-hop {nexthop}")
 
 # Announce IPv6 multicast route for source network
 announce_ipv6_multicast(
@@ -357,11 +357,11 @@ The script reads ExaBGP's answer after each command, as [Reading the answers](Wr
 **Announce IPv6 multicast route:**
 ```python
 # Basic announcement
-print("announce route 2001:db8:1::/48 next-hop self")
+print("announce ipv6 multicast 2001:db8:1::/48 next-hop self")
 sys.stdout.flush()
 
 # With BGP attributes
-print("announce route 2001:db8:1::/48 "
+print("announce ipv6 multicast 2001:db8:1::/48 "
       "next-hop self "
       "local-preference 200 "
       "med 10 "
@@ -369,7 +369,7 @@ print("announce route 2001:db8:1::/48 "
 sys.stdout.flush()
 
 # With explicit IPv6 next-hop
-print("announce route 2001:db8:1::/48 "
+print("announce ipv6 multicast 2001:db8:1::/48 "
       "next-hop 2001:db8::1 "  # Explicit global unicast next-hop
       "local-preference 200")
 sys.stdout.flush()
@@ -377,20 +377,52 @@ sys.stdout.flush()
 
 **Withdraw IPv6 multicast route:**
 ```python
-print("withdraw route 2001:db8:1::/48 next-hop self")
+print("withdraw ipv6 multicast 2001:db8:1::/48 next-hop self")
 sys.stdout.flush()
 ```
 
 ### Conditional IPv6 Multicast Announcement
 
-```ini
-process ipv6-multicast-health-check {
-    run exabgp healthcheck --name ipv6-multicast-source --cmd "ping6 -c 1 -W 1 2001:db8:1::10" --ip 2001:db8:1::/48 --no-ip-setup --local-preference 200 --withdraw-on-down;
-    encoder text;
-}
+The health checker shipped with ExaBGP ([Healthcheck](Healthcheck-Module)) writes `announce route ...` commands, so it announces IPv6 unicast routes and cannot announce a multicast one. A small program does the same job for the multicast family:
+
+```python
+#!/usr/bin/env python3
+import subprocess
+import sys
+import time
+
+PREFIX = "2001:db8:1::/48"   # network of the multicast sources
+SOURCE = "2001:db8:1::10"    # source to check
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            return False
+
+def source_alive():
+    return subprocess.run(["ping", "-6", "-c", "1", "-W", "1", SOURCE],
+                          stdout=subprocess.DEVNULL).returncode == 0
+
+announced = False
+while True:
+    alive = source_alive()
+    if alive and not announced:
+        announced = send(f"announce ipv6 multicast {PREFIX} next-hop self local-preference 200")
+    elif not alive and announced:
+        announced = not send(f"withdraw ipv6 multicast {PREFIX} next-hop self")
+    time.sleep(5)
 ```
 
-The health checker shipped with ExaBGP announces `2001:db8:1::/48` while the multicast source answers to ping and withdraws it once the source has failed three checks in a row. `--no-ip-setup` stops it adding the addresses of the network to the loopback, since they belong to the sources and not to this host. The [Healthcheck](Healthcheck-Module) page describes all its options.
+The program announces `2001:db8:1::/48` while the multicast source answers to ping and withdraws it when the source stops answering.
 
 ### JSON API Format
 
@@ -398,23 +430,32 @@ The health checker shipped with ExaBGP announces `2001:db8:1::/48` while the mul
 
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
+  "time": 1790846517.1974556,
+  "host": "router",
+  "pid": 3170828,
+  "ppid": 1,
+  "counter": 1,
   "type": "update",
   "neighbor": {
     "address": {"local": "2001:db8::2", "peer": "2001:db8::1"},
+    "asn": {"local": 65001, "peer": 65001},
+    "router-id": "192.0.2.2",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": {"0": {"element": "as-sequence", "value": [65000]}},
+          "med": 10,
+          "local-preference": 200,
+          "community": [[65001, 100]]
+        },
         "announce": {
           "ipv6 multicast": {
-            "2001:db8:1::/48": {
-              "attributes": {
-                "next-hop": "2001:db8::1",
-                "local-preference": 200,
-                "med": 10,
-                "as-path": [65000],
-                "community": ["65001:100"]
-              }
-            }
+            "2001:db8::1": [
+              {"nlri": "2001:db8:1::/48"}
+            ]
           }
         }
       }
@@ -422,6 +463,8 @@ The health checker shipped with ExaBGP announces `2001:db8:1::/48` while the mul
   }
 }
 ```
+
+The attributes are under `attribute` and apply to every route of the UPDATE; `announce` is keyed by family, then by next-hop, and each route is a `{"nlri": ...}` object.
 
 ---
 
@@ -446,10 +489,10 @@ The health checker shipped with ExaBGP announces `2001:db8:1::/48` while the mul
 **Example**:
 ```python
 # Announce IPv6 IPTV source network
-print("announce route 2001:db8:iptv::/48 "
+print("announce ipv6 multicast 2001:db8:100::/48 "
       "next-hop self "
       "local-preference 300 "
-      "community [ 65001:IPTV-PRIMARY ]")
+      "community [ 65001:100 ]")  # 100 = IPTV primary
 ```
 
 ### 2. IoT Device Discovery (IPv6 Multicast)
@@ -522,12 +565,11 @@ print("announce route 2001:db8:iptv::/48 "
 
 **Solution**: Enable IPv6 multicast address family on both peers.
 
-**ExaBGP**:
-<!-- check-documentation: ignore -->
+**ExaBGP** (there is no `ipv6 multicast` keyword, `all` negotiates the family with every other one ExaBGP knows):
 ```ini
 neighbor 2001:db8::1 {
     family {
-        ipv6 multicast;  # Enable AFI 2, SAFI 2
+        all;  # includes AFI 2, SAFI 2
     }
 }
 ```
@@ -555,21 +597,21 @@ protocols {
 }
 ```
 
-### Error: "IPv6 next-hop must be global unicast or link-local"
+### Problem: The peer does not use the route because of its next-hop
 
-**Cause**: Invalid next-hop address (not global unicast 2000::/3 or link-local fe80::/10).
+**Cause**: Unusable next-hop address (not global unicast 2000::/3 or link-local fe80::/10). ExaBGP does not check the next-hop and sends what it is given; the peer decides whether the route is usable.
 
 **Solution**: Use valid IPv6 next-hop.
 
 ```python
 # Valid: Global unicast
-print("announce route 2001:db8:1::/48 next-hop 2001:db8::1")
+print("announce ipv6 multicast 2001:db8:1::/48 next-hop 2001:db8::1")
 
 # Valid: "self" (ExaBGP uses local-address)
-print("announce route 2001:db8:1::/48 next-hop self")
+print("announce ipv6 multicast 2001:db8:1::/48 next-hop self")
 
-# Invalid: Loopback (::1)
-print("announce route 2001:db8:1::/48 next-hop ::1")  # Error
+# Unusable: Loopback (::1), accepted by ExaBGP but useless to the peer
+print("announce ipv6 multicast 2001:db8:1::/48 next-hop ::1")
 ```
 
 ### Error: "PIMv6 RPF check failing"
@@ -683,10 +725,10 @@ ip -6 maddress show  # Show IPv6 multicast group memberships
 **Global Unicast Next-Hop** (Recommended for RPF):
 ```python
 # Explicit global unicast next-hop
-print("announce route 2001:db8:1::/48 next-hop 2001:db8::1")
+print("announce ipv6 multicast 2001:db8:1::/48 next-hop 2001:db8::1")
 
 # "self" uses local-address (must be global unicast)
-print("announce route 2001:db8:1::/48 next-hop self")
+print("announce ipv6 multicast 2001:db8:1::/48 next-hop self")
 ```
 
 **Link-Local Next-Hop** (Valid but use with caution):
@@ -761,7 +803,7 @@ ff0e::/16  Global        (internet-wide)
 
 ### Related Address Families
 
-- [L3VPN](L3VPN-Overview) - Multicast VPN (MVPN) for IPv6
+- [L3VPN](L3VPN-Overview) - Layer 3 VPN (VPNv4/VPNv6)
 
 ### Use Cases
 

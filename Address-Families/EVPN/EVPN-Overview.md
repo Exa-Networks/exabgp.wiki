@@ -1,6 +1,10 @@
 # EVPN (Ethernet VPN) Overview
 
-**EVPN (Ethernet VPN)** is a BGP-based Layer 2 VPN technology that enables data centers and service providers to extend Ethernet networks across IP/MPLS infrastructures. ExaBGP provides complete EVPN support per RFC 7432, allowing applications to programmatically inject and receive EVPN routes for data center fabric automation, VXLAN control plane, and multi-tenant network virtualization.
+**EVPN (Ethernet VPN)** is a BGP-based Layer 2 VPN technology that enables data centers and service providers to extend Ethernet networks across IP/MPLS infrastructures. ExaBGP negotiates the EVPN family (RFC 7432) and decodes the EVPN routes it receives, handing them to programs as JSON, for instance to drive a VXLAN data plane from what the fabric announces.
+
+> **Receive only.** ExaBGP 5.0 and 6.0 have no configuration statement and no API command to
+> originate an EVPN route: `announce evpn ...` and `announce l2vpn evpn ...` are refused with
+> `unknown announce type`. The family can be negotiated and the routes a peer sends are decoded.
 
 ## Table of Contents
 
@@ -50,7 +54,7 @@ Unlike traditional VPLS (Virtual Private LAN Service) which relies on LDP or BGP
               ▼                    ▼                ▼
         ┌─────────┐          ┌─────────┐      ┌─────────┐
         │ VTEP 1  │          │ VTEP 2  │      │ VTEP 3  │
-        │ ExaBGP  │          │ ExaBGP  │      │ ExaBGP  │
+        │ BGP     │          │ BGP     │      │ BGP     │
         └─────────┘          └─────────┘      └─────────┘
               │                    │                │
         [VM/Container]       [VM/Container]   [VM/Container]
@@ -60,7 +64,7 @@ Unlike traditional VPLS (Virtual Private LAN Service) which relies on LDP or BGP
 
 **Process:**
 1. **MAC Learning**: VTEP learns MAC address locally (from VM/container traffic)
-2. **BGP Advertisement**: ExaBGP announces EVPN Route Type 2 (MAC/IP) via BGP
+2. **BGP Advertisement**: The VTEP's BGP speaker announces EVPN Route Type 2 (MAC/IP)
 3. **Route Distribution**: BGP Route Reflector distributes to all VTEPs
 4. **Forwarding**: Remote VTEPs install MAC-to-VTEP mappings
 5. **Traffic Flow**: Direct VXLAN tunnels without flooding
@@ -98,42 +102,41 @@ Unlike traditional VPLS (Virtual Private LAN Service) which relies on LDP or BGP
 
 ## ExaBGP EVPN Capabilities
 
-ExaBGP provides **full RFC 7432 EVPN implementation** including:
+ExaBGP **receives and decodes** EVPN routes:
 
-✅ **All 5 EVPN Route Types**:
+✅ **Negotiation**: `family { l2vpn evpn; }` (AFI 25, SAFI 70)
+
+✅ **All 5 EVPN Route Types decoded**:
 - Route Type 1: Ethernet Auto-Discovery
 - Route Type 2: MAC/IP Advertisement
 - Route Type 3: Inclusive Multicast Ethernet Tag
 - Route Type 4: Ethernet Segment
 - Route Type 5: IP Prefix
 
-✅ **EVPN Attributes**:
+A route of another type is passed to the API undecoded, with `"parsed": false` and its octets in `raw`.
+
+✅ **Fields and attributes in the JSON**:
 - Ethernet Segment Identifier (ESI)
 - Ethernet Tag ID
-- MPLS labels or VXLAN VNI
+- MPLS label (or the VXLAN VNI carried in the label field)
 - Route Distinguisher (RD)
-- Route Target (RT) extended communities
-- MAC Mobility extended community
+- Route Target (RT), MAC Mobility, ESI Label and ES-Import extended communities
 
-✅ **Protocol Features**:
-- Multi-homing support (ESI-based)
-- ARP/ND proxy capabilities
-- BUM traffic handling
-- VXLAN encapsulation (via extended communities)
+ExaBGP does not originate EVPN routes, so it takes no part in multi-homing, ARP/ND proxy or BUM handling: those are done by the VTEPs.
 
 **Implementation**: `src/exabgp/bgp/message/update/nlri/evpn/` (ExaBGP source)
 
 ### RFC Support
 
-- **RFC 7432**: BGP MPLS-Based Ethernet VPN (fully implemented)
-- **RFC 8365**: VXLAN with EVPN control plane (supported)
+- **RFC 7432**: BGP MPLS-Based Ethernet VPN (route types 1 to 5 decoded)
+- **RFC 8365**: VXLAN with EVPN control plane
 - **RFC 4360**: Extended Communities for EVPN attributes
 
 ---
 
 ## EVPN Route Types
 
-EVPN defines 5 route types for different purposes. ExaBGP supports all of them.
+EVPN defines 5 route types for different purposes. ExaBGP decodes all of them.
 
 ### Route Type 1: Ethernet Auto-Discovery (AD)
 
@@ -148,16 +151,6 @@ EVPN defines 5 route types for different purposes. ExaBGP supports all of them.
 
 **Example Use Case**: Two VTEPs (VTEP-1, VTEP-2) both connect to the same server via LACP. Route Type 1 advertises this multi-homing relationship.
 
-**Text API Example**:
-```python
-print("announce evpn ethernet-ad "
-      "esi 00:11:22:33:44:55:66:77:88:99 "
-      "route-distinguisher 65001:100 "
-      "label [ 1000 ] "
-      "next-hop self "
-      "extended-community [ target:65001:100 ]")
-```
-
 ### Route Type 2: MAC/IP Advertisement
 
 **Purpose**: Advertise MAC addresses and optionally IP addresses learned locally.
@@ -171,54 +164,7 @@ print("announce evpn ethernet-ad "
 - **MPLS Label/VNI**: Label or VXLAN Network Identifier
 - **ESI**: For multi-homed hosts (optional)
 
-**Example Use Case**: VXLAN VTEP learns VM MAC address `aa:bb:cc:dd:ee:ff` with IP `10.1.1.100` and announces it via BGP.
-
-**Text API Example (MAC only)**:
-```python
-print("announce evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-```
-
-**Text API Example (MAC + IP)**:
-```python
-print("announce evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff 10.1.1.100 "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-```
-
-**JSON Example**:
-```json
-{
-  "exabgp": "5.0",
-  "type": "update",
-  "neighbor": {
-    "address": {"local": "192.0.2.1", "peer": "192.0.2.2"},
-    "message": {
-      "update": {
-        "announce": {
-          "evpn mac-ip": {
-            "aa:bb:cc:dd:ee:ff 10.1.1.100": {
-              "attributes": {
-                "route-distinguisher": "65001:100",
-                "next-hop": "192.0.2.1",
-                "label": [10000],
-                "extended-community": ["target:65001:100"]
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-```
+**Example Use Case**: VXLAN VTEP learns VM MAC address `aa:bb:cc:dd:ee:ff` with IP `10.1.1.100` and announces it via BGP. ExaBGP, peering with the fabric, receives the route and hands it to a program (see [Receiving EVPN Routes](#receiving-evpn-routes)).
 
 ### Route Type 3: Inclusive Multicast Ethernet Tag
 
@@ -233,15 +179,6 @@ print("announce evpn mac-ip "
 
 **Example Use Case**: VTEP announces it can receive BUM traffic for VNI 10000 at IP address 192.0.2.1.
 
-**Text API Example**:
-```python
-print("announce evpn multicast "
-      "192.0.2.1 "
-      "route-distinguisher 65001:100 "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-```
-
 ### Route Type 4: Ethernet Segment
 
 **Purpose**: Advertise the IP address of the VTEP for a given Ethernet Segment (used in multi-homing).
@@ -253,15 +190,6 @@ print("announce evpn multicast "
 - **Originating Router IP**: VTEP IP address
 
 **Example Use Case**: Two VTEPs in a redundant pair announce they both serve the same Ethernet segment.
-
-**Text API Example**:
-```python
-print("announce evpn segment "
-      "esi 00:11:22:33:44:55:66:77:88:99 "
-      "192.0.2.1 "
-      "route-distinguisher 65001:100 "
-      "extended-community [ target:65001:100 ]")
-```
 
 ### Route Type 5: IP Prefix
 
@@ -276,16 +204,6 @@ print("announce evpn segment "
 - **MPLS Label/VNI**: Label or VXLAN Network Identifier
 
 **Example Use Case**: EVPN gateway advertises subnet 10.1.1.0/24 for inter-VLAN routing.
-
-**Text API Example**:
-```python
-print("announce evpn prefix "
-      "10.1.1.0/24 "
-      "route-distinguisher 65001:100 "
-      "next-hop 192.0.2.1 "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-```
 
 ---
 
@@ -329,9 +247,7 @@ EVPN can use either:
 - **MPLS Labels**: In MPLS-based data centers
 - **VXLAN VNI**: In VXLAN overlay networks (most common today)
 
-ExaBGP uses the **label** field for both MPLS labels and VXLAN VNIs.
-
-**Example**: `label [ 10000 ]` represents VNI 10000 in VXLAN environments.
+ExaBGP decodes the field as an MPLS label. In the JSON, `label` is a list of `[ value, field ]` pairs: `value` is the 20 bit label and `field` the 24 bits as received. With VXLAN, the VNI is carried in the whole 24 bit field (RFC 8365 section 5.1.3), so read it from `field`.
 
 ### Ethernet Tag ID
 
@@ -361,113 +277,101 @@ neighbor 192.0.2.2 {
         l2vpn evpn;
     }
 
-    # API process for dynamic EVPN announcements
+    # API process receiving the EVPN routes
     api {
-        processes [ evpn-controller ];
+        processes [ evpn-receiver ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 
-process evpn-controller {
-    run python3 /etc/exabgp/evpn-announce.py;
+process evpn-receiver {
+    run python3 /etc/exabgp/evpn-receive.py;
     encoder json;
 }
 ```
 
-### EVPN Announcement Script
+### EVPN Receiver Script
 
 ```python
 #!/usr/bin/env python3
-# /etc/exabgp/evpn-announce.py
+# /etc/exabgp/evpn-receive.py
 
+import json
 import sys
 
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it."""
-    sys.stdout.write(command + '\n')
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            sys.stderr.write(f'ExaBGP refused: {command}\n')
-            return False
-
-
-# Announce MAC/IP when VM comes online
-def announce_mac_ip(mac, ip, vni, rd, rt):
-    return send(f"announce evpn mac-ip "
-                f"{mac} {ip} "
-                f"route-distinguisher {rd} "
-                f"next-hop self "
-                f"label [ {vni} ] "
-                f"extended-community [ target:{rt} ]")
-
-# Withdraw MAC/IP when VM goes offline
-def withdraw_mac_ip(mac, ip, vni, rd, rt):
-    return send(f"withdraw evpn mac-ip "
-                f"{mac} {ip} "
-                f"route-distinguisher {rd} "
-                f"next-hop self "
-                f"label [ {vni} ] "
-                f"extended-community [ target:{rt} ]")
-
-# Example: Announce VM MAC/IP
-announce_mac_ip(
-    mac="aa:bb:cc:dd:ee:ff",
-    ip="10.1.1.100",
-    vni=10000,
-    rd="65001:100",
-    rt="65001:100"
-)
-
-# Keep process running until ExaBGP closes the pipe
 for line in sys.stdin:
-    pass
+    try:
+        msg = json.loads(line)
+    except json.JSONDecodeError:
+        continue
+    if msg.get('type') != 'update':
+        continue
+    update = msg['neighbor']['message'].get('update', {})
+
+    # announce: family -> next-hop -> list of routes
+    for next_hop, routes in update.get('announce', {}).get('l2vpn evpn', {}).items():
+        for route in routes:
+            if route.get('name') == 'MAC/IP advertisement':
+                vni = route['label'][0][1] if route.get('label') else None
+                sys.stderr.write(f"MAC {route['mac']} IP {route.get('ip', '-')} "
+                                 f"VNI/label field {vni} via VTEP {next_hop}\n")
+
+    # withdraw: family -> list of routes
+    for route in update.get('withdraw', {}).get('l2vpn evpn', []):
+        if route.get('name') == 'MAC/IP advertisement':
+            sys.stderr.write(f"MAC {route['mac']} withdrawn\n")
 ```
 
-The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+The program only reads: ExaBGP writes one JSON object per line on its standard input, and it writes nothing back.
 
 ---
 
 ## API Examples
 
-### Announce EVPN Route Type 2 (MAC/IP)
+### Receiving EVPN Routes
 
-**Text API**:
-```python
-print("announce evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff 10.1.1.100 "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-sys.stdout.flush()
-```
+A MAC/IP Advertisement (Route Type 2) received from a peer, as the JSON encoder writes it:
 
-**JSON API**:
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
+  "time": 1790847159.7112472,
+  "host": "server",
+  "pid": 3292834,
+  "ppid": 1,
+  "counter": 1,
   "type": "update",
   "neighbor": {
-    "address": {"local": "192.0.2.1", "peer": "192.0.2.2"},
+    "address": {"local": "192.0.2.2", "peer": "192.0.2.1"},
+    "asn": {"local": 65001, "peer": 65001},
+    "router-id": "192.0.2.2",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 100,
+          "extended-community": [{"value": 842127122628708, "string": "target:65001:100"}]
+        },
         "announce": {
-          "evpn mac-ip": {
-            "aa:bb:cc:dd:ee:ff 10.1.1.100": {
-              "attributes": {
-                "route-distinguisher": "65001:100",
-                "next-hop": "192.0.2.1",
-                "label": [10000],
-                "extended-community": ["target:65001:100"]
+          "l2vpn evpn": {
+            "192.0.2.1": [
+              {
+                "code": 2,
+                "parsed": true,
+                "raw": "02250000FDE900000064000000000000000000000000000030AABBCCDDEEFF200A010164027101",
+                "name": "MAC/IP advertisement",
+                "rd": "65001:100",
+                "esi": "-",
+                "ethernet-tag": 0,
+                "mac": "AA:BB:CC:DD:EE:FF",
+                "label": [[10000, 160001]],
+                "ip": "10.1.1.100"
               }
-            }
+            ]
           }
         }
       }
@@ -476,34 +380,16 @@ sys.stdout.flush()
 }
 ```
 
-### Announce EVPN Route Type 3 (Multicast)
-
-```python
-print("announce evpn multicast "
-      "192.0.2.1 "
-      "route-distinguisher 65001:100 "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-sys.stdout.flush()
-```
-
-### Withdraw EVPN Route
-
-```python
-print("withdraw evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff 10.1.1.100 "
-      "route-distinguisher 65001:100 "
-      "next-hop self "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-sys.stdout.flush()
-```
+- the attributes are under `attribute`, and apply to every route of the UPDATE
+- `announce` is keyed by family (`l2vpn evpn`), then by next-hop (the VTEP)
+- `code` is the route type and `name` its name; `ip` is present only when the route carries one
+- a withdrawal is `"withdraw": { "l2vpn evpn": [ { ... } ] }`, a list of routes without next-hop
 
 ---
 
 ## Use Cases
 
-### 1. VXLAN Control Plane
+### 1. VXLAN Data Plane Driven by the Fabric
 
 **Scenario**: Data center fabric with VXLAN overlay, using BGP EVPN for control plane.
 
@@ -513,19 +399,16 @@ sys.stdout.flush()
           │
     ┌─────┴─────┬──────────┬─────────┐
     ▼           ▼          ▼         ▼
-[VTEP 1]    [VTEP 2]   [VTEP 3]  [VTEP 4]
-ExaBGP      ExaBGP     ExaBGP    ExaBGP
-  │            │          │         │
-[VMs]        [VMs]      [VMs]    [VMs]
+[VTEP 1]    [VTEP 2]   [VTEP 3]  [Server]
+                                  ExaBGP + program
+                                     │
+                              [Linux VXLAN / OVS]
 ```
 
 **How ExaBGP Helps**:
-- Announces MAC/IP when VMs are created (Route Type 2)
-- Announces multicast tunnels (Route Type 3)
-- Withdraws routes when VMs are deleted
-- Integrates with orchestration (OpenStack, Kubernetes)
-
-**Example Integration**: OpenStack Neutron with ExaBGP as BGP speaker for EVPN control plane.
+- Receives the MAC/IP routes (Route Type 2) and inclusive multicast routes (Route Type 3) the VTEPs announce
+- Hands them as JSON to a program, which programs the local VXLAN forwarding (FDB entries, flood lists)
+- Reports withdrawals when VMs are deleted or move
 
 ### 2. Multi-Tenant Data Centers
 
@@ -538,9 +421,8 @@ ExaBGP      ExaBGP     ExaBGP    ExaBGP
 - Efficient MAC learning without flooding
 
 **ExaBGP Role**:
-- Announces tenant-specific MAC/IP routes
-- Applies correct RD/RT per tenant
-- Programmatic control via API
+- Receives the tenants' MAC/IP routes with their RD and RT
+- Lets a program sort them per tenant from the RD and the route-target extended communities
 
 ### 3. VM/Container Mobility
 
@@ -551,68 +433,48 @@ ExaBGP      ExaBGP     ExaBGP    ExaBGP
 **EVPN Solution**:
 - Old VTEP withdraws MAC/IP route
 - New VTEP announces MAC/IP route
-- BGP convergence (typically < 1 second)
 - MAC Mobility extended community tracks moves
 
 **ExaBGP Role**:
-- Integration with hypervisor/orchestrator
-- Automatic route updates on VM migration
-- Fast convergence without data plane flooding
+- Reports the withdrawal and the new announcement to the program
+- Decodes the MAC Mobility extended community, so the program sees the sequence number
 
-### 4. Data Center Interconnect (DCI)
+### 4. Monitoring an EVPN Fabric
 
-**Scenario**: Stretch Layer 2 network across two data centers for disaster recovery.
-
-**EVPN Solution**:
-- EVPN instances span data centers
-- Optimal routing between sites
-- Multi-homing for redundancy
+**Scenario**: Keep a record of which MAC and IP addresses are behind which VTEP.
 
 **ExaBGP Role**:
-- Announces routes in both data centers
-- Handles multi-homing with ESI
-- Integrates with DCI transport (MPLS, dark fiber, etc.)
+- Peers with a route reflector as a passive listener
+- Every MAC/IP, Ethernet Segment and IP Prefix route is written to the program as JSON
 
 ---
 
 ## EVPN Attributes
 
-### Required Attributes
+### What a Received Route Carries
 
-Every EVPN route must include:
+In the JSON of an EVPN route:
 
-1. **Route Distinguisher (RD)**: Makes route unique in BGP table
-   - `route-distinguisher 65001:100`
+1. **Route Distinguisher (RD)**: `rd`, makes the route unique in the BGP table
+2. **Next-Hop**: the key the route is filed under in `announce`, typically the VTEP IP
+3. **Route Target**: in `attribute` / `extended-community`, controls route import/export
 
-2. **Next-Hop**: BGP next-hop (typically the VTEP IP)
-   - `next-hop self` or `next-hop 192.0.2.1`
+### Other Fields and Attributes
 
-3. **Extended Community (Route Target)**: Controls route import/export
-   - `extended-community [ target:65001:100 ]`
-
-### Optional Attributes
-
-- **MPLS Label/VNI**: Layer 2 VNI or MPLS label
-  - `label [ 10000 ]`
-
-- **ESI (Ethernet Segment Identifier)**: For multi-homing
-  - `esi 00:11:22:33:44:55:66:77:88:99`
-
-- **MAC Mobility**: Extended community tracking MAC moves
-  - `extended-community [ mac-mobility:1:100 ]`
-
-- **Communities**: Standard BGP communities for policy
-  - `community [ 65001:100 ]`
+- **MPLS Label/VNI**: `label`, a list of `[ value, field ]` pairs
+- **ESI (Ethernet Segment Identifier)**: `esi`, `-` when it is zero
+- **MAC Mobility**: an extended community tracking MAC moves
+- **Communities**: standard BGP communities, in `attribute` / `community`
 
 ---
 
 ## Common Errors and Solutions
 
-### Error: "EVPN route not accepted by peer"
+### Error: "No EVPN routes received"
 
-**Cause**: Peer does not have EVPN address family enabled.
+**Cause**: The family was not negotiated: one side does not have EVPN enabled.
 
-**Solution**: Ensure both neighbors have `family { evpn; }` configured.
+**Solution**: Ensure the neighbor has `family { l2vpn evpn; }` configured, and the peer enables the L2VPN EVPN family too.
 
 ```ini
 neighbor 192.0.2.2 {
@@ -622,53 +484,19 @@ neighbor 192.0.2.2 {
 }
 ```
 
-### Error: "Route Distinguisher required"
+### Error: "EVPN routes received but the program sees nothing"
 
-**Cause**: EVPN routes must include a Route Distinguisher.
+**Cause**: The neighbor does not send the UPDATEs to the process.
 
-**Solution**: Always specify `route-distinguisher` in announcements.
+**Solution**: Name the process in the neighbor's `api` block with `receive { parsed; update; }`, as in the [configuration above](#basic-evpn-configuration).
 
-```python
-print("announce evpn mac-ip "
-      "aa:bb:cc:dd:ee:ff "
-      "route-distinguisher 65001:100 "  # Required
-      "next-hop self "
-      "label [ 10000 ] "
-      "extended-community [ target:65001:100 ]")
-```
+### Error: "announce evpn" refused
 
-### Error: "Route Target extended community missing"
+**Cause**: ExaBGP cannot originate EVPN routes; the command is answered with `error` and `unknown announce type`.
 
-**Cause**: Route Target controls route distribution. Without it, routes may not be imported.
+**Solution**: Announce EVPN routes from the VTEPs themselves; use ExaBGP to receive them.
 
-**Solution**: Always include at least one Route Target.
-
-```python
-extended-community [ target:65001:100 ]  # Required for import/export
-```
-
-### Error: "Duplicate MAC address detected"
-
-**Cause**: Same MAC announced from multiple VTEPs without proper ESI configuration.
-
-**Solution**: In multi-homing scenarios, configure the same ESI on all VTEPs serving the Ethernet segment.
-
-```python
-# Both VTEP-1 and VTEP-2 should use the same ESI
-esi 00:11:22:33:44:55:66:77:88:99
-```
-
-### Error: "Label not specified"
-
-**Cause**: EVPN routes typically require an MPLS label or VNI.
-
-**Solution**: Include `label [ VNI ]` in announcements.
-
-```python
-label [ 10000 ]  # VNI for VXLAN
-```
-
-### Error: "Routes announced but not forwarding traffic"
+### Error: "Routes received but not forwarding traffic"
 
 **Cause**: ExaBGP does NOT install EVPN routes in the FIB. External software must handle VXLAN/MPLS encapsulation.
 
@@ -678,7 +506,7 @@ label [ 10000 ]  # VNI for VXLAN
 - Hardware VTEP
 - Custom forwarding software
 
-**Remember**: ExaBGP announces routes via BGP but does NOT create VXLAN tunnels or forward traffic.
+**Remember**: ExaBGP receives routes via BGP but does NOT create VXLAN tunnels or forward traffic.
 
 ---
 
@@ -693,8 +521,8 @@ label [ 10000 ]  # VNI for VXLAN
 - Forward EVPN traffic
 
 **What ExaBGP DOES**:
-- ✅ Send/receive EVPN routes via BGP
-- ✅ Provide API for external applications to control routes
+- ✅ Receive and decode EVPN routes via BGP
+- ✅ Hand them to external applications as JSON through the API
 - ✅ Handle BGP session management
 
 **External Software Required**:
@@ -721,7 +549,7 @@ label [ 10000 ]  # VNI for VXLAN
 | Use Case | VXLAN, L2 stretch | MPLS VPN, IP VPN |
 | Learning | MAC addresses via BGP | IP prefixes via BGP |
 | Multi-homing | Active-active (ESI) | Active-standby |
-| Address Family | EVPN (AFI 25, SAFI 70) | IPv4/IPv6 VPN (SAFI 128/129) |
+| Address Family | EVPN (AFI 25, SAFI 70) | IPv4/IPv6 VPN (SAFI 128) |
 
 **When to Use EVPN**: Data center fabrics, VXLAN overlays, VM mobility, Layer 2 services.
 

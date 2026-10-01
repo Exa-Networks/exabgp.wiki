@@ -35,7 +35,7 @@ Monitoring ExaBGP with Prometheus provides visibility into BGP session health, r
 ExaBGP doesn't include built-in Prometheus metrics, but you can export metrics via:
 
 1. **Custom API Process**: Python script that exports metrics
-2. **External Exporter**: Standalone exporter that reads ExaBGP state
+2. **External Exporter**: an exporter which receives ExaBGP's messages, as an ExaBGP process (ExaBGP has no network API to read its state from)
 3. **Log Parsing**: Parse logs for metrics (not recommended)
 4. **Process Metrics**: Generic process metrics (CPU, memory)
 
@@ -100,70 +100,53 @@ health_check_status = Gauge(
     ['service']
 )
 
+def family_labels(family):
+    """'ipv4 unicast' -> ('ipv4', 'unicast')"""
+    afi, _, safi = family.partition(' ')
+    return afi, safi
+
 def process_exabgp_messages():
     """Read JSON messages from ExaBGP and update metrics"""
     for line in sys.stdin:
+        line = line.strip()
+        if line in ('done', 'error') or line.startswith('error:'):
+            continue  # the answer to a command
         try:
             msg = json.loads(line)
             msg_type = msg.get('type')
+            neighbor = msg.get('neighbor', {})
+            peer = neighbor.get('address', {}).get('peer')
+            direction = neighbor.get('direction')  # 'receive' or 'send'
 
             if msg_type == 'state':
-                # BGP session state change
-                peer = msg.get('neighbor', {}).get('address', {}).get('peer')
-                state = msg.get('neighbor', {}).get('state')
-
-                if state == 'up':
-                    bgp_session_state.labels(
-                        peer=peer,
-                        local_as=msg.get('neighbor', {}).get('asn', {}).get('local'),
-                        peer_as=msg.get('neighbor', {}).get('asn', {}).get('peer')
-                    ).set(1)
-                else:
-                    bgp_session_state.labels(
-                        peer=peer,
-                        local_as=msg.get('neighbor', {}).get('asn', {}).get('local'),
-                        peer_as=msg.get('neighbor', {}).get('asn', {}).get('peer')
-                    ).set(0)
+                # BGP session state change: connected, up or down
+                bgp_session_state.labels(
+                    peer=peer,
+                    local_as=neighbor.get('asn', {}).get('local'),
+                    peer_as=neighbor.get('asn', {}).get('peer')
+                ).set(1 if neighbor.get('state') == 'up' else 0)
 
             elif msg_type == 'update':
-                # Route update (announce or withdraw)
-                peer = msg.get('neighbor', {}).get('address', {}).get('peer')
+                # Routes received from the peer, or sent to it
+                # (a route announced again is counted again: the gauges are approximate)
+                update = neighbor['message']['update']
+                gauge = routes_received if direction == 'receive' else routes_announced
 
-                if 'announce' in msg:
-                    for afi in msg['announce']:
-                        for safi in msg['announce'][afi]:
-                            route_count = len(msg['announce'][afi][safi])
-                            routes_announced.labels(
-                                peer=peer,
-                                afi=afi,
-                                safi=safi
-                            ).inc(route_count)
+                # announce: family -> next hop -> list of routes
+                for family, next_hops in update.get('announce', {}).items():
+                    afi, safi = family_labels(family)
+                    count = sum(1 for routes in next_hops.values() for route in routes if 'eor' not in route)
+                    gauge.labels(peer=peer, afi=afi, safi=safi).inc(count)
 
-                if 'withdraw' in msg:
-                    for afi in msg['withdraw']:
-                        for safi in msg['withdraw'][afi]:
-                            route_count = len(msg['withdraw'][afi][safi])
-                            routes_announced.labels(
-                                peer=peer,
-                                afi=afi,
-                                safi=safi
-                            ).dec(route_count)
+                # withdraw: family -> list of routes
+                for family, routes in update.get('withdraw', {}).items():
+                    afi, safi = family_labels(family)
+                    gauge.labels(peer=peer, afi=afi, safi=safi).dec(len(routes))
 
-            elif msg_type in ['open', 'keepalive', 'notification']:
+            if msg_type in ('update', 'open', 'keepalive', 'notification') and direction:
                 # BGP message counters
-                peer = msg.get('neighbor', {}).get('address', {}).get('peer')
-                direction = msg.get('direction', 'unknown')
-
-                if direction == 'receive':
-                    bgp_messages_received.labels(
-                        peer=peer,
-                        message_type=msg_type
-                    ).inc()
-                elif direction == 'send':
-                    bgp_messages_sent.labels(
-                        peer=peer,
-                        message_type=msg_type
-                    ).inc()
+                counter = bgp_messages_received if direction == 'receive' else bgp_messages_sent
+                counter.labels(peer=peer, message_type=msg_type).inc()
 
             # Track API message processing
             api_messages_processed.labels(
@@ -214,6 +197,13 @@ neighbor 192.168.1.1 {
         receive {
             parsed;
             update;
+            open;
+            keepalive;
+            notification;
+        }
+        send {
+            parsed;
+            update;
         }
     }
 
@@ -222,6 +212,8 @@ neighbor 192.168.1.1 {
     }
 }
 ```
+
+`neighbor-changes` gives the session state, `receive` the messages received from the peer and `send` the UPDATEs ExaBGP sends, which `routes_announced` counts.
 
 ## ExaBGP Metrics
 
@@ -246,6 +238,7 @@ exabgp_routes_received{peer="192.168.1.1", afi="ipv4", safi="unicast"} 1523
 
 ```python
 # Add to prometheus_exporter.py
+import requests
 
 # Custom health check integration
 def check_service_health(service_name, endpoint):
@@ -272,10 +265,10 @@ Thread(target=health_check_loop, daemon=True).start()
 
 ### Process Metrics
 
-Use `node_exporter` for system-level metrics:
+The Python client library adds `process_*` metrics for the process serving them. In the `exabgp` job, that is the exporter running as an ExaBGP process. ExaBGP's own CPU and memory need an exporter which watches other processes, and `node_exporter` gives the metrics of the host:
 
 ```
-# CPU usage
+# CPU usage (of the exporter)
 process_cpu_seconds_total{job="exabgp"}
 
 # Memory usage
@@ -382,28 +375,13 @@ scrape_configs:
 
 ### Third-Party ExaBGP Exporters
 
-#### 1. exabgp_exporter (Community)
+#### 1. Third-party exporters
 
-```bash
-# Install
-pip install exabgp-exporter
+ExaBGP has no network API: it has no port an exporter could connect to. A third-party exporter has to receive ExaBGP's messages as an ExaBGP process, the way the [custom metrics process](#custom-metrics-process) does; check how the one you choose gets its data before deploying it.
 
-# Run
-exabgp-exporter --exabgp-host localhost --exabgp-port 5000 --listen-port 9576
-```
+#### 2. Exporter in the ExaBGP Container
 
-Docker:
-
-```bash
-docker run -d \
-    --name exabgp-exporter \
-    -p 9576:9576 \
-    -e EXABGP_HOST=localhost \
-    -e EXABGP_PORT=5000 \
-    lusis/exabgp_exporter
-```
-
-#### 2. Custom Sidecar Exporter
+The custom metrics process runs inside the ExaBGP container, since ExaBGP starts it, and serves its metrics on the host network:
 
 ```yaml
 # docker-compose.yml
@@ -413,17 +391,11 @@ services:
     network_mode: host
     volumes:
       - ./exabgp.conf:/etc/exabgp/exabgp.conf:ro
-
-  exporter:
-    image: myorg/exabgp-prometheus-exporter:latest
-    network_mode: host
-    environment:
-      - EXABGP_API_HOST=localhost
-      - EXABGP_API_PORT=5000
-      - LISTEN_PORT=9576
-    depends_on:
-      - exabgp
+      - ./scripts:/opt/scripts:ro    # prometheus_exporter.py, named in exabgp.conf
+    command: /etc/exabgp/exabgp.conf
 ```
+
+The image has to provide `prometheus_client` to the script, for example by building on it with `pip install prometheus-client`.
 
 ### BGP Metrics from Network Devices
 
@@ -533,7 +505,7 @@ scrape_configs:
 # Session state
 exabgp_bgp_session_state
 
-# Session uptime
+# Uptime of the exporter, started with ExaBGP
 time() - process_start_time_seconds{job="exabgp"}
 
 # Active sessions count
@@ -549,8 +521,8 @@ sum(exabgp_routes_announced)
 # Routes by peer
 sum by (peer) (exabgp_routes_announced)
 
-# Route changes rate
-rate(exabgp_routes_announced[5m])
+# Route changes
+changes(exabgp_routes_announced[5m])
 ```
 
 **3. BGP Protocol Health**
@@ -636,13 +608,13 @@ groups:
 
       # Route flapping
       - alert: RouteFlapping
-        expr: rate(exabgp_routes_announced[5m]) > 10
+        expr: changes(exabgp_routes_announced[5m]) > 10
         for: 10m
         labels:
           severity: warning
         annotations:
           summary: "Route flapping detected on {{ $labels.instance }}"
-          description: "High rate of route changes: {{ $value }} changes/sec"
+          description: "High rate of route changes: {{ $value }} changes in 5 minutes"
 
       # BGP notification messages (errors)
       - alert: BGPNotifications
@@ -673,7 +645,7 @@ groups:
           summary: "ExaBGP process down on {{ $labels.instance }}"
           description: "ExaBGP is not responding to scrape requests"
 
-      # High memory usage
+      # High memory usage (of the exporter, see Process Metrics)
       - alert: ExaBGPHighMemory
         expr: process_resident_memory_bytes{job="exabgp"} > 1e9
         for: 5m
@@ -794,8 +766,8 @@ routes_with_community = Gauge(
 # Session duration
 time() - exabgp_bgp_session_established_timestamp
 
-# Route churn rate (announces + withdraws)
-rate(exabgp_routes_announced[5m]) + rate(exabgp_routes_withdrawn[5m])
+# Route churn (changes of the announced routes)
+changes(exabgp_routes_announced[5m])
 
 # Average routes per peer
 avg(exabgp_routes_announced) by (peer)

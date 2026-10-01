@@ -2,7 +2,7 @@
 
 **Complete reference for all FlowSpec actions**
 
-> RFC 5575 (IPv4) / RFC 8955 (IPv6) - Extended Community-based actions
+> RFC 8955 (IPv4, obsoletes RFC 5575) / RFC 8956 (IPv6) - Extended Community-based actions
 
 ---
 
@@ -29,15 +29,10 @@ FlowSpec actions define **what to do** with matched traffic.
 **Basic structure:**
 
 ```python
-announce flow route {
-    match {
-        <conditions>
-    }
-    then {
-        <action>;
-    }
-}
+announce flow route { match { <conditions> } then { <action>; } }
 ```
+
+A program writes the whole command on one line, since ExaBGP reads one command per line. In the configuration file the same `match` and `then` blocks go in a `flow { route <name> { ... } }` section.
 
 **Actions are implemented as BGP Extended Communities** sent with the FlowSpec route.
 
@@ -45,11 +40,16 @@ announce flow route {
 
 | Action | Extended Community Type | Purpose |
 |--------|------------------------|---------|
-| `discard` | traffic-action (0x8006) | Drop packets |
-| `rate-limit` | traffic-rate (0x8006) | Limit bandwidth |
-| `redirect` | redirect (0x8008) | Redirect to VRF |
+| `discard` | traffic-rate (0x8006) with a rate of 0 | Drop packets |
+| `rate-limit <n>` | traffic-rate (0x8006), bytes per second | Limit bandwidth |
+| `rate-limit <n> packets` | traffic-rate-packets (0x800C) | Limit packets per second |
+| `redirect` | redirect (0x8008, or 0x8208 for a four octet AS) | Redirect to VRF |
 | `mark` | traffic-marking (0x8009) | Remark DSCP |
-| `community` | Standard/Extended | Tag traffic |
+| `action sample\|terminal\|sample-terminal` | traffic-action (0x8007) | Sample the traffic, stop at this rule, or both |
+| `accept` | none | No action: the traffic is accepted |
+| `community`, `large-community`, `extended-community` | Standard/Large/Extended | Tag the route |
+
+The redirect-to-IP forms (`redirect <ip>`, `copy`, `redirect-to-nexthop` and the `-simpson` spellings) are described under [Redirect to an IP Address](#redirect-to-an-ip-address).
 
 ---
 
@@ -68,7 +68,7 @@ then {
 ### Extended Community
 
 ```
-Traffic-action: terminal-action
+Traffic-rate: 0
 ```
 
 ### Description
@@ -89,17 +89,7 @@ Matching packets are **immediately dropped** at the router.
 #### Block SYN Flood
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.100/32;
-        destination-port =80;
-        protocol =tcp;
-        tcp-flags [ syn ];
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { destination 100.10.0.100/32; destination-port =80; protocol =tcp; tcp-flags [ syn ]; } then { discard; } }
 ```
 
 **Result:** All TCP SYN packets to 100.10.0.100:80 are dropped.
@@ -109,16 +99,7 @@ announce flow route {
 #### Block DNS Amplification
 
 ```python
-announce flow route {
-    match {
-        source-port =53;
-        protocol =udp;
-        packet-length >512;
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { source-port =53; protocol =udp; packet-length >512; } then { discard; } }
 ```
 
 **Result:** Large DNS responses (likely amplification) are dropped.
@@ -128,14 +109,7 @@ announce flow route {
 #### Block All ICMP
 
 ```python
-announce flow route {
-    match {
-        protocol =icmp;
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { protocol =icmp; } then { discard; } }
 ```
 
 **Result:** All ICMP packets dropped (use during ICMP flood).
@@ -164,8 +138,8 @@ announce flow route {
 import logging
 logging.info(f"[DISCARD] Blocking {source_ip} to port {port}")
 
-sys.stdout.write(f"announce flow route {{ match {{ source {source_ip}/32; }} then {{ discard; }} }}\n")
-sys.stdout.flush()
+# send() writes the command and reads ExaBGP's answer, see Writing-API-Programs
+send(f"announce flow route {{ match {{ source {source_ip}/32; }} then {{ discard; }} }}")
 ```
 
 ---
@@ -179,6 +153,8 @@ sys.stdout.flush()
 ```python
 then {
     rate-limit <bytes-per-second>;
+    # or, as traffic-rate-packets
+    rate-limit <packets-per-second> packets;
 }
 ```
 
@@ -186,7 +162,10 @@ then {
 
 ```
 Traffic-rate: <rate-in-bytes-per-second>
+Traffic-rate-packets: <rate-in-packets-per-second>   (with "packets")
 ```
+
+ExaBGP warns about a rate below 9600 bytes per second (other than 0) and caps a rate above 1,000,000,000,000 bytes per second.
 
 ### Description
 
@@ -264,15 +243,8 @@ Cisco:    depends on platform
 #### Rate-Limit DNS Queries
 
 ```python
-announce flow route {
-    match {
-        destination-port =53;
-        protocol =udp;
-    }
-    then {
-        rate-limit 10000000;  # 10 MB/s (~80 Mbps)
-    }
-}
+# 10 MB/s (~80 Mbps)
+announce flow route { match { destination-port =53; protocol =udp; } then { rate-limit 10000000; } }
 ```
 
 **Result:** DNS traffic limited to 10 MB/s (~80 Mbps).
@@ -282,16 +254,8 @@ announce flow route {
 #### Rate-Limit SYN Flood
 
 ```python
-announce flow route {
-    match {
-        destination-port =80;
-        protocol =tcp;
-        tcp-flags [ syn ];
-    }
-    then {
-        rate-limit 5000000;  # 5 MB/s (~40 Mbps)
-    }
-}
+# 5 MB/s (~40 Mbps)
+announce flow route { match { destination-port =80; protocol =tcp; tcp-flags [ syn ]; } then { rate-limit 5000000; } }
 ```
 
 **Result:** TCP SYN packets to port 80 limited to 5 MB/s (~40 Mbps).
@@ -301,15 +265,9 @@ announce flow route {
 #### Rate-Limit ICMP
 
 ```python
-announce flow route {
-    match {
-        protocol =icmp;
-        icmp-type =8;  # Echo request
-    }
-    then {
-        rate-limit 1000000;  # 1 MB/s (~8 Mbps)
-    }
-}
+# Echo request
+# 1 MB/s (~8 Mbps)
+announce flow route { match { protocol =icmp; icmp-type =8; } then { rate-limit 1000000; } }
 ```
 
 **Result:** ICMP echo requests limited to 1 MB/s (~8 Mbps).
@@ -319,14 +277,9 @@ announce flow route {
 #### Rate-Limit Attack Source
 
 ```python
-announce flow route {
-    match {
-        source 203.0.113.0/24;  # Attacker network
-    }
-    then {
-        rate-limit 1000000;  # 1 MB/s (~8 Mbps)
-    }
-}
+# Attacker network
+# 1 MB/s (~8 Mbps)
+announce flow route { match { source 203.0.113.0/24; } then { rate-limit 1000000; } }
 ```
 
 **Result:** All traffic from 203.0.113.0/24 limited to 1 MB/s (~8 Mbps).
@@ -339,22 +292,15 @@ announce flow route {
 
 ```python
 # Step 1: Detect attack, rate-limit
-announce flow route {
-    match { source 10.0.0.0/8; destination-port =80; }
-    then { rate-limit 10000000; }  # 10 MB/s (~80 Mbps)
-}
+# 10 MB/s (~80 Mbps)
+announce flow route { match { source 10.0.0.0/8; destination-port =80; } then { rate-limit 10000000; } }
 
 # Step 2: If still too much traffic, tighten rate
-announce flow route {
-    match { source 10.0.0.0/8; destination-port =80; }
-    then { rate-limit 1000000; }  # 1 MB/s (~8 Mbps)
-}
+# 1 MB/s (~8 Mbps)
+announce flow route { match { source 10.0.0.0/8; destination-port =80; } then { rate-limit 1000000; } }
 
 # Step 3: If attack continues, block completely
-announce flow route {
-    match { source 10.0.0.0/8; destination-port =80; }
-    then { discard; }
-}
+announce flow route { match { source 10.0.0.0/8; destination-port =80; } then { discard; } }
 ```
 
 ---
@@ -469,14 +415,9 @@ The communities can also be written directly, which is how they come back from t
 #### Redirect to Scrubbing VRF
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.0/24;  # Attacked network
-    }
-    then {
-        redirect 65001:999;  # Scrubbing VRF route-target
-    }
-}
+# Attacked network
+# Scrubbing VRF route-target
+announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001:999; } }
 ```
 
 **Workflow:**
@@ -490,14 +431,9 @@ announce flow route {
 #### Redirect Suspicious Sources
 
 ```python
-announce flow route {
-    match {
-        source 203.0.113.0/24;  # Suspicious network
-    }
-    then {
-        redirect 65001:100;  # Inspection VRF
-    }
-}
+# Suspicious network
+# Inspection VRF
+announce flow route { match { source 203.0.113.0/24; } then { redirect 65001:100; } }
 ```
 
 **Use case:** Send traffic from suspicious sources to IDS/IPS for deep inspection.
@@ -605,14 +541,9 @@ Matching packets have their **DSCP field remarked** to specified value.
 #### Mark Attack Traffic as Low Priority
 
 ```python
-announce flow route {
-    match {
-        source 10.0.0.0/8;  # Attack source
-    }
-    then {
-        mark 8;  # CS1 (low priority)
-    }
-}
+# Attack source
+# CS1 (low priority)
+announce flow route { match { source 10.0.0.0/8; } then { mark 8; } }
 ```
 
 **Result:** Traffic from 10.0.0.0/8 marked as low priority for QoS.
@@ -622,17 +553,9 @@ announce flow route {
 #### Mark Suspicious Traffic
 
 ```python
-announce flow route {
-    match {
-        destination-port =80;
-        protocol =tcp;
-        tcp-flags [ syn ];
-        packet-length >1000;  # Large SYN packets (suspicious)
-    }
-    then {
-        mark 0;  # Best effort (lowest priority)
-    }
-}
+# Large SYN packets (suspicious)
+# Best effort (lowest priority)
+announce flow route { match { destination-port =80; protocol =tcp; tcp-flags [ syn ]; packet-length >1000; } then { mark 0; } }
 ```
 
 **Result:** Large SYN packets deprioritized by downstream QoS.
@@ -686,15 +609,8 @@ FlowSpec route itself is **tagged with communities** for downstream policy decis
 #### Tag FlowSpec Rule for Filtering
 
 ```python
-announce flow route {
-    match {
-        source 10.0.0.0/8;
-    }
-    then {
-        discard;
-        community [ 65001:666 ];  # Mark as DDoS mitigation
-    }
-}
+# Mark as DDoS mitigation
+announce flow route { match { source 10.0.0.0/8; } then { discard; community [ 65001:666 ]; } }
 ```
 
 **Downstream routers can:**
@@ -708,22 +624,12 @@ announce flow route {
 
 ```python
 # SYN flood
-announce flow route {
-    match { tcp-flags [ syn ]; }
-    then {
-        discard;
-        community [ 65001:100 ];  # SYN flood tag
-    }
-}
+# SYN flood tag
+announce flow route { match { tcp-flags [ syn ]; } then { discard; community [ 65001:100 ]; } }
 
 # UDP flood
-announce flow route {
-    match { protocol =udp; packet-length >1000; }
-    then {
-        discard;
-        community [ 65001:200 ];  # UDP flood tag
-    }
-}
+# UDP flood tag
+announce flow route { match { protocol =udp; packet-length >1000; } then { discard; community [ 65001:200 ]; } }
 ```
 
 **Use case:** Track/filter FlowSpec rules by attack type.
@@ -746,16 +652,9 @@ announce flow route {
 ### Example 1: Rate-Limit + Mark
 
 ```python
-announce flow route {
-    match {
-        source 10.0.0.0/8;
-        destination-port =80;
-    }
-    then {
-        rate-limit 10000000;  # 10 MB/s (~80 Mbps)
-        mark 8;               # Mark as low priority
-    }
-}
+# 10 MB/s (~80 Mbps)
+# Mark as low priority
+announce flow route { match { source 10.0.0.0/8; destination-port =80; } then { rate-limit 10000000; mark 8; } }
 ```
 
 **Result:** Traffic rate-limited **AND** marked for downstream QoS.
@@ -765,15 +664,8 @@ announce flow route {
 ### Example 2: Discard + Community
 
 ```python
-announce flow route {
-    match {
-        source 203.0.113.0/24;
-    }
-    then {
-        discard;
-        community [ 65001:666 ];  # Tag rule
-    }
-}
+# Tag rule
+announce flow route { match { source 203.0.113.0/24; } then { discard; community [ 65001:666 ]; } }
 ```
 
 **Result:** Traffic discarded, FlowSpec route tagged.
@@ -783,15 +675,9 @@ announce flow route {
 ### Example 3: Redirect + Community
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.0/24;
-    }
-    then {
-        redirect 65001:999;       # Send to scrubbing VRF
-        community [ 65001:100 ];  # Tag as scrubbed traffic
-    }
-}
+# Send to scrubbing VRF
+# Tag as scrubbed traffic
+announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001:999; community [ 65001:100 ]; } }
 ```
 
 **Result:** Traffic redirected to scrubbing, rule tagged for tracking.
@@ -809,11 +695,18 @@ Type: 0x8006 (traffic-rate)
 Value: <rate-in-bytes-per-second>
 ```
 
-### Traffic-Action (Discard)
+### Discard
 
 ```
-Type: 0x8006 (traffic-action)
-Value: 0x01 (terminal-action / discard)
+Type: 0x8006 (traffic-rate)
+Value: 0 (no traffic allowed)
+```
+
+### Traffic-Action (`action`)
+
+```
+Type: 0x8007 (traffic-action)
+Value: the sample and terminal bits
 ```
 
 ### Redirect
@@ -889,8 +782,9 @@ import logging
 
 def announce_with_logging(rule, action):
     logging.info(f"[FLOWSPEC] Action={action} Rule={rule}")
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
+    # send() writes the command and reads ExaBGP's answer, see Writing-API-Programs
+    if not send(rule):
+        logging.error(f"[FLOWSPEC] ExaBGP refused Rule={rule}")
 
 rule = "announce flow route { match { source 10.0.0.0/8; } then { discard; } }"
 announce_with_logging(rule, "discard")
@@ -901,23 +795,27 @@ announce_with_logging(rule, "discard")
 ### 3. Auto-Expire Rules
 
 ```python
-import threading
 import time
 
-def auto_withdraw(rule, timeout=300):
-    time.sleep(timeout)
-    withdraw = rule.replace('announce', 'withdraw').replace('then { discard; }', '')
-    sys.stdout.write(withdraw + "\n")
-    sys.stdout.flush()
-    logging.info(f"[FLOWSPEC] Auto-withdrew rule after {timeout}s")
+expiry = {}  # rule -> time at which it is withdrawn
 
-# Announce with auto-expiry
-rule = "announce flow route { match { source 10.0.0.0/8; } then { discard; } }"
-sys.stdout.write(rule + "\n")
-sys.stdout.flush()
+def announce_for(rule, timeout=300):
+    """Announce a rule (the text after "announce ") and withdraw it after timeout seconds"""
+    if send(f"announce {rule}"):  # send() as in Writing-API-Programs
+        expiry[rule] = time.time() + timeout
 
-threading.Thread(target=auto_withdraw, args=(rule, 300)).start()
+def withdraw_expired():
+    """Call this regularly from the program's main loop"""
+    now = time.time()
+    for rule, when in list(expiry.items()):
+        if when <= now and send(f"withdraw {rule}"):
+            del expiry[rule]
+            logging.info(f"[FLOWSPEC] Auto-withdrew {rule}")
+
+announce_for("flow route { match { source 10.0.0.0/8; } then { discard; } }", 300)
 ```
+
+Every command goes through the same `send()`, from the main loop: a second thread writing commands and reading answers at the same time would take answers meant for the other.
 
 ---
 
@@ -961,16 +859,7 @@ discard
 ### DDoS Mitigation - Discard
 
 ```python
-announce flow route {
-    match {
-        source 10.0.0.0/8;
-        destination-port =80;
-        tcp-flags [ syn ];
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { source 10.0.0.0/8; destination-port =80; tcp-flags [ syn ]; } then { discard; } }
 ```
 
 ---
@@ -978,16 +867,8 @@ announce flow route {
 ### DDoS Mitigation - Rate-Limit
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.100/32;
-        destination-port =53;
-        protocol =udp;
-    }
-    then {
-        rate-limit 10000000;  # 10 MB/s (~80 Mbps)
-    }
-}
+# 10 MB/s (~80 Mbps)
+announce flow route { match { destination 100.10.0.100/32; destination-port =53; protocol =udp; } then { rate-limit 10000000; } }
 ```
 
 ---
@@ -995,14 +876,8 @@ announce flow route {
 ### Traffic Scrubbing - Redirect
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.0/24;
-    }
-    then {
-        redirect 65001:999;  # Scrubbing VRF
-    }
-}
+# Scrubbing VRF
+announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001:999; } }
 ```
 
 ---
@@ -1010,14 +885,8 @@ announce flow route {
 ### QoS Integration - Mark
 
 ```python
-announce flow route {
-    match {
-        source 10.0.0.0/8;
-    }
-    then {
-        mark 8;  # Low priority
-    }
-}
+# Low priority
+announce flow route { match { source 10.0.0.0/8; } then { mark 8; } }
 ```
 
 ---
@@ -1025,16 +894,8 @@ announce flow route {
 ### Combined: Rate-Limit + Mark
 
 ```python
-announce flow route {
-    match {
-        protocol =udp;
-        packet-length >1000;
-    }
-    then {
-        rate-limit 10000000;
-        mark 0;  # Best effort
-    }
-}
+# Best effort
+announce flow route { match { protocol =udp; packet-length >1000; } then { rate-limit 10000000; mark 0; } }
 ```
 
 ---

@@ -80,16 +80,18 @@ Extended Communities provide:
 
 ### Type Field Encoding
 
-**High-order bit** (bit 0) determines transitivity:
+The **second-highest bit** (bit 1, 0x40) determines transitivity, as RFC 4360 section 2
+describes:
 
 ```
 Type Field (8 bits):
-┌─┬─────────┐
-│T│  Type   │
-└─┴─────────┘
- │     │
- │     └─ Type Code (0-127)
- └─ Transitivity: 0=Transitive, 1=Non-Transitive
+┌─┬─┬───────┐
+│I│T│ Type  │
+└─┴─┴───────┘
+ │ │    │
+ │ │    └─ Type Code
+ │ └─ T, Transitive bit (0x40): 0=Transitive, 1=Non-Transitive
+ └─ I, IANA authority bit (0x80)
 ```
 
 **Common Type Values:**
@@ -101,8 +103,9 @@ Type Field (8 bits):
 | 0x02 | 0 | Transitive Four-Octet AS Specific | RT, RO (32-bit AS) |
 | 0x03 | 0 | Transitive Opaque | Generic use |
 | 0x06 | 0 | Transitive EVPN | EVPN-specific |
-| 0x08 | 0 | Transitive Flow Specification | FlowSpec redirect IPv6 |
-| 0x80 | 1 | **Non-Transitive** Flow Specification | **FlowSpec actions (ExaBGP!)** |
+| 0x08 | 0 | Transitive Flow Specification | FlowSpec redirect to IP next-hop (draft-simpson) |
+| 0x40 | 1 | Non-Transitive Two-Octet AS Specific | Link Bandwidth |
+| 0x80 | 0 | Transitive Experimental Use | **FlowSpec actions (ExaBGP!)** |
 
 ### Sub-Type Field
 
@@ -264,10 +267,10 @@ Route Origin: 65001:1
 
 **Purpose**: Advertise link bandwidth for unequal-cost multipath (UCMP)
 
-**RFC 4360 Type/Sub-Type: 0x00/0x04**
+**draft-ietf-idr-link-bandwidth, Type/Sub-Type: 0x40/0x04** (what ExaBGP sends)
 
 ```
-Type:     0x00 (Transitive Two-Octet AS)
+Type:     0x40 (Non-Transitive Two-Octet AS)
 Sub-Type: 0x04 (Link Bandwidth)
 AS:       AS number (16 bits)
 BW:       Bandwidth in bytes/sec (32 bits, IEEE floating point)
@@ -281,9 +284,9 @@ BW:       Bandwidth in bytes/sec (32 bits, IEEE floating point)
 
 ## FlowSpec Extended Communities
 
-**RFC 5575**: Flow Specification (FlowSpec) uses Extended Communities to encode **traffic filtering actions**.
+**RFC 5575** (now RFC 8955): Flow Specification (FlowSpec) uses Extended Communities to encode **traffic filtering actions**.
 
-### FlowSpec Type: 0x80 (Non-Transitive)
+### FlowSpec Type: 0x80 (Transitive)
 
 **Key FlowSpec Sub-Types:**
 
@@ -301,9 +304,9 @@ BW:       Bandwidth in bytes/sec (32 bits, IEEE floating point)
  0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Type = 0x80   | Sub = 0x06    |    Reserved (16 bits)         |
+| Type = 0x80   | Sub = 0x06    |    AS (16 bits, informative)  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|                    Rate (32 bits, bytes/sec)                  |
+|        Rate (32 bits, IEEE floating point, bytes/sec)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 ```
 
@@ -322,9 +325,9 @@ rate-limit 1000000
  0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Type = 0x80   | Sub = 0x07    |    Reserved (40 bits)     |S|T|
+| Type = 0x80   | Sub = 0x07    |    Reserved                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|                            Reserved                           |
+|                       Reserved                            |S|T|
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 ```
 
@@ -336,7 +339,7 @@ rate-limit 1000000
 ```
 # Sample traffic for analysis
 then {
-    traffic-action sample;
+    action sample;
 }
 ```
 
@@ -392,7 +395,7 @@ Sequence: Move sequence number (32 bits)
 
 ### Transitive Extended Communities
 
-**High-order bit = 0** (Type 0x00-0x7F)
+**Transitive bit (0x40) = 0** (Types 0x00-0x3F and 0x80-0xBF)
 
 **Behavior:**
 - Preserved across AS boundaries
@@ -403,10 +406,11 @@ Sequence: Move sequence number (32 bits)
 - Route Target (0x00/0x02)
 - Route Origin (0x00/0x03)
 - EVPN communities (0x06/*)
+- FlowSpec actions (0x80/0x06, 0x80/0x07, 0x80/0x08, 0x80/0x09)
 
 ### Non-Transitive Extended Communities
 
-**High-order bit = 1** (Type 0x80-0xFF)
+**Transitive bit (0x40) = 1** (Types 0x40-0x7F and 0xC0-0xFF)
 
 **Behavior:**
 - **Should NOT** be propagated across AS boundaries
@@ -414,13 +418,7 @@ Sequence: Move sequence number (32 bits)
 - Used for local policies
 
 **Examples:**
-- FlowSpec actions (0x80/0x06, 0x80/0x07, 0x80/0x08)
-- QoS marking (0x80/0x09)
-
-**Why Non-Transitive for FlowSpec?**
-- FlowSpec actions are **router-specific** (rate-limit, redirect)
-- Upstream routers may interpret actions differently
-- Prevents action propagation to unintended routers
+- Link Bandwidth (0x40/0x04)
 
 ---
 
@@ -430,7 +428,8 @@ Sequence: Move sequence number (32 bits)
 
 ### Type 0x00 with IPv6 Sub-Type
 
-**128-bit Extended Community (not 64-bit!):**
+**160-bit (20 octet) Extended Community, carried in its own attribute, IPv6 Address Specific
+Extended Community (attribute type 25):**
 ```
  0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1

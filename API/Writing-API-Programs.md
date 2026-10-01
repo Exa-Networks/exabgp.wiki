@@ -48,7 +48,7 @@ The commands depend on the version of the API:
 | 6.0 | `peer * announce route 192.0.2.10/32 next-hop self` |
 | 5.x and 4.x | `announce route 192.0.2.10/32 next-hop self` |
 
-`peer *` sends the route to every neighbour the program is attached to, and `peer 198.51.100.1` to one of them. ExaBGP 6.0 refuses the 5.x form as an unknown command, unless it runs with `exabgp.api.version=4`; [From 5.x to 6.0.0](From-5.x-to-6.x) describes the differences and a bridge which translates an unchanged 5.x program. The rest of this page writes 5.x commands, which a 6.0 program prefixes with `peer *`. The full list of commands is in [API Commands](API-Commands).
+`peer *` sends the route to every neighbour the program is attached to, and `peer 198.51.100.1` to one of them. ExaBGP 6.0 accepts both forms and works out, for each program, which one it uses: the first command whose first word belongs to one form (`peer`, `daemon`, `session`, `system` or `rib` for 6.0; `announce`, `withdraw`, `neighbor` and the other 5.x commands for 5.x) holds the program to that form until it is restarted, and a command written in the other form is then answered `error`. A program written for 5.x therefore runs unchanged, and so does one written for 6.0, side by side. Setting `exabgp.api.version` to `4` or `6` holds every program to that form instead of detecting it; its default is `auto`. [From 5.x to 6.0.0](From-5.x-to-6.x) describes the other differences. The rest of this page writes 5.x commands, which a 6.0 program prefixes with `peer *`. The full list of commands is in [API Commands](API-Commands).
 
 ## Reading the answers
 
@@ -68,7 +68,7 @@ When the program has no use for the answers, it can tell ExaBGP to stop sending 
 | `session ack silence` | `silence-ack` | Sends no more answers, starting with this command |
 | `session ack enable` | `enable-ack` | Sends answers again, starting with `done` for this command |
 
-6.0 refuses the 5.x names unless it runs with `exabgp.api.version=4`. Setting `exabgp.api.ack=false` in the environment stops the answers for every program instead, and in 4.x it is the only way.
+A 6.0 program uses the 6.0 names and a 5.x program the 5.x names, as for every other command. Setting `exabgp.api.ack=false` in the environment stops the answers for every program instead, and in 4.x it is the only way.
 
 ## Templates
 
@@ -249,16 +249,16 @@ neighbor 198.51.100.1 {
 
 `neighbor-changes` reports each session going up or down, `receive { update; }` the UPDATE messages received from the neighbour, and `send { update; }` those ExaBGP sends to it. `parsed` asks for the decoded message; `packets` would give the raw bytes as well. [API Overview](API-Overview) lists every message type which can be requested.
 
-The `encoder` of the process chooses the format. 6.0 always writes JSON, and replaces `encoder text` with JSON unless it runs with `exabgp.api.version=4`. In 5.x and 4.x, `encoder json` gives JSON and `encoder text` a line of text per message, which is easier to read but harder to parse. JSON is the format to use for a program.
+The `encoder` of the process chooses the format. A 6.0 program always receives JSON, whatever its encoder. A 5.x program, on 6.0 as on 5.x and 4.x, receives what its encoder asks for: `encoder json` gives JSON and `encoder text` a line of text per message, which is easier to read but harder to parse. JSON is the format to use for a program.
 
 Each message is one JSON object on one line. An UPDATE received from a neighbour looks like this, with the announced routes grouped by family and then by next hop, and the withdrawn routes grouped by family:
 
 ```json
-{ "exabgp": "6.0.0", "type": "update", "neighbor": { "address": { "local": "198.51.100.2", "peer": "198.51.100.1" }, "asn": { "local": 65001, "peer": 65000 }, "direction": "in", "message": { "update": { "attribute": { "origin": "igp", "local-preference": 100 }, "announce": { "ipv4 unicast": { "192.0.2.1": [ { "nlri": "10.0.0.0/24" } ] } } } } } }
+{ "exabgp": "6.0.0", "type": "update", "neighbor": { "address": { "local": "198.51.100.2", "peer": "198.51.100.1" }, "asn": { "local": 65001, "peer": 65000 }, "direction": "receive", "message": { "update": { "attribute": { "origin": "igp", "local-preference": 100 }, "announce": { "ipv4 unicast": { "192.0.2.1": [ { "nlri": "10.0.0.0/24" } ] } } } } } }
 ```
 
 ```json
-{ "exabgp": "6.0.0", "type": "update", "neighbor": { "address": { "local": "198.51.100.2", "peer": "198.51.100.1" }, "direction": "in", "message": { "update": { "withdraw": { "ipv4 unicast": [ { "nlri": "10.0.0.0/24" } ] } } } } }
+{ "exabgp": "6.0.0", "type": "update", "neighbor": { "address": { "local": "198.51.100.2", "peer": "198.51.100.1" }, "direction": "receive", "message": { "update": { "withdraw": { "ipv4 unicast": [ { "nlri": "10.0.0.0/24" } ] } } } } }
 ```
 
 A session changing state is reported with the type `state`, and `neighbor.state` set to `connected`, `up` or `down`. The complete format of every message is in [JSON API Reference](JSON-API-Reference).
@@ -281,6 +281,8 @@ def on_update(peer, update):
     for family, next_hops in update.get('announce', {}).items():
         for next_hop, routes in next_hops.items():
             for route in routes:
+                if 'nlri' not in route:
+                    continue  # an End-of-RIB marker, which has no route
                 log(f'{peer} announced {route["nlri"]} via {next_hop} ({family})')
     # withdraw: family -> list of routes
     for family, routes in update.get('withdraw', {}).items():
@@ -336,7 +338,7 @@ Under ExaBGP, running with `exabgp.log.level=DEBUG` and `exabgp.log.processes=tr
 - The output is not flushed, so ExaBGP never sees the command. Python needs `sys.stdout.flush()` or `print(..., flush=True)`.
 - The answers are never read. In 5.x ExaBGP stops once the pipe is full, and in 6.0 its memory grows; see [Reading the answers](#reading-the-answers).
 - The program waits for an answer while the answers are switched off with `exabgp.api.ack=false` or `session ack disable`, and blocks forever.
-- A 5.x command is sent to 6.0, which answers `error`. The command needs `peer *` in front of it.
+- A program mixes the two command forms. Its first command decides which one it uses, and a command in the other form is answered `error`.
 - The process is declared but not named in any neighbour's `api` block, so its commands reach no neighbour.
 
 ## See Also

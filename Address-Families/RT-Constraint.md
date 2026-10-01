@@ -44,10 +44,14 @@ ExaBGP **signals** membership:
 - an End-of-RIB for (1, 132) is sent once the initial routes are out, with or without graceful
   restart, as RFC 4684 section 6 asks
 
-ExaBGP does **not** filter the VPN routes it sends by the membership its peer announces. RFC 4684
-section 5 allows a speaker to take part without that filtering, "although this is discouraged". If
-your program announces VPN routes and wants to honour the peer's membership, it has that membership
-on the API and decides what to announce. This is recorded as a gap in `qa/rfc/rfc4684.toml`.
+By default ExaBGP does **not** filter the VPN routes it sends by the membership its peer announces.
+RFC 4684 section 5 allows a speaker to take part without that filtering, "although this is
+discouraged". In 6.0, `route-target-filter true;` on the neighbor turns the filtering on: when RTC
+was negotiated, the IPv4/IPv6 VPN and EVPN routes sent to that peer are only those carrying a route
+target covered by the membership it advertised, and a change of membership sends what is now
+covered and withdraws what no longer is. The filter needs the neighbor's adj-rib-in and adj-rib-out,
+which are on unless disabled. Without it, a program which announces VPN routes and wants to honour
+the peer's membership has that membership on the API and decides what to announce.
 
 The usual deployment is ExaBGP as a PE-like speaker next to a route reflector which does the
 filtering: ExaBGP announces the route targets its VRFs (or the programs behind it) import, and the

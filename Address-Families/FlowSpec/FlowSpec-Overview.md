@@ -28,26 +28,20 @@
 **BGP FlowSpec** (Flow Specification) is a BGP extension that allows you to distribute **traffic filtering rules** via BGP.
 
 **RFCs:**
-- **RFC 5575** - Dissemination of Flow Specification Rules (IPv4)
-- **RFC 8955** - Dissemination of Flow Specification Rules (IPv6)
+- **RFC 5575** - Dissemination of Flow Specification Rules (IPv4), obsoleted by RFC 8955
+- **RFC 8955** - Dissemination of Flow Specification Rules (IPv4)
+- **RFC 8956** - Dissemination of Flow Specification Rules for IPv6
 
 **Key concept:**
 Instead of announcing "here's a route to a network," FlowSpec announces "here's a rule to filter/rate-limit/redirect specific traffic."
 
 **Example:**
-```python
-# Block all TCP traffic from 10.0.0.0/8 to port 80
-announce flow route {
-    match {
-        source 10.0.0.0/8;
-        destination-port =80;
-        protocol =tcp;
-    }
-    then {
-        discard;
-    }
-}
 ```
+# Block all TCP traffic from 10.0.0.0/8 to port 80
+announce flow route { match { source 10.0.0.0/8; destination-port =80; protocol =tcp; } then { discard; } }
+```
+
+A program sends this command to ExaBGP on a single line, since ExaBGP reads one command per line (see [API-Based FlowSpec](#api-based-flowspec-recommended)). In the configuration file, the same `match` and `then` go in a `flow { route { ... } }` block (see [Static FlowSpec Rule](#static-flowspec-rule)).
 
 The router receives this BGP update and immediately applies the filter in hardware/fast path.
 
@@ -144,19 +138,9 @@ The router receives this BGP update and immediately applies the filter in hardwa
 - Volumetric attacks
 
 **Example:**
-```python
+```
 # Block SYN flood from 10.0.0.0/8 to port 80
-announce flow route {
-    match {
-        source 10.0.0.0/8;
-        destination-port =80;
-        protocol =tcp;
-        tcp-flags [ syn ];
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { source 10.0.0.0/8; destination-port =80; protocol =tcp; tcp-flags [ syn ]; } then { discard; } }
 ```
 
 ---
@@ -165,17 +149,10 @@ announce flow route {
 
 **Limit traffic instead of blocking entirely:**
 
-```python
+```
 # Rate-limit DNS queries
-announce flow route {
-    match {
-        destination-port =53;
-        protocol =udp;
-    }
-    then {
-        rate-limit 1000000;  # 1 MB/sec (bytes/sec per RFC 5575)
-    }
-}
+# 1 MB/sec (bytes/sec per RFC 5575)
+announce flow route { match { destination-port =53; protocol =udp; } then { rate-limit 1000000; } }
 ```
 
 ---
@@ -184,16 +161,10 @@ announce flow route {
 
 **Redirect suspicious traffic to scrubbing center:**
 
-```python
+```
 # Redirect to VRF for inspection
-announce flow route {
-    match {
-        destination 100.10.0.0/24;
-    }
-    then {
-        redirect 65001:100;  # Route target for scrubbing VRF
-    }
-}
+# Route target for scrubbing VRF
+announce flow route { match { destination 100.10.0.0/24; } then { redirect 65001:100; } }
 ```
 
 ---
@@ -202,16 +173,9 @@ announce flow route {
 
 **Block specific protocols during attacks:**
 
-```python
+```
 # Block all ICMP (during ICMP flood)
-announce flow route {
-    match {
-        protocol =icmp;
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { protocol =icmp; } then { discard; } }
 ```
 
 ---
@@ -220,16 +184,10 @@ announce flow route {
 
 **Block traffic from specific regions (combined with BGP communities):**
 
-```python
+```
 # Block traffic from AS 64512
-announce flow route {
-    match {
-        source 203.0.113.0/24;  # Address range from that AS
-    }
-    then {
-        discard;
-    }
-}
+# Address range from that AS
+announce flow route { match { source 203.0.113.0/24; } then { discard; } }
 ```
 
 ---
@@ -280,7 +238,7 @@ match {
 ```python
 match {
     destination-port =80;              # Exactly port 80
-    destination-port =80|=443;         # Port 80 OR 443
+    destination-port [ =80 =443 ];     # Port 80 OR 443
     destination-port >=1024&<=65535;   # Port range
     destination-port >1023;            # Ports above 1023
 }
@@ -293,7 +251,7 @@ match {
 - `>=N` - Greater or equal
 - `<=N` - Less or equal
 - `>=N&<=M` - Range from N to M (AND)
-- `=N|=M` - N OR M
+- `[ =N =M ]` - N OR M (a bracketed list)
 
 ---
 
@@ -312,18 +270,22 @@ match {
 
 ```python
 match {
-    tcp-flags [ syn ];                    # SYN flag set
-    tcp-flags [ syn ack ];                # SYN+ACK
+    tcp-flags [ syn ];                    # SYN flag set (with or without others)
+    tcp-flags [ syn&!ack ];               # SYN set, ACK not set
+    tcp-flags [ syn&ack ];                # SYN+ACK
+    tcp-flags [ syn ack ];                # SYN OR ACK set
     tcp-flags [ fin ];                    # FIN flag
     tcp-flags [ rst ];                    # RST flag
-    tcp-flags [ psh ];                    # PSH flag
+    tcp-flags [ push ];                   # PSH flag
     tcp-flags [ urg ];                    # URG flag
-    tcp-flags [ fin syn rst psh ack urg ]; # All flags
+    tcp-flags [ fin&syn&rst&push&ack&urg ]; # All six flags set
 }
 ```
 
+`&` joins conditions which must all hold; the values of a bracketed list are alternatives (OR). See [Match Conditions](Match-Conditions#tcp-flags).
+
 **Use for:**
-- SYN floods: `tcp-flags [ syn ]` (without ACK)
+- SYN floods: `tcp-flags [ syn&!ack ]` (SYN without ACK)
 - Connection resets: `tcp-flags [ rst ]`
 
 ---
@@ -333,14 +295,14 @@ match {
 ```python
 match {
     packet-length =1500;           # Exactly 1500 bytes
-    packet-length >1500;           # Larger than MTU (fragmented)
+    packet-length >1500;           # Larger than a 1500 byte MTU
     packet-length <64;             # Tiny packets
     packet-length >=64&<=1500;     # Normal range
 }
 ```
 
 **Use for:**
-- Block fragmented packets: `packet-length >1500`
+- Block oversized packets: `packet-length >1500` (fragments are matched with `fragment`)
 - Block tiny packets: `packet-length <64`
 
 ---
@@ -387,7 +349,7 @@ match {
 
 **Use for:**
 - Block all fragments: `fragment [ is-fragment ]`
-- Allow only non-fragmented: `fragment [ dont-fragment ]`
+- Match only non-fragmented packets: `fragment [ !is-fragment ]`
 
 ---
 
@@ -481,7 +443,7 @@ then {
 }
 ```
 
-Tag traffic for downstream policy decisions.
+Tag the flow route with a community, for the policy of the routers which receive it.
 
 ---
 
@@ -773,16 +735,16 @@ def block_udp_amplification(protocol_port):
 
     port = protocols.get(protocol_port, protocol_port)
 
+    # the reflected answers come from the service port of the reflectors
     rule = (
         f"announce flow route {{ "
-        f"match {{ destination-port ={port}; protocol =udp; packet-length >512; }} "
+        f"match {{ source-port ={port}; protocol =udp; packet-length >512; }} "
         f"then {{ discard; }} "
         f"}}"
     )
 
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
-    sys.stderr.write(f"[BLOCKED] UDP amplification on port {port}\n")
+    if send(rule):  # send() as in the scripts above
+        sys.stderr.write(f"[BLOCKED] UDP amplification from port {port}\n")
 
 # Block DNS amplification
 block_udp_amplification('dns')
@@ -952,22 +914,25 @@ then {
 
 ```python
 import time
-import threading
 
-def withdraw_after_timeout(rule, timeout=300):
-    """Auto-withdraw rule after timeout (seconds)"""
-    time.sleep(timeout)
-    withdraw = rule.replace('announce', 'withdraw')
-    sys.stdout.write(withdraw + "\n")
-    sys.stdout.flush()
+expiry = {}  # rule -> time at which it is withdrawn
 
-# Announce with auto-expiry
-rule = "announce flow route { ... }"
-sys.stdout.write(rule + "\n")
-sys.stdout.flush()
+def announce_for(rule, timeout=300):
+    """Announce a rule (the text after "announce ") and withdraw it after timeout seconds"""
+    if send(f"announce {rule}"):  # send() as in the scripts above
+        expiry[rule] = time.time() + timeout
 
-threading.Thread(target=withdraw_after_timeout, args=(rule, 300)).start()
+def withdraw_expired():
+    """Call this regularly from the program's main loop"""
+    now = time.time()
+    for rule, when in list(expiry.items()):
+        if when <= now and send(f"withdraw {rule}"):
+            del expiry[rule]
+
+announce_for("flow route { match { source 192.0.2.66/32; } then { discard; } }", 300)
 ```
+
+Every command goes through the same `send()`, from the main loop: a second thread writing commands and reading answers at the same time would take answers meant for the other.
 
 ---
 
@@ -979,9 +944,10 @@ import logging
 logging.basicConfig(filename='/var/log/flowspec.log', level=logging.INFO)
 
 def announce_rule(rule):
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
-    logging.info(f"Announced FlowSpec rule: {rule}")
+    if send(rule):  # send() as in the scripts above
+        logging.info(f"Announced FlowSpec rule: {rule}")
+    else:
+        logging.error(f"ExaBGP refused FlowSpec rule: {rule}")
 ```
 
 ---

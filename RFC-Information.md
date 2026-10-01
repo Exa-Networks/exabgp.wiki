@@ -2,7 +2,7 @@
 
 This document lists all RFC (Request for Comments) specifications implemented in ExaBGP, organized by functional area, and points at where each one lives in the source.
 
-**Last Updated**: 2026-09-25
+**Last Updated**: 2026-10-01
 
 ## Table of Contents
 - [Where the Answer Comes From](#where-the-answer-comes-from)
@@ -39,10 +39,11 @@ run, so a requirement which is not in the document cannot be recorded as one. Te
 marker naming the requirements they prove. `./qa/bin/check_rfc_compliance` joins the two and
 fails the build when they disagree.
 
-It currently covers 31 RFCs and one Internet Draft, 256 binding requirements, of which 249
-are proven by a named test. The remainder are not hidden: each one is listed with the reason it is not
-met, and several are demonstrated by a test which is expected to fail, so the day the
-behaviour arrives the suite says so. A requirement which never applied to ExaBGP at all,
+It currently covers 31 RFCs and one Internet Draft, and all 288 of their binding requirements
+are proven by a named test. What is still owed is not hidden: the ten gaps left, all in the
+multisession draft, are each listed with the reason they are not met, and a gap can be
+demonstrated by a test which is expected to fail, so the day the behaviour arrives the suite
+says so. A requirement which never applied to ExaBGP at all,
 because it does not touch the FIB and re-advertises nothing, is recorded separately from
 one we owe and do not meet.
 
@@ -104,7 +105,7 @@ propagating learned routes, path selection, loop detection and aggregation do no
 ExaBGP does none of those. Before 6.0.0 ExaBGP decoded the confederation segments but had no
 confederation configuration. See [Confederations](Neighbor-Configuration#confederations-600).
 
-**Implementation**: `src/exabgp/configuration/confederation.py`, `src/exabgp/bgp/neighbor/session.py`
+**Implementation**: `src/exabgp/configuration/grammar/tree/session.py`, `src/exabgp/bgp/neighbor/session.py`
 
 ### RFC 9774 - Deprecation of AS_SET and AS_CONFED_SET in BGP
 **Status**: Implemented since 6.0.0, on the ledger
@@ -128,20 +129,22 @@ Allows BGP speakers to request re-advertisement of routes without tearing down t
 **Implementation**: `src/exabgp/bgp/message/refresh.py`
 
 ### RFC 4724 - Graceful Restart Mechanism for BGP
-**Status**: Capability implemented, receiving speaker behaviour not
+**Status**: Implemented, on the ledger
 
 Enables BGP sessions to maintain forwarding state during control plane restarts.
 
 ExaBGP advertises the capability, accepts it from a peer, and sends and parses the
-End-of-RIB marker. What it does not have is the receiving half: there is no notion of a
-stale route anywhere in the adj-RIB-in, so when a peer with Graceful Restart goes away,
-ExaBGP tells your API the routes are gone rather than that it is holding them. An API
-client watching a peer restart sees a withdrawal storm followed by a re-announcement of the
-same prefixes. The Restart Time a peer advertises is decoded and no timer is started from
-it. Three MUST-level requirements of section 4.2 are recorded as gaps for this reason; the
-ledger names them.
+End-of-RIB marker. Since 6.0.0 it also has the receiving half of section 4.2. When the TCP
+session of a peer which advertised Graceful Restart is lost, the routes of each family the
+peer named are kept in the adj-RIB-in, marked stale, and a timer of the peer's Restart Time
+starts. The new session keeps them for each family its OPEN still names with the Forwarding
+State bit set and removes the others at once; the End-of-RIB of a family removes what is
+still stale in it, and the Restart Time passing without a new session removes every stale
+route. Each removal reaches the API as a withdrawal. A session ended by a NOTIFICATION keeps
+nothing. Before 6.0.0, an API client watching a peer restart saw a withdrawal of every route
+followed by a re-announcement of the same prefixes.
 
-One thing did change in 6.0.0. The Restart State bit used to be set on every OPEN for the
+One more thing changed in 6.0.0. The Restart State bit used to be set on every OPEN for the
 life of the process, telling every peer on every reconnection that our speaker had
 restarted. It is now cleared once a session has been established, so a TCP reset or an
 expired hold timer no longer claims a restart. The first OPEN of a process still sets it,
@@ -192,7 +195,7 @@ Adds Beginning-of-Route-Refresh (BoRR) and End-of-Route-Refresh (EoRR) markers.
 **Implementation**: `src/exabgp/bgp/message/refresh.py`
 
 ### RFC 7911 - Advertisement of Multiple Paths in BGP (ADD-PATH)
-**Status**: Implemented for six families, one gap on the ledger
+**Status**: Implemented for six families, on the ledger
 
 Allows BGP to advertise multiple paths for the same address prefix without new sessions.
 
@@ -207,9 +210,10 @@ They were never offered in the capability. MUP was offered and has been removed,
 its encoder writes no Path Identifier and a peer expecting four octets in front of every
 MUP NLRI mis-framed the whole field.
 
-**Gap**: ExaBGP never re-advertises a route it received, so it never generates a Path
-Identifier of its own. That is owed by a route server and ExaBGP is not one; it is on the
-ledger as a gap rather than quietly excused.
+**Closed in 6.0.0**: a route received from a peer and sent on to another goes out under a
+Path Identifier the outgoing RIB allocates itself, kept for as long as the route is in the
+RIB. Routes from the configuration and the API are sent with the identifier written for
+them.
 
 **Fixed in 6.0.0:** eight families decoded the Path Identifier wrongly when ADD-PATH was
 negotiated, reading their first field out of the identifier and then finishing in the wrong
@@ -220,7 +224,7 @@ tools (`exabgp decode`, configuration checking) could.
 **Implementation**:
 - `src/exabgp/bgp/message/open/capability/addpath.py`
 - Path information encoding/decoding in NLRI modules
-- `src/exabgp/bgp/neighbor.py` (addpath configuration)
+- `src/exabgp/bgp/neighbor/neighbor.py` (addpath configuration)
 
 ### RFC 9072 - Extended Optional Parameters Length for BGP OPEN Message
 **Status**: Fully Implemented
@@ -230,7 +234,7 @@ Extends BGP OPEN message to support longer optional parameters (>255 bytes).
 **Implementation**: `src/exabgp/bgp/message/open/capability/capabilities.py`
 
 ### RFC 9234 - Route Leak Prevention and Detection Using Roles in UPDATE and OPEN Messages
-**Status**: Implemented, except ingress OTC insertion
+**Status**: Implemented, on the ledger
 
 The BGP Role capability and the Only-to-Customer (OTC) attribute. Configure a role with:
 
@@ -243,8 +247,10 @@ role {
 `role` requires explicit `local-as` and `peer-as`. With `strict enable` ExaBGP requires the
 peer to advertise the capability too; otherwise a complementary role is inferred. Received
 unicast leaks are logged and, unless `add-meta disable`, annotated on the affected
-announcement under `meta.route-leak`. ExaBGP does not insert a missing OTC on ingress, which
-is why this is partial rather than full support.
+announcement under `meta.route-leak`. Since 6.0.0 ExaBGP also adds the OTC attribute, set to
+the peer's AS, to an IPv4 or IPv6 unicast route received without one from a Provider, Peer or RS
+neighbour, as the
+ingress procedure of section 5 asks.
 
 > ⚠️ **Removed in 6.0.0, with no deprecation period:** `role { otc disable; }` and the
 > per-route `otc none`. RFC 9234 section 5 says "The operator MUST NOT have the ability to
@@ -258,7 +264,7 @@ is why this is partial rather than full support.
 **Implementation**:
 - `src/exabgp/bgp/message/open/capability/role.py`
 - `src/exabgp/bgp/message/update/attribute/otc.py`
-- `src/exabgp/configuration/role.py`
+- `src/exabgp/configuration/grammar/tree/session.py`
 
 ---
 
@@ -318,18 +324,19 @@ Allows IPv4 prefixes to be advertised with IPv6 next hops (extended next-hop cap
 ## Communities
 
 ### RFC 1997 - BGP Communities Attribute
-**Status**: Encoding implemented, well-known community semantics not
+**Status**: Implemented, on the ledger
 
 Standard 32-bit BGP communities for route tagging and policy application.
 
 **Format**: AS:Value (16-bit:16-bit)
 
 ExaBGP parses, stores, renders and re-encodes the well-known values (NO_EXPORT,
-NO_ADVERTISE, NO_EXPORT_SUBCONFED) and acts on none of them. The three MUST NOTs which give
-them their meaning bind a speaker re-advertising a route it received, which ExaBGP does not
-do, but they are recorded as gaps rather than dismissed: grep for `NO_EXPORT` outside the
-community definitions and the configuration parser and you get nothing. If you are relying
-on ExaBGP to honour a community on a route it received, it does not.
+NO_ADVERTISE, NO_EXPORT_SUBCONFED). Since 6.0.0 the outgoing RIB honours them on a route
+received from a peer: such a route carrying NO_ADVERTISE is sent to no neighbour, NO_EXPORT
+keeps it inside the AS and the confederation, and NO_EXPORT_SUBCONFED inside the Member-AS.
+A route from the configuration or the API is sent whatever it carries, because the RFC
+binds routes received, and `community no-export` on a route announced to a transit is how
+an operator asks that transit not to propagate it.
 
 **Fixed in 6.0.0:** each half of `<asn>:<value>` is now bounded at 16 bits. `community
 1:65536` used to be accepted, overflow out of the value into the AS field, and announce
@@ -408,7 +415,7 @@ Well-known community (0xFFFF029A) for blackhole filtering, commonly used in DDoS
 
 TCP MD5 authentication for BGP sessions (80-byte password limit).
 
-**Implementation**: `src/exabgp/data/check.py`, `src/exabgp/configuration/neighbor/`
+**Implementation**: `src/exabgp/reactor/network/tcp.py`, `src/exabgp/configuration/grammar/tree/neighbor.py`
 
 ### RFC 3107 - Carrying Label Information in BGP-4
 **Status**: Fully Implemented
@@ -490,13 +497,16 @@ Multicast VPN (MVPN) support including:
 ## EVPN (Ethernet VPN)
 
 ### RFC 7432 - BGP MPLS-Based Ethernet VPN
-**Status**: Encoding implemented, procedural requirements not
+**Status**: Implemented, on the ledger
 
 Several MUST-level requirements of RFC 7432 are about what a PE does when it originates a
 route: setting the next hop to the advertising PE, carrying the ES-Import Route Target,
 including the ESI Label extended community, using a Type 1 RD. ExaBGP announces what you tell
-it to announce and derives none of these, so they are on the ledger as gaps. If you are
-driving EVPN through ExaBGP, your program supplies them.
+it to announce and derives none of these. Since 6.0.0 it knows the ESI Label and ES-Import
+Route Target extended communities, and refuses to build an Ethernet Segment route whose RD is not of
+type 1. The next hop rule is recorded as not applicable, because ExaBGP injects routes with
+the next hop the operator writes. If you are driving EVPN through ExaBGP, your program
+supplies these values.
 
 EVPN encoding and decoding for Layer 2 VPN services:
 - EVPN route types (1-5)
@@ -559,9 +569,9 @@ BGP-LS for distributing IGP topology and TE information:
 
 Obsoleted by **RFC 9552**, which is what the ledger tracks. 6.0.0 adds the two Node
 Descriptor checks section 5.2.1 asks for, no more than one instance of a sub-TLV and
-ascending sub-TLV order, and stops refusing legal input the old validation rejected. One gap
-stays open: an ordering violation is detected and answered with a session reset where 9552
-section 8.2.2 wants the NLRI discarded.
+ascending sub-TLV order, and stops refusing legal input the old validation rejected. An
+ordering violation discards the NLRI, as section 8.2.2 asks, rather than resetting the
+session.
 
 **Related Support RFCs** (via BGP-LS):
 - **RFC 2328** - OSPF Version 2
@@ -622,11 +632,11 @@ Specific error subcodes for BGP FSM errors.
 **Implementation**: `src/exabgp/bgp/message/notification.py`
 
 ### RFC 7606 - Revised Error Handling for BGP UPDATE Messages
-**Status**: Largely implemented, gaps named on the ledger
+**Status**: Implemented, on the ledger
 
 Improved error handling using "treat-as-withdraw" approach instead of session reset.
 
-This is the largest ledger in the tree, 47 binding requirements, and it is where most of
+This is the largest ledger in the tree, 51 binding requirements, and it is where most of
 the 6.0.0 error handling work landed. A long list of malformed inputs which used to end the
 session, costing the peer every route in every family, now withdraw the affected route
 instead: a malformed community, a malformed BGP Prefix-SID, an MP_REACH with the wrong
@@ -643,7 +653,6 @@ packet; it is treated as a withdrawal now.
 Allows graceful shutdown with human-readable reason (128-byte limit for legacy).
 
 **Implementation**:
-- `src/exabgp/reactor/api/transcoder.py`
 - `src/exabgp/bgp/message/notification.py`
 
 ### RFC 9003 - Extended BGP Administrative Shutdown Communication
@@ -720,7 +729,7 @@ has code for. It is not a compliance measure and never was. For a measure, read
 which counts sentences and names the ones that fail.
 
 - **Total RFCs with implementation**: 55+
-- **Of those, with a checked requirement ledger**: 24
+- **Of those, with a checked requirement ledger**: 31, and one Internet Draft
 - **Core BGP RFCs**: 8
 - **Capability RFCs**: 9
 - **Community RFCs**: 7

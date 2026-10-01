@@ -8,8 +8,8 @@ Comprehensive definitions of terms, acronyms, and concepts used in BGP routing a
 
 ## Table of Contents
 
-- [A](#a) | [B](#b) | [C](#c) | [D](#d) | [E](#e) | [F](#f) | [G](#g) | [H](#h) | [I](#i) | [J](#j) | [K](#k) | [L](#l) | [M](#m)
-- [N](#n) | [O](#o) | [P](#p) | [Q](#q) | [R](#r) | [S](#s) | [T](#t) | [U](#u) | [V](#v) | [W](#w) | [X](#x) | [Y](#y) | [Z](#z)
+- [A](#a) | [B](#b) | [C](#c) | [D](#d) | [E](#e) | [F](#f) | [G](#g) | [H](#h) | [I](#i) | J | [K](#k) | [L](#l) | [M](#m)
+- [N](#n) | [O](#o) | [P](#p) | [Q](#q) | [R](#r) | [S](#s) | [T](#t) | [U](#u) | [V](#v) | [W](#w) | X | Y | Z
 
 ---
 
@@ -32,7 +32,7 @@ Feature (enabled by default) that answers each command an API process writes wit
 ### Address Family
 A combination of **AFI** (Address Family Identifier) and **SAFI** (Subsequent Address Family Identifier) that defines the type of routing information being exchanged. Examples: IPv4 unicast, IPv6 unicast, VPNv4, FlowSpec, EVPN.
 
-**See also:** [Address Families]()
+**See also:** [Address Families](Address-Families-Overview)
 
 ---
 
@@ -45,7 +45,7 @@ Top-level identifier for address families in BGP multiprotocol extensions (RFC 4
 - `25` - L2VPN
 - `16388` - BGP-LS
 
-**See also:** [Multiprotocol BGP](#multiprotocol-bgp-mp-bgp)
+**See also:** [Multiprotocol BGP](#mp-bgp-multiprotocol-bgp)
 
 ---
 
@@ -169,7 +169,7 @@ Routing technique where traffic is dropped by setting the next-hop to a discard 
 ### Capability
 Optional features negotiated during BGP session establishment via the OPEN message. Examples: ADD-PATH, Graceful Restart, 4-byte ASN, Route Refresh.
 
-**See also:** [Capabilities]()
+**See also:** [Capabilities](Capabilities)
 
 ---
 
@@ -193,7 +193,7 @@ IP address allocation and routing methodology using variable-length subnet masks
 - `NO_ADVERTISE` (65535:65282) - Don't advertise to any peer
 - `NOPEER` (65535:65284) - Don't advertise to peers
 
-**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8), [Communities]()
+**See also:** [Attribute Reference - COMMUNITY](Attribute-Reference#community-type-8), [Communities](Communities)
 
 ---
 
@@ -262,7 +262,7 @@ process announce-routes {
 ### EoR (End-of-RIB)
 Marker indicating initial BGP route convergence is complete. Implemented as an UPDATE message with no NLRI.
 
-**See also:** [API Commands - eor](Command-Reference#eor)
+**See also:** [API Commands - announce eor](Command-Reference#announce-eor)
 
 ---
 
@@ -339,7 +339,7 @@ The act of sending packets from one interface to another based on routing table 
 
 **ExaBGP configuration:**
 ```ini
-incoming-ttl 1;  # Require TTL=255 (direct connection)
+incoming-ttl 255;  # Require TTL=255 (direct connection)
 ```
 
 **See also:** [Security Best Practices](Security-Best-Practices)
@@ -488,7 +488,7 @@ md5-password "MySecretPassword";
 
 **Address families:** IPv6, VPNv4, VPNv6, FlowSpec, EVPN, BGP-LS, VPLS, MVPN, etc.
 
-**See also:** [Multiprotocol BGP](#multiprotocol-bgp-mp-bgp)
+**See also:** [Multiprotocol BGP](#mp-bgp-multiprotocol-bgp)
 
 ---
 
@@ -500,7 +500,7 @@ Forwarding mechanism using labels instead of IP addresses. Foundation for L3VPN,
 ---
 
 ### MRT (Multi-Threaded Routing Toolkit)
-File format for storing BGP messages and routing table snapshots. ExaBGP can output MRT format.
+File format for storing BGP messages and routing table snapshots. ExaBGP does not read or write MRT files: the linked page explains how to convert them.
 
 **See also:** [MRT Documentation](MRT-Format)
 
@@ -709,7 +709,7 @@ See **RD (Route Distinguisher)**
 - ORIGINATOR_ID (Type 9)
 - CLUSTER_LIST (Type 10)
 
-**ExaBGP support:** Can act as route reflector.
+**ExaBGP support:** It cannot act as a route reflector, as it never passes a route from one peer to another. It can set ORIGINATOR_ID and CLUSTER_LIST on the routes it announces.
 
 **See also:** [Route Reflection](Route-Reflection)
 
@@ -879,7 +879,7 @@ BGP message type carrying routing information (NLRI) and attributes. Can announc
 ### VPNv4
 IPv4 routes for L3VPN (MPLS VPN). Uses Route Distinguisher (RD) and Route Target (RT).
 
-**Address family:** `l3vpn ipv4` or `vpnv4`
+**Address family:** `ipv4 mpls-vpn`
 
 **See also:** [L3VPN Overview](L3VPN-Overview)
 
@@ -888,7 +888,7 @@ IPv4 routes for L3VPN (MPLS VPN). Uses Route Distinguisher (RD) and Route Target
 ### VPNv6
 IPv6 routes for L3VPN.
 
-**Address family:** `l3vpn ipv6` or `vpnv6`
+**Address family:** `ipv6 mpls-vpn`
 
 **See also:** [L3VPN Overview](L3VPN-Overview)
 
@@ -1013,7 +1013,7 @@ withdraw route 10.0.0.0/24
 - [RFC Support](RFC-Information) - Implementation status
 
 ### Examples
-- [Examples Index](Examples-Index) - Browse all 86 examples
+- [Examples Index](Examples-Index) - Browse the examples
 
 ---
 

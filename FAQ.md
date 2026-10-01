@@ -99,8 +99,8 @@ set protocol bgp group mygroup neighbor <IP> accept-remote-nexthop
 
 **Does ExaBGP prepend the local AS to the AS-PATH?**
 
-- **eBGP**: Yes, the local ASN is prepended automatically (prevents loops)
-- **iBGP**: The AS-PATH is sent as configured
+- **eBGP**: Only for a route configured without `as-path`, which is sent with an AS-PATH holding the local ASN alone. A route configured with an `as-path` is sent with exactly that path: ExaBGP does not prepend its ASN to it, so the path should start with the local ASN.
+- **iBGP**: The AS-PATH is sent as configured, and empty when none is configured
 
 ---
 
@@ -154,13 +154,13 @@ Yes. Set `local-address` to your LAN IP and `router-id` to the NAT's public IP.
 
 ## TCP MD5
 
-**"This OS does not support TCP_MD5SIG"**
+**"ExaBGP has no MD5 support for Darwin"**
 
-macOS does not support TCP MD5 signatures. Use a different OS if you need MD5 authentication.
+ExaBGP sets TCP MD5 signatures on Linux and FreeBSD only, and refuses an `md5-password` on any other system, macOS included. Use a different OS if you need MD5 authentication. On Linux, "This linux machine does not support TCP_MD5SIG" means the kernel was built without TCP MD5 support.
 
 **FreeBSD MD5 setup**
 
-FreeBSD requires MD5 keys to be configured via `/etc/ipsec.conf`. Add `md5 kernel;` to your ExaBGP config and follow the FreeBSD documentation.
+FreeBSD requires MD5 keys to be configured via `/etc/ipsec.conf`. Add `md5-password kernel;` to the neighbour in your ExaBGP config and follow the FreeBSD documentation.
 
 ---
 
@@ -170,7 +170,7 @@ FreeBSD requires MD5 keys to be configured via `/etc/ipsec.conf`. Add `md5 kerne
 
 Depends on route volume, but under normal use (even thousands of routes) a single instance works fine. Deployments with 160+ peers (low route volume) and single-peer with 20+ updates/second have been reported.
 
-ExaBGP uses `select()` for non-blocking I/O. If concerned, run one instance per peer.
+ExaBGP 5.x uses `select()` for non-blocking I/O, and 6.0 runs on Python's asyncio event loop. If concerned, run one instance per peer.
 
 ---
 

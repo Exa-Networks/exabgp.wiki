@@ -191,8 +191,7 @@ process policy-manager {
 ```
 
 **Notes:**
-- `route-refresh` is typically enabled by default in modern ExaBGP versions
-- Explicit configuration ensures capability is advertised
+- `route-refresh` is disabled by default, in 5.x and 6.0: the capability is only advertised when it is configured
 - Capability must be negotiated during session establishment
 
 ### Disable Route Refresh
@@ -476,60 +475,52 @@ apply_new_policy()
 - No traffic disruption
 - Immediate policy enforcement
 
-### 2. Route Re-evaluation After External Event
+### 2. Re-learning the Peer's Routes After a Restart
 
-**Scenario**: Re-evaluate routes after an external system event (health check, monitoring alert).
+**Scenario**: A program which keeps the routes it receives loses them when it restarts. It asks the peer to send them again.
+
+A ROUTE-REFRESH asks the peer to send its own routes again. It does not re-evaluate or resend the routes ExaBGP announces, which the program controls with `announce` and `withdraw`.
 
 **Example:**
 
 ```python
 #!/usr/bin/env python3
-"""Health check integration with route refresh"""
+"""Ask for the peer's routes again when the session comes up"""
+import json
 import sys
-import time
-import requests
 
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it."""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == "done":
-            return True
-        if answer == "error":
-            sys.stderr.write(f"ExaBGP refused: {command}\n")
-            return False
+routes = {}  # prefix -> next hop, rebuilt from what the peer sends
 
-def check_backend_health():
-    """Check if backend service is healthy"""
+def handle(message):
+    """Keep the received routes; request a refresh when the session is up"""
+    neighbor = message.get('neighbor', {})
+    if message.get('type') == 'state' and neighbor.get('state') == 'up':
+        # the session is established: ask for every IPv4 unicast route again
+        sys.stdout.write(f"peer {neighbor['address']['peer']} announce route-refresh ipv4 unicast\n")
+        sys.stdout.flush()
+    elif message.get('type') == 'update':
+        update = neighbor['message']['update']
+        for family, next_hops in update.get('announce', {}).items():
+            for next_hop, announced in next_hops.items():
+                for route in announced:
+                    routes[route['nlri']] = next_hop
+        for family, withdrawn in update.get('withdraw', {}).items():
+            for route in withdrawn:
+                routes.pop(route['nlri'], None)
+
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        if line != 'done':
+            sys.stderr.write(f"ExaBGP: {line}\n")
+        continue  # the answer to the refresh request
     try:
-        response = requests.get("http://localhost:8080/health", timeout=2)
-        return response.status_code == 200
-    except:
-        return False
-
-def refresh_on_health_change(was_healthy):
-    """Refresh routes if health status changed"""
-    is_healthy = check_backend_health()
-
-    if is_healthy != was_healthy:
-        print(f"Health changed: {was_healthy} -> {is_healthy}", file=sys.stderr)
-
-        # Request route refresh to re-evaluate announcements
-        send("announce route-refresh ipv4 unicast")
-
-    return is_healthy
-
-# Monitor health and refresh on change
-healthy = check_backend_health()
-while True:
-    time.sleep(10)
-    healthy = refresh_on_health_change(healthy)
+        handle(json.loads(line))
+    except ValueError:
+        continue
 ```
+
+The process needs `neighbor-changes;` and `receive { parsed; update; }` in the neighbour's `api` block, and the command is the 6.0 form. ExaBGP answers `error` when no session is established, which is why the program waits for the session to come up.
 
 ### 3. FlowSpec Rule Refresh
 
@@ -569,13 +560,12 @@ def update_ddos_filters():
 
     send(flowspec)
 
-    # Request route refresh to ensure rules are synchronized
-    send("announce route-refresh ipv4 flow")
-
-    print("FlowSpec filters updated and refresh requested", file=sys.stderr)
+    print("FlowSpec filter announced", file=sys.stderr)
 
 update_ddos_filters()
 ```
+
+Announcing the rule is enough for the peer to receive it. `announce route-refresh ipv4 flow` would ask the peer to send its own flow routes again; it does not resend the rules ExaBGP announces.
 
 ### 4. Route Reflector Operations
 
@@ -707,8 +697,6 @@ while True:
 ```ini
 [exabgp.log]
 level = INFO
-packets = true
-message = true
 ```
 
 **Log messages:**
@@ -731,7 +719,7 @@ route-refresh.ignored subtype=7 family=ipv4/unicast
   while it was doing Graceful Restart
 - `route-refresh.ignored` (warning): a ROUTE-REFRESH with an unknown subtype
 
-With `packets = true` the ROUTE-REFRESH messages themselves are logged too.
+With `level = DEBUG`, each ROUTE-REFRESH sent is logged too (`refresh.sent message=REFRESH`), and with `packets = true` the bytes of every message.
 
 ### Verification Checklist
 
@@ -885,7 +873,6 @@ tail -f /var/log/exabgp.log | grep UPDATE
 [exabgp.log]
 level = DEBUG
 packets = true
-message = true
 ```
 
 ---

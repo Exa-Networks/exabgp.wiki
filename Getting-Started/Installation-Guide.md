@@ -36,7 +36,7 @@
   - ExaBGP 4.x: Python 3.6 or later (also supports Python 2.7, deprecated)
   - ⚠️ Python 2 completely removed in ExaBGP 5.0.0
   - ⚠️ Python 3.7-3.11 dropped in ExaBGP 6.0.0
-- **OS**: Linux, macOS, *BSD, Windows
+- **OS**: Linux, macOS, *BSD (POSIX systems; Windows is not supported natively)
 - **Memory**: Minimum 512MB RAM (1GB+ for production)
 - **Disk**: 50MB for installation
 - **Network**: BGP peer must be reachable
@@ -532,35 +532,7 @@ exabgp_enable="YES"
 
 ### Windows
 
-#### Install Python 3
-
-Download and install Python from https://www.python.org/downloads/
-
-**Important:** Check "Add Python to PATH" during installation.
-
-#### Install ExaBGP
-
-```powershell
-pip install exabgp
-```
-
-#### Run ExaBGP
-
-```powershell
-exabgp C:\exabgp\exabgp.conf
-```
-
-#### Windows Service (NSSM)
-
-Use NSSM (Non-Sucking Service Manager) to run ExaBGP as a service:
-
-1. Download NSSM: https://nssm.cc/download
-2. Install service:
-
-```powershell
-nssm install ExaBGP "C:\Python39\Scripts\exabgp.exe" "C:\exabgp\exabgp.conf"
-nssm start ExaBGP
-```
+ExaBGP does not run natively on Windows: it imports the POSIX modules `fcntl` and `pwd`, which Python on Windows does not provide, and its package declares POSIX and macOS only. On a Windows machine, run it inside a Linux environment, such as WSL, a virtual machine or a [Docker](#docker) container.
 
 ---
 
@@ -572,11 +544,12 @@ nssm start ExaBGP
 exabgp version
 ```
 
-Expected output:
+Expected output (the first lines):
 ```
-ExaBGP 5.0.0
+ExaBGP : 5.0.13
+Python : 3.12.3
 # or for main branch:
-ExaBGP 6.0.0
+ExaBGP : 6.0.0
 ```
 
 ### Check Installation Path
@@ -600,11 +573,11 @@ exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Check exit code
 echo $?
-# 0 = valid configuration (no output)
+# 0 = valid configuration
 # 1 = invalid configuration (error messages printed to stderr)
 ```
 
-**Note:** The `validate` command produces no output on success, only sets exit code to 0. Errors are printed to stderr.
+**Note:** On success the `validate` command exits with 0, and only prints a few log lines on stderr, such as `loading`. Errors are printed to stderr.
 
 **ExaBGP 4.x:** Use `exabgp --test /etc/exabgp/exabgp.conf`
 
@@ -819,7 +792,7 @@ pip install exabgp
 
 Verify installation:
 ```bash
-python3 -c "import exabgp; print(exabgp.__version__)"
+python3 -c "from exabgp.version import version; print(version)"
 ```
 
 ---
@@ -840,7 +813,7 @@ sudo exabgp /etc/exabgp/exabgp.conf
 
 **Solution 2:** Use systemd/service manager (recommended)
 
-The systemd service runs as exabgp user but has capability to bind to port 179.
+The systemd service above runs as the exabgp user. Adding `AmbientCapabilities=CAP_NET_BIND_SERVICE` to its `[Service]` section gives it the capability to bind to port 179.
 
 **Solution 3:** Use port > 1024
 
@@ -851,7 +824,7 @@ Configure your BGP peer to connect to ExaBGP on a high port instead of 179. Not 
 sudo setcap 'cap_net_bind_service=+ep' $(which exabgp)
 ```
 
-This allows exabgp binary to bind to privileged ports without running as root.
+This allows exabgp binary to bind to privileged ports without running as root. When `exabgp` is a Python script, as pip installs it, Linux ignores a capability set on the script, because capabilities apply to the program executed, here the Python interpreter.
 
 ---
 
@@ -929,7 +902,7 @@ Now that ExaBGP is installed, continue to:
 - **PyPI**: https://pypi.org/project/exabgp/
 - **Container Registry**: https://ghcr.io/exa-networks/exabgp
 - **Documentation**: [Home](Home)
-- **Migration Guide**: [5.x → 6.0.0 Migration](../Migration/From-5.x-to-6.x)
+- **Migration Guide**: [5.x → 6.0.0 Migration](From-5.x-to-6.x)
 
 ---
 

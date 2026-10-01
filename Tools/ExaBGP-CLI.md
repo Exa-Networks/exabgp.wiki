@@ -12,7 +12,7 @@ The ExaBGP command-line interface (CLI) provides tools for running, testing, and
 - [Configuration Migration (6.0.0+)](#configuration-migration-600)
 - [Environment Variables](#environment-variables)
 - [Interactive Mode](#interactive-mode)
-- [Enhanced CLI (exabgpcli 6.0.0+)](#enhanced-cli-exabgpcli-600)
+- [Enhanced CLI (exabgp cli 6.0.0+)](#enhanced-cli-exabgp-cli-600)
 - [Operational Commands](#operational-commands)
 - [Debugging Options](#debugging-options)
 - [Best Practices](#best-practices)
@@ -582,9 +582,9 @@ done
 
 See [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
-## Enhanced CLI (exabgpcli 6.0.0+)
+## Enhanced CLI (exabgp cli 6.0.0+)
 
-ExaBGP 6.0.0 significantly improves the `exabgpcli` interactive command-line tool.
+ExaBGP 6.0.0 significantly improves the `exabgp cli` interactive command-line tool.
 
 ### Features
 
@@ -595,23 +595,23 @@ ExaBGP 6.0.0 significantly improves the `exabgpcli` interactive command-line too
 - **Inline Help** - Press `?` for context-sensitive help
 - **Graceful Signal Handling** - Clean exit with Ctrl+C
 
-### Starting exabgpcli
+### Starting exabgp cli
 
 ```bash
 # Connect to running ExaBGP (default socket)
-exabgpcli
+exabgp cli
 
 # Connect with specific pipe name
-exabgpcli --pipename my-instance
+exabgp cli --pipename my-instance
 
 # Show help
-exabgpcli --help
+exabgp cli --help
 ```
 
 ### Interactive Commands
 
 ```bash
-$ exabgpcli
+$ exabgp cli
 ExaBGP CLI - Type '?' for help, TAB for completion
 
 # Show daemon status
@@ -682,20 +682,19 @@ ExaBGP 6.0.0 supports multiple CLI instances with different named pipes:
 env exabgp_api_pipename=production exabgp /etc/exabgp/exabgp.conf
 
 # Connect with that pipe name
-exabgpcli --pipename production
 exabgp cli --pipename production
 ```
 
 ### Transport Options
 
-The CLI supports both Unix sockets (preferred) and named pipes:
+`exabgp run` supports both Unix sockets (preferred) and named pipes; `exabgp cli` takes no transport option:
 
 ```bash
 # Unix socket (default, faster)
-exabgpcli
+exabgp cli
 
-# Named pipe (legacy compatibility)
-exabgpcli --transport pipe
+# Named pipe (legacy compatibility), for a single command
+exabgp run --pipe show neighbor summary
 ```
 
 ---
@@ -726,7 +725,7 @@ kill -TERM $(cat /var/run/exabgp/exabgp.pid)
 
 ```bash
 # Clear a wedged API transport
-exabgp cli reset
+exabgp run reset
 ```
 
 `reset` expects no answer from the daemon, so exit code 0 can only mean the command reached
@@ -927,11 +926,11 @@ git commit -m "Add new BGP neighbor"
 
 ## See Also
 
-- [Configuration Syntax](../Configuration/Configuration-Syntax) - Complete configuration reference
-- [Debugging](../Operations/Debugging) - Troubleshooting guide
-- [Security Best Practices](../Operations/Security-Best-Practices) - Security hardening
+- [Configuration Syntax](Configuration-Syntax) - Complete configuration reference
+- [Debugging](Debugging) - Troubleshooting guide
+- [Security Best Practices](Security-Best-Practices) - Security hardening
 - [Healthcheck Module](Healthcheck-Module) - Built-in health checking
-- [Installation Guide](../Getting-Started/Installation-Guide) - Installing ExaBGP
+- [Installation Guide](Installation-Guide) - Installing ExaBGP
 
 ---
 

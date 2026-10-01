@@ -218,7 +218,7 @@ which ExaBGP then did not send, and the peer mis-framed the rest of the field.
 **Implementation**:
 - `src/exabgp/bgp/message/open/capability/addpath.py` (capability)
 - `src/exabgp/bgp/neighbor/neighbor.py` (neighbour settings)
-- `src/exabgp/configuration/neighbor/__init__.py` (which families are offered)
+- `src/exabgp/bgp/message/open/capability/capabilities.py` (which families are offered)
 - NLRI encoding/decoding with Path IDs (`src/exabgp/bgp/message/update/nlri/inet.py`,
   `src/exabgp/bgp/message/update/nlri/flow.py`)
 
@@ -283,7 +283,7 @@ process announce-paths {
 
 **Notes:**
 - `send/receive`: Bidirectional ADD-PATH (most common)
-- ADD-PATH applies to all configured families
+- ADD-PATH applies to all configured families which support it (see [the list above](#exabgp-add-path-capabilities))
 
 ### Send-Only ADD-PATH
 
@@ -564,7 +564,7 @@ def withdraw_specific_path():
 withdraw_specific_path()
 ```
 
-**Without Path ID**: Withdraws all paths for the prefix.
+**Without Path ID**: withdraws only the route announced without a Path ID (Path ID 0); the paths announced with an ID stay.
 
 ### Anycast with Multiple Paths
 
@@ -591,12 +591,12 @@ def send(command):
             return False
 
 def announce_anycast_paths():
-    """Announce 1.1.1.1/32 from 3 data centers"""
+    """Announce 192.0.2.1/32 from 3 data centers"""
 
     paths = [
-        ("1.1.1.1/32", "10.0.1.1", 1, "DC1"),
-        ("1.1.1.1/32", "10.0.2.1", 2, "DC2"),
-        ("1.1.1.1/32", "10.0.3.1", 3, "DC3"),
+        ("192.0.2.1/32", "10.0.1.1", 1, "DC1"),
+        ("192.0.2.1/32", "10.0.2.1", 2, "DC2"),
+        ("192.0.2.1/32", "10.0.3.1", 3, "DC3"),
     ]
 
     for prefix, nexthop, path_id, dc in paths:
@@ -707,6 +707,8 @@ announce_ecmp_paths()
 
 **Solution**: Enable ADD-PATH on RR to advertise all paths to clients.
 
+ExaBGP does not pass the routes it receives from one neighbour on to another, so it is not a route reflector by itself. A program receiving the paths from the PEs (with `api { receive { parsed; update; } }`) has to announce each of them again to the clients, with its own `path-information`.
+
 **Architecture**:
 ```
          Internet
@@ -718,7 +720,7 @@ announce_ecmp_paths()
     └───────┼───────┘
             │
       Route Reflector
-      (ExaBGP + ADD-PATH)
+      (ExaBGP + program + ADD-PATH)
             │
     ┌───────┼───────┐
     │       │       │
@@ -904,9 +906,9 @@ def send(command):
             return False
 
 def announce_anycast_dns():
-    """Announce 8.8.8.8 from 3 geographic locations"""
+    """Announce 192.0.2.53 from 3 geographic locations"""
 
-    anycast_ip = "8.8.8.8/32"
+    anycast_ip = "192.0.2.53/32"
     pops = [
         ("10.1.1.1", 1, "US-East", 65001),
         ("10.2.1.1", 2, "EU-West", 65002),
@@ -1311,7 +1313,7 @@ def send(command):
             sys.stderr.write(f"ExaBGP refused: {command}\n")
             return False
 
-# INCORRECT: Withdraws all paths for prefix
+# INCORRECT: withdraws only the route announced without a Path ID (Path ID 0)
 send("withdraw route 10.0.0.0/8")
 
 # CORRECT: Withdraws specific path by ID

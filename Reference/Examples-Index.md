@@ -2,7 +2,7 @@
 
 **Comprehensive index of ExaBGP configuration examples**
 
-This index organizes all configuration examples from the `/etc/exabgp/` directory to help you quickly find the right example for your use case.
+This index organizes configuration examples from the `etc/exabgp/` directory of the repository to help you quickly find the right example for your use case. The main branch holds 112 of them, and not all of them are listed here.
 
 ---
 
@@ -278,7 +278,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | Generic attributes | `conf-generic-attribute.conf` | Generic attribute support | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-generic-attribute.conf) |
 | Aggregator | `conf-aggregator.conf` | AGGREGATOR attribute | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-aggregator.conf) |
 
-**See also**: [BGP Attributes](), [Communities]()
+**See also**: [BGP Attributes](Attribute-Reference), [Communities](Communities)
 
 ---
 
@@ -291,7 +291,7 @@ Segment Routing, SRv6, and advanced path attributes.
 | Unknown capability | `conf-unknowncap.conf` | Unknown capability handling | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-unknowncap.conf) |
 | Hostname | `conf-hostname.conf` | Hostname capability | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-hostname.conf) |
 
-**See also**: [Capabilities]()
+**See also**: [Capabilities](Capabilities)
 
 ---
 
@@ -349,12 +349,12 @@ Segment Routing, SRv6, and advanced path attributes.
 
 | File | Description | Lines | Complexity |
 |------|-------------|-------|------------|
-| `parse-simple-v4.conf` | Minimal IPv4 static routes with communities | 38 | ⭐ |
-| `parse-simple-v6.conf` | Minimal IPv6 static routes | 20 | ⭐ |
-| `example-healthcheck.conf` | Health check with curl to nginx service | 25 | ⭐ |
-| `api-ipv4.conf` | Basic IPv4 route announcement via API | 15 | ⭐ |
-| `api-ipv6.conf` | Basic IPv6 route announcement via API | 15 | ⭐ |
-| `parse-process.conf` | Single process configuration | 20 | ⭐ |
+| `parse-simple-v4.conf` | Minimal IPv4 static routes with communities | 37 | ⭐ |
+| `parse-simple-v6.conf` | Minimal IPv6 static routes | 12 | ⭐ |
+| `example-healthcheck.conf` | Health check with curl to nginx service | 24 | ⭐ |
+| `api-ipv4.conf` | Basic IPv4 route announcement via API | 23 | ⭐ |
+| `api-ipv6.conf` | Basic IPv6 route announcement via API | 23 | ⭐ |
+| `parse-process.conf` | Single process configuration | 31 | ⭐ |
 
 **Learning path:**
 1. Start with `parse-simple-v4.conf` to understand basic BGP config
@@ -410,7 +410,7 @@ All API examples require a companion process script (usually in `/etc/exabgp/run
 | `api-vpnv4.conf` | Advanced | VPNv4 via API | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-vpnv4.conf) |
 | `api-watchdog.conf` | Intermediate | Watchdog monitoring | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/api-watchdog.conf) |
 
-**Total API examples**: 37
+**API examples listed**: 37 (the main branch has 49 `api-*.conf` files)
 
 **See also**: [API Overview](API-Overview), [Writing API Programs](Writing-API-Programs)
 
@@ -458,7 +458,7 @@ All API examples require a companion process script (usually in `/etc/exabgp/run
 | `conf-unknowncap.conf` | Capabilities | Unknown capability handling | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-unknowncap.conf) |
 | `conf-vpn.conf` | L3VPN | L3VPN/VPNv4 | [View](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-vpn.conf) |
 
-**Total static configuration examples**: 35
+**Static configuration examples listed**: 35 (the main branch has 49 `conf-*.conf` files)
 
 ---
 
@@ -635,7 +635,7 @@ vim /etc/exabgp/myconfig.conf
 # - Router ID
 # - Routes to announce
 
-# Validate configuration (ExaBGP 5.x)
+# Validate configuration (6.0; 5.x: exabgp validate)
 exabgp configuration validate /etc/exabgp/myconfig.conf
 
 # Run ExaBGP
@@ -649,7 +649,7 @@ exabgp /etc/exabgp/myconfig.conf
 **Validate syntax before running:**
 
 ```bash
-# Check configuration syntax (ExaBGP 5.x)
+# Check configuration syntax (6.0; 5.x: exabgp validate)
 exabgp configuration validate /etc/exabgp/myconfig.conf
 
 # Check with verbose output
@@ -666,8 +666,8 @@ exabgp configuration validate -v /etc/exabgp/myconfig.conf
 # Run in foreground (for testing)
 exabgp /etc/exabgp/myconfig.conf
 
-# Run with debug output
-exabgp /etc/exabgp/myconfig.conf -d
+# Run with every log category on
+exabgp server -v /etc/exabgp/myconfig.conf
 
 # Run in background (production)
 exabgp /etc/exabgp/myconfig.conf &
@@ -727,9 +727,9 @@ neighbor 192.168.2.1 {
 
 | Category | Count | Description |
 |----------|-------|-------------|
-| **Total Examples** | **86** | All configuration examples |
-| API Examples | 37 | Dynamic route control via API |
-| Static Config | 35 | No API required |
+| **Total Examples** | **112** | All configuration examples in `etc/exabgp` (main branch) |
+| API Examples | 37 listed (49 in main) | Dynamic route control via API |
+| Static Config | 35 listed (49 in main) | No API required |
 | Parsing/Testing | 11 | Validation and testing |
 | Beginner | 6 | Easy getting started |
 | Intermediate | 15 | Common production patterns |

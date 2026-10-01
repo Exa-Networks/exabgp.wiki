@@ -66,6 +66,7 @@ TENANTS = {
         'rd': '10.0.0.1:1001',
         'rt_export': '65000:1001',
         'rt_import': '65000:1001',
+        'label': 1001,  # the MPLS label of the VRF
         'prefixes': ['192.168.1.0/24', '192.168.2.0/24']
     },
     'tenant-002': {
@@ -73,6 +74,7 @@ TENANTS = {
         'rd': '10.0.0.1:1002',
         'rt_export': '65000:1002',
         'rt_import': '65000:1002',
+        'label': 1002,
         'prefixes': ['192.168.1.0/24', '192.168.3.0/24']  # Can overlap!
     },
     'tenant-003': {
@@ -80,6 +82,7 @@ TENANTS = {
         'rd': '10.0.0.1:1003',
         'rt_export': '65000:1003',
         'rt_import': '65000:1003',
+        'label': 1003,
         'prefixes': ['10.0.0.0/16']
     }
 }
@@ -92,7 +95,8 @@ for tenant_id, config in TENANTS.items():
         send(f"announce route {prefix} "
              f"next-hop {NEXT_HOP} "
              f"route-distinguisher {config['rd']} "
-             f"route-target {config['rt_export']}")
+             f"label {config['label']} "
+             f"extended-community [target:{config['rt_export']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -127,18 +131,21 @@ HIERARCHY = {
     'enterprise-a': {
         'rd': '10.0.0.1:1000',
         'rt': '65000:1000',
+        'label': 1000,  # the MPLS label of the VRF
         'prefixes': ['10.100.0.0/16'],  # Enterprise-wide
         'sub-tenants': {
             'dept-sales': {
                 'rd': '10.0.0.1:1001',
                 'rt': '65000:1001',
                 'rt_import_parent': '65000:1000',  # Import from parent
+                'label': 1001,
                 'prefixes': ['10.100.1.0/24']
             },
             'dept-eng': {
                 'rd': '10.0.0.1:1002',
                 'rt': '65000:1002',
                 'rt_import_parent': '65000:1000',
+                'label': 1002,
                 'prefixes': ['10.100.2.0/24']
             }
         }
@@ -153,7 +160,8 @@ for enterprise, config in HIERARCHY.items():
         send(f"announce route {prefix} "
              f"next-hop {NEXT_HOP} "
              f"route-distinguisher {config['rd']} "
-             f"route-target {config['rt']}")
+             f"label {config['label']} "
+             f"extended-community [target:{config['rt']}]")
 
     # Announce sub-tenants
     for dept, sub_config in config.get('sub-tenants', {}).items():
@@ -162,8 +170,9 @@ for enterprise, config in HIERARCHY.items():
             send(f"announce route {prefix} "
                  f"next-hop {NEXT_HOP} "
                  f"route-distinguisher {sub_config['rd']} "
-                 f"route-target {sub_config['rt']} "
-                 f"route-target {sub_config['rt_import_parent']}")
+                 f"label {sub_config['label']} "
+                 f"extended-community [target:{sub_config['rt']} "
+                 f"target:{sub_config['rt_import_parent']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -236,123 +245,84 @@ def should_import_route(tenant_id, route_targets):
     allowed_rts = IMPORT_POLICY.get(tenant_id, [])
     return any(rt in allowed_rts for rt in route_targets)
 
-# Listen for route updates
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
+# Listen for route updates, until ExaBGP closes the pipe
+for line in sys.stdin:
     try:
         data = json.loads(line)
-        # Parse and filter routes based on policy
-        # This is illustrative - actual filtering happens in router
-    except:
-        pass
+    except ValueError:
+        continue  # not JSON: the answer to a command
+    # Parse and filter routes based on policy
+    # This is illustrative - actual filtering happens in router
 ```
 
 ## Tenant Provisioning
 
 ### Dynamic Tenant Creation
 
-Create tenants on-demand via API:
+Create tenants on demand. ExaBGP's standard input only carries ExaBGP's own messages and answers, so the requests reach the program another way: here the provisioning system writes the tenants which should exist to a file, `/etc/exabgp/tenants.json`, and the program reads it every ten seconds, announcing the routes of a new tenant or prefix and withdrawing those which disappeared:
 
 ```python
 #!/usr/bin/env python3
 import sys
 import json
+import time
 
-# Tenant database (in-memory for example)
-TENANTS = {}
+TENANT_FILE = '/etc/exabgp/tenants.json'  # written by the provisioning system
 
 # Route Distinguisher allocation
 RD_BASE = "10.0.0.1"
 RT_BASE = 65000
-next_tenant_id = 1000
 
-def create_tenant(tenant_name, prefixes):
-    """Dynamically create new tenant"""
-    global next_tenant_id
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
-    tenant_id = next_tenant_id
-    next_tenant_id += 1
-
-    tenant_config = {
-        'name': tenant_name,
-        'id': tenant_id,
-        'rd': f"{RD_BASE}:{tenant_id}",
-        'rt_export': f"{RT_BASE}:{tenant_id}",
-        'rt_import': f"{RT_BASE}:{tenant_id}",
-        'prefixes': prefixes
-    }
-
-    TENANTS[tenant_name] = tenant_config
-
-    # Announce tenant routes
-    for prefix in prefixes:
-        print(f"announce route {prefix} "
-              f"next-hop self "
-              f"route-distinguisher {tenant_config['rd']} "
-              f"route-target {tenant_config['rt_export']}", flush=True)
-
-    return tenant_config
-
-def delete_tenant(tenant_name):
-    """Remove tenant and withdraw routes"""
-    if tenant_name not in TENANTS:
-        return
-
-    tenant_config = TENANTS[tenant_name]
-
-    # Withdraw all tenant routes
-    for prefix in tenant_config['prefixes']:
-        print(f"withdraw route {prefix} "
-              f"route-distinguisher {tenant_config['rd']}", flush=True)
-
-    del TENANTS[tenant_name]
-
-def add_tenant_prefix(tenant_name, prefix):
-    """Add prefix to existing tenant"""
-    if tenant_name not in TENANTS:
-        return
-
-    tenant_config = TENANTS[tenant_name]
-    tenant_config['prefixes'].append(prefix)
-
-    print(f"announce route {prefix} "
-          f"next-hop self "
-          f"route-distinguisher {tenant_config['rd']} "
-          f"route-target {tenant_config['rt_export']}", flush=True)
-
-# Listen for provisioning commands
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
-    # ExaBGP's answers to the commands above arrive on the same input
-    if line in ('done', 'error') or line.startswith('error:'):
-        if line == 'error':
-            sys.stderr.write("ExaBGP refused a command\n")
-        continue
-
+def load_tenants():
+    """{"tenant-a": {"id": 1000, "prefixes": ["192.168.10.0/24"]}, ...}, or None"""
     try:
-        command = json.loads(line)
+        with open(TENANT_FILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None  # keep the current tenants until the file can be read
 
-        if command.get('action') == 'create_tenant':
-            create_tenant(
-                command['tenant_name'],
-                command.get('prefixes', [])
-            )
-        elif command.get('action') == 'delete_tenant':
-            delete_tenant(command['tenant_name'])
-        elif command.get('action') == 'add_prefix':
-            add_tenant_prefix(
-                command['tenant_name'],
-                command['prefix']
-            )
-    except Exception as e:
-        # Log error
-        pass
+def vpn_route(tenant_id, prefix):
+    """The VPN route of one tenant prefix, without announce or withdraw"""
+    return (f"route {prefix} "
+            f"next-hop self "
+            f"route-distinguisher {RD_BASE}:{tenant_id} "
+            f"label {tenant_id} "
+            f"extended-community [target:{RT_BASE}:{tenant_id}]")
+
+# Routes currently announced
+announced = set()
+
+while True:
+    tenants = load_tenants()
+    if tenants is not None:
+        wanted = {
+            vpn_route(config['id'], prefix)
+            for config in tenants.values()
+            for prefix in config.get('prefixes', [])
+        }
+        for route in sorted(wanted - announced):
+            if send(f"announce {route}"):
+                announced.add(route)
+            else:
+                sys.stderr.write(f"ExaBGP refused: announce {route}\n")
+        for route in sorted(announced - wanted):
+            if send(f"withdraw {route}"):
+                announced.discard(route)
+    time.sleep(10)
 ```
 
 ### Integration with Orchestration
@@ -363,6 +333,7 @@ Integrate with OpenStack/Kubernetes for automatic tenant provisioning:
 #!/usr/bin/env python3
 import sys
 import json
+import time
 from neutronclient.v2_0 import client as neutron_client
 
 # OpenStack Neutron integration
@@ -373,6 +344,20 @@ OS_PROJECT = "admin"
 
 RD_BASE = "10.0.0.1"
 RT_BASE = 65000
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 def get_neutron_client():
     return neutron_client.Client(
@@ -405,27 +390,13 @@ def sync_neutron_networks():
             send(f"announce route {cidr} "
                  f"next-hop self "
                  f"route-distinguisher {rd} "
-                 f"route-target {rt}")
+                 f"label {tenant_id} "
+                 f"extended-community [target:{rt}]")
 
 # Initial sync
 sync_neutron_networks()
 
 # Periodic sync
-import time
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            return False
 while True:
     time.sleep(300)  # Re-sync every 5 minutes
     sync_neutron_networks()
@@ -485,6 +456,7 @@ def send(command):
 SHARED_SERVICES = {
     'rd': '10.0.0.1:9999',
     'rt_export': '65000:9999',  # All tenants import this
+    'label': 9999,  # the MPLS label of the VRF
     'prefixes': [
         '10.255.1.0/24',  # DNS servers
         '10.255.2.0/24',  # NTP servers
@@ -499,7 +471,8 @@ for prefix in SHARED_SERVICES['prefixes']:
     send(f"announce route {prefix} "
          f"next-hop {NEXT_HOP} "
          f"route-distinguisher {SHARED_SERVICES['rd']} "
-         f"route-target {SHARED_SERVICES['rt_export']}")
+         f"label {SHARED_SERVICES['label']} "
+         f"extended-community [target:{SHARED_SERVICES['rt_export']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -534,12 +507,14 @@ TENANT_GATEWAYS = {
     'tenant-001': {
         'gateway': '10.1.1.1',
         'rd': '10.0.0.1:1001',
-        'rt': '65000:1001'
+        'rt': '65000:1001',
+        'label': 1001  # the MPLS label of the VRF
     },
     'tenant-002': {
         'gateway': '10.1.2.1',
         'rd': '10.0.0.1:1002',
-        'rt': '65000:1002'
+        'rt': '65000:1002',
+        'label': 1002
     }
 }
 
@@ -548,7 +523,8 @@ for tenant, config in TENANT_GATEWAYS.items():
     send(f"announce route 0.0.0.0/0 "
          f"next-hop {config['gateway']} "
          f"route-distinguisher {config['rd']} "
-         f"route-target {config['rt']}")
+         f"label {config['label']} "
+         f"extended-community [target:{config['rt']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -561,7 +537,7 @@ while True:
 ### Address Families
 - [L3VPN Overview](L3VPN-Overview)
 - [EVPN Overview](EVPN-Overview)
-- [RT-Constraint](../Address-Families/RT-Constraint)
+- [RT-Constraint](RT-Constraint)
 
 ### Related Use Cases
 - [Data Center Fabrics](Use-Cases-Data-Center-Fabrics)
@@ -569,11 +545,11 @@ while True:
 - [Enterprise WAN](Use-Cases-Enterprise-WAN)
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### Features
-- [Communities](../Features/Communities)
+- [Communities](Communities)
 
 ---
 

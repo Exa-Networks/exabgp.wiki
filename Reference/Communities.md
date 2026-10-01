@@ -376,7 +376,7 @@ AS 65001 ──────> AS 65002 ──────> AS 65003
 
 **Extended Communities:**
 - **Optional Transitive** (most types)
-- Some Extended Communities are **non-transitive** (Type high bit set)
+- Some Extended Communities are **non-transitive** (the Transitive bit, 0x40 of the Type, set)
 
 ### Stripping Communities
 
@@ -450,8 +450,9 @@ Result: Attack traffic dropped at edge
 
 ```
 FlowSpec rule with Extended Communities:
-  - Traffic Rate: 0x8006 (rate-limit)
-  - Traffic Action: 0x8007 (redirect, sample, terminate)
+  - Traffic Rate: 0x8006 (rate-limit, discard)
+  - Traffic Action: 0x8007 (sample, terminal)
+  - Redirect: 0x8008 (redirect to a VRF)
 
 ExaBGP sends FlowSpec UPDATE with Extended Communities
 Router applies traffic filtering based on Extended Communities

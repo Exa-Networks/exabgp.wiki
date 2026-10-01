@@ -81,9 +81,7 @@
 ### New Features in 4.x
 
 - ✅ Full FlowSpec support (RFC 5575)
-- ✅ EVPN support (RFC 7432)
 - ✅ BGP-LS support (RFC 7752)
-- ✅ ADD-PATH support (RFC 7911)
 - ✅ Extended next-hop (RFC 5549)
 - ✅ Python 3 support
 - ✅ Better error messages
@@ -123,7 +121,7 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
-    # 4.x syntax - similar but some keywords changed
+    # 4.x syntax - the same: 3.4 and 4.x both accept "route-refresh;" and "route-refresh enable;"
     capability {
         route-refresh enable;
         graceful-restart 120;
@@ -135,21 +133,21 @@ neighbor 192.168.1.1 {
 
 **ExaBGP 3.x:**
 ```ini
-process announce {
-    run /usr/local/bin/announce.py;
-}
-
 neighbor 192.168.1.1 {
     # ... neighbor config ...
-    process announce;
+    process announce {
+        run /usr/local/bin/announce.py;
+    }
 }
 ```
+
+In 3.4 a `process` block inside a neighbor applies to that neighbor, and one at the top level applies to every neighbor.
 
 **ExaBGP 4.x:**
 ```ini
 process announce {
     run /usr/local/bin/announce.py;
-    encoder text;  # New: explicit encoder
+    encoder text;  # existed in 3.4 too
 }
 
 neighbor 192.168.1.1 {
@@ -199,15 +197,31 @@ If you use `encoder json` to receive BGP updates, the JSON format changed signif
 
 ### Example: Route Announcement
 
-**ExaBGP 3.x JSON:**
+**ExaBGP 3.4 JSON:**
 ```json
 {
+  "exabgp": "3.4.8",
+  "time": 1699564800,
   "type": "update",
-  "neighbor": "192.168.1.1",
-  "announce": {
-    "ipv4 unicast": {
-      "100.10.0.0/24": {
-        "next-hop": "192.168.1.2"
+  "neighbor": {
+    "ip": "192.168.1.1",
+    "address": {
+      "local": "192.168.1.2",
+      "peer": "192.168.1.1"
+    },
+    "asn": {
+      "local": "65001",
+      "peer": "65000"
+    },
+    "message": {
+      "update": {
+        "announce": {
+          "ipv4 unicast": {
+            "192.168.1.2": {
+              "100.10.0.0/24": {}
+            }
+          }
+        }
       }
     }
   }
@@ -217,7 +231,7 @@ If you use `encoder json` to receive BGP updates, the JSON format changed signif
 **ExaBGP 4.x JSON:**
 ```json
 {
-  "exabgp": "4.2.25",
+  "exabgp": "4.0.1",
   "time": 1699564800.0,
   "type": "update",
   "neighbor": {
@@ -233,9 +247,9 @@ If you use `encoder json` to receive BGP updates, the JSON format changed signif
       "update": {
         "announce": {
           "ipv4 unicast": {
-            "100.10.0.0/24": [
+            "192.168.1.2": [
               {
-                "next-hop": "192.168.1.2"
+                "nlri": "100.10.0.0/24"
               }
             ]
           }
@@ -247,10 +261,10 @@ If you use `encoder json` to receive BGP updates, the JSON format changed signif
 ```
 
 **Changes:**
-- More structured (nested `neighbor` object)
-- Added metadata (`exabgp`, `time`, `asn`)
-- Route attributes now in arrays
-- More detailed peer information
+- Under each next hop, 3.4 gives an object keyed by prefix, 4.x a list of `{ "nlri": ... }` objects
+- `exabgp` is the version of the JSON format, `3.4.8` then `4.0.1`
+- The AS numbers, `pid` and `ppid` are numbers in 4.x, strings in 3.4
+- 4.x drops the `ip` field of `neighbor`
 
 **Impact**: Programs parsing JSON output need updates.
 
@@ -309,10 +323,11 @@ announce flow route { match { destination 100.10.0.0/24; } then { discard; } }
 
 ```python
 # New in 4.x
-announce attributes next-hop self nlri 100.10.0.0/24 100.20.0.0/24  # Bulk announcements
 clear adj-rib out
 flush adj-rib out
 ```
+
+`announce attributes ... nlri` for bulk announcements already existed in 3.4.
 
 ### ACK Feature (4.x Only)
 
@@ -377,9 +392,9 @@ pip install .
 
 ### Step 3: Update Configuration File
 
-**Automated conversion** (if available):
+**Automated conversion** (partial): ExaBGP 6.0 ships a migration tool, which makes some of the changes, adding `encoder text;` for example, but leaves a `process` block inside the neighbor where it was, so its output still needs the manual updates below.
 ```bash
-# No official converter exists - manual updates required
+exabgp migrate conf -f 3.4 -t 4 /etc/exabgp/exabgp.conf
 ```
 
 **Manual updates**:
@@ -393,10 +408,6 @@ pip install .
 
 **Before (3.x):**
 ```ini
-process announce {
-    run /usr/local/bin/announce.py;
-}
-
 neighbor 192.168.1.1 {
     router-id 192.168.1.2;
     local-address 192.168.1.2;
@@ -407,7 +418,9 @@ neighbor 192.168.1.1 {
         ipv4 unicast;
     }
 
-    process announce;
+    process announce {
+        run /usr/local/bin/announce.py;
+    }
 }
 ```
 
@@ -442,7 +455,7 @@ neighbor 192.168.1.1 {
 # Test configuration parsing (ExaBGP 4.x)
 exabgp --test /etc/exabgp/exabgp.conf
 
-# Note: In ExaBGP 5.x+, use: exabgp configuration validate /etc/exabgp/exabgp.conf
+# Note: ExaBGP 5.x uses "exabgp validate", and 6.0 "exabgp configuration validate"
 
 # If errors occur, check:
 # - Process block syntax (api { } structure)
@@ -458,18 +471,20 @@ If you use `encoder json` and parse JSON output:
 
 **Update JSON parser:**
 ```python
-# 3.x parser
+# 3.4 parser: next hop -> prefix -> {}
 def parse_3x(line):
     msg = json.loads(line)
     if msg['type'] == 'update':
-        routes = msg['announce']['ipv4 unicast']
+        next_hops = msg['neighbor']['message']['update']['announce']['ipv4 unicast']
+        prefixes = [prefix for routes in next_hops.values() for prefix in routes]
         # ...
 
-# 4.x parser
+# 4.x parser: next hop -> list of {"nlri": prefix}
 def parse_4x(line):
     msg = json.loads(line)
     if msg['type'] == 'update':
-        routes = msg['neighbor']['message']['update']['announce']['ipv4 unicast']
+        next_hops = msg['neighbor']['message']['update']['announce']['ipv4 unicast']
+        prefixes = [route['nlri'] for routes in next_hops.values() for route in routes if 'nlri' in route]
         # ...
 ```
 
@@ -670,19 +685,20 @@ exabgp /etc/exabgp/exabgp.conf
 
 **Symptom:**
 ```
-KeyError: 'announce'
-KeyError: 'neighbor'
+TypeError: list indices must be integers or slices, not str
 ```
 
-**Cause:** JSON structure changed in 4.x
+**Cause:** JSON structure changed in 4.x: under each next hop, the routes are a list of `{ "nlri": ... }` objects, where 3.4 had an object keyed by prefix
 
 **Solution:** Update JSON parser to use new structure:
 ```python
-# 3.x path
-msg['announce']['ipv4 unicast']
+# 3.4: next hop -> prefix -> {}
+for nexthop, prefixes in msg['neighbor']['message']['update']['announce']['ipv4 unicast'].items():
+    for prefix in prefixes: ...
 
-# 4.x path
-msg['neighbor']['message']['update']['announce']['ipv4 unicast']
+# 4.x: next hop -> list of routes
+for nexthop, routes in msg['neighbor']['message']['update']['announce']['ipv4 unicast'].items():
+    for route in routes: prefix = route['nlri']
 ```
 
 ---
@@ -724,9 +740,9 @@ ps aux | grep announce.py
 | Python 2 | ✅ Supported | ⚠️ Deprecated |
 | Python 3 | ⚠️ Limited | ✅ Fully supported |
 | FlowSpec | Basic | Full RFC 5575 |
-| EVPN | ❌ No | ✅ Yes (RFC 7432) |
+| EVPN | ✅ Yes (RFC 7432) | ✅ Yes (RFC 7432) |
 | BGP-LS | ❌ No | ✅ Yes (RFC 7752) |
-| ADD-PATH | ❌ No | ✅ Yes (RFC 7911) |
+| ADD-PATH | ✅ Yes (RFC 7911) | ✅ Yes (RFC 7911) |
 | Extended Next-Hop | ❌ No | ✅ Yes (RFC 5549) |
 | Performance | Good | Better |
 | Maintenance | ❌ Deprecated | ✅ Active |
@@ -755,9 +771,8 @@ ps aux | grep announce.py
 ### Next Steps
 
 Once stable on 4.x:
-- **Stay on 4.x for production** (recommended)
-- Consider 5.x/main only if you need bleeding-edge features
-- 4.x and 5.x are fully compatible (no breaking changes)
+- 4.x is in maintenance, and 5.x is the recommended release, see [Migration Guide](Migration-Guide)
+- 5.x has breaking changes from 4.x, see [4.x to 5.x Migration](From-4.x-to-5.x)
 
 ---
 
@@ -782,7 +797,7 @@ Once stable on 4.x:
 
 - **[Migration Guide](Migration-Guide)** - Main migration entry page
 - **[Breaking Changes Reference](Breaking-Changes)** - All breaking changes
-- **[4.x to 5.x Migration](From-4.x-to-5.x)** - Upgrading to development branch (optional)
+- **[4.x to 5.x Migration](From-4.x-to-5.x)** - Upgrading to 5.x
 
 ---
 

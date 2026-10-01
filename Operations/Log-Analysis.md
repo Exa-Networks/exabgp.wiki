@@ -26,19 +26,20 @@
 
 ### What ExaBGP Logs
 
-**ExaBGP logs these events:**
+**ExaBGP logs these events (ExaBGP 6.0 log keys, at INFO unless noted):**
 
 ```
 Event Type              Example
 -----------------------------------------
-BGP session state       neighbor up/down
-Route announcements     announce route X
-Route withdrawals       withdraw route X
-Configuration changes   reload config
-Process events          API process started/exited
-Errors                  connection refused
-Debug information       BGP packet details
+BGP session up          peer.connected peer=peer-3 connection=outgoing-1 192.0.2.1-192.0.2.2
+BGP session closed      connection.closed peer=192.0.2.1
+Configuration loaded    config.reload version=6.0.0
+Process events          process.respawn.exceeded process=healthcheck limit=5
+NOTIFICATION sent       notification.sent code=2 subcode=2 ... (DEBUG)
+Debug information       BGP messages and packets (DEBUG, with log.packets etc.)
 ```
+
+ExaBGP 5.x writes sentences instead of keys, for example `connected to peer-1 with outgoing-2 192.0.2.1-192.0.2.2` and `connection to 192.0.2.1 closed`. The commands a program sends and the routes it announces are only logged at DEBUG level, with `exabgp.log.processes=true`.
 
 ---
 
@@ -47,7 +48,7 @@ Debug information       BGP packet details
 **Default log destinations:**
 
 ```bash
-# Stdout (default)
+# stdout (default): the log is written on ExaBGP's standard error
 exabgp /etc/exabgp/exabgp.conf
 
 # Redirect to file
@@ -56,8 +57,8 @@ exabgp /etc/exabgp/exabgp.conf > /var/log/exabgp.log 2>&1
 # Systemd journal
 journalctl -u exabgp -f
 
-# Syslog
-logger -t exabgp "message"
+# Written by ExaBGP to a file or to syslog
+export exabgp_log_destination=/var/log/exabgp/exabgp.log   # or syslog, stderr, host:<address>
 ```
 
 ---
@@ -71,12 +72,14 @@ logger -t exabgp "message"
 ```
 Level       Purpose
 -----------------------------------------
-DEBUG       Detailed debugging (BGP packets, internal state)
-INFO        Normal operations (session up, routes announced)
-WARNING     Potential issues (retries, delays)
-ERROR       Errors (connection failures, invalid config)
-CRITICAL    Critical failures (process exit)
+DEBUG       Detailed debugging (BGP messages, commands from programs, internal state)
+INFO        Normal operations (session up and closed, configuration loaded)
+WARNING     Potential issues
+ERROR       Errors
+CRITICAL    Critical failures (a program restarted too often, a peer not found)
 ```
+
+The level filters what is logged, but it is not written in the log line, so a log cannot be searched by level afterwards. On a terminal, the colour of the line shows it.
 
 ---
 
@@ -99,7 +102,7 @@ exabgp /etc/exabgp/exabgp.conf
 # Log BGP packets
 export exabgp_log_packets=true
 
-# Log BGP messages (OPEN, UPDATE, KEEPALIVE, NOTIFICATION)
+# Log route changes on configuration reload
 export exabgp_log_message=true
 
 # Log configuration parsing
@@ -111,10 +114,10 @@ export exabgp_log_processes=true
 # Log network events (TCP connections)
 export exabgp_log_network=true
 
-# Log routes
+# Log received routes
 export exabgp_log_routes=true
 
-# Log timers
+# Log keepalive timers
 export exabgp_log_timers=true
 
 # Enable ALL logging
@@ -140,7 +143,7 @@ ExecStart=/usr/local/bin/exabgp /etc/exabgp/exabgp.conf
 StandardOutput=append:/var/log/exabgp/exabgp.log
 StandardError=append:/var/log/exabgp/exabgp.log
 
-# Also log to journal
+# Name used if the output goes to the journal instead
 SyslogIdentifier=exabgp
 ```
 
@@ -150,7 +153,7 @@ SyslogIdentifier=exabgp
 # Tail log file
 tail -f /var/log/exabgp/exabgp.log
 
-# View systemd journal
+# View systemd journal (when StandardOutput is not redirected to a file)
 journalctl -u exabgp -f
 
 # View last 100 lines
@@ -171,6 +174,8 @@ journalctl -u exabgp -n 100
 exabgp /etc/exabgp/exabgp.conf 2>&1 | logger -t exabgp -p daemon.info
 ```
 
+ExaBGP can also send its log to the local syslog itself, with `exabgp_log_destination=syslog`, or to a remote one with `exabgp_log_destination=host:<address>`.
+
 **View syslog:**
 
 ```bash
@@ -185,7 +190,7 @@ grep exabgp /var/log/syslog
 
 ### Log Rotation
 
-**Configure log rotation:**
+When `exabgp_log_destination` names a file, ExaBGP rotates it itself, at 1 MiB, keeping three old files. When the log is written by systemd (`StandardOutput=append:`) or by a shell redirection, logrotate has to copy and truncate the file, because the file stays open and a renamed file would keep receiving the log:
 
 ```bash
 # /etc/logrotate.d/exabgp
@@ -196,11 +201,7 @@ grep exabgp /var/log/syslog
     delaycompress
     missingok
     notifempty
-    create 0640 exabgp exabgp
-    sharedscripts
-    postrotate
-        systemctl reload exabgp > /dev/null 2>&1 || true
-    endscript
+    copytruncate
 }
 ```
 
@@ -216,29 +217,36 @@ logrotate -f /etc/logrotate.d/exabgp
 
 ### Log Line Anatomy
 
-**Typical log line format:**
+**ExaBGP writes two formats.** The short one, the default on stdout, stderr and syslog:
 
 ```
-TIMESTAMP LEVEL COMPONENT MESSAGE
+SOURCE          MESSAGE
 ```
 
-**Examples:**
+The long one, with `exabgp_log_short=false`, and always when ExaBGP writes to a file:
 
 ```
-2025-11-10 10:30:15 | INFO     | 12345 | network    | connected to peer 192.168.1.1
-2025-11-10 10:30:16 | INFO     | 12345 | neighbor   | neighbor 192.168.1.1 up
-2025-11-10 10:30:17 | INFO     | 12345 | routes     | announce route 100.10.0.100/32
-2025-11-10 10:30:18 | WARNING  | 12345 | process    | API process exited with code 1
-2025-11-10 10:30:19 | ERROR    | 12345 | network    | connection refused by 192.168.1.2
+HH:MM:SS PID    SOURCE          MESSAGE
+```
+
+**Examples (ExaBGP 6.0, long format):**
+
+```
+10:22:43 3184542 configuration   config.reload version=6.0.0
+10:22:43 3184542 reactor         config.loaded
+10:22:43 3184542 reactor         peer.connected peer=peer-3 connection=outgoing-1 192.0.2.2-192.0.2.1
+10:22:51 3184542 outgoing-1      connection.closing name=outgoing-1 192.0.2.2-192.0.2.1
+10:22:51 3184542 outgoing-1      connection.closed peer=192.0.2.1
 ```
 
 **Components:**
 
-- **Timestamp**: When event occurred
-- **Level**: Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-- **PID**: Process ID
-- **Component**: Which part of ExaBGP (network, neighbor, routes, process)
-- **Message**: Event description
+- **Time**: when the event occurred, without the date
+- **PID**: process ID of ExaBGP
+- **Source**: which part of ExaBGP logged it (`reactor`, `configuration`, `processes`, `network`, or the connection, such as `outgoing-1`), padded to 15 characters
+- **Message**: in 6.0, a dotted key followed by `name=value` pairs
+
+There is no level and no date in the line. A file written through systemd or a redirection can be read with `journalctl`, which adds both, or ExaBGP can log to syslog, which time stamps each line.
 
 ---
 
@@ -247,12 +255,8 @@ TIMESTAMP LEVEL COMPONENT MESSAGE
 **Debug logs are verbose:**
 
 ```
-2025-11-10 10:30:15 | DEBUG    | 12345 | wire       | >> sent 19 bytes to 192.168.1.1
-2025-11-10 10:30:15 | DEBUG    | 12345 | wire       | FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0013:04
-2025-11-10 10:30:15 | DEBUG    | 12345 | message    | >> KEEPALIVE
-2025-11-10 10:30:16 | DEBUG    | 12345 | wire       | << received 19 bytes from 192.168.1.1
-2025-11-10 10:30:16 | DEBUG    | 12345 | wire       | FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0013:04
-2025-11-10 10:30:16 | DEBUG    | 12345 | message    | << KEEPALIVE
+10:24:05 3202253 incoming-1      notification.sent code=2 subcode=2 OPEN Message Error / Bad Peer AS: ASN in OPEN (65001) did not match ASN expected (65009)
+10:24:05 3202253 incoming-1      protocol.close reason=peer reset, message [notification sent (2,2)] error[OPEN Message Error / Bad Peer AS: ASN in OPEN (65001) did not match ASN expected (65009)]
 ```
 
 ---
@@ -261,70 +265,59 @@ TIMESTAMP LEVEL COMPONENT MESSAGE
 
 ### Using Grep
 
-**Search for specific events:**
+**Search for specific events (ExaBGP 6.0 keys):**
 
 ```bash
-# BGP session state changes
-grep -E "neighbor.*(up|down)" /var/log/exabgp.log
+# BGP sessions coming up and closing
+grep -E "peer.connected|connection.closed" /var/log/exabgp/exabgp.log
 
-# Route announcements
-grep "announce route" /var/log/exabgp.log
+# NOTIFICATION sent or received (DEBUG level)
+grep -E "notification.sent|notification received" /var/log/exabgp/exabgp.log
 
-# Route withdrawals
-grep "withdraw route" /var/log/exabgp.log
-
-# Errors
-grep -E "ERROR|CRITICAL" /var/log/exabgp.log
+# Programs restarted too often
+grep "process.respawn.exceeded" /var/log/exabgp/exabgp.log
 
 # Specific neighbor
-grep "192.168.1.1" /var/log/exabgp.log
-
-# Today's events
-grep "$(date +%Y-%m-%d)" /var/log/exabgp.log
+grep "192.168.1.1" /var/log/exabgp/exabgp.log
 ```
 
 ---
 
 ### Using Awk
 
-**Extract specific fields:**
+**Extract specific fields (long format):**
 
 ```bash
-# Count log levels
-awk '{print $4}' /var/log/exabgp.log | sort | uniq -c
+# Count lines per source
+awk '{print $3}' /var/log/exabgp/exabgp.log | sort | uniq -c
 
-# Extract timestamps and messages
-awk -F'|' '{print $1, $NF}' /var/log/exabgp.log
+# Count the 6.0 log keys
+awk '{print $4}' /var/log/exabgp/exabgp.log | sort | uniq -c | sort -rn
 
-# Filter by log level
-awk '$4 ~ /ERROR/ {print}' /var/log/exabgp.log
-
-# Count events per hour
-awk '{print substr($1,1,13)}' /var/log/exabgp.log | sort | uniq -c
+# Count events per minute
+awk '{print substr($1,1,5)}' /var/log/exabgp/exabgp.log | sort | uniq -c
 ```
 
 ---
 
 ### Parsing with Python
 
-**Advanced log parsing:**
+**Advanced log parsing (long format):**
 
 ```python
 #!/usr/bin/env python3
 """
-Parse and analyze ExaBGP logs
+Parse and analyze ExaBGP logs (long format)
 """
 import re
-from datetime import datetime
 from collections import defaultdict
 
-# Log line pattern
+# HH:MM:SS PID SOURCE MESSAGE
 LOG_PATTERN = re.compile(
-    r'(?P<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+\|\s+'
-    r'(?P<level>\w+)\s+\|\s+'
-    r'(?P<pid>\d+)\s+\|\s+'
-    r'(?P<component>\w+)\s+\|\s+'
-    r'(?P<message>.+)'
+    r'(?P<time>\d{2}:\d{2}:\d{2})\s+'
+    r'(?P<pid>\d+)\s+'
+    r'(?P<source>\S+)\s+'
+    r'(?P<message>.*)'
 )
 
 def parse_log_line(line):
@@ -338,13 +331,11 @@ def analyze_logs(log_file):
     """Analyze log file"""
     stats = {
         'total_lines': 0,
-        'by_level': defaultdict(int),
-        'by_component': defaultdict(int),
-        'bgp_sessions_up': 0,
-        'bgp_sessions_down': 0,
-        'routes_announced': 0,
-        'routes_withdrawn': 0,
-        'errors': [],
+        'by_source': defaultdict(int),
+        'by_key': defaultdict(int),
+        'sessions_up': 0,
+        'sessions_closed': 0,
+        'notifications': [],
     }
 
     with open(log_file, 'r') as f:
@@ -355,141 +346,102 @@ def analyze_logs(log_file):
             if not parsed:
                 continue
 
-            # Count by level
-            stats['by_level'][parsed['level']] += 1
+            stats['by_source'][parsed['source']] += 1
+            key = parsed['message'].split(' ', 1)[0]
+            stats['by_key'][key] += 1
 
-            # Count by component
-            stats['by_component'][parsed['component']] += 1
-
-            # Track specific events
-            if 'neighbor' in parsed['message'] and 'up' in parsed['message']:
-                stats['bgp_sessions_up'] += 1
-            elif 'neighbor' in parsed['message'] and 'down' in parsed['message']:
-                stats['bgp_sessions_down'] += 1
-            elif 'announce route' in parsed['message']:
-                stats['routes_announced'] += 1
-            elif 'withdraw route' in parsed['message']:
-                stats['routes_withdrawn'] += 1
-
-            # Collect errors
-            if parsed['level'] in ['ERROR', 'CRITICAL']:
-                stats['errors'].append(parsed)
+            # Track specific events (ExaBGP 6.0 keys)
+            if key == 'peer.connected':
+                stats['sessions_up'] += 1
+            elif key == 'connection.closed':
+                stats['sessions_closed'] += 1
+            elif key == 'notification.sent':
+                stats['notifications'].append(parsed)
 
     return stats
 
 # Usage
 if __name__ == '__main__':
-    stats = analyze_logs('/var/log/exabgp.log')
+    stats = analyze_logs('/var/log/exabgp/exabgp.log')
 
     print(f"Total lines: {stats['total_lines']}")
-    print(f"\nBy level:")
-    for level, count in stats['by_level'].items():
-        print(f"  {level}: {count}")
+    print("\nBy source:")
+    for source, count in stats['by_source'].items():
+        print(f"  {source}: {count}")
 
-    print(f"\nBGP sessions up: {stats['bgp_sessions_up']}")
-    print(f"BGP sessions down: {stats['bgp_sessions_down']}")
-    print(f"Routes announced: {stats['routes_announced']}")
-    print(f"Routes withdrawn: {stats['routes_withdrawn']}")
+    print(f"\nBGP sessions up: {stats['sessions_up']}")
+    print(f"BGP sessions closed: {stats['sessions_closed']}")
 
-    if stats['errors']:
-        print(f"\nErrors ({len(stats['errors'])}):")
-        for error in stats['errors'][:10]:  # Show first 10
-            print(f"  {error['timestamp']} {error['message']}")
+    if stats['notifications']:
+        print(f"\nNOTIFICATIONs sent ({len(stats['notifications'])}):")
+        for event in stats['notifications'][:10]:  # Show first 10
+            print(f"  {event['time']} {event['message']}")
 ```
 
 ---
 
 ## Common Log Patterns
 
+The patterns below are those of ExaBGP 6.0, in the long format.
+
 ### BGP Session Established
 
 **Log pattern:**
 
 ```
-INFO | network    | connected to peer 192.168.1.1
-INFO | neighbor   | neighbor 192.168.1.1 up
+10:22:43 3184542 reactor         peer.connected peer=peer-3 connection=outgoing-1 192.0.2.2-192.0.2.1
 ```
+
+ExaBGP 5.x: `connected to peer-1 with outgoing-2 192.0.2.2-192.0.2.1`.
 
 **Search:**
 
 ```bash
-grep "neighbor.*up" /var/log/exabgp.log
+grep "peer.connected" /var/log/exabgp/exabgp.log
 ```
 
 ---
 
-### BGP Session Failed
+### BGP Session Closed
 
 **Log pattern:**
 
 ```
-ERROR | network    | connection refused by 192.168.1.1
-WARNING | neighbor   | neighbor 192.168.1.1 down - connection lost
+10:22:51 3184542 outgoing-1      connection.closing name=outgoing-1 192.0.2.2-192.0.2.1
+10:22:51 3184542 outgoing-1      connection.closed peer=192.0.2.1
 ```
+
+ExaBGP 5.x: `connection to 192.0.2.1 closed`. At DEBUG level, a `protocol.close` line gives the reason.
 
 **Search:**
 
 ```bash
-grep -E "connection (refused|lost)" /var/log/exabgp.log
-grep "neighbor.*down" /var/log/exabgp.log
+grep "connection.closed" /var/log/exabgp/exabgp.log
+grep "protocol.close" /var/log/exabgp/exabgp.log    # DEBUG level
 ```
 
 ---
 
-### Route Announcement
+### Route Announcement and Withdrawal
 
-**Log pattern:**
-
-```
-INFO | routes     | announce route 100.10.0.100/32 next-hop self
-```
-
-**Search:**
-
-```bash
-grep "announce route" /var/log/exabgp.log | tail -20
-```
-
-**Count announcements:**
-
-```bash
-grep -c "announce route" /var/log/exabgp.log
-```
-
----
-
-### Route Withdrawal
-
-**Log pattern:**
-
-```
-INFO | routes     | withdraw route 100.10.0.100/32
-```
-
-**Search:**
-
-```bash
-grep "withdraw route" /var/log/exabgp.log | tail -20
-```
+ExaBGP does not log the routes it announces at INFO level. With `exabgp_log_level=DEBUG` and `exabgp_log_processes=true`, every command a program sends, and the answer it receives, is logged. `exabgp_log_routes=true` logs the routes received from the neighbours.
 
 ---
 
 ### API Process Events
 
-**Log pattern:**
+**Log pattern (a program which keeps exiting):**
 
 ```
-INFO | process    | process 'healthcheck' started with pid 12346
-WARNING | process    | process 'healthcheck' exited with code 1
-ERROR | process    | process 'healthcheck' died
+processes       process.respawn.exceeded process=healthcheck limit=5
 ```
+
+ExaBGP 5.x: `Too many death for healthcheck (5) terminating program`. What the program itself writes on its standard error appears in ExaBGP's output unchanged, without a time or a source.
 
 **Search:**
 
 ```bash
-grep "process.*started" /var/log/exabgp.log
-grep "process.*exited" /var/log/exabgp.log
-grep "process.*died" /var/log/exabgp.log
+grep "process.respawn.exceeded" /var/log/exabgp/exabgp.log
 ```
 
 ---
@@ -499,31 +451,31 @@ grep "process.*died" /var/log/exabgp.log
 **Log pattern:**
 
 ```
-INFO | configuration | reload configuration
-INFO | configuration | configuration successfully parsed
+configuration   config.reload version=6.0.0
+reactor         config.loaded
 ```
 
 **Search:**
 
 ```bash
-grep "reload configuration" /var/log/exabgp.log
+grep -E "config.reload|config.loaded" /var/log/exabgp/exabgp.log
 ```
 
 ---
 
 ### BGP NOTIFICATION (Error)
 
-**Log pattern:**
+**Log pattern (DEBUG level):**
 
 ```
-ERROR | neighbor   | NOTIFICATION sent to peer 192.168.1.1 code 6 (Cease)
-ERROR | neighbor   | NOTIFICATION received from peer 192.168.1.1 code 2 (OPEN Message Error)
+incoming-1      notification.sent code=2 subcode=2 OPEN Message Error / Bad Peer AS: ASN in OPEN (65001) did not match ASN expected (65009)
+outgoing-1      protocol.close reason=peer reset, message [notification received (2,2)] error[OPEN Message Error / Bad Peer AS / ASN in OPEN (65001) did not match ASN expected (65009)]
 ```
 
 **Search:**
 
 ```bash
-grep "NOTIFICATION" /var/log/exabgp.log
+grep -E "notification.sent|notification received" /var/log/exabgp/exabgp.log
 ```
 
 **Common notification codes:**
@@ -562,25 +514,13 @@ and malformed, so the pair 2/0 against 2/4 tells you which of the two happened.
 
 ### Workflow 1: BGP Session Won't Establish
 
-**Step 1: Check for connection attempts:**
+**Step 1: Check for sessions coming up and closing:**
 
 ```bash
-grep -E "connecting|connected" /var/log/exabgp.log | tail -10
+grep -E "peer.connected|connection.closed" /var/log/exabgp/exabgp.log | tail -10
 ```
 
-**Step 2: Look for connection errors:**
-
-```bash
-grep -E "connection (refused|timeout|reset)" /var/log/exabgp.log
-```
-
-**Step 3: Check for NOTIFICATION messages:**
-
-```bash
-grep "NOTIFICATION" /var/log/exabgp.log | tail -5
-```
-
-**Step 4: Enable debug logging:**
+**Step 2: Enable debug logging, which shows the connection attempts and the reason each session closed:**
 
 ```bash
 export exabgp_log_level=DEBUG
@@ -588,46 +528,46 @@ export exabgp_log_network=true
 exabgp /etc/exabgp/exabgp.conf 2>&1 | tee debug.log
 ```
 
+**Step 3: Look for connection failures and NOTIFICATION messages:**
+
+```bash
+grep -E "connection.failed|protocol.close|notification.sent" debug.log | tail -10
+```
+
 ---
 
 ### Workflow 2: Routes Not Being Announced
 
-**Step 1: Check if API process is running:**
+**Step 1: Check whether a program is restarted too often:**
 
 ```bash
-grep "process.*started" /var/log/exabgp.log | tail -5
+grep "process.respawn.exceeded" /var/log/exabgp/exabgp.log | tail -5
 ```
 
-**Step 2: Look for API process errors:**
+**Step 2: Log the commands the programs send, and ExaBGP's answers:**
 
 ```bash
-grep "process.*exited\|process.*died" /var/log/exabgp.log | tail -10
-```
-
-**Step 3: Check for route announcements:**
-
-```bash
-grep "announce route" /var/log/exabgp.log | tail -20
-```
-
-**Step 4: Enable process debugging:**
-
-```bash
+export exabgp_log_level=DEBUG
 export exabgp_log_processes=true
-export exabgp_log_routes=true
 exabgp /etc/exabgp/exabgp.conf 2>&1 | tee debug.log
+```
+
+**Step 3: Look for the commands ExaBGP refused:**
+
+```bash
+grep -E "api.command.unknown|error" debug.log | tail -20
 ```
 
 ---
 
 ### Workflow 3: High Memory/CPU Usage
 
-**Step 1: Check for excessive route churn:**
+**Step 1: Check for sessions flapping:**
 
 ```bash
-# Count route updates per minute
-grep -E "announce|withdraw" /var/log/exabgp.log | \
-    awk '{print substr($1,1,16)}' | \
+# Sessions closed per minute (long format)
+grep "connection.closed" /var/log/exabgp/exabgp.log | \
+    awk '{print substr($1,1,5)}' | \
     uniq -c | \
     sort -rn | \
     head -20
@@ -636,15 +576,7 @@ grep -E "announce|withdraw" /var/log/exabgp.log | \
 **Step 2: Check for API process restarts:**
 
 ```bash
-grep "process.*exited" /var/log/exabgp.log | \
-    awk '{print substr($1,1,16)}' | \
-    uniq -c
-```
-
-**Step 3: Look for errors:**
-
-```bash
-grep -E "ERROR|WARNING" /var/log/exabgp.log | tail -50
+grep "process.respawn.exceeded" /var/log/exabgp/exabgp.log
 ```
 
 ---
@@ -667,8 +599,8 @@ filebeat.inputs:
     environment: production
   fields_under_root: true
 
-  # Multiline support for stack traces
-  multiline.pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+  # Multiline support for stack traces: a log line starts with HH:MM:SS
+  multiline.pattern: '^[0-9]{2}:[0-9]{2}:[0-9]{2} '
   multiline.negate: true
   multiline.match: after
 
@@ -684,7 +616,7 @@ setup.kibana:
   host: "localhost:5601"
 ```
 
-**Logstash grok pattern:**
+**Logstash grok pattern (long format):**
 
 ```
 # /etc/logstash/conf.d/exabgp.conf
@@ -698,13 +630,8 @@ filter {
   if [service] == "exabgp" {
     grok {
       match => {
-        "message" => "%{TIMESTAMP_ISO8601:timestamp} \| %{LOGLEVEL:level}\s+\| %{NUMBER:pid}\s+\| %{WORD:component}\s+\| %{GREEDYDATA:msg}"
+        "message" => "%{TIME:time} %{NUMBER:pid}\s+%{NOTSPACE:source}\s+%{GREEDYDATA:msg}"
       }
-    }
-
-    date {
-      match => ["timestamp", "yyyy-MM-dd HH:mm:ss"]
-      target => "@timestamp"
     }
   }
 }
@@ -716,6 +643,8 @@ output {
   }
 }
 ```
+
+The line carries no date, so the event keeps the time Filebeat read it at.
 
 **Start services:**
 
@@ -739,12 +668,9 @@ disabled = false
 index = exabgp
 sourcetype = exabgp
 
-# Field extraction
+# Field extraction (long format)
 [exabgp]
-EXTRACT-timestamp = ^(?<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})
-EXTRACT-level = \| (?<level>\w+)\s+\|
-EXTRACT-component = \| \w+\s+\| (?<component>\w+)
-EXTRACT-message = \| \w+\s+\| \w+\s+\| (?<message>.+)
+EXTRACT-fields = ^(?<time>\d{2}:\d{2}:\d{2}) (?<pid>\d+)\s+(?<source>\S+)\s+(?<message>.+)
 ```
 
 **Splunk searches:**
@@ -753,19 +679,16 @@ EXTRACT-message = \| \w+\s+\| \w+\s+\| (?<message>.+)
 # All ExaBGP logs
 index=exabgp
 
-# Errors only
-index=exabgp level=ERROR OR level=CRITICAL
+# BGP session changes (ExaBGP 6.0)
+index=exabgp "peer.connected" OR "connection.closed"
 
-# BGP session changes
-index=exabgp "neighbor" ("up" OR "down")
-
-# Route churn rate
-index=exabgp "announce route" OR "withdraw route"
+# Sessions closed per minute
+index=exabgp "connection.closed"
 | timechart span=1m count
 
-# Top error messages
-index=exabgp level=ERROR
-| stats count by message
+# Most frequent messages
+index=exabgp
+| stats count by source
 | sort -count
 ```
 
@@ -793,21 +716,21 @@ if $programname == 'exabgp' then {
 
 ### Simple Email Alerts
 
-**Alert on errors:**
+**Alert on sessions closing and programs restarted too often (ExaBGP 6.0):**
 
 ```bash
 #!/bin/bash
 # /usr/local/bin/exabgp-alert.sh
-# Alert on errors in ExaBGP logs
+# Alert on events in ExaBGP logs
 
 LOG_FILE="/var/log/exabgp/exabgp.log"
 ALERT_EMAIL="ops@example.com"
 
-# Tail log and alert on errors
+# Tail log and alert on events
 tail -F "$LOG_FILE" | while read line; do
-    if echo "$line" | grep -qE "ERROR|CRITICAL"; then
+    if echo "$line" | grep -qE "connection.closed|process.respawn.exceeded"; then
         # Send email
-        echo "$line" | mail -s "ExaBGP Error Alert" "$ALERT_EMAIL"
+        echo "$line" | mail -s "ExaBGP Alert" "$ALERT_EMAIL"
     fi
 done
 ```
@@ -837,21 +760,18 @@ WantedBy=multi-user.target
 ```python
 #!/usr/bin/env python3
 """
-Send Slack alerts for ExaBGP critical events
+Send Slack alerts for ExaBGP events (ExaBGP 6.0 log keys)
 """
 import sys
-import re
 import requests
-import json
 
 SLACK_WEBHOOK = "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
 
-def send_slack_alert(message, level='warning'):
+def send_slack_alert(message, level='WARNING'):
     """Send alert to Slack"""
     colors = {
         'INFO': '#36a64f',
         'WARNING': '#ff9900',
-        'ERROR': '#ff0000',
         'CRITICAL': '#990000',
     }
 
@@ -868,13 +788,12 @@ def send_slack_alert(message, level='warning'):
 
 # Tail log and send alerts
 for line in sys.stdin:
-    # Parse log line
-    if 'ERROR' in line or 'CRITICAL' in line:
-        send_slack_alert(line.strip(), 'ERROR')
-    elif 'neighbor' in line and 'down' in line:
+    if 'process.respawn.exceeded' in line:
+        send_slack_alert(line.strip(), 'CRITICAL')
+    elif 'connection.closed' in line:
         send_slack_alert(line.strip(), 'WARNING')
 
-# Usage: tail -F /var/log/exabgp.log | python3 slack-alert.py
+# Usage: tail -F /var/log/exabgp/exabgp.log | python3 slack-alert.py
 ```
 
 ---
@@ -886,7 +805,7 @@ for line in sys.stdin:
 ```python
 #!/usr/bin/env python3
 """
-PagerDuty alerts for ExaBGP
+PagerDuty alerts for ExaBGP (ExaBGP 6.0 log keys)
 """
 import sys
 import requests
@@ -911,75 +830,49 @@ def trigger_pagerduty(description, severity='error'):
 
 # Monitor for critical events
 for line in sys.stdin:
-    if 'CRITICAL' in line:
+    if 'process.respawn.exceeded' in line:
         trigger_pagerduty(line.strip(), severity='critical')
-    elif 'ERROR' in line and 'neighbor' in line and 'down' in line:
+    elif 'connection.closed' in line:
         trigger_pagerduty(line.strip(), severity='error')
 
-# Usage: tail -F /var/log/exabgp.log | python3 pagerduty-alert.py
+# Usage: tail -F /var/log/exabgp/exabgp.log | python3 pagerduty-alert.py
 ```
 
 ---
 
 ## Performance Analysis
 
-### Analyze Route Update Rate
+### Analyze Session Churn
 
-**Count route updates per time period:**
+**Count sessions closed per minute (long format):**
 
 ```bash
 #!/bin/bash
-# Analyze route update rate
+# Analyze session churn
 
-echo "Route updates per minute:"
-grep -E "announce|withdraw" /var/log/exabgp.log | \
-    awk '{print substr($1,1,16)}' | \
+echo "Sessions closed per minute:"
+grep "connection.closed" /var/log/exabgp/exabgp.log | \
+    awk '{print substr($1,1,5)}' | \
     uniq -c | \
     sort -rn | \
     head -20
 ```
 
-**Python version:**
-
-```python
-#!/usr/bin/env python3
-"""
-Analyze route update rate
-"""
-from collections import defaultdict
-import re
-
-updates_per_minute = defaultdict(int)
-
-with open('/var/log/exabgp.log', 'r') as f:
-    for line in f:
-        if 'announce' in line or 'withdraw' in line:
-            # Extract timestamp (YYYY-MM-DD HH:MM)
-            match = re.match(r'(\d{4}-\d{2}-\d{2} \d{2}:\d{2})', line)
-            if match:
-                minute = match.group(1)
-                updates_per_minute[minute] += 1
-
-# Print top 20
-for minute, count in sorted(updates_per_minute.items(),
-                            key=lambda x: x[1],
-                            reverse=True)[:20]:
-    print(f"{minute}: {count} updates/min")
-```
+The rate of route updates is not in the log at INFO level. The [Monitoring](Monitoring) page shows how to count the updates a program receives.
 
 ---
 
 ### Analyze BGP Session Stability
 
-**Track session up/down events:**
+**Track session up/down events (ExaBGP 6.0, long format):**
 
 ```bash
 #!/bin/bash
 # Track BGP session stability
 
 echo "BGP session state changes:"
-grep -E "neighbor.*(up|down)" /var/log/exabgp.log | \
-    awk '{print $1, $2, $NF}' | \
+grep -E "peer.connected|connection.closed" /var/log/exabgp/exabgp.log | \
+    awk '{print $1, $4, $5, $NF}' | \
     tail -50
 ```
 
@@ -988,42 +881,40 @@ grep -E "neighbor.*(up|down)" /var/log/exabgp.log | \
 ```python
 #!/usr/bin/env python3
 """
-Calculate BGP session uptime
+Calculate how long each BGP session stayed up (ExaBGP 6.0, long format)
+The log has no date, so the file is expected to cover less than a day.
 """
 from datetime import datetime
 import re
 
 sessions = {}
 
-with open('/var/log/exabgp.log', 'r') as f:
+with open('/var/log/exabgp/exabgp.log', 'r') as f:
     for line in f:
-        # Parse timestamp
-        match = re.match(r'(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})', line)
+        match = re.match(r'(\d{2}:\d{2}:\d{2}) \d+\s+\S+\s+(\S+)(.*)', line)
         if not match:
             continue
+        timestamp = datetime.strptime(match.group(1), '%H:%M:%S')
+        key, rest = match.group(2), match.group(3)
 
-        timestamp = datetime.strptime(match.group(1), '%Y-%m-%d %H:%M:%S')
+        if key == 'peer.connected':
+            # peer.connected peer=peer-3 connection=outgoing-1 192.0.2.2-192.0.2.1
+            fields = rest.split()
+            connection = fields[1].split('=', 1)[1] + ' ' + fields[2]
+            sessions[connection] = {'up': timestamp, 'down': None}
+        elif key == 'connection.closing':
+            # connection.closing name=outgoing-1 192.0.2.2-192.0.2.1
+            connection = rest.strip().split('=', 1)[1]
+            if connection in sessions and sessions[connection]['down'] is None:
+                sessions[connection]['down'] = timestamp
 
-        # Check for neighbor events
-        if 'neighbor' in line:
-            # Extract neighbor IP
-            neighbor_match = re.search(r'neighbor (\S+)', line)
-            if neighbor_match:
-                neighbor = neighbor_match.group(1)
-
-                if 'up' in line:
-                    sessions[neighbor] = {'up': timestamp, 'down': None}
-                elif 'down' in line:
-                    if neighbor in sessions and sessions[neighbor]['down'] is None:
-                        sessions[neighbor]['down'] = timestamp
-
-# Calculate uptime
-for neighbor, events in sessions.items():
+# Calculate uptime, per connection (name and addresses)
+for connection, events in sessions.items():
     if events['up'] and events['down']:
         uptime = events['down'] - events['up']
-        print(f"{neighbor}: {uptime}")
+        print(f"{connection}: {uptime}")
     elif events['up']:
-        print(f"{neighbor}: Currently up since {events['up']}")
+        print(f"{connection}: up since {events['up'].strftime('%H:%M:%S')}")
 ```
 
 ---
@@ -1082,16 +973,15 @@ chown exabgp:exabgp /var/log/exabgp/*.log
 
 ### What to Log
 
-**Always log:**
+**Logged at INFO (the default):**
 - BGP session state changes
-- Route announcements/withdrawals
-- API process crashes
+- API process restarts
 - Errors and warnings
 - Configuration reloads
 
 **Optionally log (debug only):**
 - BGP packets (wire format)
-- BGP messages (KEEPALIVE, UPDATE)
+- Commands from programs, and the routes they announce or withdraw
 - Timer events
 - Process communication
 

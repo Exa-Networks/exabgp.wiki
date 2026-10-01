@@ -16,7 +16,6 @@
 - [Integration with SDN Controllers](#integration-with-sdn-controllers)
 - [Path Computation](#path-computation)
 - [Use Case Scenarios](#use-case-scenarios)
-- [Implementation Examples](#implementation-examples)
 - [Best Practices](#best-practices)
 - [Monitoring and Validation](#monitoring-and-validation)
 - [Troubleshooting](#troubleshooting)
@@ -253,7 +252,7 @@ Tenant A and Tenant B require isolated networks
 
 ### What is BGP-LS?
 
-**BGP Link-State (RFC 7752)** distributes network topology information via BGP.
+**BGP Link-State (RFC 9552, which replaced RFC 7752)** distributes network topology information via BGP.
 
 **Information carried:**
 - Nodes (routers)
@@ -351,77 +350,80 @@ topology = {
     'links': {},
 }
 
+def descriptor(descriptors, key):
+    """The value of one key, such as router-id, in a list of node descriptors"""
+    for item in descriptors:
+        if key in item:
+            return item[key]
+    return None
+
 def process_bgp_ls_update(message):
     """Process BGP-LS update message"""
     try:
         msg = json.loads(message)
+    except ValueError:
+        return  # not JSON: the answer to a command
 
-        if 'neighbor' not in msg:
-            return
+    if msg.get('type') != 'update':
+        return
 
-        neighbor = msg['neighbor']['address']['peer']
+    update = msg['neighbor']['message'].get('update')
+    if not update:
+        return
 
-        if 'update' in msg['neighbor'].get('message', {}):
-            update = msg['neighbor']['message']['update']
+    # The link attributes (igp-metric, maximum-link-bandwidth, ...) are path
+    # attributes, shared by every NLRI of the UPDATE
+    attributes = update.get('attribute', {}).get('bgp-ls', {})
 
-            # Process BGP-LS announcements
-            if 'announce' in update and 'bgp-ls bgp-ls' in update['announce']:
-                bgp_ls_data = update['announce']['bgp-ls bgp-ls']
+    # announce: family -> next hop -> list of NLRI
+    for nlri_data in update.get('announce', {}).get('bgp-ls bgp-ls', {}).values():
+        for nlri in nlri_data:
+            process_nlri(nlri, attributes)
 
-                for nlri_data in bgp_ls_data.values():
-                    for nlri in nlri_data:
-                        process_nlri(nlri)
+    # withdraw: family -> list of NLRI
+    for nlri in update.get('withdraw', {}).get('bgp-ls bgp-ls', []):
+        remove_nlri(nlri)
 
-            # Process BGP-LS withdrawals
-            if 'withdraw' in update and 'bgp-ls bgp-ls' in update['withdraw']:
-                bgp_ls_data = update['withdraw']['bgp-ls bgp-ls']
+    # Update SDN controller
+    update_sdn_controller()
 
-                for nlri_data in bgp_ls_data.values():
-                    for nlri in nlri_data:
-                        remove_nlri(nlri)
-
-            # Update SDN controller
-            update_sdn_controller()
-
-    except Exception as e:
-        sys.stderr.write(f"[BGP-LS ERROR] {e}\n")
-
-def process_nlri(nlri):
+def process_nlri(nlri, attributes):
     """Process BGP-LS NLRI (node, link, or prefix)"""
     nlri_type = nlri.get('ls-nlri-type')
 
-    if nlri_type == 'node':
+    if nlri_type == 'bgpls-node':
         # Node advertisement
-        node_id = nlri.get('node-descriptors', {}).get('router-id')
+        descriptors = nlri.get('node-descriptors', [])
+        node_id = descriptor(descriptors, 'router-id')
         if node_id:
             topology['nodes'][node_id] = {
                 'router_id': node_id,
-                'as_number': nlri.get('node-descriptors', {}).get('as-number'),
-                'isis_area': nlri.get('node-descriptors', {}).get('isis-area-id'),
+                'as_number': descriptor(descriptors, 'autonomous-system'),
+                'name': attributes.get('node-name'),
             }
             sys.stderr.write(f"[BGP-LS] Added node: {node_id}\n")
 
-    elif nlri_type == 'link':
+    elif nlri_type == 'bgpls-link':
         # Link advertisement
-        local_node = nlri.get('local-node-descriptors', {}).get('router-id')
-        remote_node = nlri.get('remote-node-descriptors', {}).get('router-id')
+        local_node = descriptor(nlri.get('local-node-descriptors', []), 'router-id')
+        remote_node = descriptor(nlri.get('remote-node-descriptors', []), 'router-id')
 
         if local_node and remote_node:
             link_id = f"{local_node}_{remote_node}"
             topology['links'][link_id] = {
                 'local_node': local_node,
                 'remote_node': remote_node,
-                'local_ip': nlri.get('link-descriptors', {}).get('ipv4-interface-address'),
-                'remote_ip': nlri.get('link-descriptors', {}).get('ipv4-neighbor-address'),
-                'metric': nlri.get('link-attributes', {}).get('igp-metric', 0),
-                'bandwidth': nlri.get('link-attributes', {}).get('max-link-bandwidth', 0),
+                'local_ip': (nlri.get('interface-addresses') or [None])[0],
+                'remote_ip': (nlri.get('neighbor-addresses') or [None])[0],
+                'metric': attributes.get('igp-metric', 0),
+                'bandwidth': attributes.get('maximum-link-bandwidth', 0),
             }
             sys.stderr.write(f"[BGP-LS] Added link: {link_id}\n")
 
-    elif nlri_type == 'ipv4-prefix' or nlri_type == 'ipv6-prefix':
+    elif nlri_type in ('bgpls-prefix-v4', 'bgpls-prefix-v6'):
         # Prefix advertisement
-        prefix = nlri.get('prefix')
-        node_id = nlri.get('node-descriptors', {}).get('router-id')
+        prefix = nlri.get('ip-reach-prefix')
+        node_id = descriptor(nlri.get('node-descriptors', []), 'router-id')
 
         if prefix and node_id:
             sys.stderr.write(f"[BGP-LS] Node {node_id} has prefix {prefix}\n")
@@ -430,15 +432,15 @@ def remove_nlri(nlri):
     """Remove NLRI from topology"""
     nlri_type = nlri.get('ls-nlri-type')
 
-    if nlri_type == 'node':
-        node_id = nlri.get('node-descriptors', {}).get('router-id')
+    if nlri_type == 'bgpls-node':
+        node_id = descriptor(nlri.get('node-descriptors', []), 'router-id')
         if node_id and node_id in topology['nodes']:
             del topology['nodes'][node_id]
             sys.stderr.write(f"[BGP-LS] Removed node: {node_id}\n")
 
-    elif nlri_type == 'link':
-        local_node = nlri.get('local-node-descriptors', {}).get('router-id')
-        remote_node = nlri.get('remote-node-descriptors', {}).get('router-id')
+    elif nlri_type == 'bgpls-link':
+        local_node = descriptor(nlri.get('local-node-descriptors', []), 'router-id')
+        remote_node = descriptor(nlri.get('remote-node-descriptors', []), 'router-id')
         link_id = f"{local_node}_{remote_node}"
 
         if link_id in topology['links']:
@@ -461,10 +463,9 @@ def update_sdn_controller():
 time.sleep(2)
 sys.stderr.write("[BGP-LS] Topology collector started\n")
 
-while True:
-    line = sys.stdin.readline()
-    if line:
-        process_bgp_ls_update(line)
+# Until ExaBGP closes the pipe
+for line in sys.stdin:
+    process_bgp_ls_update(line)
 ```
 
 ---
@@ -484,10 +485,16 @@ REST API gateway for ExaBGP
 Allows SDN controllers to control BGP via HTTP
 """
 from flask import Flask, request, jsonify
-import subprocess
 import sys
 import threading
 import queue
+
+# Every line written on standard output reaches ExaBGP as a command, and Flask
+# prints a banner when it starts: keep the real standard output for the commands
+# and send everything else to standard error
+EXABGP = sys.stdout
+sys.stdout = sys.stderr
+
 app = Flask(__name__)
 
 # Command queue for ExaBGP
@@ -578,8 +585,8 @@ def get_routes():
 
 def send(command):
     """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
+    EXABGP.write(command + "\n")
+    EXABGP.flush()
     while True:
         line = sys.stdin.readline()
         if not line:  # ExaBGP closed the pipe: it is stopping
@@ -906,8 +913,8 @@ class PathComputationEngine:
 # Example usage
 pce = PathComputationEngine()
 
-# Update with BGP-LS data
-pce.update_topology(bgp_ls_topology)
+# Update with BGP-LS data: the topology dictionary built by the BGP-LS processor above
+pce.update_topology(topology)
 
 # Compute path with constraints
 path = pce.compute_path(
@@ -1064,6 +1071,10 @@ announce_with_service_chain("10.1.0.0/24", "critical")
 
 # Announce standard applications through firewall only
 announce_with_service_chain("10.2.0.0/24", "standard")
+
+# Keep running: ExaBGP restarts a program which exits
+while True:
+    time.sleep(300)
 ```
 
 ---
@@ -1088,12 +1099,14 @@ TENANTS = {
         'rd': '65001:100',
         'rt_export': '65001:100',
         'rt_import': '65001:100',
+        'label': 100,
     },
     'tenant_b': {
         'prefixes': ['172.17.0.0/16'],
         'rd': '65001:200',
         'rt_export': '65001:200',
         'rt_import': '65001:200',
+        'label': 200,
     },
 }
 
@@ -1118,11 +1131,12 @@ def announce_tenant_routes():
         rt_export = config['rt_export']
 
         for prefix in config['prefixes']:
-            # Announce with route-distinguisher and route-target
+            # Announce with route-distinguisher, label and route-target
             send(
                 f"announce route {prefix} "
                 f"next-hop self "
                 f"route-distinguisher {rd} "
+                f"label {config['label']} "
                 f"extended-community [ target:{rt_export} ]"
             )
 
@@ -1243,7 +1257,8 @@ def verify_topology():
 
 ```bash
 # Check routes announced by ExaBGP
-exabgpcli show adj-rib out
+exabgp run rib show out          # ExaBGP 6.0
+exabgp cli show adj-rib out      # ExaBGP 5.x
 
 # Verify routes received by routers
 show ip bgp neighbors 192.168.1.2 routes
@@ -1262,8 +1277,9 @@ show ip bgp neighbors 192.168.1.2 routes
 # Verify BGP-LS enabled on routers
 show bgp link-state link-state summary
 
-# Check ExaBGP receiving BGP-LS
-tail -f /var/log/exabgp.log | grep bgp-ls
+# Check the session with ExaBGP negotiated bgp-ls
+exabgp run peer 192.168.1.1 show extensive          # ExaBGP 6.0
+exabgp cli show neighbor 192.168.1.1 extensive      # ExaBGP 5.x
 ```
 
 ---

@@ -216,7 +216,7 @@ import collections
 from datetime import datetime
 
 # Attack detection state
-traffic_stats = collections.defaultdict(lambda: {'pps': 0, 'bps': 0})
+traffic_stats = collections.defaultdict(lambda: {'syn_pps': 0, 'udp_pps': 0, 'bps': 0})
 blocked_sources = set()
 
 # Thresholds
@@ -654,6 +654,8 @@ send(withdraw)
 
 ## Attack Types and Mitigation
 
+The rules below are spread over several lines, with comments, to be read. ExaBGP reads one command per line, so a program sends each rule as a single line without the comments, for example `announce flow route { match { protocol =icmp; } then { discard; } }`.
+
 ### 1. SYN Flood
 
 **Attack:** TCP SYN packets without completing handshake
@@ -668,7 +670,7 @@ send(withdraw)
 announce flow route {
     match {
         destination 100.10.0.100/32;  # Target server
-        destination-port =80|=443;     # HTTP/HTTPS
+        destination-port [ =80 =443 ]; # HTTP/HTTPS
         protocol =tcp;
         tcp-flags [ syn ];             # SYN flag only
     }
@@ -744,7 +746,7 @@ announce flow route {
 announce flow route {
     match {
         source 10.0.0.0/8;             # Attack network
-        destination-port =80|=443;
+        destination-port [ =80 =443 ];
         protocol =tcp;
     }
     then {
@@ -996,8 +998,9 @@ routing-options {
 # Start ExaBGP
 exabgp /etc/exabgp/ddos-mitigation.conf
 
-# In another terminal, inject test rule
-echo "announce flow route { match { source 10.0.0.1/32; } then { discard; } }" > /tmp/exabgp.cmd
+# In another terminal, inject test rule with the command line tool
+exabgp run "peer * announce flow route { match { source 10.0.0.1/32; } then { discard; } }"   # ExaBGP 6.0
+exabgp cli "announce flow route { match { source 10.0.0.1/32; } then { discard; } }"          # ExaBGP 5.x
 ```
 
 **Verify on router:**
@@ -1135,7 +1138,8 @@ Monitor ExaBGP DDoS mitigation metrics
 """
 import time
 import subprocess
-import requests
+
+# send_alert() is the function from Alerting Integration above
 
 # Metrics
 active_rules = 0
@@ -1339,11 +1343,13 @@ grep ERROR exabgp.log
 **Solutions:**
 
 ```python
-# Always flush stdout, then read the answer
+# Always flush stdout, then read the answer, as send() does:
+# lines up to 'done', or 'error' for a refused rule (after an 'error: <reason>' line)
 sys.stdout.write(rule + "\n")
 sys.stdout.flush()  # Critical!
-answer = sys.stdin.readline().strip()  # 'done', or 'error' for a refused rule
+```
 
+```bash
 # Check process is running
 ps aux | grep ddos_controller
 ```
@@ -1374,10 +1380,11 @@ ps aux | grep ddos_controller
 **Diagnosis:**
 
 ```bash
-# Measure BGP convergence time
-time exabgp announce-rule.py
+# Log when ExaBGP receives each rule, to compare with when the router installs it:
+# with these settings ExaBGP logs every command a program writes
+env exabgp.log.level=DEBUG exabgp.log.processes=true exabgp /etc/exabgp/ddos-mitigation.conf
 
-# Check BGP timers
+# Check BGP timers (on the router)
 show bgp neighbor 192.168.1.2
 ```
 

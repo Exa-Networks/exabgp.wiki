@@ -38,7 +38,7 @@ A **neighbor** is a BGP peer that ExaBGP establishes a session with. Each neighb
 
 ```ini
 neighbor <peer-ip> {
-    # Required parameters
+    # Session parameters
     router-id <id>;
     local-address <ip>;
     local-as <asn>;
@@ -58,7 +58,7 @@ neighbor <peer-ip> {
 
 ### Minimal Configuration
 
-The simplest possible neighbor configuration requires only 4 parameters:
+A simple neighbor configuration gives 4 parameters:
 
 ```ini
 neighbor 192.168.1.1 {
@@ -71,7 +71,7 @@ neighbor 192.168.1.1 {
 
 This creates:
 - An eBGP session (different AS numbers)
-- IPv4 unicast only (default family)
+- Every address family ExaBGP knows (no `family` block)
 - Standard timers (hold-time: 180s)
 - No API integration
 - No static routes
@@ -121,7 +121,9 @@ neighbor 192.168.1.1 {
 
 ## Required Parameters
 
-These four parameters are **mandatory** for every neighbor:
+`local-as` and `peer-as` are **mandatory** for every neighbor. `router-id` defaults to the
+`local-address` when that is an IPv4 address, so it has to be given for an IPv6 session or
+when `local-address` is left out:
 
 ### router-id
 
@@ -208,7 +210,7 @@ neighbor 10.0.0.2 {
     local-address 10.0.0.1;  # Loopback
     local-as 65001;
     peer-as 65001;           # iBGP
-    outgoing-ttl 5;              # Required for non-direct connection
+    outgoing-ttl 5;              # TTL of the packets sent (the kernel default applies without it)
 }
 ```
 
@@ -509,7 +511,7 @@ neighbor 10.0.0.2 {
     peer-as 65001;            # Same AS = iBGP
 
     # iBGP settings
-    outgoing-ttl 5;               # Required for loopback peering
+    outgoing-ttl 5;               # TTL of the packets sent (the kernel default applies without it)
 
     family {
         ipv4 unicast;
@@ -547,7 +549,7 @@ neighbor 10.0.0.3 {
 }
 
 # Need N*(N-1)/2 sessions for N routers
-# 3 routers = 3 sessions per router
+# 3 routers = 3 sessions, 2 per router
 ```
 
 ---
@@ -616,7 +618,7 @@ family {
 }
 ```
 
-**Default:** If `family` block is omitted, only `ipv4 unicast` is enabled.
+**Default:** If `family` block is omitted, every address family ExaBGP knows is enabled (6.0 leaves out `ipv4 rtc`, which has to be listed).
 
 ---
 
@@ -713,7 +715,7 @@ neighbor 192.168.1.1 {
 ```
 
 **Important:**
-- Must configure `receive` in API to get routes for each family
+- A process only receives the routes when the neighbor's `api` block has `receive { parsed; update; }`
 - Peer must support the same families
 - Negotiated during BGP OPEN
 
@@ -732,7 +734,7 @@ md5-password "SecurePassword123";
 **Requirements:**
 - Must be configured identically on both peers
 - Password is case-sensitive
-- No length limit (but keep it reasonable)
+- At most 80 bytes (the kernel's limit for a TCP MD5 key)
 
 **Example:**
 ```ini
@@ -812,7 +814,7 @@ neighbor 192.168.1.1 {
 ```
 
 **Requirements:**
-- **Linux kernel 5.12+** with TCP-AO support compiled in
+- **Linux kernel 6.7+** with TCP-AO support compiled in (TCP-AO is only supported on Linux)
 - Both peers must have matching keyid, algorithm, and password
 - Cannot be used together with MD5 authentication
 
@@ -825,7 +827,7 @@ neighbor 192.168.1.1 {
 | Security | Deprecated | Recommended |
 
 **Troubleshooting:**
-- Check kernel support: `cat /proc/net/tcp_ao` (should exist)
+- Check kernel support: the kernel must be 6.7 or later (`uname -r`) and built with `CONFIG_TCP_AO`
 - Verify matching configuration on both peers
 - Session stuck in "Active" usually means authentication mismatch
 
@@ -890,9 +892,9 @@ Allow eBGP sessions to non-directly connected peers.
 outgoing-ttl 5;
 ```
 
-**Default:** 1 (directly connected)
+**Default:** not set: the operating system's default TTL is used (64 on Linux), or 255 when `incoming-ttl` is set (6.0)
 
-**Valid range:** 1-255
+**Valid range:** 0-255, or `disable`
 
 **When to use:**
 - Loopback-to-loopback eBGP sessions
@@ -1087,7 +1089,7 @@ capability {
 
 **RFC 6793** - Four-Octet AS Number Space
 
-**Automatically enabled** when `local-as` or `peer-as` > 65535.
+**Enabled by default**, and needed when `local-as` or `peer-as` > 65535.
 
 ---
 
@@ -1532,9 +1534,9 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**Error:**
+**Error (6.0):**
 ```
-Configuration error: missing router-id
+/etc/exabgp/exabgp.conf:1:1: incomplete neighbor, missing router-id
 ```
 
 **Correct:**
@@ -1668,7 +1670,9 @@ neighbor 192.168.1.1 {
     local-as 65001;
     peer-as 65000;
 
-    # Missing family declaration - will default to ipv4 unicast only
+    family {
+        ipv4 unicast;  # Only IPv4 unicast is negotiated
+    }
 
     api {
         processes [ receive-routes ];
@@ -1792,7 +1796,7 @@ iptables -A OUTPUT -p tcp --sport 179 -j ACCEPT
 
 5. **Check ExaBGP logs:**
 ```bash
-exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
+exabgp_log_level=DEBUG exabgp /etc/exabgp/exabgp.conf
 ```
 
 ---
@@ -1891,13 +1895,15 @@ neighbor 192.168.1.1 {
 ```
 
 2. **API command format:**
-```bash
-# Text API
-echo "announce route 10.0.0.0/24 next-hop self" > /run/exabgp.in
 
-# JSON API
-echo '{"exabgp":"4.0","type":"update","neighbor":{"ip":"192.168.1.1","update":{"announce":{"ipv4 unicast":{"10.0.0.0/24":{"next-hop":"self"}}}}}}' > /run/exabgp.in
+Commands are text, one per line, whatever the encoder. Send one by hand to the running
+ExaBGP with the CLI, and read its answer:
+```bash
+exabgp run "peer * announce route 10.0.0.0/24 next-hop self"
 ```
+See [ExaBGP CLI](ExaBGP-CLI) for the CLI, and
+[How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp) for the
+commands a program writes.
 
 3. **Session family supports route type:**
 ```ini

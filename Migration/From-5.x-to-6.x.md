@@ -10,7 +10,7 @@
 > - ❌ Python 3.7-3.11 dropped (Python 3.12+ required)
 > - ❌ `role { otc disable; }` and the per-route `otc none` removed. A configuration using
 >   either **will not load**
-> - ⚠️ BGP-LS JSON API field changes (ip, sr-adj, remote-router-id)
+> - ⚠️ BGP-LS JSON API field changes (ip-reachability-tlv, sr-adj, remote-te-router-id)
 > - ⚠️ Several changes to the bytes ExaBGP puts on the wire, against an unchanged peer
 > - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
 > - ⚠️ Several NOTIFICATIONs ExaBGP sends change code, subcode or Data field
@@ -77,7 +77,7 @@
 - [Migration Tool](#migration-tool)
   - [Configuration Migration](#configuration-migration)
   - [API Command Migration](#api-command-migration)
-  - [Bridge Mode (--exec)](#bridge-mode-exec)
+  - [Bridge Mode (--exec)](#bridge-mode---exec)
 - [Migration Steps](#migration-steps)
 - [Testing Your Migration](#testing-your-migration)
 - [Rollback Plan](#rollback-plan)
@@ -130,9 +130,9 @@ because RFC 9234 forbids it, and it is not coming back.
 | Area | Change | Impact |
 |------|--------|--------|
 | **Python** | 3.12+ required (3.7-3.11 dropped) | 🔴 **CRITICAL** - System upgrade needed |
-| **BGP-LS JSON** | `ip` → `prefix` (CIDR notation) | 🔴 **HIGH** - Parser updates required |
+| **BGP-LS JSON** | `ip-reachability-tlv` gains the prefix length (CIDR notation) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `sr-adj` → `sr-adjs` (array) | 🔴 **HIGH** - Parser updates required |
-| **BGP-LS JSON** | `remote-router-id` → `remote-router-ids` (array) | 🔴 **HIGH** - Parser updates required |
+| **BGP-LS JSON** | `remote-te-router-id` → `remote-router-ids` (array) | 🔴 **HIGH** - Parser updates required |
 | **Configuration** | `role { otc disable; }` and `otc none` removed | 🔴 **CRITICAL** - Configuration will not load |
 | **Wire format** | MP_REACH first, announce and withdraw split, one Capabilities parameter, four NOTIFICATION subcodes corrected | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
 | **Security** | `incoming-ttl` installs the IPv4 inbound check for the first time | 🟡 **MEDIUM** - A peer further away than your minimum allows will now fail |
@@ -221,24 +221,21 @@ python3.12 --version
 **ExaBGP 5.x (Old)**:
 ```json
 {
-  "bgp-ls": {
-    "ip": "10.134.2.88"
-  }
+  "ip-reachability-tlv": "10.134.2.88",
+  "ip-reach-prefix": "10.134.2.88/30"
 }
 ```
 
 **ExaBGP 6.0.0 (New)**:
 ```json
 {
-  "bgp-ls": {
-    "prefix": "10.134.2.88/30"
-  }
+  "ip-reachability-tlv": "10.134.2.88/30",
+  "ip-reach-prefix": "10.134.2.88/30"
 }
 ```
 
 **Changes**:
-- Key renamed from `ip` to `prefix`
-- Now includes prefix length in CIDR notation
+- `ip-reachability-tlv` now includes the prefix length in CIDR notation
 
 #### 2. Adjacency SID
 
@@ -275,8 +272,8 @@ python3.12 --version
 ```json
 {
   "bgp-ls": {
-    "remote-router-id": "192.0.2.1",
-    "remote-router-id": "2001:db8::1"
+    "remote-te-router-id": "192.0.2.1",
+    "remote-te-router-id": "2001:db8::1"
   }
 }
 ```
@@ -291,7 +288,7 @@ python3.12 --version
 ```
 
 **Changes**:
-- Key renamed from `remote-router-id` to `remote-router-ids`
+- Key renamed from `remote-te-router-id` to `remote-router-ids`
 - IPv4 and IPv6 router IDs merged into single array
 - Valid JSON (no duplicate keys)
 
@@ -301,12 +298,12 @@ Update your BGP-LS JSON parsers:
 
 ```python
 # Old 5.x parser
-ip_prefix = data['bgp-ls']['ip']
+ip_prefix = data['ip-reachability-tlv']  # address only
 adj_sid = data['bgp-ls']['sr-adj']  # Only gets last duplicate
-router_id = data['bgp-ls']['remote-router-id']  # Only gets last duplicate
+router_id = data['bgp-ls']['remote-te-router-id']  # Only gets last duplicate
 
 # New 6.0.0 parser
-ip_prefix = data['bgp-ls']['prefix']  # Now includes /length
+ip_prefix = data['ip-reachability-tlv']  # Now includes /length
 adj_sids = data['bgp-ls']['sr-adjs']  # Array of all SIDs
 for sid in adj_sids:
     print(f"SID: {sid['sid']}, Flags: {sid['flags']}")
@@ -1056,11 +1053,11 @@ exabgp shell completion bash > ~/.local/share/bash-completion/completions/exabgp
 
 ### Enhanced Interactive CLI
 
-The `exabgpcli` tool has been significantly improved:
+The interactive CLI, `exabgp cli`, has been significantly improved:
 
 ```bash
 # Start CLI
-exabgpcli
+exabgp cli
 
 # Features:
 # - Intelligent tab completion for commands and neighbors
@@ -1319,9 +1316,9 @@ If you're using BGP-LS with JSON encoder, update your parsers for the new field 
 
 ```python
 # Update field names
-# ip -> prefix
+# ip-reachability-tlv: now with the prefix length
 # sr-adj -> sr-adjs
-# remote-router-id -> remote-router-ids
+# remote-te-router-id -> remote-router-ids
 ```
 
 ### Step 5: Install ExaBGP 6.0.0
@@ -1354,7 +1351,7 @@ exabgp /etc/exabgp/exabgp.conf
 tail -f /var/log/exabgp.log
 
 # Verify BGP sessions establish
-exabgpcli peer show
+exabgp run peer show
 ```
 
 ### Step 8: Test Under Load
@@ -1413,7 +1410,7 @@ Only after thorough testing:
 - [ ] BGP sessions establish successfully
 - [ ] Routes announced correctly
 - [ ] Health checks work (if using healthcheck module)
-- [ ] CLI commands work (`exabgpcli`)
+- [ ] CLI commands work (`exabgp cli`, `exabgp run`)
 - [ ] Monitoring/alerting still works, including anything matching NOTIFICATION codes or text
 
 ---
@@ -1435,8 +1432,8 @@ pip install exabgp==5.0.13
 # 4. Restart ExaBGP
 systemctl start exabgp
 
-# 5. Verify sessions
-exabgpcli show neighbor summary
+# 5. Verify sessions (5.x CLI)
+exabgp cli show neighbor summary
 ```
 
 **Important**: Keep your 5.x configuration backed up until 6.0.0 is validated in production.
@@ -1498,7 +1495,7 @@ for sid in adj_sids:
 
 **Symptom**:
 ```python
-KeyError: 'remote-router-id'
+KeyError: 'remote-te-router-id'
 ```
 
 **Cause**: Field renamed to `remote-router-ids` (array)
@@ -1555,9 +1552,9 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 
 - **[Breaking Changes Reference](Breaking-Changes)** - Complete breaking changes list
 - **[Migration Guide](Migration-Guide)** - Main migration entry page
-- **[Installation Guide](../Getting-Started/Installation-Guide)** - Installing 6.0.0
-- **[API Overview](../API/API-Overview)** - API changes and new features
-- **[ExaBGP CLI](../Tools/ExaBGP-CLI)** - Enhanced CLI documentation
+- **[Installation Guide](Installation-Guide)** - Installing 6.0.0
+- **[API Overview](API-Overview)** - API changes and new features
+- **[ExaBGP CLI](ExaBGP-CLI)** - Enhanced CLI documentation
 
 ---
 

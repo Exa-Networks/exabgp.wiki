@@ -39,7 +39,7 @@ ExaBGP has evolved through several major versions, each introducing important ch
 
 **Breaking Changes**:
 - ❌ **Python 3.12+ required** (3.7-3.11 dropped)
-- ⚠️ **BGP-LS JSON changes** (`ip`→`prefix`, `sr-adj`→`sr-adjs`, `remote-router-id`→`remote-router-ids`)
+- ⚠️ **BGP-LS JSON changes** (`ip-reachability-tlv` gives the prefix length, `sr-adj`→`sr-adjs`, `remote-te-router-id`→`remote-router-ids`)
 - ⚠️ **OPEN capabilities in the JSON API** keyed by name, with `code` inside; the `data` of a received NOTIFICATION is hex
 - ⚠️ **EBGP routes checked**: the AS_PATH must start with the neighbour's AS (`enforce-first-as false;` for a route server)
 - ⚠️ **Label stacks** sent whole only with the Multiple Labels Capability
@@ -64,7 +64,7 @@ exabgp migrate conf -f 4 -t main --wrap-api old-config.conf | exabgp server -
 
 **Resources**:
 - **[5.x → 6.0.0 Migration Guide](From-5.x-to-6.x)** - Step-by-step upgrade guide
-- **[Bridge Mode Documentation](From-5.x-to-6.x#bridge-mode-exec)** - Run legacy scripts unchanged
+- **[Bridge Mode Documentation](From-5.x-to-6.x#bridge-mode---exec)** - Run legacy scripts unchanged
 
 ---
 
@@ -74,16 +74,15 @@ exabgp migrate conf -f 4 -t main --wrap-api old-config.conf | exabgp server -
 
 **Breaking Changes**:
 - ❌ **Python 3.8+ required** (Python 2 removed)
-- ⚠️ **AS-PATH JSON format changed** (array → string)
+- ⚠️ **AS-PATH JSON format changed** (array → object of segments)
 - ⚠️ **BGP-LS JSON field names changed**
-- ⚠️ **Configuration syntax** (`route refresh`→`route-refresh`, etc.)
+- ⚠️ **Configuration syntax** changes, listed in the guide below
 - ⚠️ **Prefix-SID Type-2/4 removed**
 
 **New Features**:
 - ✅ **SRv6** support
 - ✅ **BGP-MUP** support
 - ✅ **ACK runtime control** commands
-- ✅ **Neighbor wildcards** (`neighbor *`)
 
 **Resources**:
 - **[4.x → 5.x Migration Guide](From-4.x-to-5.x)** - Step-by-step upgrade guide
@@ -133,7 +132,7 @@ This document is useful for:
 
 | Feature | 3.x | 4.x | 5.x | 6.0.0 |
 |---------|-----|-----|-----|-------|
-| Python version | 2.7/3.6+ | 2.7/3.6+ | 3.8+ | **3.12+** |
+| Python version | 2.7 | 2.7/3.6+ | 3.8+ | **3.12+** |
 | ACK responses | ❌ No | ✅ Yes | ✅ Yes | ✅ Yes |
 | ACK runtime control | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
 | JSON encoder | Basic | Full | Full | Full |
@@ -181,10 +180,10 @@ daemon status
 
 ### Migration Resources
 
-- **[Quick Start Guide](Quick-Start)** - Get started with ExaBGP 4.x
+- **[Quick Start Guide](Quick-Start)** - Get started with ExaBGP 6.0
 - **[First BGP Session](First-BGP-Session)** - Version differences explained
 - **[API Overview](API-Overview)** - API architecture and ACK feature
-- **[Common Pitfalls](Common-Pitfalls)** - 25+ common mistakes and solutions
+- **[Common Pitfalls](Common-Pitfalls)** - 24 common mistakes and solutions
 
 ### Community Support
 

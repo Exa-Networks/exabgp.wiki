@@ -1,6 +1,6 @@
 # Data Center Fabrics with EVPN
 
-ExaBGP enables EVPN-based data center fabrics for VXLAN control plane, multi-tenancy, and leaf-spine architectures.
+ExaBGP takes part in EVPN-based data center fabrics, with their VXLAN control plane, multi-tenancy, and leaf-spine architectures, by receiving the EVPN routes of the fabric and by announcing host routes from the compute hosts.
 
 ## Table of Contents
 
@@ -37,14 +37,13 @@ EVPN (Ethernet VPN, RFC 7432) provides:
 
 ### ExaBGP Role
 
-ExaBGP acts as an EVPN control plane:
+ExaBGP decodes the EVPN routes it receives, and passes them to its API programs as JSON. It has no command and no configuration statement to announce an EVPN route, in 5.x or in 6.0, so the MAC/IP, Inclusive Multicast and IP Prefix routes of the fabric come from the leaf switches. Within the fabric ExaBGP is used for:
 
-1. **Route advertisement**: Advertise MAC/IP bindings via BGP EVPN
-2. **Route learning**: Receive EVPN routes from fabric switches
-3. **Integration**: Connect SDN controllers, orchestrators, or monitoring systems
-4. **Automation**: Dynamic endpoint provisioning via API
+1. **Route learning**: Receive EVPN routes from fabric switches
+2. **Integration**: Feed SDN controllers, orchestrators, or monitoring systems with them
+3. **Host routes**: Announce container/VM addresses from the compute hosts as IPv4 or IPv6 unicast routes
 
-**Important**: ExaBGP does NOT manipulate forwarding tables. It exchanges EVPN routes via BGP. Your application must program VXLAN tunnels and forwarding rules (e.g., via Linux kernel, OVS, hardware ASICs).
+**Important**: ExaBGP does NOT manipulate forwarding tables. It exchanges routes via BGP. Your application must program VXLAN tunnels and forwarding rules (e.g., via Linux kernel, OVS, hardware ASICs).
 
 ## Architecture
 
@@ -74,24 +73,14 @@ ExaBGP can integrate in multiple ways:
 #### Pattern 1: ExaBGP on Compute Hosts
 
 ```
-[Leaf Switch] <--EVPN--> [Compute Host with ExaBGP]
-                              |
-                         [Containers/VMs]
+[Leaf Switch] <--IPv4/IPv6 unicast--> [Compute Host with ExaBGP]
+                                            |
+                                     [Containers/VMs]
 ```
 
-**Use case**: Advertise container/VM endpoints directly from hosts
+**Use case**: Advertise container/VM addresses directly from hosts, as host routes the leaf carries into the fabric
 
-#### Pattern 2: ExaBGP as Controller
-
-```
-[Controller with ExaBGP] <--EVPN--> [Leaf Switches]
-        |
-    [Orchestrator]
-```
-
-**Use case**: Centralized EVPN route injection for automation
-
-#### Pattern 3: ExaBGP for Monitoring
+#### Pattern 2: ExaBGP for Monitoring
 
 ```
 [Monitor with ExaBGP] <--EVPN--> [Fabric]
@@ -105,11 +94,11 @@ ExaBGP can integrate in multiple ways:
 
 ### Basic EVPN Neighbor
 
-**Configuration** (`/etc/exabgp/evpn-leaf.conf`):
+**Configuration** (`/etc/exabgp/evpn-monitor.conf`), which passes the EVPN routes ExaBGP receives to a program:
 
 ```ini
-process evpn-controller {
-    run python3 /etc/exabgp/evpn-announce.py;
+process evpn-monitor {
+    run python3 /etc/exabgp/evpn-monitor.py;
     encoder json;
 }
 
@@ -124,7 +113,11 @@ neighbor 10.0.0.1 {
     }
 
     api {
-        processes [ evpn-controller ];
+        processes [ evpn-monitor ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 
@@ -139,7 +132,11 @@ neighbor 10.0.0.2 {
     }
 
     api {
-        processes [ evpn-controller ];
+        processes [ evpn-monitor ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
@@ -159,206 +156,72 @@ neighbor 10.0.0.100 {
         l2vpn evpn;
     }
 
-    # Enable route reflection
-    capability {
-        route-refresh;
-    }
-
     api {
-        processes [ evpn-controller ];
+        processes [ evpn-monitor ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 ```
 
 ## Multi-Tenancy
 
-### EVPN Type 2: MAC/IP Advertisement
+### Reading EVPN Routes per Tenant
 
-Advertise endpoint with VNI for tenant isolation:
-
-The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
-
-**API Program** (`/etc/exabgp/evpn-announce.py`):
-
-```python
-#!/usr/bin/env python3
-import sys
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            return False
-
-def announce_mac_ip(mac, ip, vni, rd, rt):
-    """
-    Announce EVPN Type 2 route (MAC/IP Advertisement)
-
-    mac: MAC address (e.g., "00:11:22:33:44:55")
-    ip: IP address (e.g., "192.168.1.10")
-    vni: VXLAN Network Identifier (e.g., 10000)
-    rd: Route Distinguisher (e.g., "10.0.1.1:1")
-    rt: Route Target (e.g., "65000:10000")
-    """
-    send(f"announce route-distinguisher {rd} "
-         f"mac {mac} ip {ip} "
-         f"label {vni} "
-         f"route-target {rt}")
-
-# Example: Announce VM endpoint
-announce_mac_ip(
-    mac="00:11:22:33:44:55",
-    ip="192.168.1.10",
-    vni=10000,
-    rd="10.0.1.1:1",
-    rt="65000:10000"
-)
-
-# Keep running
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-```
-
-### EVPN Type 3: Inclusive Multicast Route
-
-Advertise VTEP for BUM (Broadcast, Unknown Unicast, Multicast) traffic:
-
-```python
-#!/usr/bin/env python3
-import sys
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            return False
-
-def announce_imet(vtep_ip, vni, rd, rt):
-    """
-    Announce EVPN Type 3 route (Inclusive Multicast Ethernet Tag)
-
-    vtep_ip: VTEP IP address (e.g., "10.0.1.1")
-    vni: VXLAN Network Identifier
-    rd: Route Distinguisher
-    rt: Route Target
-    """
-    # EVPN Type 3 via text API
-    send(f"announce route-distinguisher {rd} "
-         f"multicast {vtep_ip} "
-         f"label {vni} "
-         f"route-target {rt}")
-
-# Example: Announce VTEP for VNI 10000
-announce_imet(
-    vtep_ip="10.0.1.1",
-    vni=10000,
-    rd="10.0.1.1:1",
-    rt="65000:10000"
-)
-
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-```
-
-### Multiple Tenants
-
-Isolate tenants using different VNIs and Route Targets:
-
-```python
-#!/usr/bin/env python3
-import sys
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            return False
-
-# Tenant configuration
-TENANTS = {
-    'tenant-a': {
-        'vni': 10000,
-        'rt': '65000:10000',
-        'subnets': ['192.168.10.0/24']
-    },
-    'tenant-b': {
-        'vni': 20000,
-        'rt': '65000:20000',
-        'subnets': ['192.168.20.0/24']
-    },
-    'tenant-c': {
-        'vni': 30000,
-        'rt': '65000:30000',
-        'subnets': ['192.168.30.0/24']
-    }
-}
-
-VTEP_IP = "10.0.1.1"
-RD_BASE = "10.0.1.1"
-
-def announce_tenant_vtep(tenant_id):
-    """Announce VTEP for tenant's VNI"""
-    config = TENANTS.get(tenant_id)
-    if not config:
-        return
-
-    vni = config['vni']
-    rt = config['rt']
-    rd = f"{RD_BASE}:{vni}"
-
-    send(f"announce route-distinguisher {rd} "
-         f"multicast {VTEP_IP} "
-         f"label {vni} "
-         f"route-target {rt}")
-
-# Announce all tenants
-for tenant_id in TENANTS:
-    announce_tenant_vtep(tenant_id)
-
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-```
-
-## Integration Patterns
-
-### Container Network Integration
-
-Integrate with Docker/Kubernetes networking:
+Tenants are separated by their VNI, carried in the routes as the Ethernet Tag, and by their Route Targets. This program, `/etc/exabgp/evpn-monitor.py`, keeps the MAC/IP advertisements (type 2) it receives, per Ethernet Tag, with the VTEP which announced each one, which is the next hop of the route. A MAC address announced by two VTEPs at once is reported, as it is a sign of a duplicate address or of a VM moving back and forth. The program only reads, so it has no answers to wait for: anything which is not JSON is skipped.
 
 ```python
 #!/usr/bin/env python3
 import sys
 import json
+
+# (ethernet tag, mac) -> {vtep: ip}
+MACS = {}
+
+
+def on_update(update):
+    # announce: family -> next hop (the VTEP) -> list of routes
+    for vtep, routes in update.get('announce', {}).get('l2vpn evpn', {}).items():
+        for route in routes:
+            if route.get('code') != 2:  # MAC/IP advertisement
+                continue
+            key = (route.get('ethernet-tag'), route['mac'])
+            MACS.setdefault(key, {})[vtep] = route.get('ip')
+            if len(MACS[key]) > 1:
+                sys.stderr.write(f"MAC {route['mac']} tag {key[0]} at {sorted(MACS[key])}\n")
+    # withdraw: family -> list of routes, without next hop
+    for route in update.get('withdraw', {}).get('l2vpn evpn', []):
+        if route.get('code') == 2:
+            MACS.pop((route.get('ethernet-tag'), route['mac']), None)
+
+
+for line in sys.stdin:
+    try:
+        data = json.loads(line)
+    except ValueError:
+        continue  # not JSON: the answer to a command
+    if data.get('type') != 'update':
+        continue
+    update = data['neighbor']['message'].get('update')
+    if update:
+        on_update(update)
+```
+
+A withdrawal does not say which VTEP withdrew the route, so this program forgets the MAC address for every VTEP; a program which needs more precision can key its table by route distinguisher as well, which each VTEP sets to its own.
+
+## Integration Patterns
+
+### Container Network Integration
+
+Integrate with Docker networking: each compute host announces the addresses of its own containers as /32 routes, with its own address as next hop, and withdraws them when the containers go away. The program reads the local container list every ten seconds, so a container moved to another host is withdrawn by the old host and announced by the new one. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
+```python
+#!/usr/bin/env python3
+import sys
+import json
+import time
 import subprocess
 
 def send(command):
@@ -375,197 +238,61 @@ def send(command):
         if answer == 'error':
             return False
 
-VTEP_IP = "10.0.1.1"
-VNI = 10000
-RD = "10.0.1.1:1"
-RT = "65000:10000"
+HOST_IP = "10.0.1.1"  # this compute host, the next hop of its containers
 
-def get_container_endpoints():
-    """Get container network endpoints from Docker"""
+
+def get_container_addresses():
+    """IPv4 addresses of the containers on the Docker bridge, or None"""
     try:
         result = subprocess.run(
             ['docker', 'network', 'inspect', 'bridge'],
             capture_output=True, text=True
         )
         network_info = json.loads(result.stdout)
+    except (OSError, ValueError):
+        return None  # keep the current routes until Docker answers
 
-        containers = network_info[0].get('Containers', {})
-        endpoints = []
+    containers = network_info[0].get('Containers', {})
+    return {
+        info['IPv4Address'].split('/')[0]
+        for info in containers.values()
+        if info.get('IPv4Address')
+    }
 
-        for container_id, info in containers.items():
-            endpoints.append({
-                'mac': info.get('MacAddress'),
-                'ip': info.get('IPv4Address', '').split('/')[0]
-            })
 
-        return endpoints
-    except:
-        return []
-
-def announce_endpoint(mac, ip):
-    """Announce container endpoint via EVPN"""
-    send(f"announce route-distinguisher {RD} "
-         f"mac {mac} ip {ip} "
-         f"label {VNI} "
-         f"route-target {RT}")
-
-# Announce all container endpoints
-endpoints = get_container_endpoints()
-for ep in endpoints:
-    if ep['mac'] and ep['ip']:
-        announce_endpoint(ep['mac'], ep['ip'])
+announced = set()
 
 while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
+    addresses = get_container_addresses()
+    if addresses is not None:
+        for ip in sorted(addresses - announced):
+            if send(f"announce route {ip}/32 next-hop {HOST_IP}"):
+                announced.add(ip)
+        for ip in sorted(announced - addresses):
+            if send(f"withdraw route {ip}/32 next-hop {HOST_IP}"):
+                announced.discard(ip)
+    time.sleep(10)
 ```
 
-### OpenStack Integration
-
-Integrate with OpenStack Neutron:
-
-```python
-#!/usr/bin/env python3
-import sys
-import time
-from neutronclient.v2_0 import client as neutron_client
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            return False
-
-# OpenStack credentials
-OS_AUTH_URL = "http://controller:5000/v3"
-OS_USERNAME = "admin"
-OS_PASSWORD = "secret"
-OS_PROJECT_NAME = "admin"
-
-VTEP_IP = "10.0.1.1"
-
-def get_neutron_client():
-    """Create Neutron client"""
-    return neutron_client.Client(
-        username=OS_USERNAME,
-        password=OS_PASSWORD,
-        project_name=OS_PROJECT_NAME,
-        auth_url=OS_AUTH_URL
-    )
-
-def announce_neutron_ports():
-    """Announce all Neutron ports via EVPN"""
-    neutron = get_neutron_client()
-    ports = neutron.list_ports()['ports']
-
-    for port in ports:
-        mac = port['mac_address']
-        fixed_ips = port.get('fixed_ips', [])
-
-        for ip_info in fixed_ips:
-            ip = ip_info.get('ip_address')
-            network_id = port['network_id']
-
-            # Derive VNI from network ID (simplified)
-            vni = int(network_id[:8], 16) % 16777215
-            rd = f"{VTEP_IP}:{vni}"
-            rt = f"65000:{vni}"
-
-            send(f"announce route-distinguisher {rd} "
-                 f"mac {mac} ip {ip} "
-                 f"label {vni} "
-                 f"route-target {rt}")
-
-# Initial announcement
-announce_neutron_ports()
-
-# Periodic refresh
-while True:
-    time.sleep(300)  # Re-announce every 5 minutes
-    announce_neutron_ports()
-```
-
-### VM Migration Handling
-
-Handle VM migration by updating EVPN routes:
-
-```python
-#!/usr/bin/env python3
-import sys
-import json
-
-def handle_vm_migration(mac, old_ip, new_ip, vni):
-    """Handle VM migration between hosts"""
-    rd = f"10.0.1.1:{vni}"
-    rt = f"65000:{vni}"
-
-    # Withdraw old endpoint
-    if old_ip:
-        print(f"withdraw route-distinguisher {rd} "
-              f"mac {mac} ip {old_ip}", flush=True)
-
-    # Announce new endpoint
-    print(f"announce route-distinguisher {rd} "
-          f"mac {mac} ip {new_ip} "
-          f"label {vni} "
-          f"route-target {rt}", flush=True)
-
-# Listen for migration events (from orchestrator, message queue, etc.)
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-
-    # ExaBGP's answers to the commands above arrive on the same input
-    if line in ('done', 'error') or line.startswith('error:'):
-        if line == 'error':
-            sys.stderr.write("ExaBGP refused a command\n")
-        continue
-
-    try:
-        event = json.loads(line)
-        if event.get('type') == 'vm-migrate':
-            handle_vm_migration(
-                mac=event['mac'],
-                old_ip=event.get('old_ip'),
-                new_ip=event['new_ip'],
-                vni=event['vni']
-            )
-    except:
-        pass
-```
+The neighbour, the leaf switch, needs `ipv4 unicast` in its `family` block for these routes.
 
 ## Troubleshooting
 
 ### Issue: EVPN Routes Not Received
 
-**Problem**: Leaf switches don't receive EVPN routes from ExaBGP
+**Problem**: ExaBGP's program receives no EVPN routes from the leaf switches
 
 **Debugging**:
 ```bash
-# Check BGP session
-exabgpcli show neighbor summary
-
-# Check EVPN capability negotiation
-exabgpcli show neighbor 10.0.0.1 capabilities
-
-# Verify routes announced
-exabgpcli show neighbor 10.0.0.1 advertised-routes
+# Check the BGP session, and that l2vpn evpn was negotiated
+exabgp run peer 10.0.0.1 show extensive          # ExaBGP 6.0
+exabgp cli show neighbor 10.0.0.1 extensive      # ExaBGP 5.x
 ```
 
 **Solution**:
 - Ensure `family { l2vpn evpn; }` configured
-- Verify peer supports EVPN
-- Check route-target configuration
+- Verify peer supports EVPN and sends its EVPN routes to ExaBGP
+- Check the `api` block names the program and has `receive { parsed; update; }`
 
 ### Issue: MAC Learning Problems
 
@@ -625,18 +352,15 @@ evpn_vteps = Gauge('evpn_vteps_total', 'Total VTEPs')
 
 start_http_server(9100)
 
-# Parse ExaBGP updates
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-
+# Parse ExaBGP updates, until ExaBGP closes the pipe
+for line in sys.stdin:
     try:
         data = json.loads(line)
-        # Update metrics based on BGP updates
-        # ... parsing logic ...
-    except:
-        pass
+    except ValueError:
+        continue  # not JSON: the answer to a command
+    # Update metrics based on BGP updates (data['neighbor']['message']['update'],
+    # read as in the evpn-monitor.py program above)
+    # ... parsing logic ...
 ```
 
 ### Scaling Considerations
@@ -652,7 +376,7 @@ For large deployments:
 
 ### Address Families
 - [EVPN Overview](EVPN-Overview) - Detailed EVPN documentation
-- [Address Families Overview](../Address-Families/Address-Families-Overview)
+- [Address Families Overview](Address-Families-Overview)
 
 ### Related Use Cases
 - [Data Center Interconnect](Use-Cases-Data-Center-Interconnect) - DCI with EVPN
@@ -660,13 +384,13 @@ For large deployments:
 - [SDN Integration](SDN-Integration) - SDN controller integration
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### API
-- [API Overview](../API/API-Overview)
-- [JSON API Reference](../API/JSON-API-Reference)
-- [Writing API Programs](../API/Writing-API-Programs)
+- [API Overview](API-Overview)
+- [JSON API Reference](JSON-API-Reference)
+- [Writing API Programs](Writing-API-Programs)
 
 ---
 

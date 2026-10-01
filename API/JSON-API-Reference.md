@@ -61,7 +61,8 @@ while True:
         break
 
     message = json.loads(line)
-    print(f"Message type: {message['type']}")
+    # STDOUT carries commands to ExaBGP, so anything else goes to STDERR
+    print(f"Message type: {message['type']}", file=sys.stderr)
 ```
 
 **Format:**
@@ -367,7 +368,8 @@ capability code inside as `code`; an OPEN ExaBGP sends is reported the same way.
 
 Every example below was taken from a message this repository records and tests, and the
 file it came from is named under each one. To regenerate any of them, read the `json:`
-line of that capture, or decode its `raw:` line with `./sbin/exabgp decode`.
+line of that capture, or decode its `raw:` line with `./sbin/exabgp decode`. The captures
+say `"direction": "in"`; the examples show `"receive"`, which is what a program receives.
 
 The shape is the same for every family:
 
@@ -399,7 +401,7 @@ because one UPDATE carries one attribute set for every NLRI in it.
       "peer": 1
     },
     "router-id": "1.2.3.4",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
@@ -444,7 +446,7 @@ directly. RFC 4760 section 3 also means there is nothing to say about attributes
       "peer": 1
     },
     "router-id": "1.2.3.4",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "withdraw": {
@@ -482,7 +484,7 @@ Identical in shape to IPv4. The family key is `ipv6 unicast`, with a space.
       "peer": 65512
     },
     "router-id": "10.0.0.139",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
@@ -528,7 +530,7 @@ out of a flow advertisement, so the next hop key is `no-nexthop`.
       "peer": 1
     },
     "router-id": "1.2.3.4",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
@@ -584,7 +586,7 @@ A VPN NLRI adds `rd` and `label` to the route object.
       "peer": 1
     },
     "router-id": "1.2.3.4",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
@@ -651,7 +653,7 @@ RFC 8277. The route object carries its `label` stack.
       "peer": 65000
     },
     "router-id": "198.51.100.200",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
@@ -704,7 +706,7 @@ RFC 4761. The endpoint fields sit in the route object beside the route distingui
       "peer": 1
     },
     "router-id": "1.2.3.4",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
@@ -789,7 +791,7 @@ fields plus `code`, `name` and the `raw` wire bytes.
       "peer": 65000
     },
     "router-id": "32.32.32.32",
-    "direction": "in",
+    "direction": "receive",
     "message": {
       "update": {
         "attribute": {
@@ -1040,23 +1042,25 @@ def handle_update(msg):
 
     update = msg['neighbor']['message']['update']
 
-    # Announced routes
+    # The attributes are shared by every route of the message
+    med = update.get('attribute', {}).get('med', 0)
+
+    # Announced routes: next hop -> list of routes
     if 'announce' in update:
         if 'ipv4 unicast' in update['announce']:
-            routes = update['announce']['ipv4 unicast']
-            for prefix, attrs_list in routes.items():
-                for attrs in attrs_list:
-                    nexthop = attrs.get('next-hop', 'unknown')
-                    med = attrs.get('med', 0)
-                    print(f"[ANNOUNCE] {prefix} via {nexthop} (MED {med})",
+            next_hops = update['announce']['ipv4 unicast']
+            for nexthop, routes in next_hops.items():
+                for route in routes:
+                    if 'nlri' not in route:
+                        continue  # an End-of-RIB marker
+                    print(f"[ANNOUNCE] {route['nlri']} via {nexthop} (MED {med})",
                           file=sys.stderr)
 
-    # Withdrawn routes
+    # Withdrawn routes: list of routes
     if 'withdraw' in update:
         if 'ipv4 unicast' in update['withdraw']:
-            routes = update['withdraw']['ipv4 unicast']
-            for prefix in routes.keys():
-                print(f"[WITHDRAW] {prefix}", file=sys.stderr)
+            for route in update['withdraw']['ipv4 unicast']:
+                print(f"[WITHDRAW] {route['nlri']}", file=sys.stderr)
 ```
 
 ---
@@ -1071,29 +1075,28 @@ def handle_flowspec(msg):
 
     update = msg['neighbor']['message']['update']
 
+    # The action is an extended community, shared by every rule of the message
+    action = 'unknown'
+    for comm in update.get('attribute', {}).get('extended-community', []):
+        text = comm['string']  # for example "rate-limit:1000" ("rate-limit:0" discards) or "redirect:65001:100"
+        if text.startswith(('rate-limit', 'redirect')):
+            action = text
+
     if 'announce' in update:
         if 'ipv4 flow' in update['announce']:
-            flows = update['announce']['ipv4 flow']
+            # a flow route has no next hop, its key is "no-nexthop"
+            for rules in update['announce']['ipv4 flow'].values():
+                for flow in rules:
+                    if 'string' not in flow:
+                        continue  # an End-of-RIB marker
+                    # Parse match conditions, each a list
+                    dest = flow.get('destination-ipv4', ['any'])[0]
+                    src = flow.get('source-ipv4', ['any'])[0]
+                    port = flow.get('destination-port', ['any'])[0]
+                    proto = flow.get('protocol', ['any'])[0]
 
-            for flow, attrs in flows.items():
-                # Parse match conditions
-                dest = flow.get('destination-prefix', 'any')
-                src = flow.get('source-prefix', 'any')
-                port = flow.get('destination-port', ['any'])[0]
-                proto = flow.get('protocol', ['any'])[0]
-
-                # Parse action
-                ext_comm = attrs['attributes'].get('extended-community', [])
-                action = 'unknown'
-                for comm in ext_comm:
-                    if comm.startswith('traffic-rate'):
-                        rate = comm.split(':')[2]
-                        action = f"rate-limit {rate} bytes/sec" if rate != '0' else 'discard'
-                    elif comm.startswith('redirect'):
-                        action = f"redirect {comm}"
-
-                print(f"[FLOWSPEC] {src} -> {dest}:{port} proto:{proto} action:{action}",
-                      file=sys.stderr)
+                    print(f"[FLOWSPEC] {src} -> {dest}:{port} proto:{proto} action:{action}",
+                          file=sys.stderr)
 ```
 
 ---
@@ -1121,30 +1124,38 @@ def handle_state(msg):
 ### Track Announced Routes
 
 ```python
+import json
+import sys
+
+
 class RouteTracker:
     def __init__(self):
-        self.routes = {}  # prefix -> attributes
+        self.routes = {}  # prefix -> (next hop, attributes)
 
     def update(self, msg):
         if 'update' not in msg['neighbor']['message']:
             return
 
         update = msg['neighbor']['message']['update']
+        attributes = update.get('attribute', {})
 
-        # Add/update announced routes
+        # Add/update announced routes: next hop -> list of routes
         if 'announce' in update:
             if 'ipv4 unicast' in update['announce']:
-                routes = update['announce']['ipv4 unicast']
-                for prefix, attrs_list in routes.items():
-                    self.routes[prefix] = attrs_list[0]
-                    print(f"[TRACKER] Added {prefix}, total routes: {len(self.routes)}",
-                          file=sys.stderr)
+                for nexthop, routes in update['announce']['ipv4 unicast'].items():
+                    for route in routes:
+                        if 'nlri' not in route:
+                            continue  # an End-of-RIB marker
+                        prefix = route['nlri']
+                        self.routes[prefix] = (nexthop, attributes)
+                        print(f"[TRACKER] Added {prefix}, total routes: {len(self.routes)}",
+                              file=sys.stderr)
 
-        # Remove withdrawn routes
+        # Remove withdrawn routes: list of routes
         if 'withdraw' in update:
             if 'ipv4 unicast' in update['withdraw']:
-                routes = update['withdraw']['ipv4 unicast']
-                for prefix in routes.keys():
+                for route in update['withdraw']['ipv4 unicast']:
+                    prefix = route['nlri']
                     if prefix in self.routes:
                         del self.routes[prefix]
                         print(f"[TRACKER] Removed {prefix}, total routes: {len(self.routes)}",
@@ -1155,8 +1166,7 @@ class RouteTracker:
 
 # Usage
 tracker = RouteTracker()
-while True:
-    line = sys.stdin.readline()
+for line in sys.stdin:
     msg = json.loads(line)
     if msg['type'] == 'update':
         tracker.update(msg)
@@ -1198,13 +1208,15 @@ while True:
 
             if 'announce' in update:
                 if 'ipv4 unicast' in update['announce']:
-                    for prefix in update['announce']['ipv4 unicast'].keys():
-                        log(f"ANNOUNCE from {peer}: {prefix}")
+                    for routes in update['announce']['ipv4 unicast'].values():
+                        for route in routes:
+                            if 'nlri' in route:  # an End-of-RIB has none
+                                log(f"ANNOUNCE from {peer}: {route['nlri']}")
 
             if 'withdraw' in update:
                 if 'ipv4 unicast' in update['withdraw']:
-                    for prefix in update['withdraw']['ipv4 unicast'].keys():
-                        log(f"WITHDRAW from {peer}: {prefix}")
+                    for route in update['withdraw']['ipv4 unicast']:
+                        log(f"WITHDRAW from {peer}: {route['nlri']}")
 
         elif msg['type'] == 'state':
             peer = msg['neighbor']['address']['peer']
@@ -1251,18 +1263,21 @@ while True:
         if msg['type'] == 'update':
             update = msg['neighbor']['message']['update']
 
-            # Check announcements
+            # Check announcements: next hop -> list of routes
             if 'announce' in update:
                 if 'ipv4 unicast' in update['announce']:
-                    for prefix in update['announce']['ipv4 unicast'].keys():
-                        if prefix in WATCH_PREFIXES:
-                            print(f"[TRIGGER] Route announced: {prefix}", file=sys.stderr)
-                            trigger_action(prefix, 'announce')
+                    for routes in update['announce']['ipv4 unicast'].values():
+                        for route in routes:
+                            prefix = route.get('nlri')  # None for an End-of-RIB
+                            if prefix in WATCH_PREFIXES:
+                                print(f"[TRIGGER] Route announced: {prefix}", file=sys.stderr)
+                                trigger_action(prefix, 'announce')
 
-            # Check withdrawals
+            # Check withdrawals: list of routes
             if 'withdraw' in update:
                 if 'ipv4 unicast' in update['withdraw']:
-                    for prefix in update['withdraw']['ipv4 unicast'].keys():
+                    for route in update['withdraw']['ipv4 unicast']:
+                        prefix = route['nlri']
                         if prefix in WATCH_PREFIXES:
                             print(f"[TRIGGER] Route withdrawn: {prefix}", file=sys.stderr)
                             trigger_action(prefix, 'withdraw')
@@ -1308,7 +1323,9 @@ while True:
 
             if 'announce' in update:
                 if 'ipv4 unicast' in update['announce']:
-                    count = len(update['announce']['ipv4 unicast'])
+                    # next hop -> list of routes; an End-of-RIB has no "nlri"
+                    next_hops = update['announce']['ipv4 unicast']
+                    count = sum(1 for routes in next_hops.values() for route in routes if 'nlri' in route)
                     routes_announced.inc(count)
                     route_count += count
                     active_routes.set(route_count)

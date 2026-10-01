@@ -33,7 +33,7 @@
 - **Template**: A named configuration block that can be inherited
 - **Inheritance**: A neighbor inherits settings from a template using `inherit`
 - **Group**: A collection of neighbors with shared configuration
-- **Override**: Child configurations can override template settings
+- **Merge**: A neighbor adds its own settings to the template's; a value the template sets replaces the neighbor's own
 
 **Benefits:**
 
@@ -270,21 +270,22 @@ neighbor 192.168.1.1 {
 
 **What happens:**
 1. Neighbor inherits all directives from template
-2. Neighbor adds/overrides with its own directives
-3. Final configuration combines both
+2. Neighbor adds its own directives
+3. Final configuration combines both, and where both set the same value, the template's is kept
 
 ---
 
-### Overriding Template Values
+### Values Set in Both Places
 
-Child configurations can **override** template settings:
+When the template and the neighbor both set the same value, the template's value is kept and
+the neighbor's is discarded, in ExaBGP 5.x and 6.0 alike. A value which has to differ between
+neighbors is left out of the template and set in each neighbor:
 
 ```ini
 template {
     neighbor default-peer {
         router-id 10.0.0.1;
         local-as 65001;
-        hold-time 180;  # Default hold-time
 
         family {
             ipv4 unicast;
@@ -296,19 +297,22 @@ neighbor 192.168.1.1 {
     inherit default-peer;
     local-address 192.168.1.2;
     peer-as 65000;
+    hold-time 180;
 }
 
 neighbor 192.168.2.1 {
     inherit default-peer;
     local-address 192.168.2.2;
     peer-as 65000;
-    hold-time 90;  # Override: use shorter hold-time
+    hold-time 90;  # Shorter hold-time for this neighbor
 }
 ```
 
 **Result:**
-- `192.168.1.1` uses `hold-time 180` (from template)
-- `192.168.2.1` uses `hold-time 90` (overridden)
+- `192.168.1.1` uses `hold-time 180`
+- `192.168.2.1` uses `hold-time 90`
+
+Had the template set `hold-time 180`, both neighbors would use 180, whatever they say.
 
 ---
 
@@ -348,7 +352,7 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**Important:** Family blocks are **merged**, not replaced. Other directives are **replaced** when overridden.
+**Important:** Blocks such as `family`, `capability` and `api` are **merged**, and lists are combined. A single value set by both the template and the neighbor takes the template's value.
 
 ---
 
@@ -435,7 +439,7 @@ neighbor 192.168.2.1 {
     router-id 10.0.0.1;
     local-address 192.168.2.2;
     description "Edge Router 2 (short hold-time)";
-    hold-time 90;  # overrides the template
+    hold-time 90;  # the template sets no hold-time
 }
 
 # Neighbor adding one directive
@@ -535,10 +539,13 @@ neighbor 192.168.10.1 {
 
 ### Rule 1: Template Must Be Defined First
 
+A template which is not defined, or is only defined further down the file, is ignored
+without an error: the neighbor is configured as if it did not inherit anything.
+
 **Wrong:**
 ```ini
 neighbor 192.168.1.1 {
-    inherit my-template;  # ERROR: template not defined yet
+    inherit my-template;  # ignored: template not defined yet
     # ...
 }
 
@@ -565,22 +572,25 @@ neighbor 192.168.1.1 {
 
 ---
 
-### Rule 2: Only One Template Per Neighbor
+### Rule 2: Several Templates Per Neighbor
 
-**Wrong:**
+A neighbor can inherit more than one template, with several `inherit` lines or a list:
+
 ```ini
 neighbor 192.168.1.1 {
     inherit template1;
-    inherit template2;  # ERROR: can't inherit multiple templates
+    inherit template2;
+    # or: inherit [ template1 template2 ];
     # ...
 }
 ```
 
-**Workaround:** Use nested inheritance or merge templates manually.
+The templates are applied in order, so when both set the same value, the last one wins.
+A template cannot itself inherit another template: an `inherit` inside a template is ignored.
 
 ---
 
-### Rule 3: Child Overrides Take Precedence
+### Rule 3: Template Values Take Precedence
 
 ```ini
 template {
@@ -592,11 +602,13 @@ template {
 
 neighbor 192.168.1.1 {
     inherit my-template;
-    hold-time 90;           # Overrides template
-    md5-password "custom";  # Overrides template
-    # Final: hold-time=90, md5-password="custom"
+    hold-time 90;           # Replaced by the template
+    md5-password "custom";  # Replaced by the template
+    # Final: hold-time=180, md5-password="default"
 }
 ```
+
+A value which differs between neighbors belongs in the neighbors, not in the template.
 
 ---
 
@@ -620,7 +632,7 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**Note:** This is an **exception** to Rule 3. Most blocks are replaced, but `family` is merged.
+**Note:** Blocks are merged, unlike the single values of Rule 3.
 
 ---
 
@@ -651,7 +663,7 @@ neighbor 192.168.1.1 {
 **ExaBGP does not have native variable substitution**. However, you can achieve this using:
 
 1. Configuration generation scripts
-2. Environment variables in processes
+2. Arguments and environment variables read by processes
 3. External templating tools (Jinja2, ERB, etc.)
 
 ---
@@ -745,21 +757,11 @@ with open('/etc/exabgp/exabgp.conf', 'w') as f:
 
 ---
 
-### Method 3: Process Environment Variables
+### Method 3: Process Arguments
 
-Environment variables can be used **inside processes**, not in configuration file:
-
-```ini
-process healthcheck {
-    run /etc/exabgp/api/healthcheck.py;
-    encoder text;
-    env {
-        SERVICE_IP = "100.10.0.100";
-        SERVICE_PORT = "80";
-        ANNOUNCE_PREFIX = "100.10.0.0/24";
-    }
-}
-```
+Values a program needs are given to it on its `run` line, not in the configuration file around
+it. A `process` block has no `env` section: the program inherits the environment ExaBGP was
+started with.
 
 A health check announcing a prefix while a service answers is what the health checker shipped with ExaBGP does, and its command line options carry the same values without a script of your own:
 
@@ -1087,7 +1089,6 @@ template {
         router-id 10.0.0.1;
         local-as 65001;
 
-        md5-password "ChangeThisPassword!";
         incoming-ttl 255;
         hold-time 90;
 
@@ -1108,7 +1109,7 @@ neighbor 203.0.113.1 {
     local-address 192.0.2.1;
     peer-as 13335;  # Cloudflare
     description "Critical Transit Provider";
-    md5-password "ActualSecurePassword123!";  # Override default
+    md5-password "ActualSecurePassword123!";  # Per neighbor: a template value would replace it
 }
 ```
 
@@ -1458,12 +1459,11 @@ neighbor 192.168.3.1 { inherit legacy-peer; /* ... */ }
 
 ### Problem: Template Not Found
 
-**Error:**
-```
-Configuration error: template 'my-template' not found
-```
+**Symptom:** The neighbor is configured without the template's settings, and no error is
+reported.
 
-**Cause:** Template not defined before use.
+**Cause:** Template not defined before use, or its name is misspelt. Either way the `inherit`
+is ignored.
 
 **Fix:**
 ```ini
@@ -1497,9 +1497,10 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**Question:** Why is `hold-time` 90, not 180?
+**Question:** Why is `hold-time` 180, not 90?
 
-**Answer:** Child configurations **override** template values. This is expected behavior.
+**Answer:** A value set by the template replaces the neighbor's own. Remove `hold-time` from the
+template and set it in each neighbor which needs it.
 
 ---
 

@@ -577,28 +577,32 @@ set protocols bgp group servers multipath
 
 ---
 
-### Weighted Load Distribution
+### Ordered Failover with MED
 
-**Use BGP MED to control traffic distribution:**
+**MED gives an order of preference between servers:**
+
+A router compares the MED of the paths it has for a prefix and sends all the traffic for that prefix to the path with the lowest MED; the paths with a higher MED receive nothing while it is there. Only paths which are equal, MED included, share the traffic with ECMP. Different MEDs therefore make a list of servers to fail over to, in order:
 
 ```python
-# High-capacity server (receives more traffic)
+# Preferred server: receives all the traffic while it announces the route
 announce route 100.10.0.100/32 next-hop self med 50
 
-# Medium-capacity server
+# First backup: receives all the traffic when the preferred server withdraws
 announce route 100.10.0.100/32 next-hop self med 100
 
-# Low-capacity server (receives less traffic)
+# Second backup: receives the traffic when both others have withdrawn
 announce route 100.10.0.100/32 next-hop self med 150
 ```
 
-**Note:** Lower MED = preferred path = more traffic
+**Note:** Lower MED = preferred path, which receives all the traffic. BGP has no way to send a larger share of the traffic to a larger server: servers with the same MED share it equally (per flow, with ECMP)
 
 ---
 
 ### Dynamic Load-Based Distribution
 
 **Adjust MED based on current load:**
+
+With MED, this moves all the traffic to the server which last announced the lowest MED, the least loaded one at that moment. That server then becomes the most loaded, so the traffic can swing from server to server at each announcement. It is shown here as an example of a program which computes its own MED.
 
 The health checker uses a fixed MED for each state, so a MED computed from the load needs a program of your own, which reads ExaBGP's answer after each command as explained in [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
@@ -648,7 +652,7 @@ while True:
     time.sleep(30)  # Update every 30 seconds
 ```
 
-**Result:** Traffic automatically distributed based on real-time load
+**Result:** All the traffic goes to the server announcing the lowest MED, and moves as a whole when another server's MED becomes lower
 
 ---
 
@@ -703,9 +707,16 @@ The health checker shipped with ExaBGP runs the HTTP check, so there is no scrip
 
 ```ini
 process db-healthcheck {
-    run exabgp healthcheck --name replica --interval 10 --cmd "psql -h 127.0.0.1 -U monitor -d postgres -tAc 'SELECT 1 WHERE COALESCE(EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()), 0) < 10' | grep -q 1" --ip 100.10.0.54/32 --withdraw-on-down;
+    run exabgp healthcheck --name replica --interval 10 --cmd /etc/exabgp/check-replica.sh --ip 100.10.0.54/32 --withdraw-on-down;
     encoder text;
 }
+```
+
+The check is a script, `/etc/exabgp/check-replica.sh`, because the configuration parser cannot read a quoted `--cmd` argument which contains a second pair of quotes:
+
+```bash
+#!/bin/sh
+psql -h 127.0.0.1 -U monitor -d postgres -tAc 'SELECT 1 WHERE COALESCE(EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()), 0) < 10' | grep -q 1
 ```
 
 `psql` returns a row only while the replication lag is below 10 seconds, and `grep -q` turns that into the exit code the checker looks at, so a replica which falls behind withdraws its route.
@@ -808,15 +819,19 @@ run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdra
 ### 2. Monitor BGP Session Health
 
 ```python
+import json
 import subprocess
 
-def check_exabgp_running():
-    result = subprocess.run(['pgrep', '-f', 'exabgp'], capture_output=True)
+def check_bgp_session(peer='192.168.1.1'):
+    """Check if the BGP session with the router is established (ExaBGP 6.0)"""
+    result = subprocess.run(['exabgp', 'run', 'peer', 'list'], capture_output=True, text=True)
     if result.returncode != 0:
-        send_alert("ExaBGP not running!")
-        return False
-    return True
+        return False  # ExaBGP is not running, or does not answer
+    peers = json.loads(result.stdout)
+    return any(p['peer-address'] == peer and p['state'] == 'ESTABLISHED' for p in peers)
 ```
+
+`exabgp run peer list` asks the running ExaBGP for its neighbours and the state of each session. With ExaBGP 5.x, `exabgp cli show neighbor summary` gives the same information as text.
 
 ---
 
@@ -900,6 +915,7 @@ systemctl start nginx
 """
 Monitor HA metrics and export to Prometheus
 """
+import socket
 import time
 from prometheus_client import start_http_server, Gauge, Counter
 
@@ -907,6 +923,14 @@ from prometheus_client import start_http_server, Gauge, Counter
 health_check_success = Gauge('ha_health_check_success', 'Health check status (1=healthy, 0=unhealthy)')
 route_announced = Gauge('ha_route_announced', 'Route announcement status (1=announced, 0=withdrawn)')
 failover_count = Counter('ha_failover_total', 'Total number of failovers')
+
+def is_healthy():
+    """The same check as the health checker: something listens on port 80"""
+    try:
+        with socket.create_connection(('127.0.0.1', 80), timeout=2):
+            return True
+    except OSError:
+        return False
 
 def monitor_ha():
     announced = False

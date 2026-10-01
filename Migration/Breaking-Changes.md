@@ -64,17 +64,16 @@ ExaBGP 6.0.0 requires Python 3.12+. Its event loop now runs on Python's asyncio,
 
 **ExaBGP 5.x**:
 ```json
-{"bgp-ls": {"ip": "10.134.2.88"}}
+{"ip-reachability-tlv": "10.134.2.88", "ip-reach-prefix": "10.134.2.88/30"}
 ```
 
 **ExaBGP 6.0.0**:
 ```json
-{"bgp-ls": {"prefix": "10.134.2.88/30"}}
+{"ip-reachability-tlv": "10.134.2.88/30", "ip-reach-prefix": "10.134.2.88/30"}
 ```
 
 **Changes**:
-- Key renamed from `ip` to `prefix`
-- Now includes prefix length in CIDR notation
+- `ip-reachability-tlv` now includes the prefix length in CIDR notation
 
 ##### Adjacency SID
 
@@ -96,7 +95,7 @@ ExaBGP 6.0.0 requires Python 3.12+. Its event loop now runs on Python's asyncio,
 
 **ExaBGP 5.x**:
 ```json
-{"bgp-ls": {"remote-router-id": "192.0.2.1", "remote-router-id": "2001:db8::1"}}
+{"bgp-ls": {"remote-te-router-id": "192.0.2.1", "remote-te-router-id": "2001:db8::1"}}
 ```
 
 **ExaBGP 6.0.0**:
@@ -105,7 +104,7 @@ ExaBGP 6.0.0 requires Python 3.12+. Its event loop now runs on Python's asyncio,
 ```
 
 **Changes**:
-- Key renamed from `remote-router-id` to `remote-router-ids`
+- Key renamed from `remote-te-router-id` to `remote-router-ids`
 - IPv4 and IPv6 merged into single array (valid JSON)
 
 **Who is affected**: Programs using JSON encoder with BGP-LS
@@ -281,7 +280,7 @@ teardown 3 1                                    # UPDATE Message Error / Malform
 
 #### 11. NOTIFICATIONs ExaBGP Sends (MEDIUM)
 
-Behavioural, on top of the four subcodes in item 5:
+Behavioural, on top of the four subcodes in item 4:
 
 - a connection from a peer no neighbour matches gets 6/5 Connection Rejected, not 6/3 Peer
   De-configured (RFC 4486 section 4)
@@ -473,7 +472,7 @@ While not breaking changes, 6.0.0 adds major features:
 - ✅ **asyncio Event Loop** - the reactor runs on Python's asyncio, and an API callback can be a coroutine
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing
-- ✅ **Health Monitoring** - `ping` and `status` API commands
+- ✅ **Health Monitoring** - `session ping` and `daemon status` API commands
 - ✅ **Migration Tool** - `exabgp migrate` for automatic conversion
 - ✅ **Type Annotations** - Better IDE support
 
@@ -518,26 +517,22 @@ See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x) for complete details.
 
 **ExaBGP 5.0.0**:
 ```json
-{"attribute": {"as-path": "[ 65001 65002 65003 ]"}}
+{"attribute": {"as-path": {"0": {"element": "as-sequence", "value": [65001, 65002, 65003]}}}}
 ```
 
-**Important**: The string format encodes AS_PATH segment types with different brackets:
-- `( )` = AS_SEQUENCE (most common - ordered list of ASNs)
-- `[ ]` = AS_SET (unordered set of ASNs, used in aggregation)
-- `{( )}` = CONFED_SEQUENCE (confederation sequence)
-- `{[ ]}` = CONFED_SET (confederation set)
+**Important**: Each segment is a numbered object with `element`, the segment type (`as-sequence` or `as-set`; 5.x also names the confederation segments `as-sequence`), and `value`, the list of ASNs.
 
 **Example with multiple segment types**:
 ```json
-{"attribute": {"as-path": "[ 65001 65002 ] ( 65003 65004 )"}}
+{"attribute": {"as-path": {"0": {"element": "as-set", "value": [65001, 65002]}, "1": {"element": "as-sequence", "value": [65003, 65004]}}}}
 ```
 This represents an AS_SET followed by an AS_SEQUENCE.
 
 **Who is affected**: Programs using JSON encoder and parsing AS-PATH
 
 **Migration required**: Update JSON parsers to:
-1. Handle AS-PATH as string instead of array
-2. Parse bracket types to identify segment types (if needed for your use case)
+1. Handle AS-PATH as an object of segments instead of an array
+2. Read `element` to identify segment types (if needed for your use case)
 
 ##### BGP-LS Field Names Changed
 
@@ -557,11 +552,6 @@ This represents an AS_SET followed by an AS_SEQUENCE.
 
 #### 3. Configuration Syntax Changes (MEDIUM IMPACT)
 
-##### Route Refresh Command
-
-- **4.x**: `route refresh` (space)
-- **5.0.0**: `route-refresh` (hyphenated)
-
 ##### FlowSpec Fragment Syntax
 
 - **4.x**: `not-a-fragment`
@@ -572,7 +562,7 @@ This represents an AS_SET followed by an AS_SEQUENCE.
 ⚠️ **Note**: `tcp.attempts` is an internal/debugging option, not recommended for production use.
 
 - **4.x**: Environment variable `exabgp.tcp.once=true`
-- **5.0.0**: Environment variable `exabgp.tcp.attempts=1` (tcp.once removed)
+- **5.0.0**: Environment variable `exabgp.tcp.attempts=1` (tcp.once deprecated)
 
 **Who is affected**: Users setting the `exabgp.tcp.once` environment variable
 
@@ -595,8 +585,8 @@ This represents an AS_SET followed by an AS_SEQUENCE.
 - Type-2 **REMOVED** ❌
 - Type-3 (Originator SRGB) ✅
 - Type-4 **REMOVED** ❌
-- Type-5 (SRv6 Locator) ✅ **NEW**
-- Type-6 (SRv6 Endpoint) ✅ **NEW**
+- Type-5 (SRv6 L3 Service) ✅ (already in 4.x)
+- Type-6 (SRv6 L2 Service) ✅ **NEW**
 
 **Who is affected**: Users of Prefix-SID Type-2 or Type-4
 
@@ -604,16 +594,16 @@ This represents an AS_SET followed by an AS_SEQUENCE.
 
 ##### Hostname Capability
 
-**ExaBGP 4.x**: Sent by default
-**ExaBGP 5.0.0**: NOT sent by default (must explicitly enable)
+**ExaBGP 4.x**: Not sent
+**ExaBGP 5.0.0**: Sent by default, with no setting to stop it; `host-name` and `domain-name` set the names it carries
 
-**Who is affected**: Users relying on hostname capability
+**Who is affected**: Peers which react to the hostname capability
 
-**Migration required**: Add explicit `capability { hostname enable; }`
+**Migration required**: None
 
 ##### Syslog Facility
 
-**ExaBGP 4.x**: Facility `syslog`
+**ExaBGP 4.x**: Facility `user`
 **ExaBGP 5.0.0**: Facility `daemon`
 
 **Who is affected**: Syslog parsers and filters
@@ -628,7 +618,6 @@ While not breaking changes, 5.0.0 adds major features:
 - ✅ **BGP-MUP** - Mobile User Plane SAFI
 - ✅ **RFC 9072** - Extended Optional Parameters Length
 - ✅ **ACK Runtime Control** - disable-ack, enable-ack, silence-ack commands
-- ✅ **Neighbor Wildcards** - `neighbor * announce ...`
 - ✅ **Security Fixes** - TOCTOU vulnerability fixed
 - ✅ **Official Docker Images** - ghcr.io/exa-networks/exabgp:5.0.0
 
@@ -717,9 +706,9 @@ JSON encoder output format changed between 3.x and 4.x.
 | Version | Change | Type | Severity | Workaround Available? |
 |---------|--------|------|----------|----------------------|
 | **5.x→6.0.0** | Python 3.12+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
-| **5.x→6.0.0** | BGP-LS `ip` → `prefix` | API Output | 🔴 High | ❌ No (parser updates) |
+| **5.x→6.0.0** | BGP-LS `ip-reachability-tlv` gains the prefix length | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `sr-adj` → `sr-adjs` | API Output | 🔴 High | ❌ No (parser updates) |
-| **5.x→6.0.0** | BGP-LS `remote-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |
+| **5.x→6.0.0** | BGP-LS `remote-te-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | `role { otc disable; }` and `otc none` removed | Config | 🔴 Critical | ❌ No (RFC 9234 forbids the option) |
 | **5.x→6.0.0** | MP_REACH first, announce/withdraw split, one Capabilities parameter | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | Four NOTIFICATION subcodes corrected | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
@@ -771,7 +760,7 @@ JSON encoder output format changed between 3.x and 4.x.
 | ExaBGP 6.0.0      | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ✅ Yes          |
 
 **Important**:
-- 4.x configs work on 5.0.0+ with minor updates: `route refresh` → `route-refresh`, `not-a-fragment` → `!is-fragment`
+- 4.x configs work on 5.0.0+ with minor updates: `not-a-fragment` → `!is-fragment`
 - 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed, or have anything but `prefix-limit N` after a family. Delete those
 - Use `exabgp migrate conf` to automatically convert configurations
 
@@ -788,8 +777,8 @@ JSON encoder output format changed between 3.x and 4.x.
 3. **Run migration tool** (`exabgp migrate conf -f 5 -t main`)
 4. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
 5. **Test under load**
-5. **Test thoroughly** in staging environment
-6. **Deploy to production** with rollback plan
+6. **Test thoroughly** in staging environment
+7. **Deploy to production** with rollback plan
 
 **Estimated effort**:
 - Text API only: 30 minutes (test your API programs)
@@ -819,7 +808,7 @@ JSON encoder output format changed between 3.x and 4.x.
 **Migration required**. 5.0.0 has breaking changes from 4.x.
 
 1. **Verify Python version** (must be 3.8+)
-2. **Update configuration syntax** (route-refresh, FlowSpec)
+2. **Update configuration syntax** (FlowSpec)
 3. **Update JSON API parsers** (AS-PATH, BGP-LS field names)
 4. **Check for deprecated features** (Prefix-SID Type-2/4)
 5. **Update environment variables** (exabgp.tcp.once → exabgp.tcp.attempts, if used)

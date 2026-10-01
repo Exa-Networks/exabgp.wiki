@@ -55,36 +55,42 @@ static {
 announce route 10.0.0.0/24 next-hop 192.168.1.1 origin igp as-path [ 65001 65002 ] community [ 65001:100 ]
 ```
 
-**Via JSON API:**
+**Via JSON API** (a route received from an IBGP neighbor, as ExaBGP 6.0 writes it on one line, shown indented):
 
 ```json
 {
-  "exabgp": "4.0.1",
-  "time": 1699999999.0,
+  "exabgp": "6.0.0",
+  "time": 1790847770.52,
   "host": "exabgp-host",
   "pid": 12345,
   "ppid": 1,
-  "counter": 1,
+  "counter": 3,
   "type": "update",
   "neighbor": {
     "address": { "local": "192.168.1.2", "peer": "192.168.1.1" },
-    "asn": { "local": 65001, "peer": 65000 }
-  },
-  "announcement": {
-    "ipv4 unicast": {
-      "192.168.1.1": [
-        {
-          "nlri": "10.0.0.0/24",
-          "attribute": {
-            "origin": "igp",
-            "as-path": [ 65001, 65002 ],
-            "next-hop": "192.168.1.1",
-            "community": [ [ 65001, 100 ] ],
-            "local-preference": 200,
-            "med": 50
+    "asn": { "local": 65001, "peer": 65001 },
+    "router-id": "192.168.1.2",
+    "direction": "receive",
+    "message": {
+      "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": { "0": { "element": "as-sequence", "value": [ 65001, 65002 ] } },
+          "med": 50,
+          "local-preference": 200,
+          "community": [ [ 65001, 100 ] ]
+        },
+        "announce": {
+          "ipv4 unicast": {
+            "192.168.1.1": [ { "nlri": "10.0.0.0/24" } ]
           }
         }
-      ]
+      }
+    },
+    "negotiated": {
+      "message_size": 65535, "hold_time": 180, "asn4": true, "multisession": false,
+      "operational": false, "refresh": "absent", "families": [ "ipv4 unicast" ],
+      "nexthop": [], "add_path": { "send": [], "receive": [] }
     }
   }
 }
@@ -198,7 +204,7 @@ announce route 10.0.0.0/24 next-hop 192.0.2.1 as-path [ 4200000000 65001 ]
 
 **Route Selection**: Shortest AS path length wins (major tie-breaker)
 
-**Loop Detection**: Routes are rejected if local ASN appears in AS_PATH
+**Loop Detection**: A router rejects a route whose AS_PATH holds its own ASN. ExaBGP does not: it passes such a route to the API
 
 **See also**: [RFC 4271 Section 5.1.2](https://tools.ietf.org/html/rfc4271#section-5.1.2), [RFC 4893](https://tools.ietf.org/html/rfc4893)
 
@@ -233,7 +239,7 @@ announce route 10.0.0.0/24 next-hop 192.168.1.1
 announce route 10.0.1.0/24 next-hop 192.168.1.1
 ```
 
-**EBGP Behavior**: Next-hop is changed to advertising router's IP
+**EBGP Behavior**: A router changes the next-hop to its own IP. ExaBGP sends the next-hop the route was given (`next-hop self` for its own address)
 **IBGP Behavior**: Next-hop is preserved (not changed)
 **Route Reflector**: Can preserve or change next-hop
 
@@ -447,12 +453,13 @@ announce route 10.0.0.1/32 next-hop 192.0.2.1 community [ 65535:666 ]
 **Types**:
 - **Route Target (RT)**: `target:ASN:Value` - VPN route filtering
 - **Route Origin (RO)**: `origin:ASN:Value` - VPN route origin
-- **Route Distinguisher (RD)**: `rd:ASN:Value` - VPN instance identifier
 - **Link Bandwidth**: `bandwidth:ASN:Value` - Unequal cost multipath
 - **Redirect**: `redirect:ASN:Value` - FlowSpec traffic redirect
-- **Traffic Rate**: `rate-limit:Value` - FlowSpec rate limiting
-- **Traffic Action**: `traffic-action:Sample:Terminal` - FlowSpec actions
-- **Traffic Marking**: `mark:Value` - FlowSpec DSCP marking
+- **Traffic Rate**: `then { rate-limit <value>; }` in a flow route - FlowSpec rate limiting
+- **Traffic Action**: `then { action sample|terminal|sample-terminal; }` in a flow route - FlowSpec actions
+- **Traffic Marking**: `then { mark <dscp>; }` in a flow route - FlowSpec DSCP marking
+
+The route distinguisher is not an extended community: it is part of a VPN route, written `rd`.
 
 **Configuration:**
 
@@ -461,16 +468,17 @@ static {
     # VPN route with Route Target
     route 10.0.0.0/24 {
         rd 65001:100;
+        label 16;
         next-hop 192.168.1.1;
         extended-community [ target:65001:100 ];
     }
+}
 
-    # FlowSpec redirect
-    flow {
-        route block-attack {
-            match { source 10.0.0.0/8; }
-            then { redirect 65001:666; }        # Extended community redirect
-        }
+# FlowSpec redirect: flow is a section of the neighbor, next to static
+flow {
+    route block-attack {
+        match { source 10.0.0.0/8; }
+        then { redirect 65001:666; }        # Extended community redirect
     }
 }
 ```
@@ -479,7 +487,7 @@ static {
 
 ```python
 # VPN route
-announce route 10.0.0.0/24 rd 65001:100 next-hop 192.0.2.1 extended-community [ target:65001:100 ]
+announce route 10.0.0.0/24 rd 65001:100 label 16 next-hop 192.0.2.1 extended-community [ target:65001:100 ]
 
 # FlowSpec redirect
 announce flow route { match { source 10.0.0.0/8; } then { redirect 65001:666; } }
@@ -591,7 +599,7 @@ announce route 10.0.1.0/24 next-hop 192.0.2.1 med 100
 
 **Use Cases**:
 - **Multi-homed networks**: Signal preferred entry point
-- **Hot potato routing**: Keep traffic on neighbor's network
+- **Cold potato routing**: Ask the neighbor to hand traffic over at the entry point the announcing network prefers
 - **Traffic engineering**: Control inbound traffic from specific AS
 
 **Comparison Rules**:
@@ -694,7 +702,7 @@ neighbor 192.168.1.1 {
     family {
         ipv6 unicast;        # Uses MP_REACH_NLRI
         ipv4 flow;           # Uses MP_REACH_NLRI
-        l3vpn ipv4;          # Uses MP_REACH_NLRI
+        ipv4 mpls-vpn;       # Uses MP_REACH_NLRI
     }
 }
 
@@ -748,17 +756,8 @@ withdraw flow route { match { source 10.0.0.0/8; } }
 
 **Used in**: MVPN configurations
 
-**Configuration:**
-
-```ini
-# MVPN with PMSI_TUNNEL
-flow {
-    route mvpn-route {
-        rd 65001:1;
-        pmsi tunnel-type ingress-replication tunnel-identifier 192.168.1.1;
-    }
-}
-```
+**Configuration:** ExaBGP decodes PMSI_TUNNEL in the routes it receives. The configuration has
+no keyword to set it.
 
 **See also**: [RFC 6514](https://tools.ietf.org/html/rfc6514), [MVPN Configuration](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-mvpn.conf)
 
@@ -781,6 +780,8 @@ static {
 }
 ```
 
+ExaBGP 6.0 sends AIGP only to a neighbor whose `capability` block has `aigp true;`.
+
 **Text API:**
 
 ```python
@@ -796,7 +797,7 @@ announce route 10.0.0.0/24 next-hop 192.0.2.1 aigp 100
 ### PREFIX_SID (Type 40)
 
 **Category**: Optional Transitive
-**RFC**: Draft (Segment Routing)
+**RFC**: 8669
 **Purpose**: Segment Routing prefix segment identifier
 
 **Configuration:**
@@ -805,7 +806,8 @@ announce route 10.0.0.0/24 next-hop 192.0.2.1 aigp 100
 static {
     route 10.0.0.0/24 {
         next-hop 192.168.1.1;
-        prefix-sid [ 100 ];
+        label 16;
+        bgp-prefix-sid [ 100 ];
     }
 }
 ```
@@ -824,7 +826,7 @@ static {
 static {
     route 10.0.0.0/24 {
         next-hop 192.168.1.1;
-        attribute [ generic 255 0x01020304 ];  # Type 255, hex value
+        attribute [ 0x99 0xc0 0x01020304 ];  # type code, flags, value, all in hexadecimal
     }
 }
 ```
@@ -832,7 +834,7 @@ static {
 **Text API:**
 
 ```python
-announce route 10.0.0.0/24 next-hop 192.0.2.1 attribute [ generic 255 0x01020304 ]
+announce route 10.0.0.0/24 next-hop 192.0.2.1 attribute [ 0x99 0xc0 0x01020304 ]
 ```
 
 **See also**: [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-generic-attribute.conf)
@@ -861,7 +863,7 @@ Quick alphabetical lookup of all attributes.
 | **ORIGIN** | 1 | Well-Known Mandatory | 4271 |
 | **ORIGINATOR_ID** | 9 | Optional Non-Transitive | 4456 |
 | **PMSI_TUNNEL** | 22 | Optional Transitive | 6514 |
-| **PREFIX_SID** | 40 | Optional Transitive | Draft |
+| **PREFIX_SID** | 40 | Optional Transitive | 8669 |
 
 ---
 
@@ -911,13 +913,13 @@ FlowSpec actions are implemented as **Extended Communities**.
 
 | Action | Extended Community Type | Example |
 |--------|-------------------------|---------|
-| **Discard** | Traffic Action (0x8006) | `then { discard; }` |
+| **Discard** | Traffic Rate of 0 (0x8006) | `then { discard; }` |
 | **Rate Limit** | Traffic Rate (0x8006) | `then { rate-limit 1000000; }` |
 | **Redirect to VRF** | Redirect (0x8008) | `then { redirect 65001:100; }` |
 | **Redirect to IP** | Redirect-to-IP, draft-ietf-idr-flowspec-redirect-ip (0x010C) | `then { redirect 1.2.3.4; }` |
 | **Mark DSCP** | Traffic Marking (0x8009) | `then { mark 10; }` |
-| **Sample** | Traffic Action | `then { action sample; }` |
-| **Terminal** | Traffic Action | `then { action terminal; }` |
+| **Sample** | Traffic Action (0x8007) | `then { action sample; }` |
+| **Terminal** | Traffic Action (0x8007) | `then { action terminal; }` |
 
 **See also**: [FlowSpec Actions Reference](Actions-Reference)
 
@@ -939,6 +941,7 @@ L3VPN routes use **Extended Communities** for route filtering.
 static {
     route 10.0.0.0/24 {
         rd 65001:100;                             # Route Distinguisher
+        label 16;                                 # MPLS label, required with rd
         next-hop 192.168.1.1;
         extended-community [ target:65001:100 ];  # Route Target
     }
@@ -964,7 +967,7 @@ static {
 - [EVPN](EVPN-Overview) - EVPN extended communities
 
 ### Features
-- [Communities]() - Community usage patterns
+- [Communities](Communities) - Community usage patterns
 - [Route Reflection](Route-Reflection) - ORIGINATOR_ID, CLUSTER_LIST
 
 ### RFCs
@@ -974,7 +977,7 @@ static {
 - [conf-attributes.conf](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-attributes.conf) - All attributes showcase
 - [conf-largecommunity.conf](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-largecommunity.conf) - Large communities
 - [parse-community.conf](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-community.conf) - Standard communities
-- [Examples Index](Examples-Index) - Browse all 86 examples
+- [Examples Index](Examples-Index) - Browse the examples
 
 ---
 

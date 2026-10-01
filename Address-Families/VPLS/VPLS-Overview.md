@@ -133,7 +133,7 @@ ExaBGP provides **RFC 4761 BGP-based VPLS autodiscovery** implementation:
 
 **Implementation**:
 - `src/exabgp/bgp/message/update/nlri/vpls.py` (VPLS NLRI encoding/decoding)
-- `src/exabgp/configuration/l2vpn/vpls.py` (VPLS configuration parsing)
+- `src/exabgp/configuration/grammar/tree/l2vpn.py` (VPLS configuration parsing, 6.0; `src/exabgp/configuration/l2vpn/vpls.py` in 5.0)
 
 ### RFC Support
 
@@ -159,7 +159,7 @@ VPLS is the predecessor to EVPN. While both provide Layer 2 VPN services, EVPN o
 | Use Case Focus | Service provider L2VPN | Data center fabrics, VXLAN |
 | Maturity | Legacy (2007) | Modern (2015+) |
 
-**Migration Path**: Many deployments are migrating from VPLS to EVPN for improved scalability and features. ExaBGP supports both for transitional architectures.
+**Migration Path**: Many deployments are migrating from VPLS to EVPN for improved scalability and features. ExaBGP announces and receives VPLS routes, and receives EVPN routes (it cannot originate them, see [EVPN Overview](EVPN-Overview)).
 
 **When to Use VPLS**:
 - Legacy networks with existing VPLS infrastructure
@@ -236,11 +236,14 @@ The **VPLS NLRI** advertised via BGP contains:
 RD: 65001:100
 VE-ID: 10
 Base Label: 10000
-Offset: 0
+Offset: 1
 Size: 10
 
-Result: PE allocates labels 10000-10009 for this VPLS instance
+Result: PE allocates labels 10000-10009 for this VPLS instance,
+        for the remote VE-IDs 1 to 10
 ```
+
+ExaBGP reads `endpoint`, `base`, `offset` and `size` as numbers from 0 to 65535.
 
 ### Label Block
 
@@ -250,32 +253,32 @@ The **Label Block** is a range of MPLS labels advertised by each PE for a VPLS i
 
 ```
 PE1 advertises:
-  VE-ID: 10
-  Base: 10000, Offset: 0, Size: 10
-  → Labels 10000-10009 available
+  VE-ID: 1
+  Base: 10000, Offset: 1, Size: 10
+  → Labels 10000-10009 available, for VE-IDs 1 to 10
 
 PE2 advertises:
-  VE-ID: 20
-  Base: 20000, Offset: 0, Size: 10
-  → Labels 20000-20009 available
+  VE-ID: 2
+  Base: 20000, Offset: 1, Size: 10
+  → Labels 20000-20009 available, for VE-IDs 1 to 10
 
 PE3 advertises:
-  VE-ID: 30
-  Base: 30000, Offset: 0, Size: 10
-  → Labels 30000-30009 available
+  VE-ID: 3
+  Base: 30000, Offset: 1, Size: 10
+  → Labels 30000-30009 available, for VE-IDs 1 to 10
 
 Pseudowire Establishment:
-  PE1 → PE2: PE1 uses label 20000 (PE2's base label)
-  PE1 → PE3: PE1 uses label 30000 (PE3's base label)
-  PE2 → PE1: PE2 uses label 10000 (PE1's base label)
-  PE2 → PE3: PE2 uses label 30000 (PE3's base label)
-  PE3 → PE1: PE3 uses label 10000 (PE1's base label)
-  PE3 → PE2: PE3 uses label 20000 (PE2's base label)
+  PE1 → PE2: PE1 uses label 20000 (20000 + 1 - 1)
+  PE1 → PE3: PE1 uses label 30000 (30000 + 1 - 1)
+  PE2 → PE1: PE2 uses label 10001 (10000 + 2 - 1)
+  PE2 → PE3: PE2 uses label 30001 (30000 + 2 - 1)
+  PE3 → PE1: PE3 uses label 10002 (10000 + 3 - 1)
+  PE3 → PE2: PE3 uses label 20002 (20000 + 3 - 1)
 ```
 
-**Label Selection Formula**:
+**Label Selection Formula** (RFC 4761 section 3.2.3), for a sender whose own VE-ID is within the receiver's block (Offset <= VE-ID < Offset + Size):
 ```
-Label = Base + (Remote_VE_ID - Offset) % Size
+Label = Base + (Sender_VE_ID - Offset)
 ```
 
 **Note**: The label block mechanism allows efficient full-mesh pseudowire setup without per-peer signaling.
@@ -359,6 +362,8 @@ neighbor 192.0.2.1 {
 
 ### Announce VPLS Route (Text API)
 
+`next-hop self` is refused for a VPLS route (`use of "next-hop self": the route (l2vpn) does not have the same family as the BGP tcp session`), in the configuration and on the API, so give the PE's address.
+
 **Basic VPLS announcement:**
 
 ```python
@@ -382,10 +387,10 @@ def send(command):
             sys.stderr.write(f"ExaBGP refused: {command}\n")
             return False
 
-def announce_vpls(ve_id, base, offset, size, rd, rt, nexthop="self"):
+def announce_vpls(ve_id, base, offset, size, rd, rt, nexthop="192.0.2.2"):
     """Announce VPLS route"""
     return send(f"announce vpls "
-                f"route-distinguisher {rd} "
+                f"rd {rd} "
                 f"endpoint {ve_id} "
                 f"base {base} "
                 f"offset {offset} "
@@ -393,10 +398,10 @@ def announce_vpls(ve_id, base, offset, size, rd, rt, nexthop="self"):
                 f"next-hop {nexthop} "
                 f"extended-community [ target:{rt} l2info:19:0:1500:0 ]")
 
-def withdraw_vpls(ve_id, base, offset, size, rd, rt, nexthop="self"):
+def withdraw_vpls(ve_id, base, offset, size, rd, rt, nexthop="192.0.2.2"):
     """Withdraw VPLS route"""
     return send(f"withdraw vpls "
-                f"route-distinguisher {rd} "
+                f"rd {rd} "
                 f"endpoint {ve_id} "
                 f"base {base} "
                 f"offset {offset} "
@@ -426,12 +431,12 @@ The script reads ExaBGP's answer after each command, as [Reading the answers](Wr
 **Announce VPLS route:**
 ```python
 print("announce vpls "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "endpoint 10 "
       "base 10000 "
       "offset 0 "
       "size 10 "
-      "next-hop self "
+      "next-hop 192.0.2.2 "
       "extended-community [ target:65001:100 l2info:19:0:1500:0 ]")
 sys.stdout.flush()
 ```
@@ -439,12 +444,12 @@ sys.stdout.flush()
 **Withdraw VPLS route:**
 ```python
 print("withdraw vpls "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "endpoint 10 "
       "base 10000 "
       "offset 0 "
       "size 10 "
-      "next-hop self "
+      "next-hop 192.0.2.2 "
       "extended-community [ target:65001:100 l2info:19:0:1500:0 ]")
 sys.stdout.flush()
 ```
@@ -455,27 +460,33 @@ sys.stdout.flush()
 
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
+  "time": 1790846517.1974556,
+  "host": "router",
+  "pid": 3170828,
+  "ppid": 1,
+  "counter": 1,
   "type": "update",
   "neighbor": {
     "address": {"local": "192.0.2.2", "peer": "192.0.2.1"},
+    "asn": {"local": 65001, "peer": 65001},
+    "router-id": "192.0.2.2",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 100,
+          "extended-community": [
+            {"value": 842127122628708, "string": "target:65001:100"},
+            {"value": 9226207677441114112, "string": "l2info:19:0:1500:0"}
+          ]
+        },
         "announce": {
           "l2vpn vpls": {
-            "65001:100": {
-              "endpoint": 20,
-              "base": 20000,
-              "offset": 0,
-              "size": 10,
-              "attributes": {
-                "next-hop": "192.0.2.1",
-                "extended-community": [
-                  "target:65001:100",
-                  "l2info:19:0:1500:0"
-                ]
-              }
-            }
+            "192.0.2.1": [
+              {"rd": "65001:100", "endpoint": 20, "base": 20000, "offset": 0, "size": 10}
+            ]
           }
         }
       }
@@ -483,6 +494,8 @@ sys.stdout.flush()
   }
 }
 ```
+
+The attributes are under `attribute`; `announce` is keyed by family (`l2vpn vpls`), then by next-hop, and each route lists its `rd`, `endpoint`, `base`, `offset` and `size`.
 
 ---
 
@@ -579,7 +592,7 @@ Branch 5 ──┘
 
 ## Common Errors and Solutions
 
-### Error: "VPLS endpoint missing"
+### Error: "vpls nlri endpoint missing"
 
 **Cause**: VE-ID (endpoint) not specified in VPLS announcement.
 
@@ -587,41 +600,41 @@ Branch 5 ──┘
 
 ```python
 # Incorrect
-print("announce vpls route-distinguisher 65001:100 base 10000 offset 0 size 10")
+print("announce vpls rd 65001:100 base 10000 offset 0 size 10 next-hop 192.0.2.2")
 
 # Correct
 print("announce vpls "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "endpoint 10 "  # Required
       "base 10000 offset 0 size 10 "
-      "next-hop self")
+      "next-hop 192.0.2.2")
 ```
 
-### Error: "VPLS base label missing"
+### Error: "vpls nlri base missing" (or offset, or size)
 
-**Cause**: Base label not specified.
+**Cause**: Base label, offset or size not specified.
 
 **Solution**: Include `base`, `offset`, and `size` parameters.
 
 ```python
 print("announce vpls "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "endpoint 10 "
       "base 10000 "     # Required
       "offset 0 "       # Required
       "size 10 "        # Required
-      "next-hop self")
+      "next-hop 192.0.2.2")
 ```
 
-### Error: "VPLS size inconsistency"
+### Error: "invalid l2vpn vpls label"
 
-**Cause**: Base label + size exceeds maximum MPLS label value (2^20 - 1 = 1048575).
+**Cause**: The base label is above 65535. ExaBGP reads `base`, like `endpoint`, `offset` and `size`, as a number from 0 to 65535 (an MPLS label itself may go up to 1048575).
 
-**Solution**: Use valid label ranges. Maximum label is 1048575.
+**Solution**: Use a base label from 0 to 65535.
 
 ```python
-# Invalid: 1048570 + 10 = 1048580 > 1048575
-base 1048570
+# Invalid: above 65535
+base 70000
 size 10
 
 # Valid
@@ -629,17 +642,17 @@ base 10000
 size 100
 ```
 
-### Error: "Route Distinguisher required"
+### Error: "vpls nlri route-distinguisher missing"
 
 **Cause**: VPLS routes must include a Route Distinguisher.
 
-**Solution**: Always specify `route-distinguisher`.
+**Solution**: Always specify `rd`.
 
 ```python
 print("announce vpls "
-      "route-distinguisher 65001:100 "  # Required
+      "rd 65001:100 "  # Required
       "endpoint 10 base 10000 offset 0 size 10 "
-      "next-hop self")
+      "next-hop 192.0.2.2")
 ```
 
 ### Error: "Route Target extended community missing"
@@ -650,9 +663,9 @@ print("announce vpls "
 
 ```python
 print("announce vpls "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "endpoint 10 base 10000 offset 0 size 10 "
-      "next-hop self "
+      "next-hop 192.0.2.2 "
       "extended-community [ target:65001:100 ]")  # Required
 ```
 

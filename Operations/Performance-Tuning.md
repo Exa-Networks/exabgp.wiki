@@ -83,10 +83,10 @@ echo
 
 # BGP sessions
 echo "BGP Sessions:"
-grep "neighbor.*up" /var/log/exabgp.log | tail -5
+grep -E "peer.connected|connected to" /var/log/exabgp.log | tail -5   # 6.0 | 5.x
 echo
 
-# Route counts
+# Route counts (commands are logged with exabgp_log_level=DEBUG and exabgp_log_processes=true)
 echo "Routes Announced:"
 grep "announce route" /var/log/exabgp.log | wc -l
 echo
@@ -180,19 +180,11 @@ sysctl -p /etc/sysctl.d/99-exabgp.conf
 
 ### Connection Retry
 
-**Configure connection retry behavior:**
+ExaBGP keeps trying to connect to a neighbour for as long as it runs, waiting a little longer after each failed attempt, up to 60 seconds between attempts. The wait is not configurable. The number of attempts can be limited, which is mostly useful when testing:
 
 ```bash
 # Environment variables
-export exabgp_tcp_once=false         # Keep retrying (default: true)
-export exabgp_tcp_delay=5            # Retry delay in seconds (default: 5)
-```
-
-**For flaky networks:**
-
-```ini
-# Be patient with retries
-export exabgp_tcp_delay=10
+export exabgp_tcp_attempts=0         # Maximum connection attempts per neighbour (default: 0, unlimited)
 ```
 
 ---
@@ -303,24 +295,24 @@ for i in range(0, len(routes), batch_size):
 
 ### Route Filtering
 
-**Filter unnecessary routes at ExaBGP:**
+ExaBGP does not keep the routes it receives unless `adj-rib-in` is enabled for the neighbour (it is disabled by default), so filtering received routes saves memory only in the program which receives them. A program receiving routes can keep only the prefixes it cares about:
 
 ```ini
+process filter {
+    run python3 /etc/exabgp/filter.py;
+    encoder json;
+}
+
 neighbor 192.168.1.1 {
     # ... neighbor config ...
 
     api {
-        processes [announcer];
+        processes [filter];
         receive {
             parsed;           # Receive parsed routes
             update;           # Receive updates
         }
     }
-}
-
-process filter {
-    run python3 /etc/exabgp/filter.py;
-    encoder text;
 }
 ```
 
@@ -329,25 +321,44 @@ process filter {
 ```python
 #!/usr/bin/env python3
 """
-Filter incoming routes to reduce memory
+Keep only the received routes inside the networks of interest
 """
+import ipaddress
+import json
 import sys
 
-for line in sys.stdin:
-    # Only process specific prefixes
-    if 'route' in line:
-        if any(prefix in line for prefix in ['10.0.0.0/8', '192.168.0.0/16']):
-            # Log accepted routes
-            sys.stderr.write(f"ACCEPT: {line}")
-        else:
-            # Drop others (saves memory)
-            sys.stderr.write(f"DROP: {line}")
-            continue
+WANTED = [ipaddress.ip_network('10.0.0.0/8'), ipaddress.ip_network('192.168.0.0/16')]
+kept = set()
 
-    # Forward accepted lines
-    sys.stdout.write(line)
-    sys.stdout.flush()
+
+def wanted(prefix):
+    network = ipaddress.ip_network(prefix)
+    return any(network.version == w.version and network.subnet_of(w) for w in WANTED)
+
+
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command
+    try:
+        message = json.loads(line)
+    except ValueError:
+        continue
+    if message.get('type') != 'update':
+        continue
+    update = message['neighbor']['message']['update']
+    for family, next_hops in update.get('announce', {}).items():
+        for next_hop, routes in next_hops.items():
+            for route in routes:
+                if wanted(route['nlri']):
+                    kept.add(route['nlri'])
+                    sys.stderr.write(f"ACCEPT: {route['nlri']}\n")
+    for family, routes in update.get('withdraw', {}).items():
+        for route in routes:
+            kept.discard(route['nlri'])
 ```
+
+The program writes nothing to its standard output, because every line it writes there is read by ExaBGP as a command.
 
 ---
 
@@ -399,13 +410,11 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**2. Use JSON compact format (if using JSON API):**
+**2. Use the compact JSON format (if using JSON API):**
 
-```ini
-process announcer {
-    run python3 /etc/exabgp/announce.py;
-    encoder json;           # More compact than text for large routes
-}
+```bash
+# Shorter JSON encoding for IPv4/IPv6 unicast routes
+export exabgp_api_compact=true
 ```
 
 **3. Limit route storage:**
@@ -445,8 +454,8 @@ done
 
 ## CPU Optimization
 
-On `main`, the message code and the RIB can be compiled with mypyc, which decodes,
-encodes and prints BGP messages between 1.4 and 2.1 times as fast from the same source.
+On `main`, ExaBGP can be compiled with mypyc, which decodes,
+encodes and prints BGP messages between 1.4 and 2.4 times as fast from the same source.
 It is the largest single saving on route processing. See
 [Compiled Build (mypyc)](Compiled-Build).
 
@@ -514,9 +523,7 @@ while True:
 **Profile Python API processes:**
 
 ```bash
-# Install cProfile
-pip install cProfile
-
+# cProfile is part of the Python standard library
 # Run with profiling
 python3 -m cProfile -o profile.stats /etc/exabgp/healthcheck.py
 
@@ -692,54 +699,16 @@ echo
 # Test 1: Startup time
 echo "Test 1: Startup time"
 start=$(date +%s.%N)
-exabgp configuration validate /etc/exabgp/exabgp.conf > /dev/null 2>&1
+exabgp configuration validate /etc/exabgp/exabgp.conf > /dev/null 2>&1   # 6.0; 5.x: exabgp validate
 end=$(date +%s.%N)
 echo "Config parse time: $(echo "$end - $start" | bc) seconds"
 echo
 
-# Test 2: Route announcement rate (individual commands)
-echo "Test 2: Route announcement rate - Individual commands (1000 routes)"
-cat > /tmp/bench-announce-individual.py <<'EOF'
-#!/usr/bin/env python3
-import sys
-for i in range(1000):
-    sys.stdout.write(f"announce route 100.{i//256}.{i%256}.0/24 next-hop self\n")
-sys.stdout.flush()
-EOF
+# The announcement rate can only be measured with the program
+# running under ExaBGP, see "Load Testing" below
 
-chmod +x /tmp/bench-announce-individual.py
-start=$(date +%s.%N)
-/tmp/bench-announce-individual.py
-end=$(date +%s.%N)
-duration=$(echo "$end - $start" | bc)
-rate=$(echo "1000 / $duration" | bc)
-echo "Duration: $duration seconds"
-echo "Rate: $rate routes/second"
-echo
-
-# Test 3: Route announcement rate (bulk announcements)
-echo "Test 3: Route announcement rate - Bulk announcements (1000 routes)"
-cat > /tmp/bench-announce-bulk.py <<'EOF'
-#!/usr/bin/env python3
-import sys
-prefixes = [f"100.{i//256}.{i%256}.0/24" for i in range(1000)]
-sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(prefixes)}\n")
-sys.stdout.flush()
-EOF
-
-chmod +x /tmp/bench-announce-bulk.py
-start=$(date +%s.%N)
-/tmp/bench-announce-bulk.py
-end=$(date +%s.%N)
-duration=$(echo "$end - $start" | bc)
-rate=$(echo "1000 / $duration" | bc)
-echo "Duration: $duration seconds"
-echo "Rate: $rate routes/second"
-echo "Note: Bulk announcements (ExaBGP 4.0+) significantly faster"
-echo
-
-# Test 4: Memory usage under load
-echo "Test 4: Memory usage"
+# Test 2: Memory usage under load
+echo "Test 2: Memory usage"
 pid=$(pgrep -f exabgp | head -1)
 if [ -n "$pid" ]; then
     echo "Current RSS: $(ps -p $pid -o rss= | awk '{print $1/1024}') MB"
@@ -747,8 +716,8 @@ if [ -n "$pid" ]; then
 fi
 echo
 
-# Test 4: CPU usage
-echo "Test 4: CPU usage (10 second average)"
+# Test 3: CPU usage
+echo "Test 3: CPU usage"
 if [ -n "$pid" ]; then
     cpu=$(ps -p $pid -o %cpu= | head -1)
     echo "CPU: $cpu%"

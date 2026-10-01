@@ -105,9 +105,6 @@ ExaBGP (Restarter)                     BGP Peer (Helper)
        │──── KEEPALIVE ───────────────────────▶│
        │◀──── KEEPALIVE ───────────────────────│
        │                                       │
-       │◀──── Route Refresh Request ───────────│
-       │      (refresh stale routes)           │
-       │                                       │
        │──── UPDATE (all routes) ──────────────▶│
        │──── END-OF-RIB marker ────────────────▶│
        │                                       │
@@ -121,7 +118,7 @@ ExaBGP (Restarter)                     BGP Peer (Helper)
 **Key Points:**
 - Helper peer preserves forwarding for `restart-time` seconds (configurable)
 - Restarter sets **R-bit** in OPEN message after restart
-- Helper requests route refresh to update stale routes
+- The restarter sends all its routes again, followed by END-OF-RIB; no route refresh is involved
 - Stale routes removed after END-OF-RIB marker received
 
 ---
@@ -198,14 +195,15 @@ neighbor 192.168.1.1 {
 
 **ExaBGP's peer is performing the restart.**
 
-When the peer restarts:
+When the peer restarts (ExaBGP 6.0):
 1. ExaBGP detects session loss
 2. ExaBGP marks peer's routes as stale
-3. **ExaBGP keeps routes in its RIB** (does NOT manipulate FIB - external process decides)
+3. **ExaBGP keeps routes in its adj-rib-in** (does NOT manipulate FIB - external process decides)
 4. Peer re-establishes with R-bit
-5. ExaBGP sends Route Refresh request
-6. Peer re-announces routes
-7. ExaBGP removes stale routes
+5. Peer re-announces routes, followed by END-OF-RIB
+6. ExaBGP removes the stale routes the peer did not send again, and tells the API processes they were withdrawn. Without a new session within the restart time, the stale routes are removed when it expires
+
+ExaBGP 5.x does not keep the peer's routes as stale: they are cleared when the session comes back.
 
 **Configuration:**
 ```ini
@@ -328,18 +326,18 @@ neighbor 192.168.1.1 {
 ```
 ExaBGP (Anycast DNS)           BGP Router (Helper)
        │                              │
-       │──── Announces 8.8.8.8 ───────▶│
+       │──── Announces 192.0.2.53 ────▶│
        │                              │
        │  (upgrade ExaBGP)             │
        │  session closes               │
        │                              │
        │                       Router keeps
        │                       forwarding to
-       │                       8.8.8.8 (GR)
+       │                       192.0.2.53 (GR)
        │                              │
        │  (ExaBGP restarts)            │
        │◀──── Restore session ─────────│
-       │──── Re-announce 8.8.8.8 ──────▶│
+       │──── Re-announce 192.0.2.53 ───▶│
        │                              │
        │  Zero packet loss!            │
 ```
@@ -383,7 +381,7 @@ neighbor 192.168.1.1 {
     ┌─────────┐       ┌─────────┐
     │ ExaBGP  │       │ ExaBGP  │
     │ Node 1  │       │ Node 2  │
-    │ 1.1.1.1 │       │ 1.1.1.1 │
+    │192.0.2.1│       │192.0.2.1│
     └─────────┘       └─────────┘
          │                 │
     [Web Server]      [Web Server]
@@ -511,7 +509,7 @@ IDLE
                               │
                               └──▶ [Reconnect Success]
                                       │
-                                      └──▶ ESTABLISHED (Route Refresh)
+                                      └──▶ ESTABLISHED
                                              │
                                              └──▶ END-OF-RIB received
                                                     │
@@ -540,14 +538,16 @@ IDLE
 **Enable API monitoring:**
 
 ```ini
-[exabgp.api]
-encoder = json
-
 neighbor 192.168.1.1 {
     # ... neighbor config ...
 
     api {
         processes [ monitor-gr ];
+        neighbor-changes;
+        receive {
+            parsed;
+            open;
+        }
     }
 }
 
@@ -559,21 +559,24 @@ process monitor-gr {
 
 **API messages during graceful restart:**
 
+`neighbor-changes` reports each change of state of the session with a message of type `state` (shown without the `exabgp`, `time`, `host`, `pid`, `ppid` and `counter` fields), `connected`, then `up`, then `down` with a reason:
+
 ```json
 {
-  "type": "notification",
-  "notification": "neighbor 192.168.1.1 up",
+  "type": "state",
   "neighbor": {
     "address": { "local": "192.168.1.2", "peer": "192.168.1.1" },
-    "asn": { "local": 65001, "peer": 65000 }
+    "asn": { "local": 65001, "peer": 65000 },
+    "router-id": "192.168.1.2",
+    "state": "up"
   }
 }
 ```
 
 **Capability negotiation:**
 
-The capability is in the OPEN the peer sent, keyed by its name, only the `open` member of
-the message is shown:
+With `receive { open; }`, the capability is in the OPEN the peer sent, keyed by its name, only the `open` member of
+the message is shown (here from an ExaBGP peer, after it started):
 
 ```json
 {
@@ -590,34 +593,26 @@ the message is shown:
         "address-family-flags": {
           "ipv4/unicast": [ "restart" ]
         },
-        "restart-flags": []
+        "restart-flags": [ "forwarding" ]
       }
     }
   }
 }
 ```
 
+The names of the flags are swapped in this JSON, in 5.x and 6.0: `"restart"` against a family is the Forwarding State bit of that family, and `"restart-flags": [ "forwarding" ]` is the Restart State (R) bit of the OPEN.
+
 ### Via Logging
 
-**Enable GR logging:**
-
-```ini
-[exabgp.log]
-level = INFO
-network = true
-packets = true
-```
-
-**Log output example:**
+**Log output (ExaBGP 6.0, at INFO level, message part only):**
 
 ```
-INFO     network  Peer 192.168.1.1: Graceful Restart capability negotiated (restart-time: 120s)
-INFO     network  Peer 192.168.1.1: Session established with GR
-WARNING  network  Peer 192.168.1.1: Session lost - starting GR timer (120s)
-INFO     network  Peer 192.168.1.1: Reconnected with R-bit set (graceful restart in progress)
-INFO     network  Peer 192.168.1.1: Received END-OF-RIB - GR complete
-INFO     network  Peer 192.168.1.1: Removed 0 stale routes
+graceful-restart.retained restart-time=120      # the session was lost, the routes are kept as stale
+graceful-restart.end-of-rib removed=3           # End-of-RIB received, the stale routes not sent again removed
+graceful-restart.expired removed=12             # no new session within the restart time
 ```
+
+The capabilities each side sent are logged at DEBUG level, in the `open.sent` and `open.received` lines.
 
 ### Verification Checklist
 
@@ -687,10 +682,7 @@ INFO     network  Peer 192.168.1.1: Removed 0 stale routes
 
 **Symptom**: GR configured but not negotiated with peer.
 
-**Logs**:
-```
-WARNING  Peer 192.168.1.1: Graceful Restart capability not negotiated
-```
+ExaBGP does not log a warning when the peer leaves Graceful Restart out of its OPEN. The OPEN the peer sent is logged at DEBUG level (`open.received`), and can be given to a program with `receive { open; }`.
 
 **Causes**:
 1. Peer does not support GR (RFC 4724)
@@ -724,10 +716,9 @@ grep graceful-restart /etc/exabgp/exabgp.conf
 
 **Symptom**: Session does not re-establish within restart-time.
 
-**Logs**:
+**Logs** (on the helper side, with ExaBGP 6.0 as the helper):
 ```
-ERROR    Peer 192.168.1.1: Graceful restart timeout (120s exceeded)
-INFO     Peer 192.168.1.1: Removing stale routes
+graceful-restart.expired removed=12
 ```
 
 **Causes**:
@@ -819,10 +810,9 @@ show bgp neighbors 192.168.1.2 | include Graceful
 # Juniper:
 show bgp neighbor 192.168.1.2 | match graceful
 
-# ExaBGP logs should show GR negotiation
+# ExaBGP logs the OPEN messages at DEBUG level (open.sent, open.received)
 [exabgp.log]
 level = DEBUG
-network = true
 
 # Check for GR capability in OPEN message
 ```

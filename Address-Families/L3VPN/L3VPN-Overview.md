@@ -107,7 +107,7 @@ ExaBGP provides **full RFC 4364 L3VPN implementation**:
 ✅ **Route Target Extended Communities**:
 - Import RT: Controls route import into VRF
 - Export RT: Attached to routes exported from VRF
-- 2-byte AS, 4-byte AS, and IPv6 RT formats
+- 2-byte AS, IPv4 address, and 4-byte AS RT formats
 
 ✅ **MPLS Labels**:
 - Single label or label stack
@@ -239,7 +239,7 @@ L3VPN uses **MPLS labels** to identify which VRF to use at the remote PE.
 | Forwarding | IP routing | MAC forwarding + IP routing |
 | Encapsulation | MPLS | MPLS or VXLAN |
 | Multi-homing | Active-standby (typically) | Active-active |
-| Address Family | VPNv4/VPNv6 (SAFI 128/129) | EVPN (AFI 25, SAFI 70) |
+| Address Family | VPNv4/VPNv6 (SAFI 128) | EVPN (AFI 25, SAFI 70) |
 
 **When to Use L3VPN**: IP-based enterprise/SP VPNs, WAN services, internet access
 
@@ -303,7 +303,7 @@ def send(command):
 
 def announce_vpn_route(prefix, rd, rt, label, nexthop="self"):
     """Announce L3VPN route"""
-    return send(f"announce vpn {prefix} "
+    return send(f"announce route {prefix} "
                 f"next-hop {nexthop} "
                 f"route-distinguisher {rd} "
                 f"extended-community [ target:{rt} ] "
@@ -311,7 +311,7 @@ def announce_vpn_route(prefix, rd, rt, label, nexthop="self"):
 
 def withdraw_vpn_route(prefix, rd, rt, label, nexthop="self"):
     """Withdraw L3VPN route"""
-    return send(f"withdraw vpn {prefix} "
+    return send(f"withdraw route {prefix} "
                 f"next-hop {nexthop} "
                 f"route-distinguisher {rd} "
                 f"extended-community [ target:{rt} ] "
@@ -338,9 +338,11 @@ The script reads ExaBGP's answer after each command, as [Reading the answers](Wr
 
 ### Announce VPNv4 Route (Text API)
 
+A VPN route is announced with `announce route`: the `route-distinguisher` (or `rd`) and `label` keywords make it an MPLS VPN route, VPNv4 or VPNv6 according to the prefix. The same route can also be written `announce ipv4 mpls-vpn <prefix> ...` or `announce ipv6 mpls-vpn <prefix> ...`.
+
 **Basic VPN route:**
 ```python
-print("announce vpn 10.1.0.0/24 "
+print("announce route 10.1.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
@@ -350,7 +352,7 @@ sys.stdout.flush()
 
 **With multiple attributes:**
 ```python
-print("announce vpn 10.1.0.0/24 "
+print("announce route 10.1.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
@@ -364,8 +366,8 @@ sys.stdout.flush()
 ### Announce VPNv6 Route
 
 ```python
-print("announce vpn 2001:db8:1::/48 "
-      "next-hop self "
+print("announce route 2001:db8:1::/48 "
+      "next-hop 2001:db8::2 "  # "self" needs an IPv6 session
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label [ 10000 ]")
@@ -375,7 +377,7 @@ sys.stdout.flush()
 ### Withdraw VPN Route
 
 ```python
-print("withdraw vpn 10.1.0.0/24 "
+print("withdraw route 10.1.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "
@@ -387,23 +389,30 @@ sys.stdout.flush()
 
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
+  "time": 1790846517.1974556,
+  "host": "router",
+  "pid": 3170828,
+  "ppid": 1,
+  "counter": 1,
   "type": "update",
   "neighbor": {
     "address": {"local": "192.0.2.2", "peer": "192.0.2.1"},
+    "asn": {"local": 65001, "peer": 65001},
+    "router-id": "192.0.2.2",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "local-preference": 200,
+          "extended-community": [{"value": 842127122628708, "string": "target:65001:100"}]
+        },
         "announce": {
-          "ipv4 vpn": {
-            "10.1.0.0/24": {
-              "attributes": {
-                "route-distinguisher": "65001:100",
-                "next-hop": "192.0.2.2",
-                "label": [10000],
-                "extended-community": ["target:65001:100"],
-                "local-preference": 200
-              }
-            }
+          "ipv4 mpls-vpn": {
+            "192.0.2.2": [
+              {"nlri": "10.1.0.0/24", "label": [[10000, 160001]], "rd": "65001:100"}
+            ]
           }
         }
       }
@@ -411,6 +420,8 @@ sys.stdout.flush()
   }
 }
 ```
+
+The attributes are under `attribute`; `announce` is keyed by family (`ipv4 mpls-vpn`), then by next-hop. Each route carries its `rd` and its `label` stack, where every label is given as its value followed by the 24 bit field as sent (label, traffic class and bottom of stack bit).
 
 ---
 
@@ -526,18 +537,18 @@ Result: Customer VRF imports private routes + default route
 
 ## Common Errors and Solutions
 
-### Error: "Route Distinguisher required for VPN routes"
+### Problem: The route is not sent as a VPN route
 
-**Cause**: VPN routes must include a Route Distinguisher.
+**Cause**: VPN routes must include a Route Distinguisher. ExaBGP does not refuse a labelled route without one: it announces it as an MPLS-labelled unicast route (SAFI 4), which a peer expecting VPNv4 does not receive as a VPN route.
 
 **Solution**: Always specify `route-distinguisher` in announcements.
 
 ```python
-# Incorrect
-print("announce vpn 10.1.0.0/24 next-hop self label [ 10000 ]")
+# Incorrect: announced as MPLS-labelled unicast (SAFI 4)
+print("announce route 10.1.0.0/24 next-hop self label [ 10000 ]")
 
 # Correct
-print("announce vpn 10.1.0.0/24 "
+print("announce route 10.1.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "  # Required
       "label [ 10000 ]")
@@ -550,7 +561,7 @@ print("announce vpn 10.1.0.0/24 "
 **Solution**: Include at least one Route Target extended community.
 
 ```python
-print("announce vpn 10.1.0.0/24 "
+print("announce route 10.1.0.0/24 "
       "next-hop self "
       "route-distinguisher 65001:100 "
       "extended-community [ target:65001:100 ] "  # Required

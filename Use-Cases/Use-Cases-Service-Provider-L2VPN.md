@@ -37,7 +37,7 @@ ExaBGP enables L2VPN service provisioning by:
 
 ### Basic VPLS Service
 
-Provide multipoint L2 connectivity for enterprise customer. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+Provide multipoint L2 connectivity for enterprise customer. A VPLS route (RFC 4761) carries the VE ID of the PE inside the VPLS (`endpoint`), the block of labels it offers to the other PEs (`base`, `offset`, `size`), its address as `next-hop`, and the Route Target of the VPLS. The neighbours need `l2vpn vpls` in their `family` block. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
@@ -73,11 +73,17 @@ CUSTOMER_VPLS = {
 
 # Announce VPLS endpoint
 PE_ADDRESS = "10.1.1.1"  # This PE
+VE_ID = 1  # This PE's VE ID: its place in pe-endpoints, from 1
 
-send(f"announce route-distinguisher {CUSTOMER_VPLS['rd']} "
-     f"vpls {CUSTOMER_VPLS['vpls-id']} "
-     f"endpoint {PE_ADDRESS} "
-     f"route-target {CUSTOMER_VPLS['rt_export']}")
+def vpls_route(rd, rt, vpls_id, ve_id):
+    """A VPLS route (RFC 4761): this PE's VE ID and a block of 8 labels"""
+    return (f"vpls rd {rd} endpoint {ve_id} "
+            f"base {vpls_id * 8} offset 1 size 8 "
+            f"next-hop {PE_ADDRESS} "
+            f"extended-community [target:{rt}]")
+
+send("announce " + vpls_route(CUSTOMER_VPLS['rd'], CUSTOMER_VPLS['rt_export'],
+                              CUSTOMER_VPLS['vpls-id'], VE_ID))
 
 while True:
     line = sys.stdin.readline().strip()
@@ -124,13 +130,18 @@ CUSTOMERS = {
 }
 
 PE_ADDRESS = "10.1.1.1"
+VE_ID = 1  # This PE's VE ID in each VPLS
+
+def vpls_route(rd, rt, vpls_id, ve_id):
+    """A VPLS route (RFC 4761): this PE's VE ID and a block of 8 labels"""
+    return (f"vpls rd {rd} endpoint {ve_id} "
+            f"base {vpls_id * 8} offset 1 size 8 "
+            f"next-hop {PE_ADDRESS} "
+            f"extended-community [target:{rt}]")
 
 # Announce VPLS for all customers at this PE
 for customer, config in CUSTOMERS.items():
-    send(f"announce route-distinguisher {config['rd']} "
-         f"vpls {config['vpls-id']} "
-         f"endpoint {PE_ADDRESS} "
-         f"route-target {config['rt']}")
+    send("announce " + vpls_route(config['rd'], config['rt'], config['vpls-id'], VE_ID))
 
 while True:
     line = sys.stdin.readline().strip()
@@ -188,21 +199,23 @@ HVPLS = {
 
 PE_ADDRESS = "10.1.1.1"
 ROLE = 'hub'  # or 'spoke'
+VE_ID = 1  # This PE's VE ID in each VPLS
+
+def vpls_route(rd, rt, vpls_id, ve_id):
+    """A VPLS route (RFC 4761): this PE's VE ID and a block of 8 labels"""
+    return (f"vpls rd {rd} endpoint {ve_id} "
+            f"base {vpls_id * 8} offset 1 size 8 "
+            f"next-hop {PE_ADDRESS} "
+            f"extended-community [target:{rt}]")
 
 if ROLE == 'hub':
     # Announce core VPLS
     config = HVPLS['core']
-    send(f"announce route-distinguisher {config['rd']} "
-         f"vpls {config['vpls-id']} "
-         f"endpoint {PE_ADDRESS} "
-         f"route-target {config['rt']}")
+    send("announce " + vpls_route(config['rd'], config['rt'], config['vpls-id'], VE_ID))
 else:
     # Announce spoke VPLS
     for spoke in HVPLS['edge-sites']:
-        send(f"announce route-distinguisher {spoke['rd']} "
-             f"vpls {spoke['vpls-id']} "
-             f"endpoint {PE_ADDRESS} "
-             f"route-target {spoke['rt']}")
+        send("announce " + vpls_route(spoke['rd'], spoke['rt'], spoke['vpls-id'], VE_ID))
 
 while True:
     line = sys.stdin.readline().strip()
@@ -258,13 +271,19 @@ ELINE_SERVICES = {
 
 PE_ADDRESS = "10.1.1.1"
 
+def vpls_route(rd, rt, vpls_id, ve_id):
+    """A VPLS route (RFC 4761): this PE's VE ID and a block of 8 labels"""
+    return (f"vpls rd {rd} endpoint {ve_id} "
+            f"base {vpls_id * 8} offset 1 size 8 "
+            f"next-hop {PE_ADDRESS} "
+            f"extended-community [target:{rt}]")
+
 # Announce E-LINE services at this PE
 for service_id, config in ELINE_SERVICES.items():
     if PE_ADDRESS in config['endpoints']:
-        send(f"announce route-distinguisher {config['rd']} "
-             f"vpls {config['vpls-id']} "
-             f"endpoint {PE_ADDRESS} "
-             f"route-target {config['rt']}")
+        # VE ID: this PE's place in the endpoints, from 1
+        ve_id = config['endpoints'].index(PE_ADDRESS) + 1
+        send("announce " + vpls_route(config['rd'], config['rt'], config['vpls-id'], ve_id))
 
 while True:
     line = sys.stdin.readline().strip()
@@ -312,16 +331,21 @@ ELAN_SERVICES = {
 
 PE_ADDRESS = "10.1.1.1"
 
+def vpls_route(rd, rt, vpls_id, ve_id):
+    """A VPLS route (RFC 4761): this PE's VE ID and a block of 8 labels"""
+    return (f"vpls rd {rd} endpoint {ve_id} "
+            f"base {vpls_id * 8} offset 1 size 8 "
+            f"next-hop {PE_ADDRESS} "
+            f"extended-community [target:{rt}]")
+
 # Announce E-LAN services
 for service_id, config in ELAN_SERVICES.items():
-    # Check if this PE participates
-    participating = any(site['pe'] == PE_ADDRESS for site in config['sites'])
+    # Check if this PE participates, VE ID: its place in the sites, from 1
+    pes = [site['pe'] for site in config['sites']]
 
-    if participating:
-        send(f"announce route-distinguisher {config['rd']} "
-             f"vpls {config['vpls-id']} "
-             f"endpoint {PE_ADDRESS} "
-             f"route-target {config['rt']}")
+    if PE_ADDRESS in pes:
+        ve_id = pes.index(PE_ADDRESS) + 1
+        send("announce " + vpls_route(config['rd'], config['rt'], config['vpls-id'], ve_id))
 
 while True:
     line = sys.stdin.readline().strip()
@@ -333,97 +357,71 @@ while True:
 
 ### Dynamic Service Provisioning
 
-Provision services on-demand via API:
+Provision services on demand. ExaBGP's standard input only carries ExaBGP's own messages and answers, so the requests reach the program another way: here the provisioning system writes the services which should exist to a file, `/etc/exabgp/vpls-services.json`, and the program reads it every ten seconds, announcing the VPLS route of a new service in which this PE takes part and withdrawing the route of a service which disappeared:
 
 ```python
 #!/usr/bin/env python3
 import sys
 import json
+import time
 
-# Active services database
-ACTIVE_SERVICES = {}
-
-# Next available VPLS ID
-next_vpls_id = 5000
+SERVICE_FILE = '/etc/exabgp/vpls-services.json'  # written by the provisioning system
 
 PE_ADDRESS = "10.1.1.1"
 RD_BASE = "10.1.1.1"
 RT_BASE = 65000
 
-def provision_vpls_service(customer_id, service_type, endpoints):
-    """Dynamically provision new VPLS service"""
-    global next_vpls_id
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
-    vpls_id = next_vpls_id
-    next_vpls_id += 1
+def vpls_route(rd, rt, vpls_id, ve_id):
+    """A VPLS route (RFC 4761): this PE's VE ID and a block of 8 labels"""
+    return (f"vpls rd {rd} endpoint {ve_id} "
+            f"base {vpls_id * 8} offset 1 size 8 "
+            f"next-hop {PE_ADDRESS} "
+            f"extended-community [target:{rt}]")
 
-    service_config = {
-        'customer': customer_id,
-        'type': service_type,
-        'vpls-id': vpls_id,
-        'rd': f"{RD_BASE}:{vpls_id}",
-        'rt': f"{RT_BASE}:{vpls_id}",
-        'endpoints': endpoints,
-        'status': 'active'
-    }
-
-    # Announce VPLS if this PE is an endpoint
-    if PE_ADDRESS in endpoints:
-        print(f"announce route-distinguisher {service_config['rd']} "
-              f"vpls {vpls_id} "
-              f"endpoint {PE_ADDRESS} "
-              f"route-target {service_config['rt']}", flush=True)
-
-    ACTIVE_SERVICES[vpls_id] = service_config
-    return service_config
-
-def decommission_service(vpls_id):
-    """Decommission VPLS service"""
-    if vpls_id not in ACTIVE_SERVICES:
-        return False
-
-    service = ACTIVE_SERVICES[vpls_id]
-
-    # Withdraw VPLS announcement
-    print(f"withdraw route-distinguisher {service['rd']} "
-          f"vpls {vpls_id}", flush=True)
-
-    service['status'] = 'inactive'
-    del ACTIVE_SERVICES[vpls_id]
-    return True
-
-# Listen for provisioning requests
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
-    # ExaBGP's answers to the commands above arrive on the same input
-    if line in ('done', 'error') or line.startswith('error:'):
-        if line == 'error':
-            sys.stderr.write("ExaBGP refused a command\n")
-        continue
-
+def load_services():
+    """{"5000": {"customer": "ACME-Corp", "endpoints": ["10.1.1.1", ...]}, ...}, or None"""
     try:
-        command = json.loads(line)
+        with open(SERVICE_FILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None  # keep the current services until the file can be read
 
-        if command.get('action') == 'provision':
-            service = provision_vpls_service(
-                customer_id=command['customer_id'],
-                service_type=command.get('type', 'vpls'),
-                endpoints=command.get('endpoints', [])
-            )
-            print(json.dumps({'status': 'success', 'service': service}),
-                  file=sys.stderr, flush=True)
+# Routes currently announced
+announced = set()
 
-        elif command.get('action') == 'decommission':
-            success = decommission_service(command['vpls_id'])
-            print(json.dumps({'status': 'success' if success else 'failed'}),
-                  file=sys.stderr, flush=True)
-
-    except Exception as e:
-        print(json.dumps({'status': 'error', 'message': str(e)}),
-              file=sys.stderr, flush=True)
+while True:
+    services = load_services()
+    if services is not None:
+        wanted = set()
+        for vpls_id, service in services.items():
+            endpoints = service.get('endpoints', [])
+            if PE_ADDRESS in endpoints:
+                vpls_id = int(vpls_id)
+                wanted.add(vpls_route(f"{RD_BASE}:{vpls_id}", f"{RT_BASE}:{vpls_id}",
+                                      vpls_id, endpoints.index(PE_ADDRESS) + 1))
+        for route in sorted(wanted - announced):
+            if send(f"announce {route}"):
+                announced.add(route)
+            else:
+                sys.stderr.write(f"ExaBGP refused: announce {route}\n")
+        for route in sorted(announced - wanted):
+            if send(f"withdraw {route}"):
+                announced.discard(route)
+    time.sleep(10)
 ```
 
 ### Integration with OSS/BSS
@@ -434,6 +432,7 @@ Integrate with service provider OSS/BSS systems:
 #!/usr/bin/env python3
 import sys
 import json
+import time
 import requests
 
 # OSS/BSS API configuration
@@ -441,6 +440,28 @@ OSS_API_URL = "https://oss.example.com/api/v1"
 API_KEY = "secret-key"
 
 PE_ADDRESS = "10.1.1.1"
+VE_ID = 1  # This PE's VE ID in each VPLS
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+def vpls_route(rd, rt, vpls_id, ve_id):
+    """A VPLS route (RFC 4761): this PE's VE ID and a block of 8 labels"""
+    return (f"vpls rd {rd} endpoint {ve_id} "
+            f"base {vpls_id * 8} offset 1 size 8 "
+            f"next-hop {PE_ADDRESS} "
+            f"extended-community [target:{rt}]")
 
 def fetch_service_orders():
     """Fetch pending service orders from OSS"""
@@ -475,13 +496,10 @@ def provision_from_oss():
             rd = f"{PE_ADDRESS}:{order['vpls_id']}"
             rt = f"65000:{order['vpls_id']}"
 
-            send(f"announce route-distinguisher {rd} "
-                 f"vpls {order['vpls_id']} "
-                 f"endpoint {PE_ADDRESS} "
-                 f"route-target {rt}")
+            accepted = send("announce " + vpls_route(rd, rt, order['vpls_id'], VE_ID))
 
             # Update OSS
-            update_service_status(order['id'], 'active')
+            update_service_status(order['id'], 'active' if accepted else 'failed')
 
         except Exception as e:
             update_service_status(order['id'], 'failed')
@@ -490,21 +508,6 @@ def provision_from_oss():
 provision_from_oss()
 
 # Periodic sync
-import time
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            return False
 while True:
     time.sleep(300)  # Check every 5 minutes
     provision_from_oss()
@@ -581,11 +584,11 @@ neighbor 10.0.0.1 {
 - [Multi-Tenant](Use-Cases-Multi-Tenant)
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### Features
-- [Communities](../Features/Communities)
+- [Communities](Communities)
 
 ---
 

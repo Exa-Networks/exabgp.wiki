@@ -33,13 +33,13 @@ ExaBGP enables L3VPN services by:
 3. **Service provisioning**: Dynamic VPN setup via API
 4. **Internet gateway**: Provide internet access per VPN
 
-**Important**: ExaBGP exchanges VPN routes but does NOT create MPLS labels or VRFs. Your PE router must configure the MPLS data plane and VRF forwarding.
+**Important**: ExaBGP exchanges VPN routes but does NOT create VRFs or program MPLS labels in any data plane: each route carries the label the program writes in it. Your PE router must configure the MPLS data plane and VRF forwarding.
 
 ## MPLS L3VPN Architecture
 
 ### Basic L3VPN Service
 
-Provide L3VPN for enterprise customer. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+Provide L3VPN for enterprise customer. An `ipv4 mpls-vpn` route needs a route distinguisher and a label, and carries its Route Targets as extended communities. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
@@ -58,6 +58,10 @@ def send(command):
             return True
         if answer == 'error':
             return False
+
+def label_of(rd):
+    """The MPLS label of a VRF: here, the number of its route distinguisher"""
+    return int(rd.split(':')[1])
 
 # Enterprise L3VPN configuration
 CUSTOMER_VPN = {
@@ -84,7 +88,8 @@ if SITE in CUSTOMER_VPN['sites']:
     send(f"announce route {prefix} "
          f"next-hop {PE_ADDRESS} "
          f"route-distinguisher {CUSTOMER_VPN['rd']} "
-         f"route-target {CUSTOMER_VPN['rt_export']}")
+         f"label {label_of(CUSTOMER_VPN['rd'])} "
+         f"extended-community [target:{CUSTOMER_VPN['rt_export']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -114,6 +119,10 @@ def send(command):
         if answer == 'error':
             return False
 
+def label_of(rd):
+    """The MPLS label of a VRF: here, the number of its route distinguisher"""
+    return int(rd.split(':')[1])
+
 # Multi-site enterprise VPN
 ENTERPRISE_VPN = {
     'customer-id': 'ACME-Corp',
@@ -137,7 +146,8 @@ for site in local_sites:
     send(f"announce route {site['prefix']} "
          f"next-hop {PE_ADDRESS} "
          f"route-distinguisher {ENTERPRISE_VPN['rd']} "
-         f"route-target {ENTERPRISE_VPN['rt']}")
+         f"label {label_of(ENTERPRISE_VPN['rd'])} "
+         f"extended-community [target:{ENTERPRISE_VPN['rt']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -167,6 +177,10 @@ def send(command):
         if answer == 'error':
             return False
 
+def label_of(rd):
+    """The MPLS label of a VRF: here, the number of its route distinguisher"""
+    return int(rd.split(':')[1])
+
 # Hub-and-spoke VPN
 HUB_SPOKE_VPN = {
     'hub': {
@@ -195,14 +209,16 @@ if ROLE == 'hub':
     send(f"announce route {HUB_SPOKE_VPN['hub']['prefix']} "
          f"next-hop {PE_ADDRESS} "
          f"route-distinguisher {HUB_SPOKE_VPN['hub']['rd']} "
-         f"route-target {HUB_SPOKE_VPN['hub']['rt_export']}")
+         f"label {label_of(HUB_SPOKE_VPN['hub']['rd'])} "
+         f"extended-community [target:{HUB_SPOKE_VPN['hub']['rt_export']}]")
 else:
     # Announce spoke prefixes
     for prefix in HUB_SPOKE_VPN['spokes']['prefixes']:
         send(f"announce route {prefix} "
              f"next-hop {PE_ADDRESS} "
              f"route-distinguisher {HUB_SPOKE_VPN['spokes']['rd']} "
-             f"route-target {HUB_SPOKE_VPN['spokes']['rt_export']}")
+             f"label {label_of(HUB_SPOKE_VPN['spokes']['rd'])} "
+             f"extended-community [target:{HUB_SPOKE_VPN['spokes']['rt_export']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -234,6 +250,10 @@ def send(command):
         if answer == 'error':
             return False
 
+def label_of(rd):
+    """The MPLS label of a VRF: here, the number of its route distinguisher"""
+    return int(rd.split(':')[1])
+
 # Customer with both VPN and internet
 CUSTOMER = {
     'vpn': {
@@ -258,13 +278,15 @@ for prefix in CUSTOMER['vpn']['prefixes']:
     send(f"announce route {prefix} "
          f"next-hop {PE_ADDRESS} "
          f"route-distinguisher {CUSTOMER['vpn']['rd']} "
-         f"route-target {CUSTOMER['vpn']['rt_export']}")
+         f"label {label_of(CUSTOMER['vpn']['rd'])} "
+         f"extended-community [target:{CUSTOMER['vpn']['rt_export']}]")
 
 # Announce default route for internet VRF
 send(f"announce route {CUSTOMER['internet']['default_route']} "
      f"next-hop {CUSTOMER['internet']['gateway']} "
      f"route-distinguisher {CUSTOMER['internet']['rd']} "
-     f"route-target {CUSTOMER['internet']['rt_export']}")
+     f"label {label_of(CUSTOMER['internet']['rd'])} "
+     f"extended-community [target:{CUSTOMER['internet']['rt_export']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -294,6 +316,10 @@ def send(command):
         if answer == 'error':
             return False
 
+def label_of(rd):
+    """The MPLS label of a VRF: here, the number of its route distinguisher"""
+    return int(rd.split(':')[1])
+
 # Multiple customers with dedicated internet gateways
 CUSTOMERS = {
     'customer-a': {
@@ -317,7 +343,8 @@ for customer_id, config in CUSTOMERS.items():
     send(f"announce route 0.0.0.0/0 "
          f"next-hop {config['internet-gateway']} "
          f"route-distinguisher {config['internet-rd']} "
-         f"route-target {config['internet-rt']}")
+         f"label {label_of(config['internet-rd'])} "
+         f"extended-community [target:{config['internet-rt']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -349,6 +376,10 @@ def send(command):
         if answer == 'error':
             return False
 
+def label_of(rd):
+    """The MPLS label of a VRF: here, the number of its route distinguisher"""
+    return int(rd.split(':')[1])
+
 # Customer with multiple VRFs
 CUSTOMER_VRFS = {
     'ACME-Corp': {
@@ -365,12 +396,12 @@ CUSTOMER_VRFS = {
         'iot': {
             'rd': '10.1.1.1:102',
             'rt': '65000:102',
-            'prefixes': ['10.300.0.0/16']
+            'prefixes': ['198.51.100.0/24']
         },
         'dmz': {
             'rd': '10.1.1.1:103',
             'rt': '65000:103',
-            'prefixes': ['10.400.0.0/16']
+            'prefixes': ['203.0.113.0/24']
         }
     }
 }
@@ -384,7 +415,8 @@ for customer, vrfs in CUSTOMER_VRFS.items():
             send(f"announce route {prefix} "
                  f"next-hop {PE_ADDRESS} "
                  f"route-distinguisher {config['rd']} "
-                 f"route-target {config['rt']}")
+                 f"label {label_of(config['rd'])} "
+                 f"extended-community [target:{config['rt']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -414,6 +446,10 @@ def send(command):
         if answer == 'error':
             return False
 
+def label_of(rd):
+    """The MPLS label of a VRF: here, the number of its route distinguisher"""
+    return int(rd.split(':')[1])
+
 # VRFs with selective route import/export
 VRFS_WITH_LEAKING = {
     'corporate': {
@@ -442,11 +478,12 @@ PE_ADDRESS = "10.1.1.1"
 for vrf_name, config in VRFS_WITH_LEAKING.items():
     for prefix in config['prefixes']:
         # Export with all configured RTs
-        rt_list = ' '.join(config['rt_export'])
+        rt_list = ' '.join(f"target:{rt}" for rt in config['rt_export'])
         send(f"announce route {prefix} "
              f"next-hop {PE_ADDRESS} "
              f"route-distinguisher {config['rd']} "
-             f"route-target {rt_list}")
+             f"label {label_of(config['rd'])} "
+             f"extended-community [{rt_list}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -488,90 +525,70 @@ neighbor 10.0.0.1 {
 
 **API Program** (`/etc/exabgp/l3vpn-announce.py`):
 
+ExaBGP's standard input only carries ExaBGP's own messages and answers, so the provisioning requests reach the program another way: here the provisioning system writes the VPNs which should exist to a file, `/etc/exabgp/vpns.json`, and the program reads it every ten seconds, announcing the routes of a new VPN or prefix and withdrawing those which disappeared:
+
 ```python
 #!/usr/bin/env python3
 import sys
 import json
+import time
 
-# Active VPNs
-ACTIVE_VPNS = {}
-next_vpn_id = 1000
+VPN_FILE = '/etc/exabgp/vpns.json'  # written by the provisioning system
 
 PE_ADDRESS = "10.1.1.1"
 RD_BASE = "10.1.1.1"
 RT_BASE = 65000
 
-def create_vpn(customer_id, prefixes):
-    """Create new L3VPN for customer"""
-    global next_vpn_id
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
-    vpn_id = next_vpn_id
-    next_vpn_id += 1
-
-    vpn_config = {
-        'customer': customer_id,
-        'vpn_id': vpn_id,
-        'rd': f"{RD_BASE}:{vpn_id}",
-        'rt': f"{RT_BASE}:{vpn_id}",
-        'prefixes': prefixes
-    }
-
-    # Announce prefixes
-    for prefix in prefixes:
-        print(f"announce route {prefix} "
-              f"next-hop {PE_ADDRESS} "
-              f"route-distinguisher {vpn_config['rd']} "
-              f"route-target {vpn_config['rt']}", flush=True)
-
-    ACTIVE_VPNS[customer_id] = vpn_config
-    return vpn_config
-
-def delete_vpn(customer_id):
-    """Delete L3VPN"""
-    if customer_id not in ACTIVE_VPNS:
-        return False
-
-    vpn = ACTIVE_VPNS[customer_id]
-
-    # Withdraw all prefixes
-    for prefix in vpn['prefixes']:
-        print(f"withdraw route {prefix} "
-              f"route-distinguisher {vpn['rd']}", flush=True)
-
-    del ACTIVE_VPNS[customer_id]
-    return True
-
-# Listen for provisioning commands
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
-    # ExaBGP's answers to the commands above arrive on the same input
-    if line in ('done', 'error') or line.startswith('error:'):
-        if line == 'error':
-            sys.stderr.write("ExaBGP refused a command\n")
-        continue
-
+def load_vpns():
+    """{"customer-a": {"vpn_id": 1000, "prefixes": ["192.168.10.0/24"]}, ...}, or None"""
     try:
-        command = json.loads(line)
+        with open(VPN_FILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None  # keep the current VPNs until the file can be read
 
-        if command.get('action') == 'create_vpn':
-            vpn = create_vpn(
-                command['customer_id'],
-                command.get('prefixes', [])
-            )
-            print(json.dumps({'status': 'success', 'vpn': vpn}),
-                  file=sys.stderr, flush=True)
+def vpn_route(vpn_id, prefix):
+    """The VPN route of one prefix, without announce or withdraw"""
+    return (f"route {prefix} "
+            f"next-hop {PE_ADDRESS} "
+            f"route-distinguisher {RD_BASE}:{vpn_id} "
+            f"label {vpn_id} "
+            f"extended-community [target:{RT_BASE}:{vpn_id}]")
 
-        elif command.get('action') == 'delete_vpn':
-            success = delete_vpn(command['customer_id'])
-            print(json.dumps({'status': 'success' if success else 'failed'}),
-                  file=sys.stderr, flush=True)
+# Routes currently announced
+announced = set()
 
-    except Exception as e:
-        print(json.dumps({'status': 'error', 'message': str(e)}),
-              file=sys.stderr, flush=True)
+while True:
+    vpns = load_vpns()
+    if vpns is not None:
+        wanted = {
+            vpn_route(config['vpn_id'], prefix)
+            for config in vpns.values()
+            for prefix in config.get('prefixes', [])
+        }
+        for route in sorted(wanted - announced):
+            if send(f"announce {route}"):
+                announced.add(route)
+            else:
+                sys.stderr.write(f"ExaBGP refused: announce {route}\n")
+        for route in sorted(announced - wanted):
+            if send(f"withdraw {route}"):
+                announced.discard(route)
+    time.sleep(10)
 ```
 
 ## See Also
@@ -587,12 +604,12 @@ while True:
 - [Service Provider L2VPN](Use-Cases-Service-Provider-L2VPN)
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### Features
-- [Communities](../Features/Communities)
-- [Route Refresh](../Features/Route-Refresh)
+- [Communities](Communities)
+- [Route Refresh](Route-Refresh)
 
 ---
 

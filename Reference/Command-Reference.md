@@ -166,52 +166,37 @@ announce flow route path-information 2 destination 10.0.0.0/24 discard
 
 ---
 
-#### announce vpnv4
+#### announce route (L3VPN)
 
-**Announce VPNv4 (L3VPN) route**
+**Announce a VPNv4 or VPNv6 (L3VPN) route**
+
+A route with a route distinguisher and a label is an L3VPN route. There is no `vpnv4` or
+`vpnv6` command.
 
 **Syntax:**
 ```
-announce vpnv4 <prefix> rd <rd> next-hop <ip> [attributes]
+announce route <prefix> rd <rd> label <label> next-hop <ip> [attributes]
 ```
 
 **Examples:**
 
 ```python
-# Basic VPNv4
-announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self extended-community [target:65001:100]
-
-# With label
-announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self label 100 extended-community [target:65001:100]
+# VPNv4
+announce route 10.0.0.0/24 rd 65001:100 label 100 next-hop 192.168.1.1 extended-community [target:65001:100]
 
 # Multiple Route Targets
-announce vpnv4 10.0.0.0/24 rd 65001:100 next-hop self extended-community [target:65001:100 target:65001:200]
+announce route 10.0.0.0/24 rd 65001:100 label 100 next-hop 192.168.1.1 extended-community [target:65001:100 target:65001:200]
+
+# VPNv6
+announce route 2001:db8::/64 rd 65001:100 label 100 next-hop 2001:db8::1 extended-community [target:65001:100]
 ```
+
+A route with an `rd` and no `label` is refused.
 
 **Route Distinguisher formats:**
 - `<asn>:<value>` - 2-byte ASN format (e.g., `65001:100`)
 - `<ip>:<value>` - IPv4 format (e.g., `192.168.1.1:100`)
 - `<4byte-asn>:<value>` - 4-byte ASN format (e.g., `4200000000:100`)
-
-**See also:** [L3VPN Overview](L3VPN-Overview)
-
----
-
-#### announce vpnv6
-
-**Announce VPNv6 (L3VPN IPv6) route**
-
-**Syntax:**
-```
-announce vpnv6 <prefix> rd <rd> next-hop <ip> [attributes]
-```
-
-**Examples:**
-
-```python
-# Basic VPNv6
-announce vpnv6 2001:db8::/64 rd 65001:100 next-hop 2001:db8::1 extended-community [target:65001:100]
-```
 
 **See also:** [L3VPN Overview](L3VPN-Overview)
 
@@ -223,13 +208,13 @@ announce vpnv6 2001:db8::/64 rd 65001:100 next-hop 2001:db8::1 extended-communit
 
 **Syntax:**
 ```
-announce vpls <endpoint> <offset> <size> rd <rd> [attributes]
+announce vpls endpoint <n> base <n> offset <n> size <n> rd <rd> next-hop <ip> [attributes]
 ```
 
 **Examples:**
 
 ```python
-announce vpls 10 10 1500 rd 65001:100 extended-community [target:65001:100]
+announce vpls endpoint 10 base 10000 offset 10 size 8 rd 65001:100 next-hop 192.0.2.1 extended-community [target:65001:100]
 ```
 
 **See also:** [VPLS Configuration](vpls)
@@ -289,64 +274,26 @@ withdraw flow route { match { source 10.0.0.0/8; destination-port =80; protocol 
 
 ---
 
-#### withdraw vpnv4
+#### withdraw route (L3VPN)
 
-**Withdraw VPNv4 route**
+**Withdraw a VPNv4 or VPNv6 route**
 
 **Syntax:**
 ```
-withdraw vpnv4 <prefix> rd <rd> [next-hop <ip>]
+withdraw route <prefix> rd <rd> [label <label>] [next-hop <ip>]
 ```
 
 **Examples:**
 
 ```python
-withdraw vpnv4 10.0.0.0/24 rd 65001:100
-withdraw vpnv4 10.0.0.0/24 rd 65001:100 next-hop 192.168.1.1
-```
-
----
-
-#### withdraw vpnv6
-
-**Withdraw VPNv6 route**
-
-**Syntax:**
-```
-withdraw vpnv6 <prefix> rd <rd> [next-hop <ip>]
-```
-
-**Examples:**
-
-```python
-withdraw vpnv6 2001:db8::/64 rd 65001:100
+withdraw route 10.0.0.0/24 rd 65001:100
+withdraw route 10.0.0.0/24 rd 65001:100 next-hop 192.168.1.1 label 100
+withdraw route 2001:db8::/64 rd 65001:100
 ```
 
 ---
 
 ### Operational Commands
-
-#### flush route
-
-**Flush all announced routes (ExaBGP 5.x/main only)**
-
-**Syntax:**
-```
-flush route
-```
-
-**Examples:**
-
-```python
-# Withdraw all previously announced routes
-flush route
-```
-
-**Availability:** ExaBGP 5.x/main only (not in 4.x)
-
-**Use case:** Clean slate - withdraw all routes before announcing new set
-
----
 
 #### shutdown
 
@@ -437,21 +384,24 @@ peer * disable
 
 ### Control Commands
 
-#### eor
+#### announce eor
 
 **Send End-of-RIB (EoR) marker**
 
 **Syntax:**
 ```
-eor
+announce eor [<afi> <safi>]
 ```
 
 **Examples:**
 
 ```python
 # Signal end of initial route announcements
-eor
+announce eor
+announce eor ipv6 unicast
 ```
+
+The command is answered with `error` when no session is established.
 
 **Purpose:** Signals to BGP peer that initial route convergence is complete.
 
@@ -463,7 +413,7 @@ eor
 
 ### ExaBGP 6.0.0 Target-First Commands
 
-ExaBGP 6.0.0 introduces a new "target-first" command format, and makes it the default (`exabgp.api.version=6`). The 5.x format is only dispatched when the API version is set to 4.
+ExaBGP 6.0.0 introduces a new "target-first" command format. Each program is held to the format of its first command which tells, so 5.x programs keep working; `exabgp.api.version` set to `4` or `6` holds every program to one format instead.
 
 #### peer * announce/withdraw
 
@@ -482,7 +432,7 @@ peer * withdraw route <prefix>
 peer * announce route 10.0.0.0/24 next-hop self
 peer * withdraw route 10.0.0.0/24
 
-# 5.x format (still works)
+# 5.x format (a program written for 5.x)
 announce route 10.0.0.0/24 next-hop self
 ```
 
@@ -505,7 +455,7 @@ peer <ip> withdraw route <prefix>
 peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 peer 192.0.2.1 withdraw route 10.0.0.0/24
 
-# 5.x format (still works)
+# 5.x format (a program written for 5.x)
 neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 ```
 
@@ -526,7 +476,7 @@ peer show
 # 6.0.0 format
 peer show
 
-# 5.x format (still works)
+# 5.x format (a program written for 5.x)
 show neighbor
 ```
 
@@ -549,7 +499,7 @@ rib show out
 rib show in
 rib show out
 
-# 5.x format (still works)
+# 5.x format (a program written for 5.x)
 show adj-rib in
 show adj-rib out
 ```
@@ -573,7 +523,7 @@ daemon status
 daemon shutdown
 daemon status
 
-# 5.x format (still works)
+# 5.x format (a program written for 5.x)
 shutdown
 status
 ```
@@ -594,8 +544,8 @@ session ping
 ```python
 # Health check ping - responds with pong + daemon UUID
 session ping
-# Response (JSON): {"pong": "abc123-uuid", "active": true}
-# Response (text): pong abc123-uuid active=true
+# Response: {"pong": "abc123-uuid", "active": true}
+# With "session ping text": pong abc123-uuid active=true
 ```
 
 **Availability:** ExaBGP 6.0.0+ only
@@ -651,7 +601,7 @@ silence-ack
 | `neighbor <ip> teardown ...` | `peer <ip> teardown ...` | Close a session |
 | `neighbor <ip> disable` / `enable` | `peer <ip> disable` / `enable` | Both forms new in 6.0.0 |
 
-**Note:** The 5.x format is not accepted by default, as the API version defaults to 6. To keep 5.x scripts running unchanged, start ExaBGP with `env exabgp_api_version=4`, switch at runtime with `system api version 4`, or wrap the script with `exabgp migrate api -f 5 -t main --exec <script>`.
+**Note:** A program uses one format: its first command which tells decides which, and a command in the other format is answered `error`. 5.x scripts run unchanged; `env exabgp_api_version=4` holds every program to the 5.x format.
 
 ---
 
@@ -659,7 +609,13 @@ silence-ack
 
 Configuration file directives for static configuration.
 
-### Global Directives
+### Environment File Sections
+
+These sections belong to the environment file (`exabgp.env`, see
+[Environment Variables](Environment-Variables#environment-file)), not to the configuration
+file, which refuses them. Each setting can also be given as an environment variable, such as
+`exabgp.api.ack=false`. A comment has to be on a line of its own: text after a value is read
+as part of the value.
 
 #### [exabgp.api]
 
@@ -676,11 +632,13 @@ encoder = text|json
 
 ```ini
 [exabgp.api]
-ack = true          # Command acknowledgment (done/error answers), on by default
-encoder = text      # Default encoder: text or json
+# Command acknowledgment (done/error answers), on by default
+ack = true
+# Default encoder: text or json
+encoder = text
 ```
 
-**See also:** [Directives Reference](Directives-Reference#api-directives)
+**See also:** [Environment Variables](Environment-Variables#api--processes-api)
 
 ---
 
@@ -898,8 +856,8 @@ incoming-ttl <hops>
 **Examples:**
 
 ```ini
-incoming-ttl 1;   # Direct connection
-incoming-ttl 255; # Disable TTL security
+incoming-ttl 255; # Only a directly connected peer is accepted (GTSM)
+incoming-ttl 254; # A peer one router away is accepted too
 ```
 
 **See also:** [Security Best Practices](Security-Best-Practices), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/parse-ttl.conf)
@@ -930,8 +888,8 @@ family {
     ipv4 nlri-mpls;
     ipv6 unicast;
     ipv6 flow;
-    l3vpn ipv4;
-    l3vpn ipv6;
+    ipv4 mpls-vpn;
+    ipv6 mpls-vpn;
     l2vpn vpls;
     l2vpn evpn;
     bgp-ls bgp-ls;
@@ -943,13 +901,13 @@ family {
 - `ipv6 unicast` - IPv6 routing
 - `ipv4 flow` - FlowSpec IPv4
 - `ipv6 flow` - FlowSpec IPv6
-- `l3vpn ipv4` - VPNv4 (MPLS L3VPN)
-- `l3vpn ipv6` - VPNv6
+- `ipv4 mpls-vpn` - VPNv4 (MPLS L3VPN)
+- `ipv6 mpls-vpn` - VPNv6
 - `l2vpn vpls` - VPLS
 - `l2vpn evpn` - EVPN
 - `bgp-ls bgp-ls` - BGP-LS
 
-**See also:** [Address Families](), [Configuration Reference](Directives-Reference#family-directives)
+**See also:** [Address Families](Address-Families-Overview), [Configuration Reference](Directives-Reference#family-directives)
 
 ---
 
@@ -1112,14 +1070,14 @@ exabgp [options] <config-file>
 # Run with configuration
 exabgp /etc/exabgp/exabgp.conf
 
-# Run in foreground with debug output
-exabgp /etc/exabgp/exabgp.conf -d
+# Run with every log category on (-d also starts the Python debugger on errors)
+exabgp server -v /etc/exabgp/exabgp.conf
 
-# Validate configuration (ExaBGP 5.x syntax check)
+# Validate configuration (6.0; 5.x: exabgp validate)
 exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Run with specific environment file
-env exabgp.env.config=/etc/exabgp/exabgp.env exabgp /etc/exabgp/exabgp.conf
+exabgp --env-file /etc/exabgp/exabgp.env server /etc/exabgp/exabgp.conf
 ```
 
 **Main Subcommands (ExaBGP 5.x):**
@@ -1153,10 +1111,10 @@ exabgpcli [command]
 exabgpcli version
 
 # Show neighbors
-exabgpcli neighbor
+exabgpcli show neighbor summary
 
-# Show routes
-exabgpcli route
+# Show the routes sent
+exabgpcli show adj-rib out
 ```
 
 **Note:** Requires ExaBGP to be running.
@@ -1173,25 +1131,22 @@ Complete A-Z listing of all commands and directives.
 |-------------------|------|---------|
 | `announce flow` | API | Announce FlowSpec rule |
 | `announce route` | API | Announce IPv4/IPv6 unicast route |
+| `announce eor` | API | Send End-of-RIB marker |
 | `announce vpls` | API | Announce VPLS route |
-| `announce vpnv4` | API | Announce VPNv4 route |
-| `announce vpnv6` | API | Announce VPNv6 route |
 | `as-path` | Attribute | AS path attribute |
 | `community` | Attribute | BGP community attribute |
 | `description` | Config | Neighbor description |
 | `disable` | API | Shut a neighbor down until enabled (6.0.0+) |
 | `enable` | API | Let a disabled neighbor connect again (6.0.0+) |
 | `encoder` | Config | Process encoder (text/json) |
-| `eor` | API | Send End-of-RIB marker |
-| `[exabgp.api]` | Config | API configuration section |
-| `[exabgp.daemon]` | Config | Daemon configuration |
-| `[exabgp.log]` | Config | Logging configuration |
+| `[exabgp.api]` | Environment file | API configuration section |
+| `[exabgp.daemon]` | Environment file | Daemon configuration |
+| `[exabgp.log]` | Environment file | Logging configuration |
 | `exabgp` | CLI | Run ExaBGP |
 | `exabgpcli` | CLI | ExaBGP CLI tool |
 | `extended-community` | Attribute | Extended community attribute |
 | `family` | Config | Address family configuration |
 | `flow` | Config | FlowSpec static configuration |
-| `flush route` | API | Withdraw all routes (5.x only) |
 | `hold-time` | Config | BGP hold time |
 | `large-community` | Attribute | Large community attribute |
 | `local-address` | Config | Local IP address |
@@ -1213,8 +1168,6 @@ Complete A-Z listing of all commands and directives.
 | `withdraw flow` | API | Withdraw FlowSpec rule |
 | `withdraw route` | API | Withdraw IPv4/IPv6 route |
 | `withdraw vpls` | API | Withdraw VPLS route |
-| `withdraw vpnv4` | API | Withdraw VPNv4 route |
-| `withdraw vpnv6` | API | Withdraw VPNv6 route |
 
 ---
 
@@ -1225,18 +1178,17 @@ Complete A-Z listing of all commands and directives.
 #### Route Management
 - `announce route` - Announce unicast route
 - `announce flow` - Announce FlowSpec rule
-- `announce vpnv4` / `announce vpnv6` - Announce VPN routes
+- `announce route ... rd ... label ...` - Announce VPN routes
 - `announce vpls` - Announce VPLS route
 - `withdraw route` - Withdraw unicast route
 - `withdraw flow` - Withdraw FlowSpec rule
-- `withdraw vpnv4` / `withdraw vpnv6` - Withdraw VPN routes
-- `flush route` - Withdraw all routes
+- `withdraw route ... rd ...` - Withdraw VPN routes
 
 #### Session Control
 - `shutdown` - Stop ExaBGP, closing every session (v6: `daemon shutdown`)
 - `teardown` - Close a neighbor session with a NOTIFICATION
 - `disable` / `enable` - Shut a neighbor down and bring it back (6.0.0+)
-- `eor` - Send End-of-RIB marker
+- `announce eor` - Send End-of-RIB marker
 
 #### Configuration
 - `neighbor` - Define BGP neighbor
@@ -1265,14 +1217,12 @@ All basic commands supported:
 - `announce flow`, `withdraw flow`
 - `announce vpnv4`, `withdraw vpnv4`
 - `shutdown`
-- `eor`
+- `announce eor`
 
 **Not supported in 4.x:**
-- `flush route` (5.x only)
 - `enable-ack`, `disable-ack`, `silence-ack` (5.x only; in 4.x `exabgp.api.ack=false` is the only way to turn the answers off)
 
 #### ExaBGP 5.x/main New Commands
-- `flush route` - Withdraw all routes
 - ACK control commands (`enable-ack`, `disable-ack`, `silence-ack`)
 - Enhanced JSON API format
 
@@ -1301,9 +1251,9 @@ All basic commands supported:
 - [Monitoring Guide](Monitoring) - Production monitoring
 
 ### Examples
-- [Examples Index](Examples-Index) - Browse all 86 configuration examples
-- [API Examples](Examples-Index#api-examples) - 37 API examples
-- [Configuration Examples](Examples-Index#configuration-examples) - 35 static config examples
+- [Examples Index](Examples-Index) - Browse the configuration examples
+- [API Examples](Examples-Index#api-examples) - API examples
+- [Configuration Examples](Examples-Index#configuration-examples) - Static config examples
 
 ---
 

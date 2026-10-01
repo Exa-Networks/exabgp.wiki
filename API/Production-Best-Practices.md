@@ -80,6 +80,7 @@ Type=simple
 User=exabgp
 Group=exabgp
 ExecStart=/usr/local/bin/exabgp /etc/exabgp/exabgp.conf
+ExecReload=/bin/kill -USR1 $MAINPID
 Restart=on-failure
 RestartSec=5s
 
@@ -159,15 +160,7 @@ openssl rand -base64 24
 
 **Store passwords securely:**
 
-```bash
-# Use environment variables
-export BGP_MD5_PASSWORD="$(cat /etc/exabgp/secrets/bgp_password)"
-
-# Reference in config (ExaBGP 4.x+)
-neighbor 192.168.1.1 {
-    md5-password env['BGP_MD5_PASSWORD'];
-}
-```
+ExaBGP does not read the password from an environment variable: `md5-password` takes the password itself, so the configuration file holding it should only be readable by the `exabgp` user, as set up in [Process Isolation](#process-isolation).
 
 ---
 
@@ -179,19 +172,11 @@ neighbor 192.168.1.1 {
 process healthcheck {
     # Use absolute paths
     run /usr/local/bin/exabgp-healthcheck.py;
-
-    # Set working directory
-    working-directory /var/lib/exabgp;
-
-    # Limit environment
-    env {
-        SERVICE_IP = '100.10.0.100';
-        CHECK_INTERVAL = '5';
-    }
-
     encoder text;
 }
 ```
+
+The `process` block only accepts `run`, `encoder`, `respawn` and, in 6.0, `on-exit`. The program inherits ExaBGP's working directory and environment, so settings it needs are best given as arguments on the `run` line, or read from a file the program opens itself.
 
 **Validate API program permissions:**
 
@@ -315,9 +300,10 @@ def handle_update(msg):
 
     # Process announcements
     if 'announce' in update:
-        for family, routes in update['announce'].items():
+        # announce: family -> next hop -> list of routes (an End-of-RIB has no "nlri")
+        for family, next_hops in update['announce'].items():
             afi_safi = family  # e.g., "ipv4 unicast"
-            count = len(routes)
+            count = sum(1 for routes in next_hops.values() for route in routes if 'nlri' in route)
 
             bgp_routes_announced.labels(peer=peer, afi=family.split()[0],
                                        safi=family.split()[1]).inc(count)
@@ -328,7 +314,7 @@ def handle_update(msg):
             bgp_active_routes.labels(peer=peer, afi=family.split()[0],
                                     safi=family.split()[1]).set(route_counts[key])
 
-    # Process withdrawals
+    # Process withdrawals: family -> list of routes
     if 'withdraw' in update:
         for family, routes in update['withdraw'].items():
             count = len(routes)
@@ -390,7 +376,7 @@ if __name__ == '__main__':
 ```
 
 **ExaBGP configuration:**
-The process definition selects the JSON encoder; the neighbor's `api` block attaches the exporter and subscribes it to session state changes and incoming updates.
+The process definition selects the JSON encoder; the neighbor's `api` block attaches the exporter and subscribes it to session state changes, incoming updates and incoming NOTIFICATION messages.
 
 ```ini
 process prometheus_exporter {
@@ -410,6 +396,7 @@ neighbor 192.168.1.1 {
         receive {
             parsed;
             update;
+            notification;
         }
     }
 }
@@ -635,7 +622,8 @@ The [Healthcheck](Healthcheck-Module) page explains the MED used in each state a
 **Benefits:**
 - ✅ Geographic redundancy
 - ✅ Disaster recovery
-- ✅ Reduced latency (users routed to nearest DC)
+
+The router sends all the traffic to DC1, which has the lower MED, and only sends it to DC2 when DC1 withdraws the route.
 
 ---
 
@@ -716,7 +704,7 @@ sudo sysctl -p /etc/sysctl.d/99-exabgp.conf
 export exabgp_daemon_daemonize=true
 export exabgp_log_packets=false  # Disable packet logging (high overhead)
 export exabgp_log_parser=false   # Disable parser logging
-export exabgp_tcp_bind=''        # Empty = listen on all interfaces
+export exabgp_tcp_bind=''        # Empty (the default) = do not listen; list the addresses to listen on
 # Note: tcp.attempts is internal/debug only - not for production use
 # export exabgp_tcp_attempts=0   # (4.x: tcp.once=false) 0=infinite retries
 
@@ -795,6 +783,8 @@ LimitNPROC=100
 
 ```python
 import json
+import socket
+import sys
 import time
 
 def log_json(level, event, **kwargs):
@@ -874,6 +864,9 @@ groups:
 **Alert on critical events:**
 
 ```python
+import os
+import socket
+
 import requests
 
 def alert_pagerduty(severity, summary, details):
@@ -903,11 +896,12 @@ def alert_pagerduty(severity, summary, details):
         log_json('ERROR', 'pagerduty_alert_failed', error=str(e))
 
 # Use it
+consecutive_failures = 11
 if consecutive_failures > 10:
     alert_pagerduty(
         severity='critical',
         summary='ExaBGP health check failing',
-        details={'failures': consecutive_failures, 'service': SERVICE_IP}
+        details={'failures': consecutive_failures, 'service': '100.10.0.100'}
     )
 ```
 
@@ -974,7 +968,7 @@ systemctl stop exabgp
 # Restore config
 tar xzf "$BACKUP_FILE" -C /
 
-# Verify config (ExaBGP 5.x)
+# Verify config (ExaBGP 6.0; 5.x uses "exabgp validate")
 exabgp configuration validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
@@ -1002,7 +996,7 @@ fi
 1. Check systemd status: `systemctl status exabgp`
 2. Check logs: `journalctl -u exabgp -n 100`
 3. Restart: `systemctl restart exabgp`
-4. Verify: `exabgpcli show neighbor`
+4. Verify: `exabgp run peer show` (6.0) or `exabgp cli show neighbor` (5.x)
 
 ## Scenario 2: BGP Session Down
 **Detection:** `exabgp_bgp_session_up==0`
@@ -1028,7 +1022,7 @@ fi
 **Detection:** ExaBGP fails to start
 **Impact:** No BGP announcements
 **Recovery:**
-1. Validate config: `exabgp configuration validate /etc/exabgp/exabgp.conf` (5.x)
+1. Validate config: `exabgp configuration validate /etc/exabgp/exabgp.conf` (6.0; `exabgp validate` in 5.x)
 2. Check syntax errors in logs
 3. Restore from backup: `/usr/local/bin/restore_exabgp.sh`
 4. Test restored config
@@ -1076,7 +1070,7 @@ git push -u origin master
 cd /etc/exabgp
 git pull origin master
 
-# Validate config (ExaBGP 5.x)
+# Validate config (ExaBGP 6.0; 5.x uses "exabgp validate")
 exabgp configuration validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
@@ -1256,8 +1250,8 @@ while True:
 
     if attack:
         src, port, proto = attack
-        announce_flowspec_block(src, port, proto)
-        log(f"Blocked {src} to port {port}")
+        if announce_flowspec_block(src, port, proto):
+            sys.stderr.write(f"Blocked {src} to port {port}\n")
 
     time.sleep(1)
 ```
@@ -1298,7 +1292,7 @@ while True:
 #!/bin/bash
 # test_bgp_session.sh
 
-# Validate ExaBGP configuration (ExaBGP 5.x)
+# Validate ExaBGP configuration (ExaBGP 6.0; 5.x uses "exabgp validate")
 timeout 30 exabgp configuration validate /etc/exabgp/exabgp.conf
 
 if [ $? -eq 0 ]; then
@@ -1322,7 +1316,7 @@ else
 fi
 
 # Verify route announcement
-if exabgpcli show adj-rib out | grep -q '100.10.0.0/24'; then
+if exabgp run rib show out | grep -q '100.10.0.0/24'; then  # 5.x: exabgp cli show adj-rib out
     echo "✓ Route announced"
 else
     echo "✗ Route not announced"
@@ -1430,7 +1424,7 @@ ExaBGP can handle:
 
 **Before deploying to production:**
 
-- [ ] Configuration validated with `exabgp configuration validate` (5.x)
+- [ ] Configuration validated with `exabgp configuration validate` (6.0) or `exabgp validate` (5.x)
 - [ ] MD5 authentication configured
 - [ ] Firewall rules applied
 - [ ] Monitoring configured (Prometheus)

@@ -36,21 +36,21 @@ The new BGP-LS documentation includes:
 
 ### BGP-LS Documentation
 - [BGP-LS Overview](BGP-LS-Overview) - Main documentation
-- [Address Families Overview](../Address-Families/Address-Families-Overview) - All supported address families
+- [Address Families Overview](Address-Families-Overview) - All supported address families
 
 ### Related Use Cases
-- [SDN Integration](../Use-Cases/SDN-Integration) - SDN controller integration patterns
-- [Traffic Engineering](../Use-Cases/Traffic-Engineering) - TE with BGP-LS
-- [Network Monitoring](../Use-Cases/Use-Cases-Network-Monitoring) - Topology collection use cases
+- [SDN Integration](SDN-Integration) - SDN controller integration patterns
+- [Traffic Engineering](Traffic-Engineering) - TE with BGP-LS
+- [Network Monitoring](Use-Cases-Network-Monitoring) - Topology collection use cases
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax) - General configuration guide
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration) - BGP neighbor setup
+- [Configuration Syntax](Configuration-Syntax) - General configuration guide
+- [Neighbor Configuration](Neighbor-Configuration) - BGP neighbor setup
 
 ### API Documentation
-- [API Overview](../API/API-Overview) - API architecture
-- [Text API Reference](../API/Text-API-Reference) - Text format examples
-- [JSON API Reference](../API/JSON-API-Reference) - JSON format examples
+- [API Overview](API-Overview) - API architecture
+- [Text API Reference](Text-API-Reference) - Text format examples
+- [JSON API Reference](JSON-API-Reference) - JSON format examples
 
 ## RFC Reference
 
@@ -59,15 +59,16 @@ BGP-LS is defined in:
 
 See also:
 - [RFC Support](RFC-Information) - All implemented RFCs
-- [RFC Information](../RFC-Information) - Detailed RFC implementation list
+- [RFC Information](RFC-Information) - Detailed RFC implementation list
 
 ## ExaBGP and BGP-LS
 
 **Important**: ExaBGP does NOT manipulate the routing table (RIB) or forwarding table (FIB). It is a pure BGP protocol implementation that:
 
 - Receives BGP-LS topology information from routers
-- Sends BGP-LS updates to SDN controllers or peers
 - Passes topology data to external programs via the API
+
+ExaBGP only receives BGP-LS: it cannot originate BGP-LS routes.
 
 Your external application (SDN controller, monitoring system, etc.) must handle the topology processing and decision-making.
 
@@ -83,13 +84,13 @@ This page was previously used for BGP-LS reference. The documentation has been r
 ## See Also
 
 ### Getting Started
-- [Quick Start](../Getting-Started/Quick-Start)
-- [Installation Guide](../Getting-Started/Installation-Guide)
-- [First BGP Session](../Getting-Started/First-BGP-Session)
+- [Quick Start](Quick-Start)
+- [Installation Guide](Installation-Guide)
+- [First BGP Session](First-BGP-Session)
 
 ### Advanced Topics
-- [Segment Routing](../Features/Segment-Routing) - SR-MPLS and SRv6
-- [Traffic Engineering](../Use-Cases/Traffic-Engineering) - TE strategies
+- [Segment Routing](Segment-Routing) - SR-MPLS and SRv6
+- [Traffic Engineering](Traffic-Engineering) - TE strategies
 - [EVPN Overview](EVPN-Overview) - EVPN for data centers
 
 ---

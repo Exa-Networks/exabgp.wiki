@@ -154,7 +154,7 @@ if notification['code'] == 1:
 - 2 - Bad Peer AS
 - 3 - Bad BGP Identifier
 - 4 - Unsupported Optional Parameter
-- 5 - Authentication Failure
+- 5 - Deprecated by RFC 4271 (Authentication Failure in RFC 1771)
 - 6 - Unacceptable Hold Time
 
 **Example:**
@@ -174,8 +174,6 @@ if notification['code'] == 2:
     if subcode == 2:
         log("[FATAL] Peer AS mismatch - check configuration")
         # This requires config fix
-    elif subcode == 5:
-        log("[FATAL] Authentication failure - check MD5 password")
 ```
 
 ---
@@ -191,7 +189,7 @@ if notification['code'] == 2:
 - 4 - Attribute Flags Error
 - 5 - Attribute Length Error
 - 6 - Invalid ORIGIN Attribute
-- 7 - AS Routing Loop
+- 7 - Deprecated by RFC 4271 (AS Routing Loop in RFC 1771)
 - 8 - Invalid NEXT_HOP Attribute
 - 9 - Optional Attribute Error
 - 10 - Invalid Network Field
@@ -305,8 +303,6 @@ def handle_notification(msg):
         if code == 2:  # OPEN error
             if subcode == 2:
                 alert("[CRITICAL] Peer AS mismatch - configuration error")
-            elif subcode == 5:
-                alert("[CRITICAL] Authentication failure - check MD5 password")
 
         elif code == 3:  # UPDATE error
             log("[ERROR] UPDATE error - check recent announcements")
@@ -449,6 +445,8 @@ def check_health(host, port, timeout=2):
 ### HTTP Timeouts
 
 ```python
+import socket
+import urllib.error
 import urllib.request
 
 def http_health_check(url, timeout=2):
@@ -457,11 +455,11 @@ def http_health_check(url, timeout=2):
         req = urllib.request.Request(url)
         response = urllib.request.urlopen(req, timeout=timeout)
         return response.status == 200
+    except urllib.error.HTTPError as e:  # a subclass of URLError, so caught first
+        log(f"[ERROR] HTTP {e.code}: {e.reason}")
+        return False
     except urllib.error.URLError as e:
         log(f"[ERROR] URL error: {e.reason}")
-        return False
-    except urllib.error.HTTPError as e:
-        log(f"[ERROR] HTTP {e.code}: {e.reason}")
         return False
     except socket.timeout:
         log(f"[TIMEOUT] HTTP request to {url}")
@@ -647,9 +645,10 @@ def safe_get(dct, *keys, default=None):
 
 # Use it
 peer = safe_get(msg, 'neighbor', 'address', 'peer', default='unknown')
-nexthop = safe_get(msg, 'neighbor', 'message', 'update', 'announce',
-                   'ipv4 unicast', '100.10.0.0/24', 0, 'next-hop',
-                   default='unknown')
+# announce: family -> next hop -> list of routes
+prefix = safe_get(msg, 'neighbor', 'message', 'update', 'announce',
+                  'ipv4 unicast', '192.0.2.1', 0, 'nlri',
+                  default='unknown')
 
 # Or use .get() chain
 update = msg.get('neighbor', {}).get('message', {}).get('update', {})

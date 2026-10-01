@@ -649,7 +649,7 @@ Goal: Prefer ISP A for all traffic
 
 **Configuration:**
 
-This program reacts to the routes its neighbours send, which ExaBGP only passes to it when the neighbour's `api` block asks for them with `receive { parsed; update; }`, and with `encoder json` in the process block. The answers to its own commands arrive on the same input as the messages, so its main loop skips them rather than waiting for each one.
+This program reacts to the routes its neighbours send, which ExaBGP only passes to it when the neighbour's `api` block asks for them with `receive { parsed; update; }`, and with `encoder json` in the process block. The answers to its own commands arrive on the same input as the messages, so its main loop skips them rather than waiting for each one. A command without a selector goes to every neighbour the process is attached to, the ISPs included, so its commands name the route reflector with the `neighbor` selector (`peer 10.0.0.100 announce ...` in ExaBGP 6.0).
 
 ```python
 #!/usr/bin/env python3
@@ -660,6 +660,8 @@ Announce routes learned from ISP A with higher local-pref
 import sys
 import time
 import json
+
+ROUTE_REFLECTOR = '10.0.0.100'  # the iBGP neighbour which receives the routes
 
 def handle_bgp_message(message):
     """Process BGP messages from ExaBGP"""
@@ -679,7 +681,7 @@ def handle_bgp_message(message):
                             prefix = route['nlri']
                             # Re-announce with local-pref 150
                             sys.stdout.write(
-                                f"announce route {prefix} "
+                                f"neighbor {ROUTE_REFLECTOR} announce route {prefix} "
                                 f"next-hop 192.168.1.1 "
                                 f"local-preference 150\n"
                             )
@@ -691,7 +693,7 @@ def handle_bgp_message(message):
                         for route in prefix_data:
                             prefix = route['nlri']
                             sys.stdout.write(
-                                f"announce route {prefix} "
+                                f"neighbor {ROUTE_REFLECTOR} announce route {prefix} "
                                 f"next-hop 192.168.2.1 "
                                 f"local-preference 100\n"
                             )
@@ -842,6 +844,8 @@ import sys
 import time
 import json
 
+ROUTE_REFLECTOR = '10.0.0.100'  # the iBGP neighbour which receives the routes
+
 CRITICAL_PREFIXES = [
     "8.8.8.0/24",      # Google DNS
     "1.1.1.0/24",      # Cloudflare DNS
@@ -876,8 +880,9 @@ def handle_bgp_update(message):
                             # Most traffic via cheap ISP
                             local_pref = 100
 
+                        # only to the route reflector, never back to the ISPs
                         sys.stdout.write(
-                            f"announce route {prefix} "
+                            f"neighbor {ROUTE_REFLECTOR} announce route {prefix} "
                             f"next-hop {neighbor_ip} "
                             f"local-preference {local_pref}\n"
                         )
@@ -1000,6 +1005,7 @@ def send(command):
 
 PREFIX = "203.0.113.0/24"
 LOCAL_AS = 65001
+DATACENTER = 'US-EAST'  # Set per datacenter
 
 # Peer configuration
 PEERS = {
@@ -1013,11 +1019,10 @@ PEERS = {
     },
 }
 
-DATACENTER = 'US-EAST'  # Set per datacenter
-
 time.sleep(2)
 
-# Note: This is simplified; in production, use neighbor-specific configurations
+# Each announcement names its neighbour with the `neighbor` selector
+# (`peer 192.168.1.1 announce ...` in ExaBGP 6.0), so each peer gets its own AS-PATH
 while True:
     for peer_ip, config in PEERS.items():
         prepend_count = config['prepend']
@@ -1028,7 +1033,7 @@ while True:
             as_path = ' '.join([str(LOCAL_AS)] * (prepend_count + 1))
 
         send(
-            f"announce route {PREFIX} "
+            f"neighbor {peer_ip} announce route {PREFIX} "
             f"next-hop self "
             f"as-path [ {as_path} ]"
         )
@@ -1142,8 +1147,9 @@ def announce_prefix(prefix, neighbor_ip, config):
     # Build community string
     community_str = ' '.join(communities) if communities else ''
 
-    # Build announcement
-    announcement = f"announce route {prefix} next-hop self"
+    # Build announcement, for this neighbour only
+    # (`peer 192.168.1.1 announce ...` in ExaBGP 6.0)
+    announcement = f"neighbor {neighbor_ip} announce route {prefix} next-hop self"
     announcement += f" med {med}"
     announcement += f" as-path [ {as_path} ]"
     if community_str:
@@ -1359,7 +1365,8 @@ show ip bgp neighbors 192.168.1.10 advertised-routes
 
 ```bash
 # Verify announcements
-exabgpcli show adj-rib out
+exabgp run rib show out          # ExaBGP 6.0
+exabgp cli show adj-rib out      # ExaBGP 5.x
 
 # Check BGP decision process on upstream
 show ip bgp 203.0.113.0 bestpath

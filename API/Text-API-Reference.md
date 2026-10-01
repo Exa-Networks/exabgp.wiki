@@ -70,8 +70,9 @@ sys.stdout.flush()
 **Families:**
 - `route` - IPv4/IPv6 unicast
 - `flow` - FlowSpec
-- `vpn` - L3VPN
-- `evpn` - EVPN
+- `ipv4 <safi>` / `ipv6 <safi>` - a named family, such as `ipv4 mpls-vpn` for L3VPN
+- `vpls` - VPLS
+- `attributes` - several prefixes sharing the same attributes
 
 ### Critical Rules
 
@@ -93,7 +94,7 @@ When ExaBGP is configured with **multiple BGP neighbors**, you can use **neighbo
 neighbor <ip> [selector-options] <command>
 ```
 
-**By default, commands apply to all configured neighbors.** Use the `neighbor` keyword to target specific peer(s) instead of broadcasting to all neighbors.
+**A command without a selector applies to every neighbor whose `api` block names the program.** Use the `neighbor` keyword to target specific peer(s) instead.
 
 ### Available Selectors
 
@@ -123,7 +124,7 @@ print("neighbor * announce route 10.0.0.0/24 next-hop self")
 **Multiple neighbors (comma-separated):**
 ```python
 # Announce to specific set of neighbors
-print("neighbor 10.0.0.1,10.0.0.2,10.0.0.3 announce route 100.10.0.0/24 next-hop self")
+print("neighbor 10.0.0.1 , neighbor 10.0.0.2 , neighbor 10.0.0.3 announce route 100.10.0.0/24 next-hop self")
 ```
 
 **With peer-as filter:**
@@ -146,19 +147,18 @@ print("neighbor 127.0.0.1 local-as 65001 peer-as 65000 announce route 10.0.0.0/2
 
 **Filter by address family capabilities:**
 ```python
-# Target neighbors with FlowSpec support
-print("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }")
+# Target 127.0.0.1 if it is a multi-session neighbor configured for IPv4 and IPv6 unicast
+print("neighbor 127.0.0.1 family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self")
 
-# Target multi-session neighbors with dual-stack
-print("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self")
-
-# Target single-session neighbors
-print("neighbor * family-allowed in-open announce route 10.0.0.0/24 next-hop self")
+# Target 127.0.0.1 if it is a single-session neighbor
+print("neighbor 127.0.0.1 family-allowed in-open announce route 10.0.0.0/24 next-hop self")
 ```
 
 **Note:** The `family-allowed` value is:
 - `in-open` for single-session neighbors (default - all families in BGP OPEN)
-- Slash-separated families for multi-session neighbors (e.g., `ipv4-unicast/ipv6-unicast/ipv4-flowspec`)
+- Slash-separated families for multi-session neighbors (e.g., `ipv4-unicast/ipv6-unicast/ipv4-flow`)
+
+The value has to match the whole list of the neighbor's families, and selectors written after `neighbor *` are ignored, since the wildcard selects every neighbor.
 
 ### Complete Example
 
@@ -176,8 +176,8 @@ time.sleep(2)  # Wait for BGP sessions
 sys.stdout.write("neighbor * announce route 100.10.0.0/24 next-hop self\n")
 sys.stdout.flush()
 
-# Announce specific route to peer in AS 65000
-sys.stdout.write("neighbor * peer-as 65000 announce route 100.20.0.0/24 next-hop self\n")
+# Announce specific route to 192.168.1.1 if it is in AS 65000
+sys.stdout.write("neighbor 192.168.1.1 peer-as 65000 announce route 100.20.0.0/24 next-hop self\n")
 sys.stdout.flush()
 
 # Announce with AS path prepending to one neighbor
@@ -204,8 +204,8 @@ print("neighbor 192.168.1.1 announce flow route { match { destination 10.0.0.0/8
 # Announce FlowSpec to all neighbors
 print("neighbor * announce flow route { match { source 203.0.113.0/24; destination-port =80; protocol =tcp; } then { discard; } }")
 
-# Target specific peer-as for DDoS mitigation
-print("neighbor * peer-as 65000 announce flow route { match { destination 100.10.0.0/24; } then { rate-limit 1000000; } }")
+# Target 192.168.1.1 only if it is in AS 65000, for DDoS mitigation
+print("neighbor 192.168.1.1 peer-as 65000 announce flow route { match { destination 100.10.0.0/24; } then { rate-limit 1000000; } }")
 ```
 
 ### Withdraw with Neighbor Selectors
@@ -218,17 +218,17 @@ print("neighbor 192.168.1.1 withdraw route 10.0.0.0/24")
 print("neighbor * withdraw route 10.0.0.0/24")
 
 # Withdraw from multiple neighbors
-print("neighbor 10.0.0.1,10.0.0.2 withdraw route 100.10.0.0/24")
+print("neighbor 10.0.0.1 , neighbor 10.0.0.2 withdraw route 100.10.0.0/24")
 ```
 
 ### Important Notes
 
-- 💡 **Default behavior**: Commands without `neighbor` selector apply to **all configured neighbors**
+- 💡 **Default behavior**: Commands without `neighbor` selector apply to **every neighbor whose `api` block names the program**
 - 💡 **Selective targeting**: Use `neighbor` keyword to target specific peer(s)
 - 💡 Selectors use **AND logic** - all specified selectors must match
-- 💡 `neighbor *` explicitly targets **all configured neighbors** (same as omitting selector)
-- 💡 If no neighbor matches your selectors, the command is silently ignored
-- 💡 Comma-separated IPs are treated as **OR** - any match succeeds
+- 💡 `neighbor *` explicitly targets the same neighbors as omitting the selector, and ignores any selector written after it
+- 💡 If no neighbor matches your selectors, ExaBGP answers `error` and logs `no neighbor matching the command`
+- 💡 Comma-separated neighbors (`neighbor 10.0.0.1 , neighbor 10.0.0.2`) are treated as **OR** - any match succeeds
 
 ---
 
@@ -414,7 +414,7 @@ print("announce route 100.10.0.0/24 next-hop self "
 
 ## <a name="bulk-announcements-announce-attributes--nlri"></a>Bulk Announcements (announce attributes ... nlri)
 
-> **Version Availability**: ExaBGP 4.0+
+> **Version Availability**: ExaBGP 3.3+
 
 **Purpose**: Announce multiple prefixes with the same attributes in a single command, reducing parsing overhead and improving performance.
 
@@ -599,10 +599,8 @@ print("announce attributes next-hop 1.2.3.4 nlri 10.0.0.0/24 20.0.0.0/24")
 
 | Feature | ExaBGP 3.x | ExaBGP 4.x | ExaBGP 5.x |
 |---------|-----------|-----------|-----------|
-| `announce attribute[s] ... nlri` | ❌ Not available | ✅ Available | ✅ Available |
-| `withdraw attribute[s] ... nlri` | ❌ Not available | ✅ Available | ✅ Available |
-
-**Migration note**: If upgrading from 3.x, you can now use bulk announcements to improve performance.
+| `announce attribute[s] ... nlri` | ✅ Available (3.3 and 3.4, late 3.2 releases) | ✅ Available | ✅ Available |
+| `withdraw attribute[s] ... nlri` | ✅ Available (3.3 and 3.4, late 3.2 releases) | ✅ Available | ✅ Available |
 
 ---
 
@@ -713,7 +711,7 @@ print("announce flow route { "
 
 # All flags
 print("announce flow route { "
-      "match { tcp-flags [ fin syn rst psh ack urg ]; } "
+      "match { tcp-flags [ fin syn rst push ack urg ]; } "
       "then { discard; } "
       "}")
 ```
@@ -910,20 +908,20 @@ Layer 3 VPN (RFC 4364) for MPLS VPNs.
 # Basic L3VPN route
 print("announce ipv4 mpls-vpn 100.10.0.0/24 "
       "next-hop self "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "label 10000")
 
 # With route target
 print("announce ipv4 mpls-vpn 100.10.0.0/24 "
       "next-hop self "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "extended-community [ target:65001:100 ] "
       "label 10000")
 
 # Multiple route targets (export to multiple VRFs)
 print("announce ipv4 mpls-vpn 100.10.0.0/24 "
       "next-hop self "
-      "route-distinguisher 65001:100 "
+      "rd 65001:100 "
       "extended-community [ target:65001:100 target:65001:200 ] "
       "label 10000")
 ```
@@ -931,7 +929,7 @@ print("announce ipv4 mpls-vpn 100.10.0.0/24 "
 ### Withdrawal
 
 ```python
-print("withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100")
+print("withdraw ipv4 mpls-vpn 100.10.0.0/24 rd 65001:100")
 ```
 
 ---
@@ -940,53 +938,7 @@ print("withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100")
 
 Ethernet VPN (RFC 7432) for data center fabrics.
 
-> **Note:** The text API does not have a dedicated `announce evpn` command. EVPN routes are typically configured via the ExaBGP configuration file, not the text API. The examples below show the configuration file syntax for reference.
-
-### EVPN Route Type 2 (MAC/IP Advertisement) - Configuration File
-
-**MAC only:**
-```ini
-route-type mac-ip aa:bb:cc:dd:ee:ff {
-    route-distinguisher 65001:100;
-    next-hop self;
-    label [ 10000 ];
-    extended-community [ target:65001:100 ];
-}
-```
-
-**MAC + IP:**
-```ini
-route-type mac-ip aa:bb:cc:dd:ee:ff 100.10.0.100 {
-    route-distinguisher 65001:100;
-    next-hop self;
-    label [ 10000 ];
-    extended-community [ target:65001:100 ];
-}
-```
-
-**With VNI (VXLAN):**
-```ini
-route-type mac-ip aa:bb:cc:dd:ee:ff 100.10.0.100 {
-    route-distinguisher 65001:100;
-    next-hop self;
-    label [ 5000 ];
-    extended-community [ target:65001:100 encapsulation:vxlan ];
-}
-```
-
-### EVPN Route Type 3 (Inclusive Multicast) - Configuration File
-
-```ini
-route-type multicast 100.10.0.1 {
-    route-distinguisher 65001:100;
-    next-hop self;
-    extended-community [ target:65001:100 ];
-}
-```
-
-### Note on EVPN via the Text API
-
-EVPN routes cannot be announced or withdrawn via the text API. Use the ExaBGP configuration file to define EVPN routes within an `l2vpn` family block. See the [Configuration Syntax](Configuration-Syntax) for details.
+> **Note:** ExaBGP receives and decodes EVPN routes (family `l2vpn evpn`), but it has no command, in the API or in the configuration file, to announce or withdraw one.
 
 ---
 
@@ -1025,18 +977,21 @@ Virtual Private LAN Service (L2VPN).
 ```python
 # VPLS route
 print("announce vpls "
-      "route-distinguisher 65001:100 "
-      "endpoint 192.168.1.2 "
+      "rd 65001:100 "
+      "endpoint 2 "
       "offset 10 "
       "size 8 "
       "base 10000 "
+      "next-hop 192.168.1.2 "
       "extended-community [ target:65001:100 ]")
 ```
+
+`endpoint` is the VE ID of the site, a number, and `next-hop` the address of the PE.
 
 ### Withdrawal
 
 ```python
-print("withdraw vpls route-distinguisher 65001:100")
+print("withdraw vpls rd 65001:100 endpoint 2 offset 10 size 8 base 10000 next-hop 192.168.1.2")
 ```
 
 ---
@@ -1048,18 +1003,18 @@ Multicast routing (IPv4 and IPv6 multicast).
 ### IPv4 Multicast
 
 ```python
-# Announce IPv4 multicast route
+# Announce IPv4 multicast route: a route command with a 224.0.0.0/4 prefix is sent as ipv4 multicast
 print("announce route 239.1.1.0/24 next-hop self")
 
-# With source (S,G multicast)
-print("announce route 239.1.1.0/24 next-hop self")
+# The same, naming the family
+print("announce ipv4 multicast 239.1.1.0/24 next-hop 192.0.2.1")
 ```
 
 ### IPv6 Multicast
 
 ```python
-# Announce IPv6 multicast route
-print("announce route ff02::1/128 next-hop 2001:db8::1")
+# Announce IPv6 multicast route: the family has to be named, a route command sends IPv6 prefixes as unicast
+print("announce ipv6 multicast ff0e::/16 next-hop 2001:db8::1")
 ```
 
 **Note**: Multicast configuration requires appropriate address family configuration in ExaBGP config file.
@@ -1114,12 +1069,12 @@ print("withdraw flow route { match { destination 100.10.0.0/24; } }")
 ### L3VPN Withdrawal
 
 ```python
-print("withdraw ipv4 mpls-vpn 100.10.0.0/24 route-distinguisher 65001:100")
+print("withdraw ipv4 mpls-vpn 100.10.0.0/24 rd 65001:100")
 ```
 
 ### EVPN Withdrawal
 
-> **Note:** EVPN routes cannot be withdrawn via the text API. EVPN is configured via the ExaBGP configuration file. See the [EVPN section](#evpn) above.
+> **Note:** EVPN routes cannot be withdrawn via the text API, see the [EVPN section](#evpn) above.
 
 ### Bulk Withdrawal
 
@@ -1134,7 +1089,7 @@ print("withdraw attributes nlri 100.10.0.0/24 100.20.0.0/24 100.30.0.0/24")
 
 ### Refresh Routes
 
-Force route refresh (send all routes again):
+Ask the neighbor to send its routes again, with a ROUTE-REFRESH message:
 
 ```python
 print("announce route-refresh ipv4 unicast")
@@ -1146,8 +1101,8 @@ print("announce route-refresh ipv6 unicast")
 Send operational messages:
 
 ```python
-# Query operational state
-print("operational afi ipv4 safi unicast advisory rib in")
+# Send an advisory (ADM) message
+print('announce operational adm afi ipv4 safi unicast advisory "maintenance tonight"')
 ```
 
 ### Tearing Down a Session
@@ -1463,15 +1418,11 @@ print("announce flow route destination 100.10.0.0/24 discard")
 
 ### 5. Withdraw with Attributes
 
-**Wrong:**
-```python
-print("withdraw route 100.10.0.0/24 next-hop self")
-# Withdraw doesn't need attributes
-```
+ExaBGP accepts attributes on a withdraw, but a withdraw only needs the prefix:
 
-**Correct:**
 ```python
-print("withdraw route 100.10.0.0/24")
+print("withdraw route 100.10.0.0/24 next-hop self")  # accepted
+print("withdraw route 100.10.0.0/24")                # enough
 ```
 
 ---
@@ -1506,12 +1457,12 @@ neighbor <selector> enable              # 6.0.0+
 
 ### L3VPN
 ```python
-announce ipv4 mpls-vpn <prefix> next-hop self route-distinguisher <rd> label <label> [extended-community [...]]
-withdraw ipv4 mpls-vpn <prefix> route-distinguisher <rd>
+announce ipv4 mpls-vpn <prefix> next-hop self rd <rd> label <label> [extended-community [...]]
+withdraw ipv4 mpls-vpn <prefix> rd <rd>
 ```
 
 ### EVPN
-> EVPN routes are configured via the ExaBGP configuration file, not the text API. See the [EVPN section](#evpn) above.
+> ExaBGP cannot announce EVPN routes. See the [EVPN section](#evpn) above.
 
 ---
 

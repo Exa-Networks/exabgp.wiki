@@ -98,13 +98,15 @@ BRANCH_PREFIX = "10.100.1.0/24"
 RD = "10.1.1.1:100"
 RT_EXPORT = "65000:100"
 RT_IMPORT = "65000:100"
+LABEL = 100  # an ipv4 mpls-vpn route needs a label
 NEXT_HOP = "10.1.1.1"
 
 # Announce branch prefix to MPLS VPN
 send(f"announce route {BRANCH_PREFIX} "
      f"next-hop {NEXT_HOP} "
      f"route-distinguisher {RD} "
-     f"route-target {RT_EXPORT}")
+     f"label {LABEL} "
+     f"extended-community [target:{RT_EXPORT}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -139,17 +141,20 @@ VRFS = {
     'corporate': {
         'prefix': '10.100.1.0/24',
         'rd': '10.1.1.1:100',
-        'rt': '65000:100'
+        'rt': '65000:100',
+        'label': 100
     },
     'guest': {
         'prefix': '10.200.1.0/24',
         'rd': '10.1.1.1:200',
-        'rt': '65000:200'
+        'rt': '65000:200',
+        'label': 200
     },
     'iot': {
-        'prefix': '10.300.1.0/24',
+        'prefix': '203.0.113.0/24',
         'rd': '10.1.1.1:300',
-        'rt': '65000:300'
+        'rt': '65000:300',
+        'label': 300
     }
 }
 
@@ -160,7 +165,8 @@ for vrf_name, config in VRFS.items():
     send(f"announce route {config['prefix']} "
          f"next-hop {NEXT_HOP} "
          f"route-distinguisher {config['rd']} "
-         f"route-target {config['rt']}")
+         f"label {config['label']} "
+         f"extended-community [target:{config['rt']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -233,6 +239,7 @@ while True:
         if current_link:
             old_hop = LINKS[current_link]['next_hop']
             send(f"withdraw route {PREFIX} next-hop {old_hop}")
+            current_link = None
 
         # Announce new path
         if next_hop:
@@ -484,6 +491,7 @@ HUB_ROUTES = {
 
 RD = "10.0.0.1:100"
 RT = "65000:100"
+LABEL = 100  # an ipv4 mpls-vpn route needs a label
 NEXT_HOP = "10.0.0.1"
 
 # Announce hub routes to all branches
@@ -491,7 +499,8 @@ for route_name, prefix in HUB_ROUTES.items():
     send(f"announce route {prefix} "
          f"next-hop {NEXT_HOP} "
          f"route-distinguisher {RD} "
-         f"route-target {RT}")
+         f"label {LABEL} "
+         f"extended-community [target:{RT}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -501,7 +510,7 @@ while True:
 
 ### Dual-Homed Branch
 
-Branch with redundant WAN links:
+Branch with redundant WAN links. ExaBGP keeps one route per prefix for each neighbour, so a second announcement of the same prefix to the same neighbour replaces the first. The two announcements therefore go to two neighbours, the router at the end of each link, chosen with the `neighbor` selector (`peer 10.1.1.2 announce ...` in ExaBGP 6.0), and both neighbours are named in the configuration:
 
 ```python
 #!/usr/bin/env python3
@@ -527,11 +536,13 @@ BRANCH_PREFIX = "10.100.1.0/24"
 # Primary and backup links
 LINKS = {
     'primary': {
+        'neighbor': '10.1.1.2',  # router at the end of the link
         'next_hop': '10.1.1.1',
         'as_prepend': '',  # Preferred path
         'local_pref': 200
     },
     'backup': {
+        'neighbor': '10.2.2.2',  # router at the end of the link
         'next_hop': '10.2.2.1',
         'as_prepend': '65001 65001 65001',  # Less preferred
         'local_pref': 100
@@ -555,12 +566,12 @@ primary_ok = check_link(LINKS['primary']['next_hop'])
 backup_ok = check_link(LINKS['backup']['next_hop'])
 
 if primary_ok:
-    send(f"announce route {BRANCH_PREFIX} "
+    send(f"neighbor {LINKS['primary']['neighbor']} announce route {BRANCH_PREFIX} "
          f"next-hop {LINKS['primary']['next_hop']} "
          f"local-preference {LINKS['primary']['local_pref']}")
 
 if backup_ok:
-    send(f"announce route {BRANCH_PREFIX} "
+    send(f"neighbor {LINKS['backup']['neighbor']} announce route {BRANCH_PREFIX} "
          f"next-hop {LINKS['backup']['next_hop']} "
          f"local-preference {LINKS['backup']['local_pref']} "
          f"as-path [{LINKS['backup']['as_prepend']}]")
@@ -582,12 +593,12 @@ while True:
 - [Service High Availability](Service-High-Availability)
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### Features
-- [Communities](../Features/Communities)
-- [Graceful Restart](../Features/Graceful-Restart)
+- [Communities](Communities)
+- [Graceful Restart](Graceful-Restart)
 
 ---
 

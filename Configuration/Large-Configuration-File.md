@@ -7,7 +7,7 @@ As your ExaBGP deployment grows, configuration files can become complex and diff
 - [Overview](#overview)
 - [Configuration Organization](#configuration-organization)
 - [Templates and Inheritance](#templates-and-inheritance)
-- [File Inclusion](#file-inclusion)
+- [File Organization](#file-organization)
 - [Variable Substitution](#variable-substitution)
 - [Configuration Generation](#configuration-generation)
 - [Performance Considerations](#performance-considerations)
@@ -122,8 +122,6 @@ neighbors:
     address_families:
       - "ipv4 unicast"
       - "ipv6 unicast"
-    route_reflector_client: true
-    cluster_id: 192.0.2.254
     api_processes:
       - healthcheck
       - monitor
@@ -138,8 +136,6 @@ neighbors:
     address_families:
       - "ipv4 unicast"
       - "ipv6 unicast"
-    route_reflector_client: true
-    cluster_id: 192.0.2.254
     api_processes:
       - healthcheck
       - monitor
@@ -150,6 +146,8 @@ neighbors:
 ```python
 #!/usr/bin/env python3
 # /usr/local/bin/generate-exabgp-config.py
+
+import glob
 
 import yaml
 from jinja2 import Environment, FileSystemLoader
@@ -162,13 +160,19 @@ with open('/etc/exabgp/data/neighbors.yaml', 'r') as f:
 env = Environment(loader=FileSystemLoader('/etc/exabgp/templates'))
 template = env.get_template('neighbor.j2')
 
-# Generate configuration for each neighbor
+# ExaBGP reads a single file: the process definitions come first,
+# then the neighbors which name them
 output = []
+for path in sorted(glob.glob('/etc/exabgp/processes/*.conf')):
+    with open(path) as f:
+        output.append(f.read())
+
+# Generate configuration for each neighbor
 for neighbor in data['neighbors']:
     output.append(template.render(neighbor))
 
 # Write generated configuration
-with open('/etc/exabgp/conf.d/generated-neighbors.conf', 'w') as f:
+with open('/etc/exabgp/exabgp.conf', 'w') as f:
     f.write('\n\n'.join(output))
 
 print("Configuration generated successfully")
@@ -367,13 +371,8 @@ class ExaBGPConfig:
     def generate(self):
         lines = []
 
-        # Log configuration
-        lines.append("log {")
-        lines.append("    all = true;")
-        lines.append("    destination = /var/log/exabgp/exabgp.log;")
-        lines.append("    level = INFO;")
-        lines.append("}")
-        lines.append("")
+        # Logging is not part of the configuration file: it is set with
+        # environment variables (exabgp_log_destination, exabgp_log_level)
 
         # Process configurations
         for proc in self.processes:
@@ -431,16 +430,12 @@ config.add_process('monitor', '/etc/exabgp/scripts/monitor.py', encoder='json')
 config.add_neighbor('192.0.2.1', 65001, ['ipv4 unicast', 'ipv6 unicast'],
                     md5_password='strong-password-123',
                     ttl_security=True,
-                    route_reflector_client=True,
-                    cluster_id='192.0.2.254',
                     api_processes=['healthcheck', 'monitor'],
                     neighbor_changes=True, receive_routes=True)
 
 config.add_neighbor('192.0.2.2', 65001, ['ipv4 unicast', 'ipv6 unicast'],
                     md5_password='strong-password-456',
                     ttl_security=True,
-                    route_reflector_client=True,
-                    cluster_id='192.0.2.254',
                     api_processes=['healthcheck', 'monitor'],
                     neighbor_changes=True, receive_routes=True)
 
@@ -469,13 +464,11 @@ print("Configuration generated successfully")
         families:
           - ipv4 unicast
           - ipv6 unicast
-        route_reflector_client: true
       - ip: 192.0.2.2
         peer_as: 65001
         families:
           - ipv4 unicast
           - ipv6 unicast
-        route_reflector_client: true
 
   tasks:
     - name: Deploy ExaBGP configuration
@@ -617,16 +610,6 @@ else
     echo "✓ No duplicate neighbors"
 fi
 
-# Check all included files exist
-MISSING_FILES=$(grep "^include" "$CONFIG_FILE" | awk '{print $2}' | sed 's/;$//' | while read f; do [ ! -f "$f" ] && echo "$f"; done)
-if [ -n "$MISSING_FILES" ]; then
-    echo "✗ Missing included files:"
-    echo "$MISSING_FILES"
-    exit 1
-else
-    echo "✓ All included files exist"
-fi
-
 echo "✓ All validation checks passed"
 ```
 
@@ -699,7 +682,9 @@ neighbor 192.0.2.1 {
     peer-as 65001;
 
     # MD5 auth enabled per security policy SEC-2023-001
-    md5-password include "/etc/exabgp/secrets/rr1-password.txt";
+    # The password is written in the file: ExaBGP cannot read it from another file,
+    # so the generator copies it from /etc/exabgp/secrets/rr1-password.txt
+    md5-password "rr1-secret";
 
     family {
         ipv4 unicast;
@@ -776,11 +761,6 @@ ls -la /etc/exabgp/exabgp.conf
 # Should be readable by exabgp user
 ```
 
-3. Check included files exist:
-```bash
-grep "^include" /etc/exabgp/exabgp.conf | awk '{print $2}' | sed 's/;$//' | xargs ls -la
-```
-
 ### Problem: Configuration Takes Long to Load
 
 **Symptoms**: ExaBGP startup is slow.
@@ -789,9 +769,9 @@ grep "^include" /etc/exabgp/exabgp.conf | awk '{print $2}' | sed 's/;$//' | xarg
 
 1. Use native templates to reduce config repetition (see [Templates and Inheritance](Templates-and-Inheritance))
 
-2. Profile startup time:
+2. Time how long the configuration takes to parse:
 ```bash
-time exabgp /etc/exabgp/exabgp.conf
+time exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
 ### Problem: Configuration Drift
@@ -818,8 +798,8 @@ chmod 440 /etc/exabgp/exabgp.conf
 - [Configuration Syntax](Configuration-Syntax) - Complete configuration reference
 - [Templates and Inheritance](Templates-and-Inheritance) - Configuration reuse patterns
 - [Process Configuration](Process) - Process directive documentation
-- [Examples Index](../Reference/Examples-Index) - Index of 98 configuration examples
-- [Best Practices](../Operations/Security-Best-Practices) - Security hardening
+- [Examples Index](Examples-Index) - Index of configuration examples
+- [Best Practices](Security-Best-Practices) - Security hardening
 
 ---
 

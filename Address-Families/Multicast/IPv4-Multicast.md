@@ -292,6 +292,8 @@ process route-controller {
 
 ### Announce IPv4 Multicast Route (Text API)
 
+A multicast route is announced with the family keywords `ipv4 multicast` in place of `route`. The command `announce route 192.0.2.0/24 ...` announces an IPv4 unicast (SAFI 1) route: ExaBGP only gives a `route` the multicast SAFI when its prefix is itself a multicast address (224.0.0.0/4), which is never the case for a network of sources.
+
 **Basic multicast route announcement:**
 
 ```python
@@ -317,7 +319,7 @@ def send(command):
 
 def announce_multicast_route(prefix, nexthop="self", med=None, local_pref=None):
     """Announce IPv4 multicast route for RPF"""
-    cmd = f"announce route {prefix} next-hop {nexthop}"
+    cmd = f"announce ipv4 multicast {prefix} next-hop {nexthop}"
 
     if med:
         cmd += f" med {med}"
@@ -328,7 +330,7 @@ def announce_multicast_route(prefix, nexthop="self", med=None, local_pref=None):
 
 def withdraw_multicast_route(prefix, nexthop="self"):
     """Withdraw IPv4 multicast route"""
-    return send(f"withdraw route {prefix} next-hop {nexthop}")
+    return send(f"withdraw ipv4 multicast {prefix} next-hop {nexthop}")
 
 # Announce multicast route for source network
 announce_multicast_route(
@@ -349,11 +351,11 @@ The script reads ExaBGP's answer after each command, as [Reading the answers](Wr
 **Announce multicast route:**
 ```python
 # Basic announcement
-print("announce route 192.0.2.0/24 next-hop self")
+print("announce ipv4 multicast 192.0.2.0/24 next-hop self")
 sys.stdout.flush()
 
 # With BGP attributes for policy
-print("announce route 192.0.2.0/24 "
+print("announce ipv4 multicast 192.0.2.0/24 "
       "next-hop self "
       "local-preference 200 "
       "med 10 "
@@ -363,20 +365,52 @@ sys.stdout.flush()
 
 **Withdraw multicast route:**
 ```python
-print("withdraw route 192.0.2.0/24 next-hop self")
+print("withdraw ipv4 multicast 192.0.2.0/24 next-hop self")
 sys.stdout.flush()
 ```
 
 ### Conditional Announcement Based on Health Check
 
-```ini
-process multicast-health-check {
-    run exabgp healthcheck --name multicast-source --cmd "ping -c 1 -W 1 192.0.2.10" --ip 192.0.2.0/24 --no-ip-setup --local-preference 200 --withdraw-on-down;
-    encoder text;
-}
+The health checker shipped with ExaBGP ([Healthcheck](Healthcheck-Module)) writes `announce route ...` commands, so it announces IPv4 unicast routes and cannot announce a multicast one. A small program does the same job for the multicast family:
+
+```python
+#!/usr/bin/env python3
+import subprocess
+import sys
+import time
+
+PREFIX = "192.0.2.0/24"   # network of the multicast sources
+SOURCE = "192.0.2.10"     # source to check
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            return False
+
+def source_alive():
+    return subprocess.run(["ping", "-c", "1", "-W", "1", SOURCE],
+                          stdout=subprocess.DEVNULL).returncode == 0
+
+announced = False
+while True:
+    alive = source_alive()
+    if alive and not announced:
+        announced = send(f"announce ipv4 multicast {PREFIX} next-hop self local-preference 200")
+    elif not alive and announced:
+        announced = not send(f"withdraw ipv4 multicast {PREFIX} next-hop self")
+    time.sleep(5)
 ```
 
-The health checker shipped with ExaBGP announces `192.0.2.0/24` while the multicast source answers to ping and withdraws it once the source has failed three checks in a row. `--no-ip-setup` stops it adding the addresses of the network to the loopback, since they belong to the sources and not to this host. The [Healthcheck](Healthcheck-Module) page describes all its options.
+The program announces `192.0.2.0/24` while the multicast source answers to ping and withdraws it when the source stops answering.
 
 ### JSON API Format
 
@@ -384,23 +418,32 @@ The health checker shipped with ExaBGP announces `192.0.2.0/24` while the multic
 
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
+  "time": 1790846517.1974556,
+  "host": "router",
+  "pid": 3170828,
+  "ppid": 1,
+  "counter": 1,
   "type": "update",
   "neighbor": {
     "address": {"local": "192.0.2.2", "peer": "192.0.2.1"},
+    "asn": {"local": 65001, "peer": 65001},
+    "router-id": "192.0.2.2",
+    "direction": "in",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": {"0": {"element": "as-sequence", "value": [65000]}},
+          "med": 10,
+          "local-preference": 200,
+          "community": [[65001, 100]]
+        },
         "announce": {
           "ipv4 multicast": {
-            "192.0.2.0/24": {
-              "attributes": {
-                "next-hop": "203.0.113.1",
-                "local-preference": 200,
-                "med": 10,
-                "as-path": [65000],
-                "community": ["65001:100"]
-              }
-            }
+            "203.0.113.1": [
+              {"nlri": "192.0.2.0/24"}
+            ]
           }
         }
       }
@@ -408,6 +451,8 @@ The health checker shipped with ExaBGP announces `192.0.2.0/24` while the multic
   }
 }
 ```
+
+The attributes are under `attribute` and apply to every route of the UPDATE; `announce` is keyed by family, then by next-hop, and each route is a `{"nlri": ...}` object.
 
 ---
 
@@ -432,10 +477,10 @@ The health checker shipped with ExaBGP announces `192.0.2.0/24` while the multic
 **Example**:
 ```python
 # Announce IPTV source network
-print("announce route 203.0.113.0/24 "  # Encoder network
+print("announce ipv4 multicast 203.0.113.0/24 "  # Encoder network
       "next-hop self "
       "local-preference 200 "
-      "community [ 65001:IPTV ]")
+      "community [ 65001:100 ]")  # 100 = IPTV
 ```
 
 ### 2. Financial Market Data Distribution
@@ -457,16 +502,16 @@ print("announce route 203.0.113.0/24 "  # Encoder network
 **Example**:
 ```python
 # Primary exchange
-print("announce route 10.1.0.0/16 "
+print("announce ipv4 multicast 10.1.0.0/16 "
       "next-hop self "
       "local-preference 300 "  # Primary
-      "community [ 65001:EXCHANGE-PRIMARY ]")
+      "community [ 65001:300 ]")  # 300 = exchange primary
 
 # Backup exchange (lower preference)
-print("announce route 10.2.0.0/16 "
+print("announce ipv4 multicast 10.2.0.0/16 "
       "next-hop self "
       "local-preference 100 "  # Backup
-      "community [ 65001:EXCHANGE-BACKUP ]")
+      "community [ 65001:301 ]")  # 301 = exchange backup
 ```
 
 ### 3. Content Delivery Network (CDN)
@@ -507,7 +552,7 @@ print("announce route 10.2.0.0/16 "
 
 **How IPv4 Multicast Helps**:
 - Multicast across VPN (multicast VPN/MVPN)
-- BGP multicast with VPN labels (MVPN via SAFI 129)
+- BGP MCAST-VPN routes (SAFI 5, RFC 6514)
 - Customer multicast isolation
 - Inter-AS MVPN support
 
@@ -746,7 +791,7 @@ neighbor 203.0.113.1 {  # Multicast peer (different path)
 ### Related Address Families
 
 - [IPv4 Unicast](IPv4-Unicast) - IPv4 unicast routing
-- [L3VPN](L3VPN-Overview) - Multicast VPN (MVPN) via SAFI 129
+- [L3VPN](L3VPN-Overview) - Layer 3 VPN (VPNv4/VPNv6)
 
 ### Use Cases
 

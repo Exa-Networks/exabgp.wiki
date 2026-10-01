@@ -1,6 +1,6 @@
 # Data Center Interconnect (DCI)
 
-ExaBGP enables Data Center Interconnect using EVPN, VPLS, and Layer 2 extension for multi-site deployments, disaster recovery, and workload mobility.
+ExaBGP takes part in Data Center Interconnect for multi-site deployments, disaster recovery, and workload mobility: it announces VPLS, L3VPN and anycast routes, and receives the EVPN routes of the VTEPs.
 
 ## Table of Contents
 
@@ -31,7 +31,7 @@ ExaBGP supports multiple DCI approaches:
 
 | Technology | Layer | Use Case | Complexity |
 |------------|-------|----------|------------|
-| EVPN | L2/L3 | Modern DCI, VXLAN-based | Medium |
+| EVPN | L2/L3 | Modern DCI, VXLAN-based (ExaBGP receives the routes, it cannot announce them) | Medium |
 | VPLS | L2 | Legacy DCI, MPLS-based | Medium |
 | L3VPN | L3 | IP-only DCI, no L2 extension | Low |
 | Stretched Anycast | L3 | Service availability, no state | Low |
@@ -114,56 +114,13 @@ Multiple data centers in full mesh:
 
 ## EVPN for DCI
 
-### EVPN Type 2: MAC/IP Advertisement
+### What ExaBGP can do with EVPN
 
-Advertise endpoints across data centers. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+ExaBGP decodes the EVPN routes it receives, when `l2vpn evpn` is in the neighbour's `family` block, and passes them to its API programs as JSON. It has no command and no configuration statement to announce an EVPN route, in 5.x or in 6.0, so the MAC/IP (type 2) and IP prefix (type 5) routes of an EVPN DCI come from the VTEPs themselves. An ExaBGP program can watch them, for example to report where each MAC address is learned. [Receiving messages from ExaBGP](Writing-API-Programs#receiving-messages-from-exabgp) shows how a program reads the routes it receives.
 
-```python
-#!/usr/bin/env python3
-import sys
+### L3VPN Prefix Advertisement
 
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == 'done':
-            return True
-        if answer == 'error':
-            return False
-
-# Data center configuration
-DC_ID = 1
-VTEP_IP = f"10.{DC_ID}.0.1"
-VNI = 10000
-
-def announce_endpoint(mac, ip):
-    """Announce endpoint to remote DC"""
-    rd = f"{VTEP_IP}:1"
-    rt = f"65000:{VNI}"
-
-    send(f"announce route-distinguisher {rd} "
-         f"mac {mac} ip {ip} "
-         f"label {VNI} "
-         f"route-target {rt}")
-
-# Announce local endpoints
-announce_endpoint("00:11:22:33:44:55", "192.168.1.10")
-announce_endpoint("00:11:22:33:44:56", "192.168.1.11")
-
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-```
-
-### EVPN Type 5: IP Prefix Advertisement
-
-For Layer 3 DCI without L2 extension:
+For Layer 3 DCI without L2 extension, ExaBGP can announce the prefixes of a site as L3VPN routes (`ipv4 mpls-vpn`). The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
@@ -184,19 +141,19 @@ def send(command):
             return False
 
 DC_ID = 1
-VTEP_IP = f"10.{DC_ID}.0.1"
-VNI = 10000
+PE_IP = f"10.{DC_ID}.0.1"
+LABEL = 10000
 
 def announce_prefix(prefix):
-    """Announce IP prefix to remote DC (EVPN Type 5)"""
-    rd = f"{VTEP_IP}:1"
-    rt = f"65000:{VNI}"
+    """Announce IP prefix to remote DC (L3VPN)"""
+    rd = f"{PE_IP}:1"
+    rt = "65000:10000"
 
-    # EVPN Type 5 via text API
     send(f"announce route {prefix} "
-         f"next-hop {VTEP_IP} "
-         f"route-target {rt} "
-         f"label {VNI}")
+         f"next-hop {PE_IP} "
+         f"rd {rd} "
+         f"label {LABEL} "
+         f"extended-community [target:{rt}]")
 
 # Announce DC1 prefixes to DC2
 announce_prefix("192.168.1.0/24")
@@ -208,16 +165,11 @@ while True:
         break
 ```
 
+The neighbours receiving these routes need `ipv4 mpls-vpn` in their `family` block.
+
 ### Gateway Redundancy
 
-Use EVPN for gateway failover: each site checks its local gateway (for example `http://192.168.1.1/health`) every 10 seconds, announces the gateway's MAC/IP route while the check passes, and withdraws it when the check fails, so the other site's gateway takes over:
-
-```
-announce route-distinguisher 10.1.0.1:1 mac 00:11:22:33:44:01 ip 192.168.1.1 label 10000 route-target 65000:10000
-withdraw route-distinguisher 10.1.0.1:1 mac 00:11:22:33:44:01 ip 192.168.1.1
-```
-
-The health checker shipped with ExaBGP ([Healthcheck](Healthcheck-Module)) only announces IP routes, so an EVPN route needs a program of your own. The templates in [Writing API Programs](Writing-API-Programs#templates) have this structure, check, announce and withdraw, and read ExaBGP's answer after each command; their route and check are replaced by the gateway's.
+As ExaBGP cannot announce EVPN MAC/IP routes, gateway failover based on them has to come from the VTEPs. ExaBGP can instead announce the gateway's address as an IPv4 route while a health check of the gateway passes, and withdraw it when the check fails, as in [Stretched Anycast](#stretched-anycast) below.
 
 ## VPLS for DCI
 
@@ -244,7 +196,8 @@ def send(command):
             return False
 
 # VPLS configuration
-VPLS_ID = 100
+VE_ID = 1               # this site's VPLS edge identifier
+LABEL_BASE = 10000      # first label of the block this site offers
 RD = "10.1.0.1:100"
 RT = "65000:100"
 PE_ADDRESS = "10.1.0.1"
@@ -252,10 +205,11 @@ PE_ADDRESS = "10.1.0.1"
 def announce_vpls():
     """Announce VPLS endpoint"""
     # VPLS via BGP (RFC 4761)
-    send(f"announce route-distinguisher {RD} "
-         f"vpls {VPLS_ID} "
-         f"endpoint {PE_ADDRESS} "
-         f"route-target {RT}")
+    send(f"announce vpls rd {RD} "
+         f"endpoint {VE_ID} "
+         f"base {LABEL_BASE} offset 1 size 8 "
+         f"next-hop {PE_ADDRESS} "
+         f"extended-community [target:{RT}]")
 
 announce_vpls()
 
@@ -289,9 +243,9 @@ def send(command):
 
 # Multi-site VPLS
 SITES = {
-    'dc1': {'pe': '10.1.0.1', 'vpls_id': 100},
-    'dc2': {'pe': '10.2.0.1', 'vpls_id': 100},
-    'dc3': {'pe': '10.3.0.1', 'vpls_id': 100}
+    'dc1': {'pe': '10.1.0.1', 'vpls_id': 100, 've_id': 1},
+    'dc2': {'pe': '10.2.0.1', 'vpls_id': 100, 've_id': 2},
+    'dc3': {'pe': '10.3.0.1', 'vpls_id': 100, 've_id': 3}
 }
 
 SITE_NAME = 'dc1'  # Current site
@@ -304,10 +258,11 @@ def announce_vpls_endpoint():
     rd = f"{RD_BASE}:{VPLS_ID}"
     pe = SITES[SITE_NAME]['pe']
 
-    send(f"announce route-distinguisher {rd} "
-         f"vpls {VPLS_ID} "
-         f"endpoint {pe} "
-         f"route-target {RT}")
+    send(f"announce vpls rd {rd} "
+         f"endpoint {SITES[SITE_NAME]['ve_id']} "
+         f"base 10000 offset 1 size 8 "
+         f"next-hop {pe} "
+         f"extended-community [target:{RT}]")
 
 announce_vpls_endpoint()
 
@@ -428,8 +383,8 @@ The route is announced after the first successful check and withdrawn after the 
 # Check for duplicate MAC
 show bgp l2vpn evpn route-type 2 | grep "00:11:22:33:44:55"
 
-# Verify Route Distinguishers are unique
-exabgpcli show neighbor advertised-routes
+# Verify Route Distinguishers are unique (on the router)
+show bgp l2vpn evpn
 ```
 
 **Solution**:
@@ -536,12 +491,12 @@ Secure DCI links:
 - [Multi-Tenant](Use-Cases-Multi-Tenant)
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### API
-- [API Overview](../API/API-Overview)
-- [Writing API Programs](../API/Writing-API-Programs)
+- [API Overview](API-Overview)
+- [Writing API Programs](Writing-API-Programs)
 
 ---
 

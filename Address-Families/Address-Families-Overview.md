@@ -29,9 +29,9 @@ ExaBGP implements the following address families:
 | Family | Description | RFCs | Documentation |
 |--------|-------------|------|---------------|
 | IPv4 Unicast | Standard IPv4 routing | RFC 4271 | [IPv4 Unicast](IPv4-Unicast) |
-| IPv4 Multicast | IPv4 multicast routing | RFC 4760 | [IPv4 Multicast](Multicast/IPv4-Multicast) |
+| IPv4 Multicast | IPv4 multicast routing | RFC 4760 | [IPv4 Multicast](IPv4-Multicast) |
 | IPv4 MPLS VPN | Layer 3 VPN over MPLS | RFC 4364 | [L3VPN Overview](L3VPN-Overview) |
-| IPv4 FlowSpec | Traffic filtering and DDoS mitigation | RFC 5575, RFC 8955 | [FlowSpec Overview](FlowSpec/FlowSpec-Overview) |
+| IPv4 FlowSpec | Traffic filtering and DDoS mitigation | RFC 5575, RFC 8955 | [FlowSpec Overview](FlowSpec-Overview) |
 | IPv4 MPLS-labeled | MPLS-labeled IPv4 routes | RFC 8277 | [IPv4 Unicast](IPv4-Unicast) |
 | IPv4 RT-Constraint | Route Target filtering | RFC 4684 | [RT Constraint](RT-Constraint) |
 
@@ -40,9 +40,9 @@ ExaBGP implements the following address families:
 | Family | Description | RFCs | Documentation |
 |--------|-------------|------|---------------|
 | IPv6 Unicast | Standard IPv6 routing | RFC 4271, RFC 2545 | [IPv6 Unicast](IPv6-Unicast) |
-| IPv6 Multicast | IPv6 multicast routing | RFC 4760 | [IPv6 Multicast](Multicast/IPv6-Multicast) |
+| IPv6 Multicast | IPv6 multicast routing | RFC 4760 | [IPv6 Multicast](IPv6-Multicast) |
 | IPv6 MPLS VPN | Layer 3 VPN over MPLS for IPv6 | RFC 4659 | [L3VPN Overview](L3VPN-Overview) |
-| IPv6 FlowSpec | Traffic filtering for IPv6 | RFC 8956 | [FlowSpec Overview](FlowSpec/FlowSpec-Overview) |
+| IPv6 FlowSpec | Traffic filtering for IPv6 | RFC 8956 | [FlowSpec Overview](FlowSpec-Overview) |
 | IPv6 MPLS-labeled | MPLS-labeled IPv6 routes | RFC 8277 | [IPv6 Unicast](IPv6-Unicast) |
 
 ### Layer 2 VPN Address Families
@@ -63,8 +63,8 @@ ExaBGP implements the following address families:
 
 | Family | Description | RFCs | Documentation |
 |--------|-------------|------|---------------|
-| SRv6 | Segment Routing over IPv6 | RFC 8986, RFC 9514 | [SRv6 and MUP](SRv6/Address-Families-SRv6-and-MUP) |
-| SR-MPLS | Segment Routing over MPLS | RFC 8669 | [Segment Routing](../Features/Segment-Routing) |
+| SRv6 | Segment Routing over IPv6 | RFC 8986, RFC 9514 | [SRv6 and MUP](Address-Families-SRv6-and-MUP) |
+| SR-MPLS | Segment Routing over MPLS | RFC 8669 | [Segment Routing](Segment-Routing) |
 
 ## AFI/SAFI Combinations
 
@@ -82,12 +82,12 @@ ExaBGP uses standard AFI/SAFI numeric codes as defined by IANA:
 - **1**: Unicast
 - **2**: Multicast
 - **4**: MPLS-labeled
+- **5**: Multicast VPN (MCAST-VPN)
 - **65**: VPLS
 - **70**: EVPN
 - **71**: BGP-LS
 - **73**: SR Policy
 - **128**: MPLS VPN
-- **129**: Multicast VPN
 - **132**: Route Target Constraint
 - **133**: FlowSpec
 - **134**: FlowSpec VPN
@@ -276,7 +276,7 @@ family {
     ipv6 flow-vpn;
     ipv4 mcast-vpn;
     ipv4 mup;
-    ipv4 sr-policy;
+    ipv4 sr-policy;   # ExaBGP 6.0 only
     bgp-ls bgp-ls;
 }
 ```
@@ -284,30 +284,30 @@ family {
 ## See Also
 
 ### Getting Started
-- [Quick Start](../Getting-Started/Quick-Start)
-- [First BGP Session](../Getting-Started/First-BGP-Session)
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
+- [Quick Start](Quick-Start)
+- [First BGP Session](First-BGP-Session)
+- [Configuration Syntax](Configuration-Syntax)
 
 ### Address Family Documentation
 - [IPv4 Unicast](IPv4-Unicast)
 - [IPv6 Unicast](IPv6-Unicast)
-- [FlowSpec Overview](FlowSpec/FlowSpec-Overview)
+- [FlowSpec Overview](FlowSpec-Overview)
 - [EVPN Overview](EVPN-Overview)
 - [BGP-LS Overview](BGP-LS-Overview)
 - [L3VPN Overview](L3VPN-Overview)
 - [VPLS Overview](VPLS-Overview)
-- [SRv6 and MUP](SRv6/Address-Families-SRv6-and-MUP)
+- [SRv6 and MUP](Address-Families-SRv6-and-MUP)
 
 ### Use Cases
-- [DDoS Mitigation](../Use-Cases/DDoS-Mitigation)
-- [Data Center Fabrics](../Use-Cases/Use-Cases-Data-Center-Fabrics)
-- [Service Provider VPN](../Use-Cases/Use-Cases-Service-Provider-VPN)
-- [SDN Integration](../Use-Cases/SDN-Integration)
+- [DDoS Mitigation](DDoS-Mitigation)
+- [Data Center Fabrics](Use-Cases-Data-Center-Fabrics)
+- [Service Provider VPN](Use-Cases-Service-Provider-VPN)
+- [SDN Integration](SDN-Integration)
 
 ### Reference
 - [RFC Support](RFC-Information)
-- [Attribute Reference](../Reference/Attribute-Reference)
-- [Command Reference](../Reference/Command-Reference)
+- [Attribute Reference](Attribute-Reference)
+- [Command Reference](Command-Reference)
 
 ---
 

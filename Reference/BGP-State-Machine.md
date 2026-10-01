@@ -27,22 +27,24 @@ The BGP Finite State Machine (FSM) defines the behavior of BGP sessions as they 
 The BGP FSM consists of **six states** that a BGP session transitions through:
 
 ```
-┌──────┐  Start  ┌─────────┐  TCP Success  ┌──────────┐  OPEN Sent  ┌──────────┐
-│ Idle │────────>│ Connect │──────────────>│ Active   │────────────>│ OpenSent │
-└──────┘         └─────────┘               └──────────┘             └──────────┘
-   ^                  │                          │                        │
-   │                  │ TCP Fail                 │                        │
-   │                  v                          │                        │
-   │              ┌─────────┐                    │                        │
-   │              │  Idle   │<───────────────────┘                        │
-   │              └─────────┘                                             │
-   │                                                                      │
-   │                                     ┌────────────┐  KA Received  ┌─────────────┐
-   │                                     │ OpenConfirm│<──────────────│ Established │
-   │<────────────────────────────────────└────────────┘               └─────────────┘
-                  (Any error)                                              │
-                                                                           │
-                                                                   (Routes exchanged)
+┌──────┐  Start  ┌─────────┐   TCP OK, OPEN sent    ┌──────────┐
+│ Idle │────────>│ Connect │───────────────────────>│ OpenSent │
+└──────┘         └─────────┘                        └──────────┘
+   ^               │     ^                             │    ^
+   │      TCP fail │     │ ConnectRetry                │    │ TCP OK, OPEN sent
+   │               v     │ expires                     │    │
+   │             ┌─────────┐                           │  ┌────────┐
+   │             │ Active  │───────────────────────────┼─>│(Active)│
+   │             └─────────┘                           │  └────────┘
+   │                                     OPEN received │
+   │                                                   v
+   │                    KEEPALIVE received     ┌─────────────┐
+   │      ┌─────────────┐<───────────────────── │ OpenConfirm │
+   │      │ Established │                       └─────────────┘
+   │      └─────────────┘
+   │             │
+   └─────────────┘
+      (Any error: NOTIFICATION, Hold Timer expiry, TCP failure)
 ```
 
 ---
@@ -299,27 +301,21 @@ Idle → ... → Established → Idle
 - **Connection Collision Detection**: RFC 4271 Section 6.8
 - **API Notifications**: ExaBGP sends FSM state changes to your program
 
-**State Change Notifications (Text API):**
-```
-neighbor 192.0.2.1 state idle
-neighbor 192.0.2.1 state connect
-neighbor 192.0.2.1 state active
-neighbor 192.0.2.1 state opensent
-neighbor 192.0.2.1 state openconfirm
-neighbor 192.0.2.1 state established
+**State Change Notifications:** with `fsm;` in the neighbor's `api` block, a process using
+the JSON encoder receives each change of state, the state written in capitals (`IDLE`,
+`ACTIVE`, `CONNECT`, `OPENSENT`, `OPENCONFIRM`, `ESTABLISHED`). ExaBGP 6.0 writes, on one line:
+
+```json
+{ "exabgp": "6.0.0", "time": 1790848264.91, "host": "exabgp-host", "pid": 12345, "ppid": 1, "counter": 6, "type": "fsm", "neighbor": { "address": { "local": "192.0.2.2", "peer": "192.0.2.1" }, "asn": { "local": 65001, "peer": 65000 }, "router-id": "192.0.2.2", "state": "ESTABLISHED" } }
 ```
 
-**JSON API:**
-```json
-{
-  "exabgp": "5.0",
-  "time": 1699564800,
-  "neighbor": {
-    "address": {"peer": "192.0.2.1"},
-    "state": "established"
-  },
-  "type": "state"
-}
+The text encoder does not report these changes. With `neighbor-changes;`, both encoders report
+the session going up and down, the text encoder as:
+
+```
+neighbor 192.0.2.1 connected
+neighbor 192.0.2.1 up
+neighbor 192.0.2.1 down - closing connection
 ```
 
 ---
@@ -439,7 +435,7 @@ ps aux | grep your-api-program
   - Section 6.8: BGP Connection Collision Detection
 - **[RFC 4724](https://tools.ietf.org/html/rfc4724)** - Graceful Restart Mechanism for BGP
 - **[Netcraftsmen BGP FSM Article](http://www.netcraftsmen.net/resources/archived-articles/384.html)** - Classic FSM reference
-- **ExaBGP Source**: `src/exabgp/bgp/neighbor.py` - FSM implementation
+- **ExaBGP Source**: `src/exabgp/bgp/fsm.py` - FSM states
 
 ---
 

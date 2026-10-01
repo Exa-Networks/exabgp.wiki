@@ -71,7 +71,7 @@ neighbor 192.0.2.1 {
     local-as 65001;
     peer-as 65000;
 
-    # IPv4 unicast is enabled by default
+    # Without a family block, every family ExaBGP knows is negotiated
     family {
         ipv4 unicast;
     }
@@ -273,25 +273,26 @@ while True:
             continue
 
         update = msg.get('neighbor', {}).get('message', {}).get('update', {})
+        # The attributes apply to every route of the UPDATE
+        attributes = update.get('attribute', {})
 
-        # Process announced routes
+        # Process announced routes: family -> next-hop -> list of {"nlri": prefix}
         if 'announce' in update:
             if 'ipv4 unicast' in update['announce']:
                 routes = update['announce']['ipv4 unicast']
-                for next_hop, prefixes in routes.items():
-                    for prefix, attributes in prefixes.items():
+                for next_hop, nlris in routes.items():
+                    for nlri in nlris:
                         med = attributes.get('med', 'N/A')
                         local_pref = attributes.get('local-preference', 'N/A')
-                        print(f"[ANNOUNCE] {prefix} via {next_hop} "
+                        print(f"[ANNOUNCE] {nlri['nlri']} via {next_hop} "
                               f"(LP: {local_pref}, MED: {med})",
                               file=sys.stderr)
 
-        # Process withdrawn routes
+        # Process withdrawn routes: family -> list of {"nlri": prefix}
         if 'withdraw' in update:
             if 'ipv4 unicast' in update['withdraw']:
-                routes = update['withdraw']['ipv4 unicast']
-                for prefix in routes:
-                    print(f"[WITHDRAW] {prefix}", file=sys.stderr)
+                for nlri in update['withdraw']['ipv4 unicast']:
+                    print(f"[WITHDRAW] {nlri['nlri']}", file=sys.stderr)
 
     except json.JSONDecodeError as e:
         print(f"JSON parse error: {e}", file=sys.stderr)
@@ -339,7 +340,7 @@ atomic-aggregate
 
 **AGGREGATOR**: AS and router ID that performed aggregation
 ```python
-aggregator 192.0.2.1:65001
+aggregator ( 65001:192.0.2.1 )
 ```
 
 **COMMUNITY**: 32-bit route tags for policy application
@@ -391,7 +392,7 @@ Each server announces `100.64.1.1/32` while its health URL answers, and withdraw
 
 ### 2. Dynamic Load Balancing with MED
 
-**Scenario**: Distribute traffic based on server load using BGP MED.
+**Scenario**: Steer traffic to the least loaded server using BGP MED. A router prefers the lowest MED and sends all the traffic for the prefix to that one server (unless it does ECMP between equal paths), so the traffic follows whichever server announces the lowest MED.
 
 ```python
 #!/usr/bin/env python3
@@ -464,7 +465,7 @@ sys.stdout.flush()
 print("announce route 100.64.0.0/16 "
       "next-hop self "
       "atomic-aggregate "
-      "aggregator 192.0.2.2:65001")
+      "aggregator ( 65001:192.0.2.2 )")
 sys.stdout.flush()
 
 # Suppress more-specific prefixes with NO_ADVERTISE
@@ -496,9 +497,9 @@ sys.stdout.flush()
 
 ## Common Errors and Solutions
 
-### Error: "Invalid next-hop"
+### Problem: The peer does not use the route because of its next-hop
 
-**Cause**: Next-hop IP address is unreachable or not in a connected network.
+**Cause**: Next-hop IP address is unreachable from the peer. ExaBGP does not check the next-hop: the peer does, when it decides whether the route is usable.
 
 **Solution**: Use `next-hop self` or ensure the next-hop IP is reachable.
 
@@ -584,7 +585,7 @@ The health checker announces the address after three consecutive passes and with
 
 ### 3. Flush stdout After Every Command
 
-ExaBGP reads from STDIN line-by-line. Always flush:
+ExaBGP reads the program's standard output line by line. Always flush:
 
 ```python
 print("announce route 100.64.1.0/24 next-hop self")
@@ -678,19 +679,14 @@ Routes announced by ExaBGP compete with other routes. BGP selects best path base
 
 **Implication**: Even if ExaBGP announces a route, peer may not use it if a better path exists.
 
-### IPv4 Unicast is Default
+### Configure the Family Explicitly
 
-If no `family` is specified, IPv4 unicast is assumed:
+If no `family` block is given, ExaBGP negotiates every family it knows (in 6.0, all of them except RT-Constraint). To negotiate only IPv4 unicast, name it:
 
 ```ini
-# These are equivalent
-neighbor 192.0.2.1 {
-    # ... config ...
-}
-
 neighbor 192.0.2.1 {
     family {
-        ipv4 unicast;  # Explicit (same as default)
+        ipv4 unicast;
     }
 }
 ```

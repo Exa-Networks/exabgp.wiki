@@ -31,7 +31,7 @@ ExaBGP uses a structured configuration file (typically `/etc/exabgp/exabgp.conf`
 - Case-sensitive
 - Comments start with `#`
 - Blocks use `{ }` braces
-- Semicolons `;` optional but recommended
+- Every statement ends with a semicolon `;`
 
 **Basic structure:**
 ```ini
@@ -134,7 +134,7 @@ neighbor 192.168.1.1 {
 ```ini
 router-id 192.168.1.2;
 ```
-Unique identifier for this BGP speaker. Typically your local IP.
+Unique identifier for this BGP speaker. When it is not given, the `local-address` is used if it is an IPv4 address.
 
 **local-address:**
 ```ini
@@ -187,7 +187,7 @@ Generalized TTL Security Mechanism (GTSM, RFC 5082). Packets with TTL < this val
 ```ini
 outgoing-ttl 3;
 ```
-Set outgoing TTL (default: 1). Increase for non-directly-connected peers (eBGP multihop).
+Set outgoing TTL. Without it the operating system's default TTL is used (64 on Linux), or 255 when `incoming-ttl` is set (6.0). Set it for peers which are not directly connected (eBGP multihop).
 
 **Peer Address:**
 ```ini
@@ -256,20 +256,16 @@ Message encoding format.
 
 ---
 
-### Process with Environment
+### Process Environment
 
-```ini
-process announce-routes {
-    run /etc/exabgp/api/announce.py;
-    encoder text;
-    env {
-        SERVICE_IP = "100.10.0.100";
-        SERVICE_PORT = "80";
-    }
-}
+A `process` block has no `env` section. The program inherits the environment ExaBGP was
+started with, so a variable it needs is set when starting ExaBGP:
+
+```bash
+env SERVICE_IP=100.10.0.100 SERVICE_PORT=80 exabgp /etc/exabgp/exabgp.conf
 ```
 
-Environment variables available to the process.
+Values can also be given to the program as arguments on its `run` line.
 
 ---
 
@@ -389,7 +385,7 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**Default:** If `family` is not specified, only `ipv4 unicast` is enabled.
+**Default:** If `family` is not specified, every address family ExaBGP knows is enabled (6.0 leaves out `ipv4 rtc`, which has to be listed).
 
 ---
 
@@ -545,7 +541,7 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**Important:** Must enable `family` to receive routes for that family.
+**Important:** When a `family` block is given, only the families it lists are negotiated, and routes of any other family are not received.
 
 ---
 
@@ -649,7 +645,7 @@ capability {
 }
 ```
 
-Enables four-byte AS numbers (RFC 6793). Automatically negotiated if `local-as` or `peer-as` > 65535.
+Enables four-byte AS numbers (RFC 6793). It is enabled by default, and is needed when `local-as` or `peer-as` > 65535.
 
 ---
 
@@ -661,7 +657,7 @@ capability {
 }
 ```
 
-Enables extended message size (RFC 8654) for large BGP messages.
+Enables extended message size (RFC 8654) for large BGP messages. It is enabled by default.
 
 ---
 
@@ -800,24 +796,14 @@ export exabgp_api_encoder=json
 ### BGP Settings
 
 ```bash
-# Disable BGP
+# Seconds to wait for the peer's OPEN once the TCP session is up (default: 60)
 export exabgp_bgp_openwait=60
 ```
 
-### Using in Configuration File
+### Setting Them
 
-```ini
-# Not directly in config file - use process env instead
-process announce {
-    run /etc/exabgp/api/announce.py;
-    encoder text;
-    env {
-        CUSTOM_VAR = "value";
-    }
-}
-```
+Environment variables are not set in the configuration file. Set them before running ExaBGP:
 
-**Or set before running:**
 ```bash
 env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 ```
@@ -1011,9 +997,10 @@ neighbor 192.168.3.1 {
 exabgp configuration validate /etc/exabgp/exabgp.conf
 ```
 
-Expected output if valid:
+Expected output if valid (the exit status is 0):
 ```
-OK
+configuration   loading /etc/exabgp/exabgp.conf
+configuration   validate.loading status=success
 ```
 
 ### Common Syntax Errors

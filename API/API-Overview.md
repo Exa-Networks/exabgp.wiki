@@ -138,7 +138,7 @@ When ExaBGP is configured with **multiple BGP neighbors**, you can use **neighbo
 neighbor <ip> [selector-options] <command>
 ```
 
-**By default, commands apply to all configured neighbors.** Use the `neighbor` keyword to target specific peer(s) instead of broadcasting to all neighbors.
+**A command without a selector applies to every neighbor whose `api` block names the program.** Use the `neighbor` keyword to target specific peer(s) instead.
 
 ### Quick Examples
 
@@ -150,7 +150,7 @@ print("neighbor 127.0.0.1 announce route 10.0.0.0/24 next-hop self")
 print("neighbor * announce route 10.0.0.0/24 next-hop self")
 
 # Target multiple neighbors
-print("neighbor 10.0.0.1,10.0.0.2 announce route 10.0.0.0/24 next-hop self")
+print("neighbor 10.0.0.1 , neighbor 10.0.0.2 announce route 10.0.0.0/24 next-hop self")
 
 # Filter by peer ASN
 print("neighbor 127.0.0.1 peer-as 65000 announce route 10.0.0.0/24 next-hop self")
@@ -192,21 +192,19 @@ sys.stdout.flush()
 
 **ASN-Based Filtering:**
 ```python
-# Only announce specific routes to peers in AS 65000
-sys.stdout.write("neighbor * peer-as 65000 announce route 10.0.0.0/8 next-hop self\n")
+# Announce to 192.168.1.1 only if it is in AS 65000
+sys.stdout.write("neighbor 192.168.1.1 peer-as 65000 announce route 10.0.0.0/8 next-hop self\n")
 sys.stdout.flush()
 ```
 
 **Address Family Filtering:**
 ```python
-# Send FlowSpec rules only to neighbors with FlowSpec capability
-sys.stdout.write("neighbor * family-allowed ipv4-flowspec announce flow route { match { destination 10.0.0.0/8; } then { discard; } }\n")
-sys.stdout.flush()
-
-# Target multi-session neighbors with dual-stack capability
-sys.stdout.write("neighbor * family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
+# Announce to 192.168.1.1 only if it is a multi-session neighbor configured for IPv4 and IPv6 unicast
+sys.stdout.write("neighbor 192.168.1.1 family-allowed ipv4-unicast/ipv6-unicast announce route 10.0.0.0/24 next-hop self\n")
 sys.stdout.flush()
 ```
+
+The selectors are compared with the name ExaBGP gives each neighbor, which lists the families only for a multi-session neighbor; any other neighbor is named `family-allowed in-open`. `neighbor *` selects every neighbor, and ExaBGP ignores the selectors written after the `*`, so `neighbor * peer-as 65000` reaches neighbors in every AS.
 
 ### Configuration Example
 
@@ -244,12 +242,12 @@ With this configuration, `my-program` can selectively announce routes to either 
 
 ### Important Notes
 
-- 💡 **Default behavior**: Commands without `neighbor` selector apply to **all configured neighbors**
+- 💡 **Default behavior**: Commands without `neighbor` selector apply to **every neighbor whose `api` block names the program**
 - 💡 **Selective targeting**: Use `neighbor` keyword to target specific peer(s) instead of all neighbors
-- 💡 **Wildcard**: `neighbor *` explicitly targets all configured neighbors (same as default)
-- 💡 **Multiple IPs**: Use comma-separated IPs (`neighbor 10.0.0.1,10.0.0.2`) to target multiple specific neighbors
+- 💡 **Wildcard**: `neighbor *` explicitly targets the same neighbors as the default, and ignores any selector written after it
+- 💡 **Multiple IPs**: Separate the neighbors with a comma between spaces (`neighbor 10.0.0.1 , neighbor 10.0.0.2`) to target multiple specific neighbors
 - 💡 **AND Logic**: When combining selectors, all must match (e.g., `neighbor 127.0.0.1 peer-as 65000` requires both IP and ASN to match)
-- 💡 **No Match = Silent**: If no neighbor matches your selectors, the command is silently ignored
+- 💡 **No Match = Error**: If no neighbor matches your selectors, ExaBGP answers `error` and logs `no neighbor matching the command`
 
 **For detailed examples and more selector options**, see:
 - [API Commands - Neighbor Selectors](API-Commands#neighbor-selectors-targeting-specific-peers)
@@ -336,22 +334,35 @@ neighbor 192.168.1.1 {
 **Example message:**
 ```json
 {
-  "exabgp": "4.2.25",
-  "time": 1699564800.0,
+  "exabgp": "6.0.0",
+  "time": 1790846010.7200584,
+  "host": "router1",
+  "pid": 3075298,
+  "ppid": 1,
+  "counter": 5,
   "type": "update",
   "neighbor": {
     "address": {
       "local": "192.168.1.2",
       "peer": "192.168.1.1"
     },
+    "asn": {
+      "local": 65001,
+      "peer": 65000
+    },
+    "router-id": "192.168.1.2",
+    "direction": "receive",
     "message": {
       "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": {"0": {"element": "as-sequence", "value": [65000]}},
+          "med": 100
+        },
         "announce": {
           "ipv4 unicast": {
-            "100.10.0.0/24": [
-              {
-                "next-hop": "192.168.1.2"
-              }
+            "192.168.1.1": [
+              { "nlri": "100.10.0.0/24" }
             ]
           }
         }
@@ -360,6 +371,8 @@ neighbor 192.168.1.1 {
   }
 }
 ```
+
+ExaBGP writes each message on a single line; it is spread over several here to be read. The announced routes are grouped by family, then by next hop. A message received after the session is established also carries a `negotiated` object, described in the [JSON API Reference](JSON-API-Reference).
 
 **Pros:**
 - ✅ Structured data
@@ -432,25 +445,27 @@ ExaBGP 6.0.0 introduces **API versioning** with support for v4 (legacy) and v6 (
 
 ### API Versions
 
-| Version | Description | Default In |
+| Version | Description | Used by |
 |---------|-------------|------------|
-| **v6** | JSON-only, new command format | ExaBGP 6.0.0+ |
-| **v4** | Legacy, supports text/JSON | ExaBGP 4.x, 5.x (compatible) |
+| **v6** | JSON-only, `peer * announce ...` command format | programs written for 6.0 |
+| **v4** | Legacy, text or JSON, `announce ...` command format | programs written for 4.x and 5.x |
+
+6.0 detects the version of each program from its first command which tells, unless `exabgp.api.version` is set to `4` or `6`, which holds every program to it. See [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ### Checking/Setting API Version
 
-Use the `api version` command to query or change the API version at runtime:
+Use the `system api version` command to query or change the API version at runtime:
 
 ```python
 # Query current API version
-print("api version", flush=True)
-# Response (JSON): {"api-version": 6, "description": "json-only"}
+print("system api version", flush=True)
+# Response (JSON): {"api_version": "auto", "helper_api_version": "6"}
+# the setting, and the version this program was detected as
 
-# Switch to v4 legacy mode
-print("api version 4", flush=True)
-
-# Switch back to v6 (json-only)
-print("api version 6", flush=True)
+# hold every program started afterwards to v4, to v6, or detect again
+print("system api version 4", flush=True)
+print("system api version 6", flush=True)
+print("system api version auto", flush=True)
 ```
 
 ### Command Format Differences
@@ -468,19 +483,20 @@ print("api version 6", flush=True)
 
 ### JSON Output Differences
 
-Some JSON field names changed between v4/v5 and v6:
+Some BGP-LS JSON fields changed between 5.x and 6.0:
 
-| v4/v5 Key | v6 Key | Context |
-|-----------|--------|---------|
-| `ip` | `prefix` | BGP-LS ip-reachability-tlv (now includes /length) |
+| 5.x | 6.0 | Context |
+|-----|-----|---------|
+| `ip-reachability-tlv` holds the address | `ip-reachability-tlv` holds the address and its length | BGP-LS prefix |
 | `sr-adj` | `sr-adjs` | BGP-LS adjacency SID (now array) |
-| `remote-router-id` | `remote-router-ids` | BGP-LS (now array) |
-| `sr_capability_flags` | `sr-capability-flags` | BGP-LS (hyphenated) |
+| `remote-te-router-id` | `remote-router-ids` | BGP-LS remote router ID (now array) |
+
+`sr_capability_flags` had already become `sr-capability-flags` in 5.0.
 
 ### Backward Compatibility
 
 - **Bridge mode** - Use `exabgp migrate api --exec` to run legacy scripts unchanged
-- **Set v4 mode** - Use `api version 4` if your scripts depend on v4 JSON format
+- **Nothing to set** - a program written for 5.x is detected and receives the v4 formats; `system api version 4` holds every program to v4
 
 ### Example: v6 Command Format
 
@@ -651,10 +667,10 @@ receive.py - Process incoming BGP updates
 import sys
 import json
 
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command, not a message
 
     try:
         msg = json.loads(line)
@@ -664,19 +680,21 @@ while True:
             if 'update' in msg['neighbor']['message']:
                 update = msg['neighbor']['message']['update']
 
-                # New routes announced
+                # New routes announced: family -> next hop -> list of routes
                 if 'announce' in update:
                     if 'ipv4 unicast' in update['announce']:
-                        routes = update['announce']['ipv4 unicast']
-                        for prefix, attrs in routes.items():
-                            nexthop = attrs[0]['next-hop']
-                            print(f"[RECEIVED] {prefix} via {nexthop}", file=sys.stderr)
+                        next_hops = update['announce']['ipv4 unicast']
+                        for nexthop, routes in next_hops.items():
+                            for route in routes:
+                                if 'nlri' not in route:
+                                    continue  # an End-of-RIB marker
+                                print(f"[RECEIVED] {route['nlri']} via {nexthop}", file=sys.stderr)
 
-                # Routes withdrawn
+                # Routes withdrawn: family -> list of routes
                 if 'withdraw' in update:
                     if 'ipv4 unicast' in update['withdraw']:
-                        for prefix in update['withdraw']['ipv4 unicast'].keys():
-                            print(f"[WITHDRAWN] {prefix}", file=sys.stderr)
+                        for route in update['withdraw']['ipv4 unicast']:
+                            print(f"[WITHDRAWN] {route['nlri']}", file=sys.stderr)
 
         # Session state change
         elif msg['type'] == 'state':
@@ -930,10 +948,7 @@ Setting `exabgp.api.ack=false` turns the answers off for every program, and it i
 print("announce route 100.10.0.0/24")  # Missing next-hop
 ```
 
-**ExaBGP log:**
-```
-ERROR:    Could not parse command: announce route 100.10.0.0/24
-```
+ExaBGP writes the reason for the refusal to its log.
 
 **Your program won't know unless you monitor logs.**
 
@@ -944,17 +959,9 @@ ERROR:    Could not parse command: announce route 100.10.0.0/24
 **ExaBGP sends error response:**
 
 ```python
-# Invalid command (with ACK enabled - the default)
-sys.stdout.write("announce route 100.10.0.0/24\n")  # Missing next-hop
-sys.stdout.flush()
-
-# Wait for response
-ready, _, _ = select.select([sys.stdin], [], [], 5.0)
-if ready:
-    response = sys.stdin.readline().strip()
-    if response == "error":
-        sys.stderr.write("[ERROR] Command rejected by ExaBGP\n")
-        # Check ExaBGP logs for details
+# Invalid command (with ACK enabled - the default), using send() from Example 1
+if not send("announce route 100.10.0.0/24"):  # Missing next-hop
+    sys.stderr.write("[ERROR] Command rejected by ExaBGP\n")
 ```
 
 **Your program knows immediately that the command failed.**
@@ -1004,9 +1011,9 @@ if msg['type'] == 'state':
 sys.stdout.flush()  # After every write
 ```
 
-Or use unbuffered mode:
-```python
-#!/usr/bin/env python3 -u
+Or run the program unbuffered, from the `process` block:
+```ini
+run /usr/bin/python3 -u /etc/exabgp/api/announce.py;
 ```
 
 ### 2. Wait for BGP Session
@@ -1026,6 +1033,7 @@ while True:
 
 ```python
 import sys
+import time
 
 def log(message):
     sys.stderr.write(f"[{time.time()}] {message}\n")
@@ -1064,12 +1072,15 @@ Avoids redundant announcements.
 ### 7. Validate Commands
 
 ```python
+import ipaddress
+
 def announce_route(prefix, nexthop="self"):
-    if not is_valid_prefix(prefix):
+    try:
+        ipaddress.ip_network(prefix)
+    except ValueError:
         log(f"Invalid prefix: {prefix}")
-        return
-    sys.stdout.write(f"announce route {prefix} next-hop {nexthop}\n")
-    sys.stdout.flush()
+        return False
+    return send(f"announce route {prefix} next-hop {nexthop}")
 ```
 
 ---

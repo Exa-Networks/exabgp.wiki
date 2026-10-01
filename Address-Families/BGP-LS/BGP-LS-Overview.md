@@ -177,14 +177,14 @@ BGP-LS defines 4 NLRI (Network Layer Reachability Information) types to represen
 **JSON Output Example**:
 ```json
 {
-  "ls-nlri-type": 1,
+  "ls-nlri-type": "bgpls-node",
   "l3-routing-topology": 0,
   "protocol-id": 2,
-  "node-descriptors": {
-    "autonomous-system": 65000,
-    "router-id": "172000160088"
-  },
-  "nexthop": "192.0.2.52"
+  "node-descriptors": [
+    {"autonomous-system": 65000},
+    {"bgp-ls-identifier": "0"},
+    {"router-id": "172000160088"}
+  ]
 }
 ```
 
@@ -218,23 +218,21 @@ BGP-LS defines 4 NLRI (Network Layer Reachability Information) types to represen
 **JSON Output Example**:
 ```json
 {
-  "ls-nlri-type": 2,
+  "ls-nlri-type": "bgpls-link",
   "l3-routing-topology": 0,
   "protocol-id": 2,
-  "local-node-descriptors": {
-    "autonomous-system": 65000,
-    "router-id": "172000160002"
-  },
-  "remote-node-descriptors": {
-    "autonomous-system": 65000,
-    "router-id": "172000160001"
-  },
-  "interface-address": {
-    "interface-address": "192.0.2.25"
-  },
-  "neighbor-address": {
-    "neighbor-address": "192.0.2.24"
-  }
+  "local-node-descriptors": [
+    {"autonomous-system": 65000},
+    {"bgp-ls-identifier": "0"},
+    {"router-id": "172000160002"}
+  ],
+  "remote-node-descriptors": [
+    {"autonomous-system": 65000},
+    {"bgp-ls-identifier": "0"},
+    {"router-id": "172000160001"}
+  ],
+  "interface-addresses": ["192.0.2.25"],
+  "neighbor-addresses": ["192.0.2.24"]
 }
 ```
 
@@ -304,15 +302,15 @@ ExaBGP 6.0.0 also adds support for link identifiers:
 **JSON Output Example**:
 ```json
 {
-  "ls-nlri-type": 3,
+  "ls-nlri-type": "bgpls-prefix-v4",
   "l3-routing-topology": 0,
   "protocol-id": 2,
-  "node-descriptors": {
-    "autonomous-system": 65000,
-    "router-id": "100000000004"
-  },
-  "ip-reachability-tlv": "192.0.2.100/32",
-  "nexthop": "192.0.2.1"
+  "node-descriptors": [
+    {"autonomous-system": 65000},
+    {"bgp-ls-identifier": "0"},
+    {"router-id": "100000000004"}
+  ],
+  "ip-reachability-tlv": "192.0.2.100/32"
 }
 ```
 
@@ -441,24 +439,28 @@ neighbor 192.0.2.1 {
 import sys
 import json
 
+def descriptor(descriptors, key):
+    """Node descriptors are a list of one-key objects: [{"autonomous-system": ...}, {"router-id": ...}]"""
+    for item in descriptors:
+        if key in item:
+            return item[key]
+    return 'unknown'
+
 def handle_node(nlri, attributes):
     """Process Node NLRI"""
-    node_desc = nlri.get('node-descriptors', {})
-    router_id = node_desc.get('router-id', 'unknown')
+    router_id = descriptor(nlri.get('node-descriptors', []), 'router-id')
     bgp_ls_attrs = attributes.get('bgp-ls', {})
 
     print(f"[NODE] Router ID: {router_id}", file=sys.stderr)
     print(f"       Node Name: {bgp_ls_attrs.get('node-name', 'N/A')}",
           file=sys.stderr)
-    print(f"       Area: {bgp_ls_attrs.get('area-id', 'N/A')}",
+    print(f"       Area: {bgp_ls_attrs.get('area-ids', 'N/A')}",
           file=sys.stderr)
 
 def handle_link(nlri, attributes):
     """Process Link NLRI"""
-    local_node = nlri.get('local-node-descriptors', {})
-    remote_node = nlri.get('remote-node-descriptors', {})
-    local_rid = local_node.get('router-id', 'unknown')
-    remote_rid = remote_node.get('router-id', 'unknown')
+    local_rid = descriptor(nlri.get('local-node-descriptors', []), 'router-id')
+    remote_rid = descriptor(nlri.get('remote-node-descriptors', []), 'router-id')
 
     bgp_ls_attrs = attributes.get('bgp-ls', {})
 
@@ -472,8 +474,7 @@ def handle_link(nlri, attributes):
 
 def handle_prefix(nlri, attributes):
     """Process Prefix NLRI"""
-    node_desc = nlri.get('node-descriptors', {})
-    router_id = node_desc.get('router-id', 'unknown')
+    router_id = descriptor(nlri.get('node-descriptors', []), 'router-id')
     prefix = nlri.get('ip-reachability-tlv', 'unknown')
 
     bgp_ls_attrs = attributes.get('bgp-ls', {})
@@ -499,7 +500,7 @@ def main():
 
             # Process BGP-LS announcements
             for family, routes in announce.items():
-                if 'bgpls' not in family and 'link-state' not in family:
+                if family != 'bgp-ls bgp-ls':
                     continue
 
                 for nexthop, nlri_list in routes.items():
@@ -507,11 +508,11 @@ def main():
                         nlri_type = nlri.get('ls-nlri-type')
                         attributes = msg['neighbor']['message']['update'].get('attribute', {})
 
-                        if nlri_type == 1:
+                        if nlri_type == 'bgpls-node':
                             handle_node(nlri, attributes)
-                        elif nlri_type == 2:
+                        elif nlri_type == 'bgpls-link':
                             handle_link(nlri, attributes)
-                        elif nlri_type in [3, 4]:
+                        elif nlri_type in ('bgpls-prefix-v4', 'bgpls-prefix-v6'):
                             handle_prefix(nlri, attributes)
 
         except json.JSONDecodeError as e:
@@ -531,7 +532,7 @@ if __name__ == '__main__':
 
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
     "address": {
@@ -559,17 +560,17 @@ if __name__ == '__main__':
           }
         },
         "announce": {
-          "bgpls bgp-ls": {
+          "bgp-ls bgp-ls": {
             "192.0.2.52": [
               {
-                "ls-nlri-type": 1,
+                "ls-nlri-type": "bgpls-node",
                 "l3-routing-topology": 0,
                 "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": 65000,
-                  "router-id": "172000160088"
-                },
-                "nexthop": "192.0.2.52"
+                "node-descriptors": [
+                  {"autonomous-system": 65000},
+                  {"bgp-ls-identifier": "0"},
+                  {"router-id": "172000160088"}
+                ]
               }
             ]
           }
@@ -584,7 +585,7 @@ if __name__ == '__main__':
 
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
     "message": {
@@ -603,26 +604,24 @@ if __name__ == '__main__':
           }
         },
         "announce": {
-          "bgpls bgp-ls": {
+          "bgp-ls bgp-ls": {
             "192.0.2.52": [
               {
-                "ls-nlri-type": 2,
+                "ls-nlri-type": "bgpls-link",
                 "l3-routing-topology": 0,
                 "protocol-id": 2,
-                "local-node-descriptors": {
-                  "autonomous-system": 65000,
-                  "router-id": "172000160002"
-                },
-                "remote-node-descriptors": {
-                  "autonomous-system": 65000,
-                  "router-id": "172000160001"
-                },
-                "interface-address": {
-                  "interface-address": "192.0.2.25"
-                },
-                "neighbor-address": {
-                  "neighbor-address": "192.0.2.24"
-                }
+                "local-node-descriptors": [
+                  {"autonomous-system": 65000},
+                  {"bgp-ls-identifier": "0"},
+                  {"router-id": "172000160002"}
+                ],
+                "remote-node-descriptors": [
+                  {"autonomous-system": 65000},
+                  {"bgp-ls-identifier": "0"},
+                  {"router-id": "172000160001"}
+                ],
+                "interface-addresses": ["192.0.2.25"],
+                "neighbor-addresses": ["192.0.2.24"]
               }
             ]
           }
@@ -637,7 +636,7 @@ if __name__ == '__main__':
 
 ```json
 {
-  "exabgp": "5.0",
+  "exabgp": "6.0.0",
   "type": "update",
   "neighbor": {
     "message": {
@@ -656,18 +655,18 @@ if __name__ == '__main__':
           }
         },
         "announce": {
-          "bgpls bgp-ls": {
+          "bgp-ls bgp-ls": {
             "192.0.2.1": [
               {
-                "ls-nlri-type": 3,
+                "ls-nlri-type": "bgpls-prefix-v4",
                 "l3-routing-topology": 0,
                 "protocol-id": 2,
-                "node-descriptors": {
-                  "autonomous-system": 65000,
-                  "router-id": "100000000004"
-                },
-                "ip-reachability-tlv": "192.0.2.100/32",
-                "nexthop": "192.0.2.1"
+                "node-descriptors": [
+                  {"autonomous-system": 65000},
+                  {"bgp-ls-identifier": "0"},
+                  {"router-id": "100000000004"}
+                ],
+                "ip-reachability-tlv": "192.0.2.100/32"
               }
             ]
           }

@@ -2,7 +2,7 @@
 
 **Complete reference for all FlowSpec match conditions**
 
-> RFC 5575 (IPv4) / RFC 8955 (IPv6)
+> RFC 8955 (IPv4, obsoletes RFC 5575) / RFC 8956 (IPv6)
 
 ---
 
@@ -21,6 +21,7 @@
 - [ICMP Code](#icmp-code)
 - [DSCP](#dscp)
 - [Fragment](#fragment)
+- [Other Conditions](#other-conditions)
 - [Combining Conditions](#combining-conditions)
 - [Best Practices](#best-practices)
 - [Common Patterns](#common-patterns)
@@ -34,17 +35,10 @@ FlowSpec match conditions define **which traffic** to filter.
 **Basic structure:**
 
 ```python
-announce flow route {
-    match {
-        <condition1>;
-        <condition2>;
-        <condition3>;
-    }
-    then {
-        <action>;
-    }
-}
+announce flow route { match { <condition1>; <condition2>; <condition3>; } then { <action>; } }
 ```
+
+A program writes the whole command on one line, since ExaBGP reads one command per line. In the configuration file the same `match` and `then` blocks go in a `flow { route <name> { ... } }` section.
 
 **Logic:** All conditions must match (AND logic).
 
@@ -68,18 +62,20 @@ FlowSpec supports numeric comparison operators:
 
 | Operator | Meaning | Example |
 |----------|---------|---------|
-| `=N` | Equals N | `destination-port =80` |
+| `=N` (or `N`) | Equals N | `destination-port =80` |
 | `>N` | Greater than N | `packet-length >1500` |
 | `<N` | Less than N | `packet-length <64` |
 | `>=N` | Greater or equal | `source-port >=1024` |
 | `<=N` | Less or equal | `source-port <=65535` |
+| `!=N` | Not equal (6.0) | `destination-port !=22` |
 | `>=N&<=M` | Range (AND) | `destination-port >=80&<=443` |
-| `=N\|=M` | Equals N OR M | `destination-port =80\|=443` |
+| `[ =N =M ]` | Equals N OR M | `destination-port [ =80 =443 ]` |
 | `>N&<M` | Greater N AND less M | `packet-length >64&<1500` |
 
 **Important:**
-- Use `&` for AND
-- Use `|` for OR
+- Use `&` inside one value for AND
+- Use a bracketed list `[ ... ]` for OR: each value in the list is an alternative
+- There is no `|` operator: `destination-port =80|=443` is refused
 - Can combine multiple operators
 
 ---
@@ -126,15 +122,10 @@ match {
 **Example - Protect web server:**
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.100/32;  # Web server IP
-        destination-port =80|=443;    # HTTP/HTTPS
-    }
-    then {
-        rate-limit 100000000;  # 100 MB/s (~800 Mbps)
-    }
-}
+# Web server IP
+# HTTP/HTTPS
+# 100 MB/s (~800 Mbps)
+announce flow route { match { destination 100.10.0.100/32; destination-port [ =80 =443 ]; } then { rate-limit 100000000; } }
 ```
 
 ---
@@ -177,14 +168,8 @@ match {
 **Example - Block botnet C2:**
 
 ```python
-announce flow route {
-    match {
-        source 198.51.100.0/24;  # Known C2 network
-    }
-    then {
-        discard;
-    }
-}
+# Known C2 network
+announce flow route { match { source 198.51.100.0/24; } then { discard; } }
 ```
 
 ---
@@ -211,7 +196,7 @@ protocol =<name>
 | GRE | 47 | `gre` |
 | ESP | 50 | `esp` |
 | AH | 51 | `ah` |
-| ICMPv6 | 58 | `icmpv6` |
+| ICMPv6 | 58 | no name, write `=58` (with `next-header` in an IPv6 rule) |
 
 **Examples:**
 
@@ -250,14 +235,7 @@ match {
 **Example - Block all ICMP:**
 
 ```python
-announce flow route {
-    match {
-        protocol =icmp;
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { protocol =icmp; } then { discard; } }
 ```
 
 ---
@@ -279,7 +257,7 @@ destination-port <operator><value>
 destination-port =80
 
 # Port 80 OR 443
-destination-port =80|=443
+destination-port [ =80 =443 ]
 
 # Ports above 1023 (ephemeral)
 destination-port >1023
@@ -288,10 +266,11 @@ destination-port >1023
 destination-port >=80&<=443
 
 # Multiple specific ports
-destination-port =80|=443|=8080|=8443
+destination-port [ =80 =443 =8080 =8443 ]
 
-# Everything except 22 (complicated, use carefully)
-destination-port <22|>22
+# Everything except 22 (6.0)
+destination-port [ <22 >22 ]
+destination-port !=22
 ```
 
 **Common ports:**
@@ -319,31 +298,16 @@ destination-port <22|>22
 **Example - Protect web services:**
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.100/32;
-        destination-port =80|=443;  # HTTP + HTTPS
-        protocol =tcp;
-    }
-    then {
-        rate-limit 100000000;  # 100 MB/s (~800 Mbps)
-    }
-}
+# HTTP + HTTPS
+# 100 MB/s (~800 Mbps)
+announce flow route { match { destination 100.10.0.100/32; destination-port [ =80 =443 ]; protocol =tcp; } then { rate-limit 100000000; } }
 ```
 
 **Example - Block DNS amplification:**
 
 ```python
-announce flow route {
-    match {
-        destination-port =53;
-        protocol =udp;
-        packet-length >512;  # Large DNS responses
-    }
-    then {
-        discard;
-    }
-}
+# Large DNS responses, which come from port 53
+announce flow route { match { source-port =53; protocol =udp; packet-length >512; } then { discard; } }
 ```
 
 ---
@@ -365,7 +329,7 @@ source-port <operator><value>
 source-port =53
 
 # Block responses from common amplification vectors
-source-port =53|=123|=1900  # DNS, NTP, SSDP
+source-port [ =53 =123 =1900 ]  # DNS, NTP, SSDP
 
 # Ephemeral ports (client connections)
 source-port >=1024&<=65535
@@ -382,30 +346,16 @@ source-port <1024
 **Example - Block NTP amplification:**
 
 ```python
-announce flow route {
-    match {
-        source-port =123;        # NTP server response
-        protocol =udp;
-        packet-length >100;      # Large NTP response (amplification)
-    }
-    then {
-        discard;
-    }
-}
+# NTP server response
+# Large NTP response (amplification)
+announce flow route { match { source-port =123; protocol =udp; packet-length >100; } then { discard; } }
 ```
 
 **Example - Block SSDP amplification:**
 
 ```python
-announce flow route {
-    match {
-        source-port =1900;       # SSDP
-        protocol =udp;
-    }
-    then {
-        discard;
-    }
-}
+# SSDP
+announce flow route { match { source-port =1900; protocol =udp; } then { discard; } }
 ```
 
 ---
@@ -427,17 +377,27 @@ tcp-flags [ <flags> ]
 | `fin` | FIN - Connection termination |
 | `syn` | SYN - Connection establishment |
 | `rst` | RST - Connection reset |
-| `psh` | PSH - Push data immediately |
+| `push` | PSH - Push data immediately |
 | `ack` | ACK - Acknowledgment |
 | `urg` | URG - Urgent data |
+| `ece` | ECE - ECN echo |
+| `cwr` | CWR - Congestion window reduced |
+
+A flag written alone matches a packet which has it set, whatever the other flags. `!flag` matches a packet which does not have it. `&` joins conditions which must all hold, and the values of a bracketed list are alternatives (OR).
 
 **Examples:**
 
 ```python
-# SYN flag only (SYN flood)
+# SYN set (also matches SYN+ACK)
 tcp-flags [ syn ]
 
-# SYN+ACK (normal handshake)
+# SYN set and ACK not set (SYN flood)
+tcp-flags [ syn&!ack ]
+
+# SYN and ACK both set (handshake answer)
+tcp-flags [ syn&ack ]
+
+# SYN set OR ACK set
 tcp-flags [ syn ack ]
 
 # FIN flag
@@ -446,8 +406,8 @@ tcp-flags [ fin ]
 # RST flag (connection reset)
 tcp-flags [ rst ]
 
-# All flags set (invalid, likely attack)
-tcp-flags [ fin syn rst psh ack urg ]
+# All six flags set (invalid, likely attack)
+tcp-flags [ fin&syn&rst&push&ack&urg ]
 ```
 
 **Use cases:**
@@ -458,44 +418,23 @@ tcp-flags [ fin syn rst psh ack urg ]
 **Example - Block SYN flood:**
 
 ```python
-announce flow route {
-    match {
-        destination-port =80;
-        protocol =tcp;
-        tcp-flags [ syn ];       # SYN without ACK
-    }
-    then {
-        rate-limit 10000000;     # 10 MB/s (~80 Mbps)
-    }
-}
+# SYN without ACK
+# 10 MB/s (~80 Mbps)
+announce flow route { match { destination-port =80; protocol =tcp; tcp-flags [ syn&!ack ]; } then { rate-limit 10000000; } }
 ```
 
 **Example - Block XMAS scan (all flags):**
 
 ```python
-announce flow route {
-    match {
-        protocol =tcp;
-        tcp-flags [ fin syn rst psh ack urg ];  # All flags
-    }
-    then {
-        discard;
-    }
-}
+# All six flags set
+announce flow route { match { protocol =tcp; tcp-flags [ fin&syn&rst&push&ack&urg ]; } then { discard; } }
 ```
 
 **Example - Block NULL scan (no flags):**
 
 ```python
-announce flow route {
-    match {
-        protocol =tcp;
-        # No flags specified = match no flags set
-    }
-    then {
-        discard;
-    }
-}
+# None of the six flags set (a rule without tcp-flags matches every flag combination)
+announce flow route { match { protocol =tcp; tcp-flags [ !fin&!syn&!rst&!push&!ack&!urg ]; } then { discard; } }
 ```
 
 ---
@@ -516,7 +455,7 @@ packet-length <operator><value>
 # Exact size
 packet-length =1500
 
-# Larger than MTU (fragmented)
+# Larger than a 1500 byte MTU (jumbo)
 packet-length >1500
 
 # Tiny packets (runt)
@@ -530,50 +469,30 @@ packet-length >=1400
 ```
 
 **Use cases:**
-- Block fragmented packets
+- Block oversized packets
 - Block tiny packets (runt frames)
 - Detect amplification (large responses)
 - Filter specific packet sizes
 
-**Example - Block fragmented packets:**
+**Example - Block oversized packets:**
 
 ```python
-announce flow route {
-    match {
-        packet-length >1500;     # Larger than standard MTU
-    }
-    then {
-        discard;
-    }
-}
+# Larger than standard MTU (fragments are matched with "fragment", see below)
+announce flow route { match { packet-length >1500; } then { discard; } }
 ```
 
 **Example - Block DNS amplification (large responses):**
 
 ```python
-announce flow route {
-    match {
-        source-port =53;
-        protocol =udp;
-        packet-length >512;      # DNS responses shouldn't be this large
-    }
-    then {
-        discard;
-    }
-}
+# DNS responses shouldn't be this large
+announce flow route { match { source-port =53; protocol =udp; packet-length >512; } then { discard; } }
 ```
 
 **Example - Block runt packets:**
 
 ```python
-announce flow route {
-    match {
-        packet-length <64;       # Below minimum Ethernet frame size
-    }
-    then {
-        discard;
-    }
-}
+# Below minimum Ethernet frame size
+announce flow route { match { packet-length <64; } then { discard; } }
 ```
 
 ---
@@ -624,29 +543,16 @@ icmp-type =11
 **Example - Block ping:**
 
 ```python
-announce flow route {
-    match {
-        protocol =icmp;
-        icmp-type =8;            # Echo request
-    }
-    then {
-        discard;
-    }
-}
+# Echo request
+announce flow route { match { protocol =icmp; icmp-type =8; } then { discard; } }
 ```
 
 **Example - Block ICMP flood (all types):**
 
 ```python
-announce flow route {
-    match {
-        protocol =icmp;
-        # No icmp-type = match all types
-    }
-    then {
-        rate-limit 1000000;      # 1 MB/s (~8 Mbps)
-    }
-}
+# No icmp-type = match all types
+# 1 MB/s (~8 Mbps)
+announce flow route { match { protocol =icmp; } then { rate-limit 1000000; } }
 ```
 
 ---
@@ -699,16 +605,9 @@ match {
 **Example - Block port unreachable:**
 
 ```python
-announce flow route {
-    match {
-        protocol =icmp;
-        icmp-type =3;            # Destination unreachable
-        icmp-code =3;            # Port unreachable
-    }
-    then {
-        discard;
-    }
-}
+# Destination unreachable
+# Port unreachable
+announce flow route { match { protocol =icmp; icmp-type =3; icmp-code =3; } then { discard; } }
 ```
 
 ---
@@ -754,14 +653,9 @@ dscp =34
 **Example - Rate-limit best effort during attack:**
 
 ```python
-announce flow route {
-    match {
-        dscp =0;                 # Best effort
-    }
-    then {
-        rate-limit 10000000;     # 10 MB/s (~80 Mbps)
-    }
-}
+# Best effort
+# 10 MB/s (~80 Mbps)
+announce flow route { match { dscp =0; } then { rate-limit 10000000; } }
 ```
 
 ---
@@ -786,7 +680,7 @@ fragment [ <flags> ]
 | `last-fragment` | Last fragment only | All versions |
 | `not-a-fragment` | ~~Not fragmented~~ | ⚠️ **4.x only** (removed in 5.0.0) |
 
-> ⚠️ **Breaking Change in 5.0.0**: The `not-a-fragment` syntax was removed. Use `dont-fragment` instead (matches the DF bit in the IP header).
+> ⚠️ **Breaking Change in 5.0.0**: The `not-a-fragment` syntax was removed. Use `!is-fragment` instead, which matches a packet that is not a fragment (`dont-fragment` is a different test: it matches the DF bit in the IP header).
 
 **IPv6 has no Don't Fragment bit.** RFC 8956 figure 1 reserves the position RFC 8955 gives to
 DF, so `dont-fragment` is meaningless on an `ipv6 flow` rule. Up to 6.0.0 one bitmask served
@@ -811,7 +705,10 @@ fragment [ last-fragment ]
 fragment [ dont-fragment ]
 
 # Not fragmented (ExaBGP 4.x syntax - removed in 5.0.0)
-# fragment [ not-a-fragment ]  # Use dont-fragment instead
+# fragment [ not-a-fragment ]  # Use !is-fragment instead
+
+# Not a fragment
+fragment [ !is-fragment ]
 ```
 
 **Use cases:**
@@ -822,44 +719,44 @@ fragment [ dont-fragment ]
 **Example - Block all fragments:**
 
 ```python
-announce flow route {
-    match {
-        fragment [ is-fragment ];
-    }
-    then {
-        discard;
-    }
-}
+announce flow route { match { fragment [ is-fragment ]; } then { discard; } }
 ```
 
 **Example - Match packets with DF bit set:**
 
 ```python
-announce flow route {
-    match {
-        fragment [ dont-fragment ];
-    }
-    then {
-        accept;
-    }
-}
+announce flow route { match { fragment [ dont-fragment ]; } then { accept; } }
 ```
 
 **Example - Block all fragments:**
 
 ```python
-announce flow route {
-    match {
-        fragment [ is-fragment ];   # Match fragments
-    }
-    then {
-        discard;                    # Drop them
-    }
-}
+# Match fragments
+# Drop them
+announce flow route { match { fragment [ is-fragment ]; } then { discard; } }
 # Non-fragmented packets pass through
 ```
 
 **Note:** Fragment filtering can break legitimate traffic using large MTUs or IPv6 (which relies on fragmentation).
+
+---
+
+## Other Conditions
+
+| Condition | Matches | Family |
+|-----------|---------|--------|
+| `port <operator><value>` | Source OR destination port (RFC 8955 type 4) | IPv4 and IPv6 |
+| `next-header <operator><value>` | IPv6 next header, in place of `protocol` (RFC 8956 type 3) | IPv6 only |
+| `traffic-class <operator><value>` | IPv6 traffic class, in place of `dscp` (RFC 8956) | IPv6 only |
+| `flow-label <operator><value>` | IPv6 flow label (RFC 8956 type 13) | IPv6 only |
+| `source-ipv4`, `destination-ipv4`, `source-ipv6`, `destination-ipv6` | Other spellings of `source` and `destination` | |
+
+A rule matches one address family, set by its `source` or `destination` prefix: `protocol` is refused in a rule with an IPv6 prefix, which takes `next-header`.
+
+```python
+# IPv6: TCP to 2001:db8::/32
+announce flow route { match { destination 2001:db8::/32; next-header =tcp; } then { discard; } }
+```
 
 ---
 
@@ -870,18 +767,12 @@ announce flow route {
 ### Example 1: Specific Attack
 
 ```python
-announce flow route {
-    match {
-        source 10.0.0.0/8;           # From 10.0.0.0/8 AND
-        destination 100.10.0.100/32; # To 100.10.0.100 AND
-        destination-port =80;         # Port 80 AND
-        protocol =tcp;                # TCP AND
-        tcp-flags [ syn ];            # SYN flag set
-    }
-    then {
-        discard;
-    }
-}
+# From 10.0.0.0/8 AND
+# To 100.10.0.100 AND
+# Port 80 AND
+# TCP AND
+# SYN flag set
+announce flow route { match { source 10.0.0.0/8; destination 100.10.0.100/32; destination-port =80; protocol =tcp; tcp-flags [ syn ]; } then { discard; } }
 ```
 
 **Matches:** TCP SYN packets from 10.0.0.0/8 to 100.10.0.100:80.
@@ -891,16 +782,8 @@ announce flow route {
 ### Example 2: Multiple Ports (OR Logic)
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.100/32;
-        destination-port =80|=443|=8080;  # Port 80 OR 443 OR 8080
-        protocol =tcp;
-    }
-    then {
-        rate-limit 100000000;
-    }
-}
+# Port 80 OR 443 OR 8080
+announce flow route { match { destination 100.10.0.100/32; destination-port [ =80 =443 =8080 ]; protocol =tcp; } then { rate-limit 100000000; } }
 ```
 
 **Matches:** TCP to 100.10.0.100 on ports 80, 443, or 8080.
@@ -910,17 +793,11 @@ announce flow route {
 ### Example 3: Complex Attack Pattern
 
 ```python
-announce flow route {
-    match {
-        destination 100.10.0.0/24;   # Target network AND
-        protocol =udp;                # UDP AND
-        source-port =53;              # From DNS servers AND
-        packet-length >512;           # Large packets (amplification)
-    }
-    then {
-        discard;
-    }
-}
+# Target network AND
+# UDP AND
+# From DNS servers AND
+# Large packets (amplification)
+announce flow route { match { destination 100.10.0.0/24; protocol =udp; source-port =53; packet-length >512; } then { discard; } }
 ```
 
 **Matches:** DNS amplification attack (UDP from port 53 with large packets).
@@ -1005,7 +882,8 @@ source 203.0.113.0/24;  # Specific attack source
 import logging
 
 logging.info(f"Blocking SYN flood from {attacker_ip}")
-announce_flowspec(rule)
+# send() writes the command and reads ExaBGP's answer, see Writing-API-Programs
+send(f"announce flow route {{ match {{ source {attacker_ip}/32; tcp-flags [ syn&!ack ]; }} then {{ discard; }} }}")
 ```
 
 **Track metrics:**
@@ -1018,22 +896,27 @@ announce_flowspec(rule)
 ### 5. Auto-Expire Rules
 
 ```python
-import threading
 import time
 
-def auto_withdraw(rule, timeout=300):
-    time.sleep(timeout)
-    withdraw = rule.replace('announce', 'withdraw')
-    sys.stdout.write(withdraw + "\n")
-    sys.stdout.flush()
+expiry = {}  # rule -> time at which it is withdrawn
+
+def announce_for(rule, timeout=300):
+    """Announce a rule (the text after "announce ") and withdraw it after timeout seconds"""
+    if send(f"announce {rule}"):  # send() as in Writing-API-Programs
+        expiry[rule] = time.time() + timeout
+
+def withdraw_expired():
+    """Call this regularly from the program's main loop"""
+    now = time.time()
+    for rule, when in list(expiry.items()):
+        if when <= now and send(f"withdraw {rule}"):
+            del expiry[rule]
 
 # Announce with 5-minute timeout
-rule = "announce flow route { ... }"
-sys.stdout.write(rule + "\n")
-sys.stdout.flush()
-
-threading.Thread(target=auto_withdraw, args=(rule, 300)).start()
+announce_for("flow route { match { source 203.0.113.0/24; } then { discard; } }", 300)
 ```
+
+Every command goes through the same `send()`, from the main loop: a second thread writing commands and reading answers at the same time would take answers meant for the other.
 
 ---
 
@@ -1044,7 +927,7 @@ threading.Thread(target=auto_withdraw, args=(rule, 300)).start()
 ```python
 match {
     destination 100.10.0.100/32;
-    destination-port =80|=443;
+    destination-port [ =80 =443 ];
     protocol =tcp;
     tcp-flags [ syn ];
 }

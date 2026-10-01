@@ -10,7 +10,6 @@ Segment Routing over IPv6 (SRv6) and Mobile User Plane (MUP) enable advanced tra
 - [Use Cases](#use-cases)
 - [Configuration](#configuration)
 - [API Integration](#api-integration)
-- [Examples](#examples)
 - [Troubleshooting](#troubleshooting)
 - [See Also](#see-also)
 
@@ -44,10 +43,9 @@ Mobile User Plane (MUP) extends SRv6 to support 5G mobile networks by providing 
 ### ExaBGP Support
 
 ExaBGP supports SRv6 and MUP through:
-- BGP SAFI 73 (SR Policy)
-- SRv6 SID (Segment Identifier) advertisement
-- MUP-specific NLRI encoding
-- Integration with SDN controllers and orchestration systems
+- SR Policy routes (SAFI 73, RFC 9830), with SRv6 segment lists and binding SIDs (ExaBGP 6.0)
+- The SRv6 services of the BGP Prefix-SID attribute (`bgp-prefix-sid-srv6`) on VPN and MUP routes
+- MUP routes (SAFI 85, `ipv4 mup` and `ipv6 mup`): `mup-isd`, `mup-dsd`, `mup-t1st` and `mup-t2st`
 
 **Important**: ExaBGP announces SRv6/MUP routes via BGP but does NOT install them into the kernel routing table or perform packet forwarding. Your external application must handle route installation and traffic steering.
 
@@ -183,7 +181,7 @@ Steer mobile traffic across multiple network domains:
 
 ## Configuration
 
-### Basic SRv6 Neighbor
+### SR Policy Neighbor (6.0)
 
 ```ini
 neighbor 2001:db8::1 {
@@ -195,25 +193,17 @@ neighbor 2001:db8::1 {
     family {
         ipv6 sr-policy;
     }
-}
-```
 
-### SRv6 with Multiple Address Families
-
-```ini
-neighbor 2001:db8::1 {
-    router-id 10.0.0.1;
-    local-address 2001:db8::2;
-    local-as 65001;
-    peer-as 65002;
-
-    family {
-        ipv4 unicast;
-        ipv6 unicast;
-        ipv6 sr-policy;
+    announce {
+        ipv6 {
+            # Color 100 towards 2001:db8::1, through two SRv6 SIDs
+            sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2 preference 100 segment-list weight 1 segment type-b srv6 2001:db8:100::1 segment type-b srv6 2001:db8:200::1;
+        }
     }
 }
 ```
+
+The `sr-policy` line also takes `priority`, `enlp`, `binding-sid mpls <label>`, `srv6-binding-sid <ipv6>`, `policy-name` and `candidate-path-name`; `etc/exabgp/conf-sr-policy*.conf` in the source show every form. SR Policy is not available in ExaBGP 5.0.
 
 ### MUP-Enabled Configuration
 
@@ -225,68 +215,54 @@ neighbor 2001:db8:5000::1 {
     peer-as 65001;  # iBGP for 5G network
 
     family {
-        ipv6 sr-policy;
+        ipv4 mup;
+        ipv6 mup;
     }
 
-    # MUP routes carry extended communities, no capability is needed for them
+    announce {
+        ipv4 {
+            mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001:db8:5000::2 extended-community [ target:10:10 ] bgp-prefix-sid-srv6 ( l3-service 2001:db8:1:1:: 0x48 [64,24,16,0,0,0] );
+            mup mup-t1st 192.168.0.1/32 rd 100:100 teid 12345 qfi 9 endpoint 10.0.0.1 next-hop 10.0.0.2 extended-community [ target:10:10 ];
+        }
+    }
 }
+```
+
+`etc/exabgp/conf-srv6-mup.conf` in the source shows the four MUP route types for both address families.
+
+### SRv6 Services on VPN Routes
+
+```ini
+    static {
+        route 10.1.0.0/24 {
+            rd 4:100;
+            next-hop 2001:db8::1;
+            extended-community [ target:4:100 ];
+            label 3;
+            bgp-prefix-sid-srv6 ( l3-service 2001:db8:1:: );
+        }
+    }
 ```
 
 ## API Integration
 
-### Announcing SRv6 Routes (Text API)
+A program announces the same routes with one command per line. In ExaBGP 6.0 each command takes a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
-```bash
-# Announce SRv6 route with segment list
-echo "announce route 2001:db8:1::/64 next-hop 2001:db8::1 \
-  attribute [ 0x28 0x0c 0x00 0x00 0x00 0x01 \
-    0x20 0x01 0x0d 0xb8 0x00 0x01 0x00 0x00 \
-    0x20 0x01 0x0d 0xb8 0x00 0x02 0x00 0x00 ]"
+```
+announce ipv6 sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2 preference 100 segment-list weight 1 segment type-b srv6 2001:db8:100::1 segment type-b srv6 2001:db8:200::1
+withdraw ipv6 sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2
+announce ipv4 mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001:db8::1 extended-community [ target:10:10 ] bgp-prefix-sid-srv6 ( l3-service 2001:db8:1:1:: 0x48 [64,24,16,0,0,0] )
+withdraw ipv4 mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001:db8::1
+announce route 10.1.0.0/24 rd 4:100 next-hop 2001:db8::1 extended-community [ target:4:100 ] label 3 bgp-prefix-sid-srv6 ( l3-service 2001:db8:1:: )
 ```
 
-### Announcing SRv6 Routes (JSON API)
+ExaBGP reads text commands only: writing a JSON object to it is not a command, and is answered with `error`.
 
-```json
-{
-  "exabgp": "4.0",
-  "time": 1699564800,
-  "neighbor": {
-    "address": {
-      "local": "2001:db8::2",
-      "peer": "2001:db8::1"
-    },
-    "asn": {
-      "local": 65001,
-      "peer": 65002
-    },
-    "message": {
-      "update": {
-        "announce": {
-          "ipv6 sr-policy": {
-            "2001:db8::1": [
-              {
-                "nlri": "2001:db8:1::/64",
-                "segment-list": [
-                  "2001:db8:100::1",
-                  "2001:db8:200::1",
-                  "2001:db8:300::1"
-                ]
-              }
-            ]
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-### Python Example: SRv6 Route Injection
+### Python Example: SR Policy Injection
 
 ```python
 #!/usr/bin/env python3
 import sys
-import json
 
 def send(command):
     """Write one command, then read lines until ExaBGP answers it."""
@@ -303,293 +279,59 @@ def send(command):
             sys.stderr.write(f"ExaBGP refused: {command}\n")
             return False
 
-def announce_srv6_route(prefix, next_hop, segment_list):
-    """Announce SRv6 route with segment list"""
-    announcement = {
-        "exabgp": "4.0",
-        "time": 1699564800,
-        "neighbor": {
-            "message": {
-                "update": {
-                    "announce": {
-                        "ipv6 sr-policy": {
-                            next_hop: [{
-                                "nlri": prefix,
-                                "segment-list": segment_list
-                            }]
-                        }
-                    }
-                }
-            }
-        }
-    }
+def announce_sr_policy(color, endpoint, next_hop, segment_list):
+    """Announce an SRv6 SR Policy with an explicit segment list"""
+    segments = ' '.join(f'segment type-b srv6 {sid}' for sid in segment_list)
+    return send(f"announce ipv6 sr-policy distinguisher 0 color {color} "
+                f"endpoint {endpoint} next-hop {next_hop} preference 100 "
+                f"segment-list weight 1 {segments}")
 
-    send(json.dumps(announcement))
-
-# Example: Announce route with SRv6 segment list
-announce_srv6_route(
-    prefix="2001:db8:1::/64",
-    next_hop="2001:db8::1",
-    segment_list=[
-        "2001:db8:100::1",  # Segment 1
-        "2001:db8:200::1",  # Segment 2
-        "2001:db8:300::1"   # Segment 3
-    ]
+announce_sr_policy(
+    color=100,
+    endpoint="2001:db8::1",
+    next_hop="2001:db8::2",
+    segment_list=["2001:db8:100::1", "2001:db8:200::1", "2001:db8:300::1"],
 )
-
-# Keep process running
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-```
-
-The programs on this page read ExaBGP's answer after each command with this `send()` function, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
-
-### MUP Route Example
-
-```python
-#!/usr/bin/env python3
-import sys
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it."""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == "done":
-            return True
-        if answer == "error":
-            sys.stderr.write(f"ExaBGP refused: {command}\n")
-            return False
-
-def announce_mup_route(mobile_prefix, upf_sid):
-    """Announce MUP route for mobile user plane"""
-    # Text API format for MUP
-    announcement = f"announce route {mobile_prefix} " \
-                   f"next-hop {upf_sid} " \
-                   f"attribute [ 0x28 ... ]"  # MUP-specific attributes
-
-    send(announcement)
-
-# Example: Announce mobile session route
-announce_mup_route(
-    mobile_prefix="10.1.1.0/24",  # Mobile subscriber prefix
-    upf_sid="2001:db8:5000:upf1::"  # UPF SID
-)
-
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-```
-
-## Examples
-
-### Example 1: Basic SRv6 Traffic Engineering
-
-Steer traffic through specific network path using SRv6:
-
-**Configuration** (`/etc/exabgp/srv6-basic.conf`):
-
-```ini
-process announce-routes {
-    run python3 /etc/exabgp/srv6-announce.py;
-    encoder json;
-}
-
-neighbor 2001:db8::1 {
-    router-id 10.0.0.1;
-    local-address 2001:db8::2;
-    local-as 65001;
-    peer-as 65002;
-
-    family {
-        ipv6 sr-policy;
-    }
-
-    api {
-        processes [ announce-routes ];
-    }
-}
-```
-
-**API Program** (`/etc/exabgp/srv6-announce.py`):
-
-```python
-#!/usr/bin/env python3
-import sys
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it."""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == "done":
-            return True
-        if answer == "error":
-            sys.stderr.write(f"ExaBGP refused: {command}\n")
-            return False
-
-# Announce route with SRv6 path
-send('announce route 2001:db8:1::/64 next-hop 2001:db8::1 '
-     'attribute [ 0x28 0x0c 0x00 0x00 0x00 0x01 '
-     '0x20 0x01 0x0d 0xb8 0x01 0x00 0x00 0x00 '
-     '0x20 0x01 0x0d 0xb8 0x02 0x00 0x00 0x00 ]')
 
 # Keep running until ExaBGP closes the pipe
 for line in sys.stdin:
     pass
 ```
 
-### Example 2: 5G MUP Integration
+### Receiving SR Policy Routes (JSON)
 
-Integrate ExaBGP with 5G User Plane Function:
+An SR Policy route received from a peer, as the JSON encoder writes the `message` part:
 
-**Configuration** (`/etc/exabgp/mup-5g.conf`):
-
-```ini
-process mup-controller {
-    run python3 /etc/exabgp/mup-controller.py;
-    encoder json;
-}
-
-neighbor 2001:db8:5000::1 {
-    router-id 10.0.0.1;
-    local-address 2001:db8:5000::2;
-    local-as 65001;
-    peer-as 65001;
-
-    family {
-        ipv6 sr-policy;
-    }
-
-
-    api {
-        processes [ mup-controller ];
-    }
-}
-```
-
-**API Program** (`/etc/exabgp/mup-controller.py`):
-
-```python
-#!/usr/bin/env python3
-import sys
-import json
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it."""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == "done":
-            return True
-        if answer == "error":
-            sys.stderr.write(f"ExaBGP refused: {command}\n")
-            return False
-
-def announce_mobile_session(subscriber_ip, upf_sid):
-    """Announce mobile user session to network"""
-    announcement = f"announce route {subscriber_ip}/32 " \
-                   f"next-hop {upf_sid}"
-    send(announcement)
-
-def handle_session_setup(ue_ip):
-    """Handle new mobile session setup"""
-    # Select UPF based on location/load
-    upf_sid = "2001:db8:5000:upf1::"
-    announce_mobile_session(ue_ip, upf_sid)
-
-# Example: Setup sessions
-handle_session_setup("10.1.1.100")
-handle_session_setup("10.1.1.101")
-
-# Monitor for session changes
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-
-    # Parse JSON updates from ExaBGP
-    try:
-        data = json.loads(line)
-        # Handle session mobility, updates, etc.
-    except:
-        pass
-```
-
-### Example 3: Network Slicing with SRv6
-
-Implement network slicing for different traffic types:
-
-```python
-#!/usr/bin/env python3
-import sys
-
-def send(command):
-    """Write one command, then read lines until ExaBGP answers it."""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    while True:
-        line = sys.stdin.readline()
-        if not line:  # ExaBGP closed the pipe: it is stopping
-            sys.exit(0)
-        answer = line.strip()
-        if answer == "done":
-            return True
-        if answer == "error":
-            sys.stderr.write(f"ExaBGP refused: {command}\n")
-            return False
-
-# Define SRv6 paths for different slices
-SLICES = {
-    'eMBB': {  # Enhanced Mobile Broadband
-        'sid_list': ['2001:db8:100::1', '2001:db8:200::1'],
-        'qos': 'high-bandwidth'
+```json
+{
+  "update": {
+    "attribute": {
+      "origin": "igp",
+      "local-preference": 100,
+      "tunnel-encap": {
+        "sr-policy": {
+          "preference": 100,
+          "segment-lists": [
+            {
+              "weight": 1,
+              "segments": [
+                {"type": "B", "sid": "2001:db8:100::1"},
+                {"type": "B", "sid": "2001:db8:200::1"}
+              ]
+            }
+          ]
+        }
+      }
     },
-    'URLLC': {  # Ultra-Reliable Low-Latency
-        'sid_list': ['2001:db8:150::1'],  # Direct path
-        'qos': 'low-latency'
-    },
-    'mMTC': {  # Massive Machine-Type Communications
-        'sid_list': ['2001:db8:100::1', '2001:db8:300::1'],
-        'qos': 'iot'
+    "announce": {
+      "ipv6 sr-policy": {
+        "2001:db8::2": [
+          {"distinguisher": 0, "color": 100, "endpoint": "2001:db8::1"}
+        ]
+      }
     }
+  }
 }
-
-def announce_slice_route(prefix, slice_type):
-    """Announce route with slice-specific SRv6 path"""
-    slice_config = SLICES.get(slice_type)
-    if not slice_config:
-        return
-
-    sid_list = slice_config['sid_list']
-    next_hop = sid_list[0]
-
-    send(f"announce route {prefix} next-hop {next_hop}")
-
-# Setup slices
-announce_slice_route("2001:db8:embb::/48", "eMBB")
-announce_slice_route("2001:db8:urllc::/48", "URLLC")
-announce_slice_route("2001:db8:iot::/48", "mMTC")
-
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
 ```
 
 ## Troubleshooting
@@ -603,7 +345,7 @@ while True:
 **Solution**:
 ```bash
 # Check BGP capabilities
-exabgpcli show neighbor summary
+exabgp run show neighbor summary
 
 # Verify family configuration
 grep "sr-policy" /etc/exabgp/*.conf
@@ -636,15 +378,15 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/srv6.conf
 
 **Debugging**:
 ```bash
-# Check if extended communities are enabled
+# Check the extended communities configured
 grep "extended-community" /etc/exabgp/*.conf
 
 # Verify MUP-specific attributes
-exabgpcli show neighbor received-routes
+exabgp run show adj-rib in
 ```
 
 **Solution**:
-- Enable extended community capability
+- Check the routes carry the route-target and mup extended communities the peer imports
 - Verify UPF SIDs are reachable
 - Check GTP tunnel endpoints
 
@@ -652,10 +394,10 @@ exabgpcli show neighbor received-routes
 
 ```bash
 # Show SRv6 routes received from peer
-exabgpcli show neighbor 2001:db8::1 received-routes
+exabgp run show adj-rib in 2001:db8::1
 
 # Show SRv6 routes announced to peer
-exabgpcli show neighbor 2001:db8::1 advertised-routes
+exabgp run show adj-rib out 2001:db8::1
 
 # Debug mode for SRv6 processing
 env exabgp.log.level=DEBUG \
@@ -669,7 +411,7 @@ Verify SRv6/MUP deployment:
 
 ```bash
 # On ExaBGP host - check BGP session
-exabgpcli show neighbor summary
+exabgp run show neighbor summary
 
 # On router - check SRv6 routes received
 # Cisco IOS-XR
@@ -685,29 +427,29 @@ show route protocol bgp table inet6.3
 ## See Also
 
 ### Address Families
-- [Address Families Overview](../Address-Families-Overview)
+- [Address Families Overview](Address-Families-Overview)
 - [IPv6 Unicast](IPv6-Unicast)
-- [Segment Routing Feature](../../Features/Segment-Routing)
+- [Segment Routing Feature](Segment-Routing)
 
 ### Use Cases
-- [Traffic Engineering](../../Use-Cases/Traffic-Engineering)
-- [SDN Integration](../../Use-Cases/SDN-Integration)
-- [Service Provider VPN](../../Use-Cases/Use-Cases-Service-Provider-VPN)
+- [Traffic Engineering](Traffic-Engineering)
+- [SDN Integration](SDN-Integration)
+- [Service Provider VPN](Use-Cases-Service-Provider-VPN)
 
 ### Configuration
-- [Configuration Syntax](../../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### API
-- [API Overview](../../API/API-Overview)
-- [JSON API Reference](../../API/JSON-API-Reference)
-- [Text API Reference](../../API/Text-API-Reference)
+- [API Overview](API-Overview)
+- [JSON API Reference](JSON-API-Reference)
+- [Text API Reference](Text-API-Reference)
 
 ### Reference
 - [RFC Support](RFC-Information)
 - RFC 8986 - SRv6 Network Programming
 - RFC 9514 - BGP-LS Extensions for SR BGP EPE
-- [Attribute Reference](../../Reference/Attribute-Reference)
+- [Attribute Reference](Attribute-Reference)
 
 ---
 

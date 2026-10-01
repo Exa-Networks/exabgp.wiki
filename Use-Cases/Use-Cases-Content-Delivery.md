@@ -153,11 +153,6 @@ neighbor 192.0.2.1 {
         ipv4 unicast;
     }
 
-    # Allow community attachment
-    capability {
-        route-refresh;
-    }
-
     api {
         processes [ geo-controller ];
     }
@@ -172,11 +167,27 @@ The `cache-monitor` process above runs the health checker shipped with ExaBGP, s
 
 ### Load-Based Advertisement
 
-Withdraw route when server is overloaded. The checker counts any command exiting with zero as a pass, so the load test can be a one-line Python command:
+Withdraw route when server is overloaded. The checker counts any command exiting with zero as a pass, so the load test can be a short Python script, `/etc/exabgp/load-ok.py`:
+
+```python
+#!/usr/bin/env python3
+import sys
+
+import psutil
+
+ok = (
+    psutil.cpu_percent(interval=1) < 80
+    and psutil.virtual_memory().percent < 90
+    and len(psutil.net_connections()) < 10000
+)
+sys.exit(0 if ok else 1)
+```
+
+The test lives in a file of its own because the configuration parser cannot read a `run` line whose quoted command contains a `;` or a second level of quotes.
 
 ```ini
 process load-monitor {
-    run exabgp healthcheck --name load --cmd "python3 -c 'import sys, psutil; sys.exit(not (psutil.cpu_percent(interval=1) < 80 and psutil.virtual_memory().percent < 90 and len(psutil.net_connections()) < 10000))'" --ip 1.2.3.4/32 --next-hop 10.0.0.1 --interval 30 --rise 1 --fall 1 --withdraw-on-down;
+    run exabgp healthcheck --name load --cmd /etc/exabgp/load-ok.py --ip 1.2.3.4/32 --next-hop 10.0.0.1 --interval 30 --rise 1 --fall 1 --withdraw-on-down;
     encoder text;
 }
 ```
@@ -185,7 +196,7 @@ process load-monitor {
 
 ### Community-Based Geographic Steering
 
-**API Program** (`/etc/exabgp/geo-steering.py`):
+**API Program** (`/etc/exabgp/geo-steering.py`). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
@@ -364,8 +375,9 @@ NEXT_HOP = "10.0.0.1"  # Loopback IP, always available
 
 **Debugging**:
 ```bash
-# Check BGP convergence time
-time exabgpcli neighbor 192.0.2.1 show routes
+# Check the routes ExaBGP sends to the neighbour
+exabgp run rib show out 192.0.2.1          # ExaBGP 6.0
+exabgp cli show adj-rib out 192.0.2.1      # ExaBGP 5.x
 
 # Check route propagation
 traceroute -n 1.2.3.4
@@ -382,8 +394,9 @@ traceroute -n 1.2.3.4
 
 **Debugging**:
 ```bash
-# Verify communities are sent
-exabgpcli neighbor 192.0.2.1 advertised-routes
+# Verify the routes are sent (check their communities on the router)
+exabgp run rib show out 192.0.2.1          # ExaBGP 6.0
+exabgp cli show adj-rib out 192.0.2.1      # ExaBGP 5.x
 
 # Check router community configuration
 # show ip bgp community 65000:1
@@ -453,17 +466,17 @@ def withdraw_route():
 - [DDoS Mitigation](DDoS-Mitigation) - DDoS protection with FlowSpec
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### API
-- [API Overview](../API/API-Overview)
-- [Writing API Programs](../API/Writing-API-Programs)
-- [Production Best Practices](../API/Production-Best-Practices)
+- [API Overview](API-Overview)
+- [Writing API Programs](Writing-API-Programs)
+- [Production Best Practices](Production-Best-Practices)
 
 ### Operations
-- [Monitoring](../Operations/Monitoring)
-- [Debugging](../Operations/Debugging)
+- [Monitoring](Monitoring)
+- [Debugging](Debugging)
 
 ---
 

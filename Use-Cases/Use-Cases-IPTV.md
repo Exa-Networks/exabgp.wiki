@@ -28,7 +28,7 @@ IPTV and video distribution systems need:
 
 ExaBGP enables IPTV distribution by:
 
-1. **Multicast source advertisement**: Announce video sources via BGP
+1. **Multicast source advertisement**: Announce video sources via multicast BGP
 2. **Multicast VPN**: Isolate IPTV traffic per customer/tenant
 3. **Source failover**: Automatically switch between video sources
 4. **Channel control**: Dynamically add/remove channels
@@ -38,6 +38,8 @@ ExaBGP enables IPTV distribution by:
 ## Multicast BGP
 
 ### Basic Multicast Announcement
+
+Multicast BGP (the `ipv4 multicast` family) does not carry multicast groups or (S,G) state. It carries the unicast prefixes of the sources, which routers use for the reverse path forwarding (RPF) check of PIM, so that the multicast tree towards a source can follow other paths than unicast traffic. The groups, and which receivers join them, remain the business of IGMP and PIM. The neighbours need `ipv4 multicast` in their `family` block, as in the [IPTV Headend](#iptv-headend) configuration.
 
 Advertise multicast source. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
@@ -82,8 +84,8 @@ NEXT_HOP = "10.1.1.1"
 
 # Announce multicast sources
 for channel, config in VIDEO_SOURCES.items():
-    # Announce (S,G) state via BGP
-    send(f"announce route {config['group']}/32 "
+    # Announce the source's address in the IPv4 multicast family (SAFI 2)
+    send(f"announce ipv4 multicast {config['source']}/32 "
          f"next-hop {NEXT_HOP} "
          f"origin igp")
 
@@ -95,7 +97,7 @@ while True:
 
 ### Source Redundancy
 
-Failover between primary and backup video sources:
+Failover between primary and backup video sources. Both encoders send the channel from the same address, `10.1.1.200`, and each also has an address of its own on which it can be checked. The program announces `10.1.1.200/32` in the `ipv4 multicast` family with the next hop of the encoder in service, so that the routers' RPF check, and the multicast tree, lead to it:
 
 ```python
 #!/usr/bin/env python3
@@ -120,63 +122,43 @@ def send(command):
 # Channel configuration
 CHANNEL = {
     'group': '239.1.1.10',
-    'primary_source': '10.1.1.100',
-    'backup_source': '10.1.1.101'
+    'source': '10.1.1.200',          # address both encoders send from
+    'primary_encoder': '10.1.1.100',  # address of each encoder, to check it
+    'backup_encoder': '10.1.1.101'
 }
 
 NEXT_HOP_PRIMARY = "10.1.1.1"
 NEXT_HOP_BACKUP = "10.1.1.2"
 
-def check_video_source(source_ip, port=5000):
-    """Check if video source is streaming"""
+def check_video_source(encoder_ip, port=8080):
+    """Check if the encoder answers on its management port"""
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.settimeout(2)
-        sock.bind(('', 0))
-
-        # Try to receive multicast traffic
-        import struct
-        group = socket.inet_aton(CHANNEL['group'])
-        source = socket.inet_aton(source_ip)
-
-        # Set socket options for multicast
-        sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP,
-                        group + source)
-
-        # Check for traffic
-        sock.recvfrom(1024)
-        sock.close()
-        return True
-    except:
+        with socket.create_connection((encoder_ip, port), timeout=2):
+            return True
+    except OSError:
         return False
 
 # Monitor sources and switch
-current_source = 'primary'
-announced = False
+current_source = None
+SOURCE = f"{CHANNEL['source']}/32"
 
 while True:
-    primary_ok = check_video_source(CHANNEL['primary_source'])
-    backup_ok = check_video_source(CHANNEL['backup_source'])
+    primary_ok = check_video_source(CHANNEL['primary_encoder'])
+    backup_ok = check_video_source(CHANNEL['backup_encoder'])
 
     if primary_ok and current_source != 'primary':
         # Switch to primary
-        if announced:
-            send(f"withdraw route {CHANNEL['group']}/32 "
-                 f"next-hop {NEXT_HOP_BACKUP}")
-        send(f"announce route {CHANNEL['group']}/32 "
-             f"next-hop {NEXT_HOP_PRIMARY}")
+        if current_source:
+            send(f"withdraw ipv4 multicast {SOURCE} next-hop {NEXT_HOP_BACKUP}")
+        send(f"announce ipv4 multicast {SOURCE} next-hop {NEXT_HOP_PRIMARY}")
         current_source = 'primary'
-        announced = True
 
     elif not primary_ok and backup_ok and current_source != 'backup':
         # Switch to backup
-        if announced:
-            send(f"withdraw route {CHANNEL['group']}/32 "
-                 f"next-hop {NEXT_HOP_PRIMARY}")
-        send(f"announce route {CHANNEL['group']}/32 "
-             f"next-hop {NEXT_HOP_BACKUP}")
+        if current_source:
+            send(f"withdraw ipv4 multicast {SOURCE} next-hop {NEXT_HOP_PRIMARY}")
+        send(f"announce ipv4 multicast {SOURCE} next-hop {NEXT_HOP_BACKUP}")
         current_source = 'backup'
-        announced = True
 
     time.sleep(5)
 ```
@@ -185,7 +167,7 @@ while True:
 
 ### Per-Customer IPTV
 
-Isolate IPTV streams per customer using Multicast VPN:
+Isolate IPTV streams per customer using Multicast VPN. The program announces a Source Active A-D route (RFC 6514) for each channel in the customer's VPN, in the `ipv4 mcast-vpn` family:
 
 ```python
 #!/usr/bin/env python3
@@ -230,6 +212,7 @@ CUSTOMERS = {
 }
 
 NEXT_HOP = "10.1.1.1"
+SOURCE = "10.1.1.100"  # the headend sending the channels
 
 # Announce per-customer channels
 for customer, config in CUSTOMERS.items():
@@ -237,11 +220,12 @@ for customer, config in CUSTOMERS.items():
     rt = config['rt']
 
     for channel_name, group in config['channels'].items():
-        # Announce multicast group in customer VRF
-        send(f"announce route {group}/32 "
+        # Announce the (source, group) of the channel in the customer VPN
+        send(f"announce ipv4 mcast-vpn source-ad "
+             f"source {SOURCE} group {group} "
+             f"rd {rd} "
              f"next-hop {NEXT_HOP} "
-             f"route-distinguisher {rd} "
-             f"route-target {rt}")
+             f"extended-community [target:{rt}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -251,13 +235,15 @@ while True:
 
 ### Regional Content Delivery
 
-Deliver different content per region:
+Deliver different content per region, with the same Source Active A-D routes:
 
 ```python
 #!/usr/bin/env python3
 import sys
 
 # Regional channel lineup
+SOURCE = "10.1.1.100"  # the headend sending the channels
+
 REGIONS = {
     'us-east': {
         'rd': '10.1.0.1:1',
@@ -302,10 +288,11 @@ for r in REGIONS:
 if region:
     config = REGIONS[region]
     for group in config['channels']:
-        send(f"announce route {group}/32 "
+        send(f"announce ipv4 mcast-vpn source-ad "
+             f"source {SOURCE} group {group} "
+             f"rd {config['rd']} "
              f"next-hop self "
-             f"route-distinguisher {config['rd']} "
-             f"route-target {config['rt']}")
+             f"extended-community [target:{config['rt']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -317,7 +304,7 @@ while True:
 
 ### Mark IPTV Traffic
 
-Use communities to mark IPTV traffic for QoS:
+Use communities on the announcements of the sources, so that the routers can apply a QoS policy to the traffic of each source:
 
 ```python
 #!/usr/bin/env python3
@@ -357,14 +344,17 @@ QOS_CLASSES = {
 CHANNELS = {
     '4k-sports': {
         'group': '239.1.1.1',
+        'source': '10.1.1.100',
         'qos': '4K-premium'
     },
     'hd-news': {
         'group': '239.1.1.2',
+        'source': '10.1.1.101',
         'qos': 'HD'
     },
     'sd-general': {
         'group': '239.1.1.3',
+        'source': '10.1.1.102',
         'qos': 'SD'
     }
 }
@@ -375,7 +365,7 @@ NEXT_HOP = "10.1.1.1"
 for channel, config in CHANNELS.items():
     qos_class = QOS_CLASSES.get(config['qos'])
     if qos_class:
-        send(f"announce route {config['group']}/32 "
+        send(f"announce ipv4 multicast {config['source']}/32 "
              f"next-hop {NEXT_HOP} "
              f"community [{qos_class['community']}]")
 
@@ -512,65 +502,54 @@ neighbor 10.0.0.1 {
 
 **API Program** (`/etc/exabgp/iptv-announce.py`):
 
+ExaBGP's standard input only carries ExaBGP's own messages and answers, so the channel lineup reaches the program another way. Here the EPG system writes it to a file, `/etc/exabgp/channels.json`, which the program reads every minute, announcing the source of each new channel in the `ipv4 multicast` family and withdrawing a source no channel uses any more:
+
 ```python
 #!/usr/bin/env python3
 import sys
 import json
 import time
 
-# Channel database (simplified)
-ACTIVE_CHANNELS = {}
+LINEUP = '/etc/exabgp/channels.json'  # written by the EPG system
+NEXT_HOP = '10.1.1.1'
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 def load_channel_lineup():
-    """Load channel lineup from config/database"""
-    return {
-        'hd-1': {'group': '239.1.1.1', 'source': '10.1.1.100'},
-        'hd-2': {'group': '239.1.1.2', 'source': '10.1.1.101'},
-        'sd-1': {'group': '239.1.1.10', 'source': '10.1.1.102'}
-    }
-
-def announce_channel(channel_id, group, source):
-    """Announce channel availability"""
-    print(f"announce route {group}/32 next-hop {source}", flush=True)
-    ACTIVE_CHANNELS[channel_id] = {'group': group, 'source': source}
-
-def withdraw_channel(channel_id):
-    """Remove channel from lineup"""
-    if channel_id in ACTIVE_CHANNELS:
-        config = ACTIVE_CHANNELS[channel_id]
-        print(f"withdraw route {config['group']}/32 "
-              f"next-hop {config['source']}", flush=True)
-        del ACTIVE_CHANNELS[channel_id]
-
-# Initial channel lineup
-channels = load_channel_lineup()
-for channel_id, config in channels.items():
-    announce_channel(channel_id, config['group'], config['source'])
-
-# Listen for channel changes (from EPG system, etc.)
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        continue
-
-    # ExaBGP's answers to the commands above arrive on the same input
-    if line in ('done', 'error') or line.startswith('error:'):
-        if line == 'error':
-            sys.stderr.write("ExaBGP refused a command\n")
-        continue
-
+    """{"hd-1": {"group": "239.1.1.1", "source": "10.1.1.100"}, ...}, or None"""
     try:
-        command = json.loads(line)
-        if command.get('action') == 'add-channel':
-            announce_channel(
-                command['channel_id'],
-                command['group'],
-                command['source']
-            )
-        elif command.get('action') == 'remove-channel':
-            withdraw_channel(command['channel_id'])
-    except:
-        pass
+        with open(LINEUP) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None  # keep the current lineup until the file can be read
+
+# Sources currently announced
+announced = set()
+
+while True:
+    channels = load_channel_lineup()
+    if channels is not None:
+        sources = {config['source'] for config in channels.values()}
+        for source in sorted(sources - announced):
+            if send(f"announce ipv4 multicast {source}/32 next-hop {NEXT_HOP}"):
+                announced.add(source)
+            else:
+                sys.stderr.write(f"ExaBGP refused to announce {source}\n")
+        for source in sorted(announced - sources):
+            if send(f"withdraw ipv4 multicast {source}/32 next-hop {NEXT_HOP}"):
+                announced.discard(source)
 
     # Periodic refresh
     time.sleep(60)
@@ -579,8 +558,8 @@ while True:
 ## See Also
 
 ### Address Families
-- [IPv4 Multicast](../Address-Families/Multicast/IPv4-Multicast)
-- [IPv6 Multicast](../Address-Families/Multicast/IPv6-Multicast)
+- [IPv4 Multicast](IPv4-Multicast)
+- [IPv6 Multicast](IPv6-Multicast)
 - [L3VPN Overview](L3VPN-Overview)
 
 ### Related Use Cases
@@ -589,11 +568,11 @@ while True:
 - [Multi-Tenant](Use-Cases-Multi-Tenant)
 
 ### Configuration
-- [Configuration Syntax](../Configuration/Configuration-Syntax)
-- [Neighbor Configuration](../Configuration/Neighbor-Configuration)
+- [Configuration Syntax](Configuration-Syntax)
+- [Neighbor Configuration](Neighbor-Configuration)
 
 ### Features
-- [Communities](../Features/Communities)
+- [Communities](Communities)
 
 ---
 

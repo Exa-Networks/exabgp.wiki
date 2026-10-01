@@ -41,13 +41,32 @@ ExaBGP accepts two formats for environment variables:
 | **Dot notation** (canonical) | `exabgp.log.level=DEBUG` | Preferred in documentation |
 | **Underscore notation** | `exabgp_log_level=DEBUG` | Shell-friendly alternative |
 
-Both formats work identically. The code checks both.
+Both formats work identically. The code checks both, and the dot notation wins when a
+setting is given both ways.
 
 ```bash
 # These are equivalent:
 env exabgp.log.level=DEBUG exabgp server config.conf
 env exabgp_log_level=DEBUG exabgp server config.conf
 ```
+
+### Environment File
+
+The same settings can be written in an environment file, an INI file with one section per
+group:
+
+```ini
+[exabgp.log]
+level = DEBUG
+
+[exabgp.api]
+ack = true
+```
+
+ExaBGP reads `exabgp.env` in its `etc/exabgp` directory, or the file named by
+`exabgp --env-file <file>` or `EXABGP_ENVFILE`. An environment variable takes precedence over
+the file. `exabgp env` prints every setting in this format. This file is separate from the
+configuration file, which does not accept these sections.
 
 ---
 
@@ -100,7 +119,7 @@ env exabgp.tcp.port=1179 exabgp server config.conf
 - **Description:** Only one TCP connection attempt per peer. **Deprecated** — use `tcp.attempts=1` instead.
 
 ### tcp.acl
-- **Default:** (empty)
+- **Default:** `false`
 - **Type:** boolean
 - **Description:** **EXPERIMENTAL — DO NOT USE.** Unimplemented ACL feature.
 
@@ -121,6 +140,11 @@ env exabgp.bgp.openwait=30 exabgp server config.conf
 - **Default:** `false`
 - **Type:** boolean
 - **Description:** Ignore peer configuration and make all peers passive (only accept incoming connections, never initiate).
+
+### bgp.paths_limit_audit
+- **Default:** `true`
+- **Type:** boolean
+- **Description:** Log a warning when a peer sends more paths per prefix than the PATHS-LIMIT ExaBGP advertised.
 
 ---
 
@@ -250,12 +274,12 @@ env exabgp.api.ack=false exabgp server config.conf
 **Note:** A program can also turn its own answers off at runtime, with `session ack disable`, `session ack silence` and `session ack enable` in 6.0, or `disable-ack`, `silence-ack` and `enable-ack` in 5.x. `silence-ack` stops every answer, errors included. See [Reading the answers](Writing-API-Programs#reading-the-answers).
 
 ### api.version
-- **Default:** `6`
-- **Type:** integer (`4` or `6`)
-- **Description:** API format version. Version 6 uses structured JSON-only commands (`peer * announce route ...`). Version 4 is the legacy format with text/JSON (`announce route ...`).
+- **Default:** `auto`
+- **Type:** `auto`, `4` or `6`
+- **Description:** The API each program speaks. With `auto`, each program is held to the form of the first command which tells: 6.0 commands (`peer * announce route ...`, JSON only) or 5.x commands (`announce route ...`, text or JSON as its encoder asks). `4` or `6` holds every program to that form. See [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```bash
-# Use legacy v4 API format
+# hold every program to the 5.x commands and formats
 env exabgp.api.version=4 exabgp server config.conf
 ```
 
@@ -499,6 +523,7 @@ All environment variables at a glance:
 | **tcp.once** | `false` | Single attempt (deprecated) |
 | **bgp.openwait** | `60` | OPEN wait timeout (seconds) |
 | **bgp.passive** | `false` | Passive-only mode |
+| **bgp.paths_limit_audit** | `true` | Warn on paths above PATHS-LIMIT |
 | **daemon.daemonize** | `false` | Background mode |
 | **daemon.pid** | (empty) | PID file path |
 | **daemon.user** | `nobody` | Drop privileges to user |

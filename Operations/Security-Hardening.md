@@ -29,11 +29,11 @@
 > ✅ **ExaBGP 5.0.0 Security Fix**: TOCTOU (Time-of-Check-Time-of-Use) vulnerability fixed in configuration parser. Upgrading to 5.0, currently 5.0.13, is **recommended** for security-conscious deployments.
 
 **ExaBGP 5.0.0 Security Enhancements:**
-- ✅ **TOCTOU Fix**: Fixed race condition in configuration file parsing that could allow unauthorized config modifications
+- ✅ **TOCTOU Fix**: Fixed a race condition in the configuration parser, and added validation of the process executables (setuid/setgid checks, file type)
 - ✅ **Configuration Reload Fix**: Improved API process state consistency during reload operations (#1340)
 - ✅ **Python 3.8+ Only**: Removed Python 2 support (Python 2 has known security vulnerabilities and no updates)
 
-**Recommendation**: Upgrade to the latest 5.0 release, currently 5.0.13, for the latest security fixes. See [4.x → 5.0.0 Migration Guide](../Migration/From-4.x-to-5.x).
+**Recommendation**: Upgrade to the latest 5.0 release, currently 5.0.13, for the latest security fixes. See [4.x → 5.0.0 Migration Guide](From-4.x-to-5.x).
 
 ---
 
@@ -214,23 +214,25 @@ EOF
 
 **More secure alternative to MD5 (RFC 5925):**
 
-> **Note**: TCP-AO support depends on OS kernel version (Linux 5.12+)
+> **Note**: TCP-AO is supported by ExaBGP 6.0 on Linux 6.7 or later; 5.x has no support for it
 
 ```bash
 # Check if kernel supports TCP-AO
-grep TCP_AO /boot/config-$(uname -r)
+grep CONFIG_TCP_AO /boot/config-$(uname -r)
 ```
 
-**Configuration (when supported):**
+**Configuration (ExaBGP 6.0):**
 
 ```ini
 neighbor 192.168.1.1 {
-    # TCP-AO is more secure than MD5
-    # Check ExaBGP documentation for current support status
+    router-id 192.168.1.2;
+    local-address 192.168.1.2;
+    local-as 65001;
+    peer-as 65000;
+
     tcp-ao {
-        key-id 1;
-        recv-id 1;
-        algorithm hmac-sha-256;
+        keyid 1;                    # 0-255, used as both send and receive key id
+        algorithm hmac-sha-256;     # or hmac-sha-1-96, aes-128-cmac-96
         password "StrongPassword123!";
     }
 }
@@ -353,8 +355,11 @@ MemoryDenyWriteExecute=true
 CapabilityBoundingSet=
 AmbientCapabilities=
 
-# Restrict network access
-RestrictAddressFamilies=AF_INET AF_INET6
+# Directory for the CLI socket of ExaBGP 6.0 (/run/exabgp)
+RuntimeDirectory=exabgp
+
+# Restrict network access (AF_UNIX: the CLI socket and syslog)
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 # Resource limits
 LimitNOFILE=4096
@@ -560,13 +565,11 @@ for peer in "${BGP_PEERS[@]}"; do
     fi
 done
 
-# Drop all other BGP traffic
-iptables -A INPUT -p tcp --dport 179 -j DROP
-ip6tables -A INPUT -p tcp --dport 179 -j DROP
-
-# Log dropped BGP packets
+# Log, then drop, all other BGP traffic (a rule after DROP is never reached)
 iptables -A INPUT -p tcp --dport 179 -j LOG --log-prefix "BGP-DROP: "
 ip6tables -A INPUT -p tcp --dport 179 -j LOG --log-prefix "BGP-DROP: "
+iptables -A INPUT -p tcp --dport 179 -j DROP
+ip6tables -A INPUT -p tcp --dport 179 -j DROP
 
 # Save rules
 iptables-save > /etc/iptables/rules.v4
@@ -916,8 +919,9 @@ if is_valid_route(route):
 """
 Safely execute health checks with resource limits
 """
-import subprocess
 import resource
+import subprocess
+import sys
 
 def check_service_with_limits():
     """Execute health check with resource limits"""
@@ -992,13 +996,11 @@ audit_log("Health check failed 3 times", syslog.LOG_ERR)
     delaycompress
     missingok
     notifempty
-    create 0640 exabgp exabgp
-    sharedscripts
-    postrotate
-        systemctl reload exabgp > /dev/null 2>&1 || true
-    endscript
+    copytruncate
 }
 ```
+
+The log is written by systemd (`StandardOutput=append:` in the service above), which keeps the file open, so logrotate has to copy and truncate it, see [Log Rotation](Log-Analysis#log-rotation).
 
 ---
 
@@ -1040,8 +1042,14 @@ Detect unexpected BGP sessions
 """
 import subprocess
 import sys
+import syslog
 
 EXPECTED_PEERS = ['192.168.1.1', '192.168.1.2']
+
+def send_alert(msg):
+    """Send the alert to syslog, replace with your alerting system"""
+    syslog.openlog('exabgp-security', syslog.LOG_PID, syslog.LOG_DAEMON)
+    syslog.syslog(syslog.LOG_ALERT, msg)
 
 def check_bgp_sessions():
     """Check for unexpected BGP connections"""
@@ -1074,15 +1082,37 @@ if __name__ == '__main__':
 
 ### Route Hijacking Detection
 
-**Monitor for suspicious route announcements:**
+**Monitor the routes your neighbours announce for bogons:**
+
+ExaBGP does not pass the routes it receives on to other neighbours, so there is nothing for a program to block. A program can watch what the neighbours announce and raise an alert, with the neighbour's `api` block sending it the received updates:
+
+```ini
+process bogon-monitor {
+    run python3 /etc/exabgp/bogon-monitor.py;
+    encoder json;
+}
+
+neighbor 192.168.1.1 {
+    # ... neighbor config ...
+
+    api {
+        processes [ bogon-monitor ];
+        receive {
+            parsed;
+            update;
+        }
+    }
+}
+```
 
 ```python
 #!/usr/bin/env python3
 """
-Monitor for route hijacking attempts
+Monitor the routes received from neighbours for bogons
 """
-import sys
 import ipaddress
+import json
+import sys
 
 # Bogon prefixes (should never be announced)
 BOGONS = [
@@ -1100,30 +1130,31 @@ def is_bogon(prefix_str):
     """Check if prefix is a bogon"""
     try:
         prefix = ipaddress.ip_network(prefix_str)
-        for bogon in BOGONS:
-            if prefix.subnet_of(bogon):
-                return True
+    except ValueError:
         return False
-    except:
-        return False
+    return any(prefix.version == bogon.version and prefix.subnet_of(bogon) for bogon in BOGONS)
 
-# Monitor announcements
 for line in sys.stdin:
-    if 'announce route' in line:
-        # Extract prefix
-        parts = line.split()
-        if len(parts) >= 3:
-            prefix = parts[2]
-
-            if is_bogon(prefix):
-                sys.stderr.write(f"SECURITY ALERT: Bogon announcement blocked: {prefix}\n")
-                # Don't forward this announcement
-                continue
-
-    # Forward legitimate announcements
-    sys.stdout.write(line)
-    sys.stdout.flush()
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command
+    try:
+        message = json.loads(line)
+    except ValueError:
+        continue
+    if message.get('type') != 'update':
+        continue
+    peer = message['neighbor']['address']['peer']
+    update = message['neighbor']['message']['update']
+    for family, next_hops in update.get('announce', {}).items():
+        for next_hop, routes in next_hops.items():
+            for route in routes:
+                if is_bogon(route['nlri']):
+                    sys.stderr.write(f"SECURITY ALERT: {peer} announced bogon {route['nlri']}\n")
+                    sys.stderr.flush()
 ```
+
+The program writes its alerts to its standard error and nothing to its standard output, because every line written there is read by ExaBGP as a command.
 
 ---
 

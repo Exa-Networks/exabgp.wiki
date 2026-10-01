@@ -169,7 +169,7 @@ ExaBGP is designed to have zero external dependencies for maximum portability.
 python3 -m pip install pytest pytest-cov
 
 # For code linting
-python3 -m pip install flake8 pycodestyle
+python3 -m pip install ruff
 ```
 
 ---
@@ -359,17 +359,13 @@ ExaBGP is a BGP route injector.
 # Install systemd unit
 install -D -m 644 etc/systemd/exabgp.service %{buildroot}%{_unitdir}/exabgp.service
 
-# Install configuration
-install -D -m 644 etc/exabgp/exabgp.conf %{buildroot}%{_sysconfdir}/exabgp/exabgp.conf
-
 %files
-%license COPYRIGHT
-%doc README.md CHANGELOG.rst
+%license LICENCE.txt
+%doc README.md doc/CHANGELOG.rst
 %{_bindir}/exabgp
 %{python3_sitelib}/%{srcname}/
 %{python3_sitelib}/%{srcname}-*.egg-info/
 %{_unitdir}/exabgp.service
-%config(noreplace) %{_sysconfdir}/exabgp/
 
 %changelog
 * $(date +"%a %b %d %Y") Your Name <your@email.com> - 5.0.13-1
@@ -413,14 +409,13 @@ sudo dnf install ~/rpmbuild/RPMS/noarch/python3-exabgp-*.rpm
 # Check version
 exabgp version
 
-# Validate configuration syntax (ExaBGP 5.x)
+# Validate configuration syntax (ExaBGP 6.0; "exabgp validate" in 5.x)
 exabgp configuration validate /etc/exabgp/exabgp.conf
 
 # Run in foreground (test mode)
 env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 
-# Should see:
-# "Listening for BGP session on..."
+# Should see the configuration loaded, then the connection attempts to each neighbor
 # Press Ctrl+C to stop
 ```
 
@@ -435,8 +430,8 @@ python3 -m pip install pytest pytest-cov
 # Run all tests
 python3 -m pytest
 
-# Run specific test
-python3 -m pytest tests/test_neighbor.py
+# Run the unit tests
+python3 -m pytest tests/unit/
 
 # Run with coverage
 python3 -m pytest --cov=exabgp tests/
@@ -445,10 +440,21 @@ python3 -m pytest --cov=exabgp tests/
 ### Integration Test
 
 ```bash
+# Create a program which writes to STDERR (STDOUT carries commands to ExaBGP)
+cat > /tmp/test-api.py << 'EOF'
+#!/usr/bin/env python3
+import sys
+sys.stderr.write('ExaBGP API test\n')
+sys.stderr.flush()
+for line in sys.stdin:  # stay alive until ExaBGP closes the pipe
+    pass
+EOF
+chmod +x /tmp/test-api.py
+
 # Create minimal test config
 cat > /tmp/test-exabgp.conf << 'EOF'
 process monitor {
-    run python3 -c "import sys; print('ExaBGP API test'); sys.stdout.flush()";
+    run /tmp/test-api.py;
     encoder text;
 }
 
@@ -457,6 +463,10 @@ neighbor 127.0.0.1 {
     local-address 127.0.0.1;
     local-as 65001;
     peer-as 65001;
+
+    api {
+        processes [ monitor ];
+    }
 }
 EOF
 
@@ -495,21 +505,22 @@ pip install -e .
 export PYTHONPATH=/path/to/exabgp/src:$PYTHONPATH
 
 # Run directly
-./src/exabgp/application/cli.py --version
+python3 -m exabgp version
+# or, from the checkout, without setting PYTHONPATH
+./sbin/exabgp version
 ```
 
 ### Code Style and Linting
 
 ```bash
-# Install linters
-pip install flake8 pycodestyle
+# Install the linter and formatter the project uses
+pip install ruff
 
 # Check code style
-flake8 src/exabgp/
+ruff check src
 
-# Auto-format (optional)
-pip install black
-black src/exabgp/
+# Auto-format
+ruff format src
 ```
 
 ---
@@ -523,11 +534,11 @@ black src/exabgp/
 **Solution**:
 ```bash
 # Check Python version
-python3 --version  # Must be 3.7+
+python3 --version  # Must be 3.8+ for 5.x, 3.12+ for 6.0
 
 # Use specific Python version
-python3.11 -m pip install -e .
-python3.11 ./src/exabgp/application/cli.py
+python3.12 -m pip install -e .
+python3.12 -m exabgp version
 ```
 
 ### Issue: Permission Denied on Port 179
@@ -539,11 +550,11 @@ python3.11 ./src/exabgp/application/cli.py
 # Option 1: Run as root (not recommended)
 sudo exabgp /etc/exabgp/exabgp.conf
 
-# Option 2: Use capability (Linux)
+# Option 2: Use capability (Linux); Linux ignores it on a Python script such as the one pip installs
 sudo setcap cap_net_bind_service=+ep $(which exabgp)
 
 # Option 3: Use high port for testing
-# In config: neighbor 127.0.0.1 { local-address 127.0.0.1 port 1790; }
+# In config: neighbor 127.0.0.1 { local-address 127.0.0.1; listen 1790; connect 1790; }
 ```
 
 ### Issue: Debian Build Fails with Missing .orig

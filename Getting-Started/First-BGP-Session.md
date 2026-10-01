@@ -153,7 +153,7 @@ The IP address of the BGP peer (router) we're connecting to.
 **Local Address**: IP address ExaBGP binds to. Must be reachable by the peer. Usually same as router-id for simple setups.
 
 #### `local-as 65001`
-**Local ASN**: Our autonomous system number. ASN 64512-65535 are private (like RFC 1918 IPs).
+**Local ASN**: Our autonomous system number. ASN 64512-65534 are private (like RFC 1918 IPs).
 
 #### `peer-as 65000`
 **Peer ASN**: The router's autonomous system number.
@@ -179,13 +179,7 @@ exabgp /etc/exabgp/exabgp.conf
 
 ### Expected Output
 
-```
-INFO:     Welcome to ExaBGP
-INFO:     Performing reload of exabgp 5.0.13
-INFO:     New neighbor 192.168.1.1 (local AS 65001, peer AS 65000)
-INFO:     BGP session established with 192.168.1.1
-INFO:     Announced route 100.10.0.0/24 next-hop 192.168.1.2
-```
+ExaBGP logs the loading of its configuration, then the connection to the neighbor. The wording of the log lines differs between versions; the router, below, shows whether the session is established and the route received.
 
 ### BGP State Machine
 
@@ -242,12 +236,6 @@ Sent when connection is established. Contains:
 - Hold time (180 seconds typically)
 - Router ID (192.168.1.2)
 - Capabilities (multi-protocol, 4-byte ASN, etc.)
-
-**ExaBGP log:**
-```
-INFO:     Sending OPEN to 192.168.1.1
-INFO:     Received OPEN from 192.168.1.1
-```
 
 ### 2. UPDATE
 
@@ -444,14 +432,12 @@ exabgp /etc/exabgp/exabgp.conf
 
 Output:
 ```
-INFO:     Started process 'dynamic-routes' with PID 12345
 [API] Announced 100.10.0.0/24
 [API] Announced 100.20.0.0/24
 [API] Announced 100.30.0.0/24
-INFO:     Announced route 100.10.0.0/24
-INFO:     Announced route 100.20.0.0/24
-INFO:     Announced route 100.30.0.0/24
 ```
+
+The script writes these lines on its standard error, which ExaBGP does not read: they appear wherever ExaBGP's own standard error goes, here the terminal.
 
 ---
 
@@ -476,6 +462,7 @@ neighbor 192.168.1.1 {
     # API processes receive updates
     api {
         processes [ receive-routes ];
+        neighbor-changes;  # Receive session state changes
         receive {
             parsed;    # Receive parsed BGP messages
             update;    # Receive route updates
@@ -501,30 +488,34 @@ Receive and process BGP routes
 import sys
 import json
 
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command, not a message
 
     try:
         message = json.loads(line)
 
         # Handle route updates
         if message['type'] == 'update':
-            # New route announced
-            if 'announce' in message['neighbor']['message']:
-                announce = message['neighbor']['message']['announce']
-                if 'ipv4 unicast' in announce:
-                    for prefix, attrs in announce['ipv4 unicast'].items():
-                        next_hop = attrs[0]['next-hop']
-                        print(f"[RECEIVED] Route {prefix} via {next_hop}", file=sys.stderr)
+            update = message['neighbor']['message']['update']
 
-            # Route withdrawn
-            if 'withdraw' in message['neighbor']['message']:
-                withdraw = message['neighbor']['message']['withdraw']
+            # New route announced: family -> next hop -> list of routes
+            if 'announce' in update:
+                announce = update['announce']
+                if 'ipv4 unicast' in announce:
+                    for next_hop, routes in announce['ipv4 unicast'].items():
+                        for route in routes:
+                            if 'nlri' not in route:
+                                continue  # an End-of-RIB marker
+                            print(f"[RECEIVED] Route {route['nlri']} via {next_hop}", file=sys.stderr)
+
+            # Route withdrawn: family -> list of routes
+            if 'withdraw' in update:
+                withdraw = update['withdraw']
                 if 'ipv4 unicast' in withdraw:
-                    for prefix in withdraw['ipv4 unicast'].keys():
-                        print(f"[WITHDRAWN] Route {prefix}", file=sys.stderr)
+                    for route in withdraw['ipv4 unicast']:
+                        print(f"[WITHDRAWN] Route {route['nlri']}", file=sys.stderr)
 
         # Handle session state
         elif message['type'] == 'state':
@@ -592,9 +583,9 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 
 ### Authentication Failure
 
-**Symptom:** `NOTIFICATION: Authentication failure`
+**Symptom:** The TCP connection never establishes, although the network and the BGP settings are correct.
 
-**Cause:** MD5 password mismatch
+**Cause:** MD5 password mismatch. With TCP MD5, the receiving kernel drops every segment whose signature is wrong or missing, so neither side receives a BGP NOTIFICATION.
 
 **Solution:** Add MD5 password to both ExaBGP and router
 
@@ -623,9 +614,10 @@ router bgp 65000
 
 **Check:**
 
-1. **ExaBGP log confirms announcement**
-   ```
-   INFO:     Announced route 100.10.0.0/24
+1. **ExaBGP has the route in its Adj-RIB-Out**
+   ```bash
+   exabgp run rib show out          # 6.0
+   exabgp cli show adj-rib out      # 5.x
    ```
 
 2. **Router sees the route**
@@ -673,10 +665,7 @@ Look for `*>` = best path, installed in RIB
    run /etc/exabgp/api/announce.py;  # Absolute path
    ```
 
-4. **ExaBGP log**
-   ```
-   ERROR:    Process 'dynamic-routes' failed to start
-   ```
+4. **ExaBGP log**: ExaBGP logs the failure to start the program, with the reason.
 
 **Test manually:**
 ```bash
@@ -706,10 +695,7 @@ Look for `*>` = best path, installed in RIB
    print("announce 100.10.0.0/24 next-hop self")  # Missing 'route'
    ```
 
-3. **ExaBGP log shows command**
-   ```
-   INFO:     Received command from API: announce route 100.10.0.0/24 next-hop self
-   ```
+3. **ExaBGP log shows command**: with `exabgp.log.level=DEBUG` and `exabgp.log.processes=true`, ExaBGP logs every command a program writes and the answer it gives.
 
 ---
 
@@ -774,17 +760,33 @@ process announce-routes {
 
 **JSON Message Format Changed:**
 
-**ExaBGP 3.x JSON output:**
+**ExaBGP 3.4 JSON output:**
 ```json
 {
+  "exabgp": "3.4.8",
+  "time": 1699564800,
+  "host": "exabgp-host",
+  "pid": "12345",
+  "ppid": "1",
+  "counter": 1,
   "type": "update",
   "neighbor": {
     "ip": "192.168.1.1",
-    "update": {
-      "announce": {
-        "ipv4": {
-          "100.10.0.0/24": {
-            "next-hop": "192.168.1.2"
+    "address": {
+      "local": "192.168.1.2",
+      "peer": "192.168.1.1"
+    },
+    "asn": {
+      "local": "65001",
+      "peer": "65000"
+    },
+    "message": {
+      "update": {
+        "announce": {
+          "ipv4 unicast": {
+            "192.168.1.2": {
+              "100.10.0.0/24": {}
+            }
           }
         }
       }
@@ -796,7 +798,7 @@ process announce-routes {
 **ExaBGP 4.x JSON output:**
 ```json
 {
-  "exabgp": "4.2.25",
+  "exabgp": "4.0.1",
   "time": 1699564800.0,
   "host": "exabgp-host",
   "pid": 12345,
@@ -816,9 +818,9 @@ process announce-routes {
       "update": {
         "announce": {
           "ipv4 unicast": {
-            "100.10.0.0/24": [
+            "192.168.1.2": [
               {
-                "next-hop": "192.168.1.2"
+                "nlri": "100.10.0.0/24"
               }
             ]
           }
@@ -830,10 +832,10 @@ process announce-routes {
 ```
 
 **Key differences:**
-- More metadata in 4.x (exabgp version, time, host, pid, counter)
-- Nested structure deeper in 4.x
-- Address family explicit: `"ipv4 unicast"` not `"ipv4"`
-- Attributes in array: `[ { "next-hop": ... } ]` not just `{ "next-hop": ... }`
+- The `exabgp` field gives the version of the JSON format, `3.4.8` for 3.4 and `4.0.1` for 4.x, not the version of ExaBGP
+- `pid`, `ppid` and the AS numbers are numbers in 4.x, strings in 3.4
+- 4.x drops the `ip` field of `neighbor`
+- Under each next hop, 3.4 gives an object keyed by prefix, 4.x a list of `{ "nlri": ... }` objects
 
 ---
 
@@ -861,7 +863,6 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 ```
 
 **Key differences:**
-- `next-hop self` supported in 4.x (auto-fills with local-address)
 - FlowSpec syntax cleaner in 4.x
 - More attribute support in 4.x
 
@@ -873,11 +874,12 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 **⚠️ Breaking Changes from 4.x:**
 - **Python 3.8+** required (3.9+ recommended, Python 2 completely removed)
-- **JSON API**: AS-PATH format changed (array → string)
+- **JSON API**: AS-PATH format changed (array → object of segments, each with an `element` and a `value`)
 - **BGP-LS**: Field names changed (sr_capability_flags → sr-capability-flags, etc.)
 - **Config syntax**: route-refresh, FlowSpec fragments, tcp.attempts
-- **Removed**: Prefix-SID Type-2/4, tcp.once directive
-- **New defaults**: Hostname capability not sent by default
+- **Removed**: Prefix-SID Type-2/4
+- **Deprecated**: tcp.once, replaced by tcp.attempts
+- **New defaults**: Hostname capability sent by default
 
 **New Features:**
 - ✅ **SRv6** - Complete Segment Routing over IPv6 support
@@ -943,8 +945,7 @@ See **[Migration Guide: 3.4 to 4.x](From-3.4-to-4.x)** for complete migration in
 
 2. **Update API scripts (if using JSON):**
    - Parse new JSON structure
-   - Access: `message['neighbor']['message']['update']` not `message['neighbor']['update']`
-   - Address family: `'ipv4 unicast'` not `'ipv4'`
+   - Under each next hop, read a list of `{ "nlri": ... }` objects, not an object keyed by prefix
 
 3. **Test thoroughly:**
    - ExaBGP 3.x and 4.x are **NOT compatible**
@@ -990,21 +991,22 @@ process announce {
 
 ---
 
-**Before (3.x API script receiving JSON):**
+**Before (3.4 API script receiving JSON):**
 ```python
 #!/usr/bin/env python
 import json, sys
 
-while True:
-    line = sys.stdin.readline()
+for line in sys.stdin:
     msg = json.loads(line)
+    if msg.get('type') != 'update':
+        continue
 
-    # 3.x structure
-    if 'announce' in msg['neighbor']['update']:
-        routes = msg['neighbor']['update']['announce']['ipv4']
-        for prefix, attrs in routes.items():
-            nexthop = attrs['next-hop']
-            print(f"Route: {prefix} via {nexthop}")
+    # 3.4 structure: family -> next hop -> prefix -> {}
+    update = msg['neighbor']['message']['update']
+    if 'announce' in update and 'ipv4 unicast' in update['announce']:
+        for nexthop, prefixes in update['announce']['ipv4 unicast'].items():
+            for prefix in prefixes:
+                sys.stderr.write("Route: %s via %s\n" % (prefix, nexthop))
 ```
 
 **After (4.x API script):**
@@ -1012,25 +1014,26 @@ while True:
 #!/usr/bin/env python3
 import json, sys
 
-while True:
-    line = sys.stdin.readline()
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command, not a message
     msg = json.loads(line)
+    if msg.get('type') != 'update':
+        continue
 
-    # 4.x structure
-    if 'update' in msg['neighbor']['message']:
-        update = msg['neighbor']['message']['update']
-        if 'announce' in update:
-            if 'ipv4 unicast' in update['announce']:
-                routes = update['announce']['ipv4 unicast']
-                for prefix, attrs_list in routes.items():
-                    nexthop = attrs_list[0]['next-hop']
-                    print(f"Route: {prefix} via {nexthop}")
+    # 4.x structure: family -> next hop -> list of routes
+    update = msg['neighbor']['message']['update']
+    if 'announce' in update and 'ipv4 unicast' in update['announce']:
+        for nexthop, routes in update['announce']['ipv4 unicast'].items():
+            for route in routes:
+                if 'nlri' in route:  # an End-of-RIB has none
+                    sys.stderr.write(f"Route: {route['nlri']} via {nexthop}\n")
 ```
 
 **Key changes:**
-- Access path: `msg['neighbor']['message']['update']` not `msg['neighbor']['update']`
-- Address family: `'ipv4 unicast'` not `'ipv4'`
-- Attributes: `attrs_list[0]` (array) not `attrs` (dict)
+- Under each next hop: `routes` is a list of `{ "nlri": ... }` objects, not an object keyed by prefix
+- 4.x answers each command with `done` or `error` on the same input, which the script skips
 
 ---
 

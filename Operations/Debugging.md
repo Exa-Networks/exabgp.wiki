@@ -43,8 +43,8 @@ systemctl status exabgp
 ### 2. Is BGP Session Established?
 
 ```bash
-# In ExaBGP logs, look for:
-grep "neighbor.*up" /var/log/exabgp.log
+# In ExaBGP logs, look for (6.0 | 5.x):
+grep -E "peer.connected|connected to" /var/log/exabgp.log
 
 # On router (Cisco):
 show bgp summary | grep 192.168.1.2
@@ -58,7 +58,8 @@ show bgp summary | match 192.168.1.2
 ### 3. Are Routes Being Announced?
 
 ```bash
-# Check ExaBGP process output
+# Check ExaBGP process output (the commands of the programs are
+# logged with exabgp_log_level=DEBUG and exabgp_log_processes=true)
 tail -f /var/log/exabgp.log | grep announce
 
 # Check router (Cisco):
@@ -76,8 +77,8 @@ show route receive-protocol bgp 192.168.1.2
 # Check if health check / API script is running
 ps aux | grep healthcheck.py
 
-# Check for errors in stderr
-tail -f /var/log/exabgp.log | grep ERROR
+# The program's standard error appears in ExaBGP's output
+tail -f /var/log/exabgp.log
 ```
 
 ---
@@ -98,15 +99,15 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf 2>&1 | tee /tmp/exabgp
 
 #### A. Configuration Syntax Error
 
-**Error message:**
+**Error message (6.0, which names the file, line and column):**
 ```
-configuration issue: syntax error
+/etc/exabgp/exabgp.conf is not a valid config file: /etc/exabgp/exabgp.conf:2:15: invalid syntax, "192.168.1.2" is not followed by ;
 ```
 
 **Fix:**
 ```bash
 # Test configuration
-exabgp configuration validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf   # 6.0; 5.x: exabgp validate
 
 # Check for common mistakes:
 # - Missing semicolons
@@ -135,7 +136,7 @@ neighbor 192.168.1.1 {
 
 **Error message:**
 ```
-process healthcheck run /etc/exabgp/healthcheck.py - [Errno 2] No such file or directory
+can not locate the program "/etc/exabgp/healthcheck.py"
 ```
 
 **Fix:**
@@ -164,7 +165,7 @@ python3: No module named exabgp
 # Check Python version
 python3 --version
 
-# ExaBGP requires Python 3.8.1+
+# ExaBGP 5.x requires Python 3.8.1+, ExaBGP 6.0 requires Python 3.12+
 # Reinstall if needed
 pip install --upgrade exabgp
 
@@ -220,10 +221,7 @@ router bgp 65000
 
 #### B. Authentication Failure
 
-**Error message:**
-```
-NOTIFICATION sent to peer 192.168.1.1 code 2 (OPEN Message Error)
-```
+**Symptom:** with an MD5 password mismatch, or a password on one side only, the TCP connection never completes, so no BGP message is exchanged. The router usually logs the bad or missing MD5 digest.
 
 **Check:**
 
@@ -278,7 +276,7 @@ peer-as 65000;
 **Debug:**
 
 ```bash
-# Watch API process output
+# Watch API process output (exabgp_log_level=DEBUG, exabgp_log_processes=true)
 tail -f /var/log/exabgp.log | grep -i "announce\|withdraw"
 ```
 
@@ -426,16 +424,16 @@ announce route 100.10.0.100/32 next-hop self local-preference 200
 **Check logs:**
 
 ```bash
-tail -f /var/log/exabgp.log | grep -i "process.*exit\|error"
+tail -f /var/log/exabgp.log | grep -iE "respawn|Too many death|Traceback"
 ```
 
 **Common causes:**
 
 #### A. Python Exception
 
-**Error:**
+**Error:** the program's own error message (its standard error) appears in ExaBGP's output, and after the program has been restarted too often ExaBGP gives up on it:
 ```
-Process healthcheck exited with code 1
+process.respawn.exceeded process=healthcheck limit=5
 ```
 
 **Debug:**
@@ -557,7 +555,7 @@ exabgp /etc/exabgp/exabgp.conf
 # Debug BGP packets
 export exabgp_log_packets=true
 
-# Debug BGP messages
+# Report route changes on configuration reload
 export exabgp_log_message=true
 
 # Debug configuration parsing
@@ -584,7 +582,7 @@ tcpdump -i eth0 -w bgp.pcap port 179
 
 # Decode with ExaBGP
 env exabgp.tcp.bind='' exabgp decode -c /etc/exabgp/exabgp.conf \
-  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:003C:02:0000001C4001010040020040030465016501800404000000C840050400000064000000002001010101
+  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF0037020000001C40010100400200400304C6336401800404000000C84005040000006418C00002
 ```
 
 The message is printed as JSON, with the neighbour taken from the configuration, and the
@@ -597,10 +595,10 @@ attributes and NLRI under `message.update`.
 These options are unsupported and exist to help with development:
 
 ```bash
-exabgp.debug.configuration  # Trace configuration parsing errors with pdb
+exabgp.debug.configuration  # On a configuration error, start pdb (5.x) or raise
+                            # the error with its traceback (6.0)
 exabgp.debug.pdb            # Start the python debugger on runtime errors
                             # (be ready to use `killall python` for orphaned processes)
-exabgp.debug.route          # Similar to using decode, but using the environment
 ```
 
 Pass them on the command line, for example `env exabgp.debug.pdb=true exabgp /etc/exabgp/exabgp.conf`.
@@ -653,19 +651,20 @@ grep -i error /var/log/exabgp.log
 **Track BGP session state:**
 
 ```bash
-grep "neighbor.*up\|neighbor.*down" /var/log/exabgp.log
+# 6.0 | 5.x
+grep -E "peer.connected|connection.closed|connected to|closed" /var/log/exabgp.log
 ```
 
-**Monitor route announcements:**
+**Monitor route announcements (DEBUG level, with exabgp_log_processes=true):**
 
 ```bash
 grep "announce\|withdraw" /var/log/exabgp.log
 ```
 
-**Find process crashes:**
+**Find programs restarted too often (6.0 | 5.x):**
 
 ```bash
-grep "process.*exit" /var/log/exabgp.log
+grep -E "process.respawn.exceeded|Too many death" /var/log/exabgp.log
 ```
 
 ---
@@ -697,7 +696,7 @@ iptables -L -n | grep 179
 
 ```bash
 # Monitor session state
-watch -n 1 'grep "neighbor.*up\|neighbor.*down" /var/log/exabgp.log | tail'
+watch -n 1 'grep -E "peer.connected|connection.closed" /var/log/exabgp.log | tail'
 ```
 
 **Common causes:**
@@ -705,8 +704,8 @@ watch -n 1 'grep "neighbor.*up\|neighbor.*down" /var/log/exabgp.log | tail'
 - Keepalive/hold-time mismatch
 - Process crashes
 - Memory/CPU exhaustion
-- A NOTIFICATION ExaBGP sent over something in the peer's UPDATE. Check the log for
-  `notification.sent` before assuming the network
+- A NOTIFICATION ExaBGP sent over something in the peer's UPDATE. Check the log, at DEBUG
+  level, for `notification.sent` (6.0) or `notification sent` (5.x) before assuming the network
 
 **Fix:**
 
@@ -733,13 +732,14 @@ The ones most likely to be seen in the field:
 |--------------------|---------------|-----|
 | A legal RFC 8277 labelled-unicast withdraw whose Compatibility field was not a value ExaBGP recognised | `Notify(3, 10)`, session reset | Decoded. Affects labelled unicast and VPN |
 | A non-zero reserved octet in MP_REACH_NLRI | `Notify(3, 0)`, session reset | Ignored, as RFC 4760 section 3 says to |
-| An MP_REACH with attribute flags ExaBGP did not expect | Routes silently dropped | Withdrawn, and answered 3/9 |
-| A malformed community, or a malformed BGP Prefix-SID | Session reset | The route carrying it is withdrawn |
+| An MP_REACH whose attribute flags claim transitive | Routes silently dropped | Session reset with 3/9, as RFC 7606 section 5.3 asks |
+| A malformed community | Session reset | The route carrying it is withdrawn |
+| A malformed BGP Prefix-SID | Session reset | The Prefix-SID is discarded and the route kept |
 | Five bytes of RFC 9012 tunnel encapsulation | Session reset | Withdrawn |
 | Two octets of MVPN | Decoder crash | Withdrawn |
 | An attribute with a reserved flag bit set | Route withdrawn as unrecognised | Carried, per RFC 4271 section 4.3 |
 
-**Diagnosis on 5.x:** grep for `notification.sent` and take the hex from the log into
+**Diagnosis on 5.x:** run at DEBUG level, grep for `notification sent` and take the hex from the log into
 `exabgp decode`. Use the same configuration as the session, or the decode will not agree with
 what the daemon did:
 
@@ -891,7 +891,7 @@ ps aux | grep exabgp | awk '{print $6 " " $11}'
 
 ```bash
 # Test configuration
-exabgp configuration validate /etc/exabgp/exabgp.conf
+exabgp configuration validate /etc/exabgp/exabgp.conf   # 6.0; 5.x: exabgp validate
 
 # Show version
 exabgp version
@@ -1071,7 +1071,7 @@ No routes announced, error: ...
 - [ ] Configuration syntax correct?
 - [ ] API process script exists?
 - [ ] Script is executable?
-- [ ] Python version >= 3.8.1?
+- [ ] Python version >= 3.8.1 (5.x) or >= 3.12 (6.0)?
 
 **BGP session won't establish:**
 - [ ] TCP connection works? (telnet)

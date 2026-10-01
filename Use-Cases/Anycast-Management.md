@@ -272,9 +272,16 @@ process watch-dns {
 }
 
 process watch-db {
-    run exabgp healthcheck --name db --cmd "mysql -u check -e 'SELECT 1'" --ip 100.10.0.102/32 --withdraw-on-down;
+    run exabgp healthcheck --name db --cmd /etc/exabgp/check-db.sh --ip 100.10.0.102/32 --withdraw-on-down;
     encoder text;
 }
+```
+
+The database check is a script, `/etc/exabgp/check-db.sh`, because the configuration parser cannot read a quoted `--cmd` argument which contains a second pair of quotes:
+
+```bash
+#!/bin/sh
+exec mysql -u check -e 'SELECT 1'
 ```
 
 The three processes are then named together in the neighbour's `api { processes [ watch-web watch-dns watch-db ]; }` block. [Healthcheck](Healthcheck-Module) describes the checker and every option it accepts.
@@ -414,11 +421,16 @@ process watch-web {
 
 **Distribute read queries across replicas:**
 
-The check can be any command which exits with zero when the replica is usable. Here `psql` returns a row only while the replication lag is below 10 seconds, and `grep -q` turns that into the exit code:
+The check can be any command which exits with zero when the replica is usable. Here `psql` returns a row only while the replication lag is below 10 seconds, and `grep -q` turns that into the exit code. The query has quotes of its own, so it goes in a script, `/etc/exabgp/check-replica.sh`, as the configuration parser cannot read a quoted `--cmd` argument which contains a second pair of quotes:
+
+```bash
+#!/bin/sh
+psql -h 127.0.0.1 -U monitor -d postgres -tAc 'SELECT 1 WHERE COALESCE(EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()), 0) < 10' | grep -q 1
+```
 
 ```ini
 process watch-replica {
-    run exabgp healthcheck --name replica --interval 10 --cmd "psql -h 127.0.0.1 -U monitor -d postgres -tAc 'SELECT 1 WHERE COALESCE(EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()), 0) < 10' | grep -q 1" --ip 100.10.0.54/32 --withdraw-on-down;
+    run exabgp healthcheck --name replica --interval 10 --cmd /etc/exabgp/check-replica.sh --ip 100.10.0.54/32 --withdraw-on-down;
     encoder text;
 }
 ```
@@ -458,7 +470,7 @@ Service         IP              Port
 Web             100.10.0.80     80/443
 DNS             100.10.0.53     53
 Database (RO)   100.10.0.54     5432
-API             100.10.0.443    443
+API             100.10.0.44     443
 ```
 
 ---
@@ -650,14 +662,19 @@ run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.80/32 --rise 3 -
 **Ensure BGP sessions stay up:**
 
 ```python
+import json
 import subprocess
 
-def check_bgp_session():
-    """Check if BGP session is established"""
-    # Check ExaBGP process
-    result = subprocess.run(['pgrep', '-f', 'exabgp'], capture_output=True)
-    return result.returncode == 0
+def check_bgp_session(peer='192.168.1.1'):
+    """Check if the BGP session with the router is established (ExaBGP 6.0)"""
+    result = subprocess.run(['exabgp', 'run', 'peer', 'list'], capture_output=True, text=True)
+    if result.returncode != 0:
+        return False  # ExaBGP is not running, or does not answer
+    peers = json.loads(result.stdout)
+    return any(p['peer-address'] == peer and p['state'] == 'ESTABLISHED' for p in peers)
 ```
+
+`exabgp run peer list` asks the running ExaBGP for its neighbours and the state of each session. With ExaBGP 5.x, `exabgp cli show neighbor summary` gives the same information as text.
 
 ---
 
@@ -711,7 +728,8 @@ systemctl start nginx
 ps aux | grep exabgp
 
 # 2. Check BGP session
-# Look for "neighbor 192.168.1.1 up" in logs
+exabgp run peer 192.168.1.1 show summary        # ExaBGP 6.0
+exabgp cli show neighbor 192.168.1.1 summary    # ExaBGP 5.x
 
 # 3. Verify the health checker is running
 ps aux | grep 'exabgp healthcheck'

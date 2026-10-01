@@ -7,7 +7,7 @@ The `process` directive in ExaBGP configures external programs that communicate 
 - [Overview](#overview)
 - [Basic Process Configuration](#basic-process-configuration)
 - [Process Directives](#process-directives)
-- [Environment Variables](#environment-variables)
+- [Environment and Arguments](#environment-and-arguments)
 - [API Communication](#api-communication)
 - [Multiple Processes](#multiple-processes)
 - [Process Types](#process-types)
@@ -45,10 +45,9 @@ The `process` directive in ExaBGP configures external programs that communicate 
 ### Key Concepts
 
 - **Process** - External program that communicates with ExaBGP via API
-- **API** - Text or JSON-based protocol for sending commands to ExaBGP
-- **Encoder** - Format for API messages (text or JSON)
-- **Run** - Command to execute the process
-- **Environment Variables** - Configuration passed to the process
+- **API** - Text commands the process writes to ExaBGP, and the messages ExaBGP writes back to it
+- **Encoder** - Format of the messages ExaBGP writes to the process (text or JSON)
+- **Run** - Command to execute the process, with its arguments
 
 ## Basic Process Configuration
 
@@ -122,7 +121,7 @@ process process-name {
     # Command to execute (required)
     run /path/to/program [arguments];
 
-    # API message format: text or json (default: text)
+    # API message format: text or json (default in 6.0: text, required in 5.x)
     encoder text;
 
     # Start the program again if it exits (default: true)
@@ -142,7 +141,7 @@ is chosen per neighbor, in the neighbor's `api` block. See
 | Directive | Description | Values | Default |
 |-----------|-------------|--------|---------|
 | `run` | Command to execute | Path + arguments | Required |
-| `encoder` | API message format | `text`, `json` | `text` |
+| `encoder` | API message format | `text`, `json` | `text` (6.0), required in 5.x |
 | `respawn` | Start the program again if it exits | `true`, `false` | `true` |
 | `on-exit` | What happens to the routes it announced when it exits (6.0.0+) | `withdraw`, `keep` | `withdraw` |
 
@@ -214,70 +213,50 @@ To stop ExaBGP altogether when a process dies, set the environment variable
 ExaBGP exits with 1. A process is then not respawned, whatever `respawn` says. Before
 6.0.0 this setting had no effect on a process which simply exited.
 
-## Environment Variables
+## Environment and Arguments
 
-ExaBGP passes configuration information to processes via environment variables prefixed with `exabgp.`.
+ExaBGP passes no per-neighbor information to a process through its environment. The process
+inherits the environment ExaBGP was started with, so any `exabgp.*` or `exabgp_*` variable set
+when starting ExaBGP is visible to it as well, but nothing describes the neighbors.
 
-### Available Environment Variables
+Information a program needs about its neighbor, such as the address to use as next hop, is
+given to it as arguments on the `run` line:
 
-```bash
-# Process Information
-exabgp.version              # ExaBGP version (e.g., "5.0.0")
-exabgp.api.encoder          # Encoder type (text or json)
-
-# Neighbor Information (per neighbor)
-exabgp.neighbor.address     # Neighbor IP address
-exabgp.neighbor.as          # Neighbor AS number
-exabgp.neighbor.local_address  # Local IP address
-exabgp.neighbor.local_as    # Local AS number
-exabgp.neighbor.peer_as     # Peer AS number
-
-# File Locations
-exabgp.etc                  # ExaBGP configuration directory
-exabgp.log                  # Log file location
+```ini
+process announce-routes {
+    run /etc/exabgp/announce-with-args.py 192.0.2.10;
+    encoder text;
+}
 ```
 
-### Using Environment Variables in Python
+### Using Arguments in Python
 
 ```python
 #!/usr/bin/env python3
-# /etc/exabgp/announce-with-env.py
+# /etc/exabgp/announce-with-args.py
 
-import os
 import sys
+import time
 
-# Read ExaBGP environment variables
-version = os.environ.get('exabgp.version', 'unknown')
-encoder = os.environ.get('exabgp.api.encoder', 'text')
-neighbor = os.environ.get('exabgp.neighbor.address', 'unknown')
+# The next hop is the first argument on the run line
+next_hop = sys.argv[1] if len(sys.argv) > 1 else 'self'
 
-sys.stderr.write(f"ExaBGP version: {version}\n")
-sys.stderr.write(f"API encoder: {encoder}\n")
-sys.stderr.write(f"Neighbor: {neighbor}\n")
-
-# Use local address for next-hop
-local_address = os.environ.get('exabgp.neighbor.local_address', 'self')
-
-send(f"announce route 198.51.100.0/24 next-hop {local_address}")  # send() as defined above
+send(f"announce route 198.51.100.0/24 next-hop {next_hop}")  # send() as defined above
 
 while True:
-    import time
     time.sleep(60)
 ```
 
-### Using Environment Variables in Bash
+### Using Arguments in Bash
 
 ```bash
 #!/bin/bash
-# /etc/exabgp/announce-with-env.sh
+# /etc/exabgp/announce-with-args.sh
 
-# Read ExaBGP environment variables
-NEIGHBOR="${exabgp.neighbor.address}"
-LOCAL_AS="${exabgp.neighbor.local_as}"
-PEER_AS="${exabgp.neighbor.peer_as}"
+# The next hop is the first argument on the run line
+NEXT_HOP="${1:-self}"
 
-echo "Connected to neighbor: $NEIGHBOR (AS $PEER_AS)" >&2
-echo "Our AS: $LOCAL_AS" >&2
+echo "Announcing with next hop $NEXT_HOP" >&2
 
 send() {
     echo "$1"
@@ -291,7 +270,7 @@ send() {
 }
 
 # Announce route
-send "announce route 198.51.100.0/24 next-hop self"
+send "announce route 198.51.100.0/24 next-hop $NEXT_HOP"
 
 # Keep running
 while true; do
@@ -332,42 +311,16 @@ while True:
 
 ### JSON API Format
 
-JSON API uses structured JSON messages:
+The encoder only sets the format of the messages ExaBGP writes to the process. The commands a
+process writes are text in both cases, and with `encoder json` ExaBGP writes the messages it
+sends the process as one JSON object per line. A route received from a neighbor looks like
+this (one line, shortened):
 
-```python
-#!/usr/bin/env python3
-# /etc/exabgp/json-api.py
-
-import sys
-import json
-
-# Announce route (JSON format)
-route = {
-    "exabgp": "5.0.0",
-    "type": "update",
-    "neighbor": {
-        "address": {"local": "192.0.2.10", "peer": "192.0.2.1"},
-        "asn": {"local": 65001, "peer": 65001}
-    },
-    "announce": {
-        "ipv4 unicast": {
-            "192.0.2.10": {
-                "198.51.100.0/24": {
-                    "next-hop": "192.0.2.10",
-                    "as-path": [65001],
-                    "community": [[65001, 100]]
-                }
-            }
-        }
-    }
-}
-
-print(json.dumps(route), flush=True)
-
-while True:
-    import time
-    time.sleep(60)
+```json
+{ "exabgp": "6.0.0", "time": 1790845866.49, "host": "server", "pid": 3065105, "ppid": 3065102, "counter": 1, "type": "update", "neighbor": { "address": { "local": "192.0.2.10", "peer": "192.0.2.1" }, "asn": { "local": 65001, "peer": 65001 }, "router-id": "192.0.2.10", "direction": "in", "message": { "update": { "attribute": { "origin": "igp", "local-preference": 100, "community": [ [ 65001, 100 ] ] }, "announce": { "ipv4 unicast": { "192.0.2.10": [ { "nlri": "198.51.100.0/24" } ] } } } } } }
 ```
+
+A program which reads these messages is shown in [Monitoring Process](#monitoring-process).
 
 ### Configuration for JSON Encoder
 
@@ -399,12 +352,6 @@ process monitor {
     encoder json;
 }
 
-# Metrics exporter
-process metrics {
-    run /usr/bin/python3 -m exabgp.application.metrics;
-    encoder json;
-}
-
 neighbor 192.0.2.1 {
     router-id 192.0.2.10;
     local-address 192.0.2.10;
@@ -418,7 +365,7 @@ neighbor 192.0.2.1 {
 
     api {
         # All processes can send commands
-        processes [ healthcheck, monitor, metrics ];
+        processes [ healthcheck, monitor ];
     }
 }
 ```
@@ -606,8 +553,8 @@ print("announce route 198.51.100.0/24 next-hop self", flush=True)
 Or set unbuffered output:
 
 ```python
-#!/usr/bin/env python3 -u
-# -u flag makes Python unbuffered
+#!/usr/bin/env -S python3 -u
+# -u flag makes Python unbuffered (env needs -S to pass python3 an option)
 ```
 
 ### 2. Handle Signals Gracefully
@@ -678,12 +625,13 @@ Test your script before using it with ExaBGP:
 /etc/exabgp/announce.py
 
 # Should output:
-# announce route 198.51.100.0/24 next-hop self
+# announce route 198.51.100.0/24 next-hop 192.0.2.10
+# then wait for the answer: type done
 ```
 
 ### 8. Monitor Process Health
 
-Use systemd or supervisor to restart failed processes:
+ExaBGP restarts a process which exits (see `respawn`). Use systemd or supervisor to restart ExaBGP itself if it stops:
 
 ```ini
 # /etc/systemd/system/exabgp.service
@@ -776,8 +724,9 @@ python3 -m py_compile /etc/exabgp/announce.py
 
 3. Review stderr output:
 ```bash
-# ExaBGP logs process stderr
-tail -f /var/log/exabgp/exabgp.log | grep -i error
+# A process inherits ExaBGP's stderr: what it writes there appears wherever
+# ExaBGP's own stderr goes (the terminal, or the journal under systemd)
+journalctl -u exabgp | grep -i error
 ```
 
 ### Problem: Process Receives No Updates
@@ -838,12 +787,12 @@ while True:
 
 ## See Also
 
-- [API Overview](../API/API-Overview) - ExaBGP API architecture
-- [Text API Reference](../API/Text-API-Reference) - Text API command syntax
-- [JSON API Reference](../API/JSON-API-Reference) - JSON API format
+- [API Overview](API-Overview) - ExaBGP API architecture
+- [Text API Reference](Text-API-Reference) - Text API command syntax
+- [JSON API Reference](JSON-API-Reference) - JSON API format
 - [Configuration Syntax](Configuration-Syntax) - Overall configuration reference
-- [Health Checks](../Operations/Health-Checks) - Health checking patterns
-- [Writing API Programs](../API/Writing-API-Programs) - API program development guide
+- [Health Checks](Health-Checks) - Health checking patterns
+- [Writing API Programs](Writing-API-Programs) - API program development guide
 
 ---
 

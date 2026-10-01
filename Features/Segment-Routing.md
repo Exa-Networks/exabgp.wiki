@@ -137,22 +137,22 @@ ExaBGP provides **BGP-LS extensions for Segment Routing**:
 ✅ **SR-MPLS Support** (via BGP-LS):
 - SR Capabilities
 - SR Algorithm
-- SR Local Block
 - Adjacency Segment Identifier (Adj-SID)
 - LAN Adjacency Segment Identifier
 - Prefix Segment Identifier (Prefix-SID)
 
 ✅ **BGP-LS Integration**:
 - Receive SR topology via BGP-LS
-- Distribute SR information to SDN controllers
+- Hand SR information to programs as JSON, to pass on to SDN controllers
 - Parse and decode SR TLVs
 
 ❌ **Not Supported**:
-- ❌ SRv6 policy origination (ExaBGP receives SR info but doesn't originate SRv6 policies)
+- ❌ SR Local Block (TLV 1036): passed to programs undecoded, as `generic-lsid-1036`
+- ❌ SR policy origination in 5.x. ExaBGP 6.0 can announce SR Policy routes (RFC 9830, `sr-policy` family); BGP-LS remains receive only
 - ❌ SR-MPLS label programming (ExaBGP does NOT manipulate MPLS FIB)
 - ❌ SRv6 header insertion (ExaBGP is control plane only)
 
-**Key Point**: ExaBGP's role in Segment Routing is **topology collection and distribution** via BGP-LS. It does NOT perform SR forwarding or label/SID programming.
+**Key Point**: ExaBGP's role in Segment Routing via BGP-LS is **topology collection**: it decodes what it receives and hands it to programs. It does NOT perform SR forwarding or label/SID programming.
 
 **Implementation**:
 - `src/exabgp/bgp/message/update/attribute/bgpls/link/srv6*.py` (SRv6)
@@ -198,7 +198,7 @@ IGP Speaker (IS-IS/OSPF)      ExaBGP (BGP-LS)           SDN Controller
        └─────BGP-LS UPDATE──────────▶│                         │
                (SR TLVs)             │                         │
                                      │                         │
-                                     └────BGP-LS UPDATE───────▶│
+                                     └────JSON to a program───▶│
                                             (SR topology)       │
                                                                 │
                                                           Build TE paths
@@ -208,7 +208,7 @@ IGP Speaker (IS-IS/OSPF)      ExaBGP (BGP-LS)           SDN Controller
 **ExaBGP's Role**:
 1. Receive BGP-LS updates with SR-MPLS TLVs from IGP speaker
 2. Parse SR Prefix-SID, Adj-SID, SR Capabilities
-3. Forward BGP-LS information to SDN controller
+3. Hand them as JSON to a program, which passes them on to the SDN controller (ExaBGP does not send the routes it receives to other neighbours)
 4. SDN controller computes SR-MPLS paths
 
 **ExaBGP does NOT**:
@@ -247,7 +247,7 @@ Example SRv6 SID: fc00:0:1::1
 
 ### SRv6 Endpoint Behaviors
 
-ExaBGP supports these SRv6 behaviors via BGP-LS:
+Common SRv6 behaviors (ExaBGP reports the behavior as its number, `"behavior": 57`, and does not name it):
 
 **End (0x01)**: Endpoint function
 - Regular SRv6 endpoint
@@ -284,7 +284,7 @@ IGP Speaker (IS-IS/OSPF)      ExaBGP (BGP-LS)           SDN Controller
        └─────BGP-LS UPDATE──────────▶│                         │
                (SRv6 TLVs)           │                         │
                                      │                         │
-                                     └────BGP-LS UPDATE───────▶│
+                                     └────JSON to a program───▶│
                                             (SRv6 topology)     │
                                                                 │
                                                           Compute SRv6
@@ -294,7 +294,7 @@ IGP Speaker (IS-IS/OSPF)      ExaBGP (BGP-LS)           SDN Controller
 **ExaBGP's Role**:
 1. Receive BGP-LS updates with SRv6 TLVs from IGP speaker
 2. Parse SRv6 SID, Locator, Endpoint Behaviors
-3. Forward BGP-LS information to SDN controller
+3. Hand them as JSON to a program, which passes them on to the SDN controller
 4. SDN controller programs SRv6 policies
 
 **ExaBGP does NOT**:
@@ -312,42 +312,46 @@ IGP Speaker (IS-IS/OSPF)      ExaBGP (BGP-LS)           SDN Controller
 
 #### Link Attribute TLVs
 
-| TLV | Name | Purpose |
-|-----|------|---------|
-| 1106 | SRv6 End.X SID | Layer 3 adjacency SID |
-| 1107 | SRv6 LAN End.X SID | LAN adjacency SID |
+| TLV | Name | Purpose | JSON key |
+|-----|------|---------|----------|
+| 1106 | SRv6 End.X SID | Layer 3 adjacency SID | `srv6-endx` |
+| 1107 | SRv6 LAN End.X SID (IS-IS) | LAN adjacency SID | `srv6-lan-endx-isis` |
+| 1108 | SRv6 LAN End.X SID (OSPFv3) | LAN adjacency SID | `srv6-lan-endx-ospf` |
 
 #### Prefix Attribute TLVs
 
-| TLV | Name | Purpose |
-|-----|------|---------|
-| 1158 | SRv6 Locator | SRv6 locator advertisement |
+| TLV | Name | Purpose | JSON key |
+|-----|------|---------|----------|
+| 1162 | SRv6 Locator | SRv6 locator advertisement | `srv6-locators` |
 
 #### Node Attribute TLVs
 
-| TLV | Name | Purpose |
-|-----|------|---------|
-| 1038 | SRv6 Capabilities | Node SRv6 capabilities |
+| TLV | Name | Purpose | JSON key |
+|-----|------|---------|----------|
+| 1038 | SRv6 Capabilities | Node SRv6 capabilities | `srv6-capabilities` |
 
 #### Sub-TLVs
 
-| Sub-TLV | Name | Purpose |
-|---------|------|---------|
-| 1 | SRv6 Endpoint Behavior | Behavior code and flags |
-| 2 | SRv6 SID Structure | Locator/Function/Arg lengths |
+| Sub-TLV | Name | Purpose | JSON key |
+|---------|------|---------|----------|
+| 1250 | SRv6 Endpoint Behavior | Behavior code and flags | `srv6-endpoint-behavior` |
+| 1252 | SRv6 SID Structure | Locator/Function/Arg lengths | `srv6-sid-structure` |
+
+The SRv6 SID NLRI (`"ls-nlri-type": "bgpls-srv6sid"`) is decoded too.
 
 **Implementation**: `src/exabgp/bgp/message/update/attribute/bgpls/link/srv6*.py`
 
 ### SR-MPLS TLVs
 
-| TLV | Name | Purpose |
-|-----|------|---------|
-| 1034 | SR Capabilities | SR-MPLS capabilities |
-| 1035 | SR Algorithm | Supported SR algorithms |
-| 1036 | SR Local Block | SRLB range |
-| 1099 | Adj-SID | Adjacency segment ID |
-| 1100 | LAN Adj-SID | LAN adjacency segment ID |
-| 1158 | Prefix-SID | Prefix segment ID |
+| TLV | Name | Purpose | JSON key |
+|-----|------|---------|----------|
+| 1034 | SR Capabilities | SR-MPLS capabilities | `sr-capability-flags`, `sids` |
+| 1035 | SR Algorithm | Supported SR algorithms | `sr-algorithms` |
+| 1099 | Adj-SID | Adjacency segment ID | `sr-adjs` |
+| 1100 | LAN Adj-SID | LAN adjacency segment ID | `sr-adj-lan` |
+| 1158 | Prefix-SID | Prefix segment ID | `sr-prefix-sids` |
+
+These are attributes: in the JSON a program receives, they are under `neighbor.message.update.attribute["bgp-ls"]`, shared by every NLRI of the UPDATE, and the NLRI (node, link or prefix) are under `announce["bgp-ls bgp-ls"][<next-hop>]`.
 
 ---
 
@@ -386,52 +390,39 @@ process sr-topology-collector {
 import sys
 import json
 
-def process_bgpls_sr():
-    """Process BGP-LS updates with SR extensions"""
-
-    srv6_sids = {}
-    sr_mpls_sids = {}
-
-    while True:
-        line = sys.stdin.readline().strip()
-        if not line:
-            break
-
+def updates():
+    """Yield the UPDATEs ExaBGP sends, skipping everything else"""
+    for line in sys.stdin:
+        line = line.strip()
+        if line in ('done', 'error') or line.startswith('error:'):
+            continue  # the answer to a command
         try:
             msg = json.loads(line)
+        except ValueError:
+            continue
+        if msg.get('type') == 'update':
+            yield msg['neighbor']['message']['update']
 
-            if msg.get('type') == 'update' and 'announce' in msg:
-                # Process BGP-LS announcements
-                bgpls = msg['announce'].get('bgpls bgpls', {})
+for update in updates():
+    # the BGP-LS attribute holds the SR information, for every NLRI of the UPDATE
+    ls = update.get('attribute', {}).get('bgp-ls', {})
+    for next_hop, nlris in update.get('announce', {}).get('bgp-ls bgp-ls', {}).items():
+        for nlri in nlris:
+            kind = nlri['ls-nlri-type']  # bgpls-node, bgpls-link, bgpls-prefix-v4, ...
 
-                for nexthop, nlri_list in bgpls.items():
-                    for nlri in nlri_list:
-                        # Extract SRv6 information
-                        if 'srv6-sid' in nlri:
-                            srv6_sid = nlri['srv6-sid']
-                            print(f"SRv6 SID: {srv6_sid}", file=sys.stderr)
-                            srv6_sids[srv6_sid] = nlri
+            # SRv6 End.X SIDs (link)
+            for endx in ls.get('srv6-endx', []):
+                print(f"{kind}: SRv6 End.X SID {endx['sid']} behavior {endx['behavior']}", file=sys.stderr)
 
-                        # Extract SR-MPLS information
-                        if 'prefix-sid' in nlri:
-                            prefix_sid = nlri['prefix-sid']
-                            print(f"SR-MPLS Prefix-SID: {prefix_sid}", file=sys.stderr)
-                            sr_mpls_sids[prefix_sid] = nlri
+            # SRv6 Locator (prefix: the locator is the prefix of the NLRI)
+            if 'srv6-locators' in ls:
+                print(f"{kind}: SRv6 Locator {nlri.get('ip-reach-prefix')}", file=sys.stderr)
 
-                        # Extract SRv6 Locator
-                        if 'srv6-locator' in nlri:
-                            locator = nlri['srv6-locator']
-                            print(f"SRv6 Locator: {locator}", file=sys.stderr)
-
-                        # Extract SRv6 Endpoint Behavior
-                        if 'srv6-endpoint-behavior' in nlri:
-                            behavior = nlri['srv6-endpoint-behavior']
-                            print(f"SRv6 Behavior: {behavior}", file=sys.stderr)
-
-        except json.JSONDecodeError:
-            pass
-
-process_bgpls_sr()
+            # SR-MPLS Adjacency SIDs (link) and Prefix-SIDs (prefix)
+            for adj in ls.get('sr-adjs', []):
+                print(f"{kind}: SR-MPLS Adj-SID {adj['sids']}", file=sys.stderr)
+            for prefix_sid in ls.get('sr-prefix-sids', []):
+                print(f"{kind}: SR-MPLS Prefix-SID {prefix_sid['sids']} for {nlri.get('ip-reach-prefix')}", file=sys.stderr)
 ```
 
 ---
@@ -450,7 +441,7 @@ process_bgpls_sr()
 │  - Computes SR-MPLS/SRv6 paths               │
 │  - Programs SR policies                       │
 └───────────────────┬──────────────────────────┘
-                    │ BGP-LS (SR topology)
+                    │ JSON, via a program (SR topology)
                     ▼
               ┌──────────┐
               │  ExaBGP  │
@@ -543,35 +534,35 @@ forward_to_controller()
 import sys
 import json
 
+def router_id(descriptors):
+    """The router-id among the node descriptors of a BGP-LS NLRI"""
+    for descriptor in descriptors:
+        if 'router-id' in descriptor:
+            return descriptor['router-id']
+    return 'unknown'
+
 class SRv6Monitor:
     def __init__(self):
         self.locators = {}
         self.sids = {}
-        self.behaviors = {}
 
-    def process_update(self, msg):
+    def process_update(self, update):
         """Process BGP-LS update with SRv6 information"""
+        ls = update.get('attribute', {}).get('bgp-ls', {})
 
-        if msg.get('type') != 'update' or 'announce' not in msg:
-            return
-
-        bgpls = msg['announce'].get('bgpls bgpls', {})
-
-        for nexthop, nlri_list in bgpls.items():
-            for nlri in nlri_list:
-                # Track locators
-                if 'srv6-locator' in nlri:
-                    locator = nlri['srv6-locator']['prefix']
-                    node = nlri.get('node-id', 'unknown')
+        for next_hop, nlris in update.get('announce', {}).get('bgp-ls bgp-ls', {}).items():
+            for nlri in nlris:
+                # Track locators: a prefix NLRI carrying the SRv6 Locator TLV
+                if 'srv6-locators' in ls:
+                    locator = nlri.get('ip-reach-prefix')
+                    node = router_id(nlri.get('node-descriptors', []))
                     self.locators[locator] = node
                     print(f"Locator: {locator} on {node}", file=sys.stderr)
 
-                # Track SIDs
-                if 'srv6-sid' in nlri:
-                    sid = nlri['srv6-sid']['address']
-                    behavior = nlri.get('srv6-endpoint-behavior', {}).get('behavior', 'unknown')
-                    self.sids[sid] = behavior
-                    print(f"SID: {sid} Behavior: {behavior}", file=sys.stderr)
+                # Track SIDs: the End.X SIDs of a link
+                for endx in ls.get('srv6-endx', []):
+                    self.sids[endx['sid']] = endx['behavior']
+                    print(f"SID: {endx['sid']} Behavior: {endx['behavior']}", file=sys.stderr)
 
     def report(self):
         """Generate monitoring report"""
@@ -591,16 +582,16 @@ class SRv6Monitor:
 # Run monitor
 monitor = SRv6Monitor()
 
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command
     try:
         msg = json.loads(line)
-        monitor.process_update(msg)
-    except json.JSONDecodeError:
-        pass
+    except ValueError:
+        continue
+    if msg.get('type') == 'update':
+        monitor.process_update(msg['neighbor']['message']['update'])
 ```
 
 ---
@@ -624,42 +615,48 @@ class SRPathComputer:
         self.prefix_sids = {}
         self.adj_sids = {}
 
-    def process_bgpls(self, msg):
-        """Build topology from BGP-LS updates"""
+    @staticmethod
+    def router_id(descriptors):
+        """The router-id among the node descriptors of a BGP-LS NLRI"""
+        for descriptor in descriptors:
+            if 'router-id' in descriptor:
+                return descriptor['router-id']
+        return None
 
-        if msg.get('type') != 'update' or 'announce' not in msg:
-            return
+    def process_bgpls(self, update):
+        """Build topology from a BGP-LS UPDATE (neighbor.message.update)"""
 
-        bgpls = msg['announce'].get('bgpls bgpls', {})
+        # the SR information is in the BGP-LS attribute, shared by every NLRI of the UPDATE
+        ls = update.get('attribute', {}).get('bgp-ls', {})
 
-        for nexthop, nlri_list in bgpls.items():
+        for nexthop, nlri_list in update.get('announce', {}).get('bgp-ls bgp-ls', {}).items():
             for nlri in nlri_list:
-                nlri_type = nlri.get('nlri-type')
+                nlri_type = nlri.get('ls-nlri-type')
 
                 # Node NLRI
-                if nlri_type == 'node':
-                    node_id = nlri['node-id']
+                if nlri_type == 'bgpls-node':
+                    node_id = self.router_id(nlri['node-descriptors'])
                     self.topology.add_node(node_id)
 
-                    # Extract Prefix-SID
-                    if 'prefix-sid' in nlri:
-                        prefix_sid = nlri['prefix-sid']
-                        self.prefix_sids[node_id] = prefix_sid
-                        print(f"Node {node_id} Prefix-SID: {prefix_sid}", file=sys.stderr)
+                # Prefix NLRI: the Prefix-SID of the node advertising the prefix
+                elif nlri_type in ('bgpls-prefix-v4', 'bgpls-prefix-v6'):
+                    node_id = self.router_id(nlri['node-descriptors'])
+                    for prefix_sid in ls.get('sr-prefix-sids', []):
+                        self.prefix_sids[node_id] = prefix_sid['sids'][0]
+                        print(f"Node {node_id} Prefix-SID: {prefix_sid['sids'][0]}", file=sys.stderr)
 
                 # Link NLRI
-                elif nlri_type == 'link':
-                    local_node = nlri['local-node-id']
-                    remote_node = nlri['remote-node-id']
-                    metric = nlri.get('metric', 1)
+                elif nlri_type == 'bgpls-link':
+                    local_node = self.router_id(nlri['local-node-descriptors'])
+                    remote_node = self.router_id(nlri['remote-node-descriptors'])
+                    metric = ls.get('igp-metric', 1)
 
                     self.topology.add_edge(local_node, remote_node, weight=metric)
 
                     # Extract Adj-SID
-                    if 'adj-sid' in nlri:
-                        adj_sid = nlri['adj-sid']
-                        self.adj_sids[(local_node, remote_node)] = adj_sid
-                        print(f"Link {local_node}->{remote_node} Adj-SID: {adj_sid}", file=sys.stderr)
+                    for adj in ls.get('sr-adjs', []):
+                        self.adj_sids[(local_node, remote_node)] = adj['sids'][0]
+                        print(f"Link {local_node}->{remote_node} Adj-SID: {adj['sids'][0]}", file=sys.stderr)
 
     def compute_sr_path(self, source, destination):
         """Compute SR-MPLS path from source to destination"""
@@ -695,16 +692,16 @@ class SRPathComputer:
 # Run path computer
 computer = SRPathComputer()
 
-while True:
-    line = sys.stdin.readline().strip()
-    if not line:
-        break
-
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command
     try:
         msg = json.loads(line)
-        computer.process_bgpls(msg)
-    except json.JSONDecodeError:
-        pass
+    except ValueError:
+        continue
+    if msg.get('type') == 'update':
+        computer.process_bgpls(msg['neighbor']['message']['update'])
 
 # Example: Compute path
 # computer.compute_sr_path("192.0.2.1", "192.0.2.10")
@@ -714,7 +711,7 @@ while True:
 
 ## SRv6 Endpoint Behaviors
 
-**RFC 8986 defines SRv6 endpoint behaviors**. ExaBGP supports these via BGP-LS:
+**RFC 8986 defines SRv6 endpoint behaviors**. ExaBGP passes the code to programs as a number, in the `behavior` field:
 
 ### Endpoint Behaviors
 
@@ -762,59 +759,40 @@ while True:
 import sys
 import json
 
-def monitor_sr_updates():
-    """Monitor and log SR topology changes"""
+for line in sys.stdin:
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command
+    try:
+        msg = json.loads(line)
+    except ValueError:
+        continue
+    if msg.get('type') != 'update':
+        continue
 
-    while True:
-        line = sys.stdin.readline().strip()
-        if not line:
-            break
+    update = msg['neighbor']['message']['update']
+    ls = update.get('attribute', {}).get('bgp-ls', {})
 
-        try:
-            msg = json.loads(line)
+    # Check for SR information
+    for next_hop, nlris in update.get('announce', {}).get('bgp-ls bgp-ls', {}).items():
+        for nlri in nlris:
+            # Log SRv6 updates
+            if 'srv6-endx' in ls or 'srv6-locators' in ls:
+                print(f"SRv6 Update: {json.dumps(nlri, indent=2)}", file=sys.stderr)
 
-            if msg.get('type') == 'update':
-                # Check for SR information
-                if 'announce' in msg:
-                    bgpls = msg['announce'].get('bgpls bgpls', {})
+            # Log SR-MPLS updates
+            if 'sr-prefix-sids' in ls or 'sr-adjs' in ls:
+                print(f"SR-MPLS Update: {json.dumps(nlri, indent=2)}", file=sys.stderr)
 
-                    for nexthop, nlri_list in bgpls.items():
-                        for nlri in nlri_list:
-                            # Log SRv6 updates
-                            if 'srv6-sid' in nlri:
-                                print(f"SRv6 SID Update: {json.dumps(nlri, indent=2)}", file=sys.stderr)
-
-                            # Log SR-MPLS updates
-                            if 'prefix-sid' in nlri:
-                                print(f"SR-MPLS Prefix-SID Update: {json.dumps(nlri, indent=2)}", file=sys.stderr)
-
-                # Check for withdrawals
-                if 'withdraw' in msg:
-                    bgpls = msg['withdraw'].get('bgpls bgpls', {})
-                    print(f"SR Topology Withdrawal: {json.dumps(bgpls, indent=2)}", file=sys.stderr)
-
-        except json.JSONDecodeError:
-            pass
-
-monitor_sr_updates()
+    # Check for withdrawals: family -> list of NLRI
+    withdrawn = update.get('withdraw', {}).get('bgp-ls bgp-ls', [])
+    if withdrawn:
+        print(f"SR Topology Withdrawal: {json.dumps(withdrawn, indent=2)}", file=sys.stderr)
 ```
 
 ### Via Logging
 
-```ini
-[exabgp.log]
-level = INFO
-packets = true
-message = true
-```
-
-**Log output:**
-```
-INFO     Peer 192.168.1.1: Received BGP-LS UPDATE with SRv6 TLVs
-INFO     SRv6 Locator: fc00:0:1::/48
-INFO     SRv6 End.X SID: fc00:0:1::100
-INFO     SRv6 Endpoint Behavior: End.X (0x05)
-```
+ExaBGP does not log the content of the BGP-LS attribute: the SR information reaches programs as JSON, as above. With `exabgp_log_level=DEBUG` and `exabgp_log_packets=true`, the messages received are logged in hexadecimal, and `exabgp decode -f "bgp-ls bgp-ls" <hex>` prints the JSON of one of them.
 
 ---
 
@@ -824,7 +802,7 @@ INFO     SRv6 Endpoint Behavior: End.X (0x05)
 
 1. **Receive-Only SR Topology**
    - ExaBGP receives SR information via BGP-LS
-   - ExaBGP does NOT originate SRv6 policies
+   - ExaBGP does NOT originate BGP-LS routes (6.0 can announce SR Policy routes, 5.x cannot)
    - ExaBGP does NOT program SR-MPLS labels
 
 2. **No Forwarding Plane Integration**
@@ -857,13 +835,12 @@ INFO     SRv6 Endpoint Behavior: End.X (0x05)
 
 ✅ **Do:**
 - Use ExaBGP for SR topology collection
-- Forward BGP-LS to SDN controller for path computation
+- Pass the BGP-LS information from a program to the SDN controller for path computation
 - Monitor SR SID allocations
 - Document SID allocation scheme
 
 ❌ **Don't:**
 - Expect ExaBGP to program SR forwarding
-- Use ExaBGP as SR policy originator
 - Mix SR-MPLS and SRv6 without careful planning
 
 ---

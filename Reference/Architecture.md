@@ -33,7 +33,7 @@ ExaBGP is a **pure BGP protocol implementation** designed for programmable netwo
 - ✅ Language-agnostic external process integration
 
 ### What ExaBGP is NOT
-- ❌ Does NOT maintain RIB (Routing Information Base)
+- ❌ Does NOT select best paths (it keeps the routes it sends and receives, its Adj-RIBs, but has no Loc-RIB)
 - ❌ Does NOT manipulate FIB (Forwarding Information Base)
 - ❌ Does NOT forward packets
 - ❌ Does NOT run IGP protocols (OSPF, IS-IS)
@@ -227,11 +227,9 @@ Continue
 **Input:** STDOUT from external processes
 **Output:** Internal command queue
 
-**Supported Formats:**
-- **Text API** - Human-readable text commands
-- **JSON API** - Structured JSON commands
+**Format:** text commands, one per line, whatever the encoder of the process
 
-**Text Command Example:**
+**Command Example:**
 ```python
 announce route 10.0.0.0/24 next-hop 192.0.2.1 community [65001:100]
 withdraw route 10.0.0.0/24
@@ -239,18 +237,7 @@ announce flow route { match { source 10.0.0.0/8; } then { discard; } }
 shutdown
 ```
 
-**JSON Command Example:**
-```json
-{
-  "exabgp": "4.0",
-  "type": "announce",
-  "route": {
-    "nlri": "10.0.0.0/24",
-    "next-hop": "192.0.2.1",
-    "community": [[65001, 100]]
-  }
-}
-```
+ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 **Parsing Flow:**
 
@@ -258,8 +245,6 @@ shutdown
 External Process STDOUT
     ↓
 Read Line
-    ↓
-Detect Format (text vs json)
     ↓
 Parse Command
     ↓
@@ -285,47 +270,60 @@ Send answer (done or error)
 
 **Text Format:**
 ```
-neighbor 192.0.2.1 192.0.2.2 received update route 10.0.0.0/24 \
-  next-hop 192.0.2.1 origin igp as-path [65001 65002]
+neighbor 192.0.2.1 receive update start
+neighbor 192.0.2.1 receive update announced 10.0.0.0/24 next-hop 192.0.2.1 origin igp as-path [ 65001 65002 ] community 65001:100
+neighbor 192.0.2.1 receive update end
 ```
 
-**JSON Format:**
+**JSON Format** (ExaBGP 6.0, one line, shown indented):
 ```json
 {
-  "exabgp": "4.0.0",
-  "time": 1699999999.0,
+  "exabgp": "6.0.0",
+  "time": 1790846926.31,
+  "host": "server",
+  "pid": 3233650,
+  "ppid": 3233648,
+  "counter": 3,
   "type": "update",
   "neighbor": {
     "address": {"local": "192.0.2.2", "peer": "192.0.2.1"},
-    "asn": {"local": 65000, "peer": 65001}
-  },
-  "message": {
-    "update": {
-      "announce": {
-        "ipv4 unicast": {
-          "192.0.2.1": [{
-            "nlri": "10.0.0.0/24",
-            "attribute": {
-              "origin": "igp",
-              "as-path": [65001, 65002],
-              "next-hop": "192.0.2.1"
-            }
-          }]
+    "asn": {"local": 65000, "peer": 65001},
+    "router-id": "192.0.2.2",
+    "direction": "receive",
+    "message": {
+      "update": {
+        "attribute": {
+          "origin": "igp",
+          "as-path": {"0": {"element": "as-sequence", "value": [65001, 65002]}},
+          "community": [[65001, 100]]
+        },
+        "announce": {
+          "ipv4 unicast": {
+            "192.0.2.1": [{"nlri": "10.0.0.0/24"}]
+          }
         }
       }
+    },
+    "negotiated": {
+      "message_size": 65535, "hold_time": 180, "asn4": true, "multisession": false,
+      "operational": false, "refresh": "absent", "families": ["ipv4 unicast"],
+      "nexthop": [], "add_path": {"send": [], "receive": []}
     }
   }
 }
 ```
 
-**Message Types Encoded:**
+**Message Types Encoded** (the JSON `type`):
 - `update` - Route announcements/withdrawals
-- `open` - BGP OPEN message received
+- `open` - BGP OPEN message
 - `notification` - BGP NOTIFICATION (errors)
 - `keepalive` - BGP KEEPALIVE
 - `refresh` - Route refresh request
-- `state` - BGP session state changes
-- `connected` / `down` - Session events
+- `operational` - Operational messages
+- `state` - Session state changes (`connected`, `up`, `down`)
+- `negotiated` - What the OPEN messages negotiated
+- `fsm` - Changes of the state machine
+- `signal` - Signals ExaBGP received
 
 **See also:** [API Overview](API-Overview)
 
@@ -367,8 +365,6 @@ process healthcheck {
 
 **Parsing Features:**
 - Template inheritance
-- Include files
-- Environment variable expansion
 - Syntax validation
 
 **See also:** [Configuration Syntax](Configuration-Syntax)
@@ -443,7 +439,7 @@ ExaBGP implements all BGP-4 message types:
 - Route Refresh
 - Extended Message Support
 
-**See also:** [Capabilities]()
+**See also:** [Capabilities](Capabilities)
 
 ---
 
@@ -544,7 +540,7 @@ Send to Neighbor
 - IPv4 Unicast (traditional NLRI)
 - IPv6, VPN, FlowSpec, EVPN, BGP-LS (MP_REACH_NLRI)
 
-**See also:** [Address Families]()
+**See also:** [Address Families](Address-Families-Overview)
 
 ---
 
@@ -588,7 +584,7 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 3. Intersection of capabilities is used
 4. Unsupported capabilities are ignored
 
-**See also:** [Capabilities](), [RFC Compliance](RFC-Information)
+**See also:** [Capabilities](Capabilities), [RFC Compliance](RFC-Information)
 
 ---
 
@@ -661,7 +657,10 @@ ExaBGP 6.0 writes this command with a `peer *` selector, see [How a program talk
 
 ### Event Loop Architecture
 
-**ExaBGP uses a polling-based event loop (reactor pattern):**
+**ExaBGP uses a polling-based event loop (reactor pattern).** The diagram and details below
+describe 5.x. In 6.0 the loop runs on Python's asyncio: each peer is an asyncio task, the
+process pipes are watched by the asyncio event loop, and the main loop still checks its timers
+on each iteration.
 
 ```
 ┌────────────────────────────────┐
@@ -688,7 +687,7 @@ ExaBGP 6.0 writes this command with a `peer *` selector, see [How a program talk
 ```
 
 **Implementation Details:**
-- **I/O:** Uses `select()` for non-blocking socket/pipe I/O
+- **I/O:** Uses `select()` for non-blocking socket/pipe I/O (5.x)
 - **Timers:** Implemented as **loop-based polling** - not event-driven
   - Each iteration checks if timers have expired
   - Small sleep between iterations (reduces CPU usage)
@@ -716,20 +715,20 @@ src/exabgp/
 │   ├── message/          # BGP message types (OPEN, UPDATE, etc.)
 │   │   ├── open/         # OPEN message and capabilities
 │   │   ├── update/       # UPDATE message and attributes
-│   │   ├── notification/ # NOTIFICATION messages
+│   │   ├── notification.py # NOTIFICATION messages
 │   │   └── refresh.py    # ROUTE-REFRESH
-│   ├── neighbor.py       # Neighbor management
+│   ├── neighbor/         # Neighbor settings
 │   └── fsm.py            # Finite State Machine
 ├── configuration/         # Configuration parsing
+│   ├── grammar/          # The configuration grammar (6.0)
 │   ├── neighbor/         # Neighbor configuration
-│   ├── family/           # Address family configuration
 │   └── process/          # Process configuration
 ├── protocol/              # Protocol utilities
 │   ├── ip/               # IP address handling
-│   ├── family.py         # AFI/SAFI definitions
-│   └── attributes.py     # BGP attribute handling
+│   └── family.py         # AFI/SAFI definitions
 ├── reactor/               # Event loop (reactor pattern)
 │   ├── loop.py           # Main event loop
+│   ├── peer/             # BGP session with one peer
 │   ├── api/              # API (process communication)
 │   └── network/          # Network I/O
 ├── rib/                   # Adj-RIB-In/Out (limited use)
@@ -742,7 +741,8 @@ src/exabgp/
 |--------|---------|
 | `application/` | Main entry point, CLI |
 | `bgp/message/` | BGP message encoding/decoding |
-| `bgp/neighbor.py` | Neighbor state management |
+| `bgp/neighbor/` | Neighbor settings |
+| `reactor/peer/` | BGP session with one peer |
 | `configuration/` | Config file parsing |
 | `reactor/` | Event loop and I/O |
 | `protocol/` | Protocol utilities |
@@ -751,20 +751,13 @@ src/exabgp/
 
 ### Key Classes
 
-#### Neighbor
-**File:** `src/exabgp/bgp/neighbor.py`
+#### Neighbor and Peer
+**Files:** `src/exabgp/bgp/neighbor/neighbor.py`, `src/exabgp/reactor/peer/peer.py`
 
 **Responsibilities:**
-- Manage BGP session with one peer
-- Track FSM state
-- Store negotiated capabilities
-- Maintain timers
-
-**Key Methods:**
-- `connect()` - Initiate TCP connection
-- `open()` - Send OPEN message
-- `update()` - Send UPDATE message
-- `keepalive()` - Send KEEPALIVE
+- `Neighbor` holds what the configuration says about one peer
+- `Peer` manages the BGP session with that peer: the TCP connection, the FSM state, the
+  negotiated capabilities and the timers
 
 ---
 
@@ -776,11 +769,10 @@ src/exabgp/
 Message (abstract)
 ├── Open
 ├── Update
-│   ├── Announce
-│   └── Withdraw
 ├── Notification
 ├── KeepAlive
-└── RouteRefresh
+├── RouteRefresh
+└── Operational
 ```
 
 **Responsibilities:**
@@ -851,20 +843,9 @@ ExaBGP is designed to be extended. Here are the main extension points:
 
 **Create new API formats beyond text/json:**
 
-1. Implement encoder in `src/exabgp/reactor/api/encoder/`
+1. Implement encoder in `src/exabgp/reactor/api/response/`
 2. Register encoder in configuration
 3. Handle message formatting
-
----
-
-### 4. Plugins
-
-ExaBGP supports plugins for extending functionality without modifying core code.
-
-**Plugin use cases:**
-- Custom health check logic
-- Specialized message processing
-- Integration with external systems
 
 ---
 
@@ -887,8 +868,9 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 ### Memory Efficiency
 
 **ExaBGP does NOT store full routing tables:**
-- No RIB/FIB → Very low memory footprint
-- Only tracks: configured static routes, active sessions
+- No Loc-RIB/FIB → Very low memory footprint
+- Tracks: the routes it sends (Adj-RIB-Out), the routes it receives (Adj-RIB-In, which
+  `adj-rib-in false` turns off), active sessions
 - Typical memory: < 100 MB
 
 **Contrast:** Traditional BGP implementations store millions of routes (GB of RAM).
@@ -945,7 +927,6 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 **New Features:**
 - **ACK control commands** - `enable-ack`, `disable-ack` and `silence-ack` turn the `done`/`error` answers on and off at runtime
-- **flush route** command - Withdraw all routes
 - Enhanced JSON API format
 - Improved error messages
 - SRv6, BGP-MUP support
@@ -997,7 +978,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 
 ### Development
 - [RFC Compliance](RFC-Information) - Implemented RFCs
-- [Examples Index](Examples-Index) - 86 configuration examples
+- [Examples Index](Examples-Index) - Configuration examples
 
 ---
 

@@ -92,13 +92,16 @@ Route reflectors add special BGP attributes to prevent loops:
 
 ## Route Reflector Configuration
 
-Configure ExaBGP as a route reflector.
+ExaBGP cannot be a route reflector (see [Overview](#overview)). The configuration below only
+sets up the IBGP sessions a route reflector has with its clients and non-clients. Passing
+routes from one peer to another is left to a program, which receives them through the API and
+announces them again with `originator-id` and `cluster-list`.
 
 ### Basic Route Reflector Configuration
 
 ```ini
 # /etc/exabgp/exabgp.conf
-# ExaBGP as Route Reflector
+# The IBGP sessions of a route reflector
 
 # Client 1
 neighbor 192.0.2.11 {
@@ -183,6 +186,12 @@ Configure ExaBGP as a route reflector client.
 # /etc/exabgp/exabgp.conf
 # ExaBGP as Route Reflector Client
 
+# API process to announce routes
+process announce {
+    run /etc/exabgp/announce.py;
+    encoder text;
+}
+
 # Peer with route reflector
 neighbor 192.0.2.1 {
     router-id 192.0.2.11;
@@ -197,15 +206,7 @@ neighbor 192.0.2.1 {
         ipv4 unicast;
         ipv6 unicast;
     }
-}
 
-# API process to announce routes
-process announce {
-    run /etc/exabgp/announce.py;
-    encoder text;
-}
-
-neighbor 192.0.2.1 {
     api {
         processes [ announce ];
     }
@@ -270,7 +271,7 @@ The neighbor blocks below only set up the sessions.
 
 ```ini
 # /etc/exabgp/exabgp.conf
-# Route Reflector with Cluster ID
+# The cluster ID is carried by the cluster-list of each route announced
 
 neighbor 192.0.2.11 {
     router-id 192.0.2.1;
@@ -404,10 +405,13 @@ The CLUSTER_LIST is a list of cluster IDs the route has traversed.
 
 ### Verifying Loop Prevention
 
-Check ExaBGP logs for rejected routes:
+ExaBGP does not apply these two rules: it has no cluster ID, and it re-advertises nothing, so
+a route cannot loop through it. A received route which carries ExaBGP's router ID as
+ORIGINATOR_ID, or any CLUSTER_LIST, is passed to the API as it arrived, and nothing is logged
+for it. A program which wants to check them finds both attributes in the JSON message:
 
-```bash
-tail -f /var/log/exabgp/exabgp.log | grep -i "cluster\|originator"
+```json
+"attribute": { "origin": "igp", "local-preference": 100, "originator-id": "192.0.2.11", "cluster-list": [ "192.0.2.254" ] }
 ```
 
 ## Best Practices
@@ -445,14 +449,16 @@ neighbor 192.0.2.2 {  # RR2
 
 All route reflectors in the same cluster MUST use the same cluster ID:
 
-```ini
+This is set on the route reflectors themselves (ExaBGP has no cluster ID setting):
+
+```text
 # GOOD: Same cluster ID
-# RR1: cluster-id 192.0.2.254
-# RR2: cluster-id 192.0.2.254
+# RR1: cluster ID 192.0.2.254
+# RR2: cluster ID 192.0.2.254
 
 # BAD: Different cluster IDs
-# RR1: cluster-id 192.0.2.1
-# RR2: cluster-id 192.0.2.2
+# RR1: cluster ID 192.0.2.1
+# RR2: cluster ID 192.0.2.2
 ```
 
 ### 3. Plan Your Cluster Hierarchy
@@ -581,11 +587,8 @@ neighbor 192.0.2.11 {
 
 **Debugging steps**:
 
-1. Verify route reflector client configuration:
-```ini
-neighbor 192.0.2.11 {
-}
-```
+1. Remember that ExaBGP does not reflect: a client only receives what your program announces
+   to it.
 
 2. Check BGP sessions are established:
 ```bash
@@ -600,10 +603,8 @@ family {
 }
 ```
 
-4. Check for loop prevention rejections:
-```bash
-tail -f /var/log/exabgp/exabgp.log | grep -i "loop\|cluster\|originator"
-```
+4. Check the `originator-id` and `cluster-list` of the routes received: ExaBGP passes them to
+   the API without rejecting any route, see [Verifying Loop Prevention](#verifying-loop-prevention).
 
 ### Problem: Routing Loops
 
@@ -611,22 +612,21 @@ tail -f /var/log/exabgp/exabgp.log | grep -i "loop\|cluster\|originator"
 
 **Solutions**:
 
-1. Verify cluster IDs are configured:
-```ini
-neighbor 192.0.2.11 {
-}
+1. Verify the routes your program announces carry the cluster ID:
+```text
+route 10.0.0.0/24 next-hop self cluster-list [ 192.0.2.254 ]
 ```
 
 2. Check cluster IDs are identical within a cluster:
 ```bash
-# All RRs in same cluster must have same cluster-id
+# All RRs in same cluster must have same cluster ID
 ```
 
 3. Review hierarchical design:
 ```
 # Different clusters must have different cluster IDs
-# Top-level: cluster-id 192.0.2.1
-# Regional:  cluster-id 192.0.2.10
+# Top-level: cluster ID 192.0.2.1
+# Regional:  cluster ID 192.0.2.10
 ```
 
 ### Problem: Inconsistent Routes
@@ -684,7 +684,7 @@ family {
 
 ## See Also
 
-- [Configuration Syntax](../Configuration/Configuration-Syntax) - ExaBGP configuration reference
+- [Configuration Syntax](Configuration-Syntax) - ExaBGP configuration reference
 - [BGP-LS Overview](BGP-LS-Overview) - BGP Link-State for topology collection
 - [IPv4 Unicast](IPv4-Unicast) - IPv4 unicast routing
 - [IPv6 Unicast](IPv6-Unicast) - IPv6 unicast routing

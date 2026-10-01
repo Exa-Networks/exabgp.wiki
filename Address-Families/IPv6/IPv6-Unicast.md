@@ -333,25 +333,26 @@ while True:
             continue
 
         update = msg.get('neighbor', {}).get('message', {}).get('update', {})
+        # The attributes apply to every route of the UPDATE
+        attributes = update.get('attribute', {})
 
-        # Process announced IPv6 routes
+        # Process announced IPv6 routes: family -> next-hop -> list of {"nlri": prefix}
         if 'announce' in update:
             if 'ipv6 unicast' in update['announce']:
                 routes = update['announce']['ipv6 unicast']
-                for next_hop, prefixes in routes.items():
-                    for prefix, attributes in prefixes.items():
+                for next_hop, nlris in routes.items():
+                    for nlri in nlris:
                         med = attributes.get('med', 'N/A')
                         local_pref = attributes.get('local-preference', 'N/A')
-                        print(f"[ANNOUNCE] {prefix} via {next_hop} "
+                        print(f"[ANNOUNCE] {nlri['nlri']} via {next_hop} "
                               f"(LP: {local_pref}, MED: {med})",
                               file=sys.stderr)
 
-        # Process withdrawn IPv6 routes
+        # Process withdrawn IPv6 routes: family -> list of {"nlri": prefix}
         if 'withdraw' in update:
             if 'ipv6 unicast' in update['withdraw']:
-                routes = update['withdraw']['ipv6 unicast']
-                for prefix in routes:
-                    print(f"[WITHDRAW] {prefix}", file=sys.stderr)
+                for nlri in update['withdraw']['ipv6 unicast']:
+                    print(f"[WITHDRAW] {nlri['nlri']}", file=sys.stderr)
 
     except json.JSONDecodeError as e:
         print(f"JSON parse error: {e}", file=sys.stderr)
@@ -418,7 +419,7 @@ The health checker announces both addresses while the check passes and withdraws
 
 ### 3. IPv6 Load Balancing with MED
 
-**Scenario**: Distribute traffic across multiple IPv6-enabled servers using MED.
+**Scenario**: Steer traffic to the least loaded IPv6-enabled server using MED. A router prefers the lowest MED and sends all the traffic for the prefix to that one server (unless it does ECMP between equal paths), so the traffic follows whichever server announces the lowest MED.
 
 ```python
 #!/usr/bin/env python3
@@ -468,7 +469,7 @@ while True:
 print("announce route 2001:db8::/32 "
       "next-hop self "
       "atomic-aggregate "
-      "aggregator 2001:db8::1:65001")
+      "aggregator ( 65001:192.0.2.2 )")
 sys.stdout.flush()
 
 # Suppress more-specific /48 prefixes with NO_ADVERTISE
@@ -494,7 +495,7 @@ sys.stdout.flush()
 print("announce route 2001:db8::/32 "
       "next-hop self "
       "as-path [ 65001 65001 65001 65001 ] "
-      "community [ 65001:backup ]")
+      "community [ 65001:200 ]")
 sys.stdout.flush()
 ```
 
@@ -526,7 +527,7 @@ print("announce route 2001:db8::/32 next-hop 2001:db8::1")
 sys.stdout.flush()
 ```
 
-### IPv4-Mapped IPv6 Next-Hop (RFC 5549)
+### IPv6 Next-Hop for IPv4 Routes (RFC 5549)
 
 Some implementations support advertising IPv4 prefixes with IPv6 next-hop. ExaBGP supports this via RFC 5549 (Extended Next-Hop capability).
 
@@ -538,14 +539,17 @@ Some implementations support advertising IPv4 prefixes with IPv6 next-hop. ExaBG
 
 **Cause**: Incorrect IPv6 address notation.
 
-**Solution**: Use proper IPv6 format with colons, zero compression allowed.
+**Solution**: Use proper IPv6 format with colons. ExaBGP accepts compressed, uncompressed and fully expanded notation; `::` may appear only once.
 
 ```python
-# Incorrect
-print("announce route 2001:db8:0:0:0:0:0:0/32 next-hop self")  # Not compressed
+# Incorrect (two "::")
+print("announce route 2001:db8::1::/64 next-hop self")
 
 # Correct (compressed)
 print("announce route 2001:db8::/32 next-hop self")
+
+# Also correct (uncompressed)
+print("announce route 2001:db8:0:0:0:0:0:0/32 next-hop self")
 
 # Also correct (fully expanded)
 print("announce route 2001:0db8:0000:0000:0000:0000:0000:0000/32 next-hop self")
