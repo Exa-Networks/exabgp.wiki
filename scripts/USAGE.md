@@ -21,14 +21,11 @@ This will show all broken links in your markdown files.
 
 ```markdown
 # ❌ Wrong (includes directory in link name)
-[Quick Start](Quick-Start)
-[API Overview](API-Overview)
-[FlowSpec](FlowSpec-Overview)
+[Some Page](Directory-Some-Page)
+[Some Page](Directory/Some-Page)
 
 # ✅ Correct (just the file name)
-[Quick Start](Quick-Start)
-[API Overview](API-Overview)
-[FlowSpec](FlowSpec-Overview)
+[Some Page](Some-Page)
 ```
 
 **Why?** GitHub wiki links use the **file name only**, not the directory path.
@@ -87,12 +84,13 @@ Link to these files like this:
 [DDoS Mitigation](DDoS-Mitigation)     # ✅ Just the filename
 ```
 
-NOT like this:
+NOT like this (`Some-Page` stands for a real page):
 ```markdown
-[API Commands](API-Commands)                    # ❌ No paths
-[Quick Start](Quick-Start)          # ❌ No directory prefix
-[DDoS Mitigation](DDoS-Mitigation)        # ❌ No paths
+[Some Page](Directory/Some-Page)       # ❌ No paths
+[Some Page](Directory-Some-Page)       # ❌ No directory prefix
 ```
+
+These examples use a made-up page name because `fix-wiki-links.py` also rewrites links inside code blocks, so a wrong link to a real page here would be "fixed" too.
 
 ### Rule 2: No .md extension
 
@@ -167,18 +165,16 @@ ls -la .git/hooks/pre-commit
 
 ```markdown
 _Sidebar.md:
-- [Quick Start](Quick-Start)     # ❌ Wrong
-- [API Overview](API-Overview)               # ❌ Wrong
-- [FlowSpec](FlowSpec-Overview)  # ❌ Wrong
+- [Some Page](Directory-Some-Page)               # ❌ Wrong
+- [Other Page](Directory/Sub-Directory/Other-Page) # ❌ Wrong
 ```
 
 ### After (fixed links)
 
 ```markdown
 _Sidebar.md:
-- [Quick Start](Quick-Start)                     # ✅ Correct
-- [API Overview](API-Overview)                   # ✅ Correct
-- [FlowSpec](FlowSpec-Overview)                  # ✅ Correct
+- [Some Page](Some-Page)                         # ✅ Correct
+- [Other Page](Other-Page)                       # ✅ Correct
 ```
 
 ## Need Help?

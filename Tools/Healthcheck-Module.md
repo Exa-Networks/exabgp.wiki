@@ -62,7 +62,7 @@ neighbor 198.51.100.1 {
 
 With this configuration, `192.0.2.10/32` is announced to `198.51.100.1`, with the local address of the session as next hop, once the health URL has answered three times in a row. It is withdrawn once the URL has failed three times in a row. Without `--withdraw-on-down` the address would stay announced while the service is down, with a worse MED, as [What is announced in each state](#what-is-announced-in-each-state) explains.
 
-ExaBGP looks for the program named on the `run` line when it loads its configuration, and refuses a configuration where it cannot find it. When `exabgp` is not on its `PATH`, `run /usr/bin/python3 -m exabgp healthcheck ...` starts the same checker through an explicit interpreter. Quoted arguments are kept together, and a double-quoted argument may contain single quotes, as in `--cmd "mysql -u check -e 'SELECT 1'"`. Double quotes inside single quotes are not understood; a command needing them belongs in a [configuration file](#configuration-file).
+ExaBGP looks for the program named on the `run` line when it loads its configuration, and refuses a configuration where it cannot find it. When `exabgp` is not on its `PATH`, `run /usr/bin/python3 -m exabgp healthcheck ...` starts the same checker through an explicit interpreter. Quoted arguments are kept together, but an argument cannot hold the other quote character: inside double quotes a single quote is dropped and becomes the quote which closes the argument, the other way round too, so `--cmd "mysql -u check -e 'SELECT 1'"` is refused. A command needing quotes of its own belongs in a [configuration file](#configuration-file), which passes it to the shell untouched.
 
 The checker also adds the addresses it announces to the loopback interface, which needs root, as the next section explains.
 
@@ -74,14 +74,14 @@ The addresses come from one of three places:
 - `--label` selects the addresses already configured on the loopback whose label starts with `lo:` followed by the given value. With `--label web`, addresses labelled `lo:web`, `lo:web1` or `lo:web-api` match. `--label-exact-match` only accepts `lo:web`.
 - With neither option, every address on the loopback is announced, except `127.0.0.0/8` and `::1`.
 
-The addresses on the loopback are read with `ip -o address show` on Linux and `ifconfig` elsewhere. When no address is found the checker logs `No IP found` and exits.
+The addresses on the loopback are read with `ip -o address show` on Linux and `ifconfig lo` elsewhere. On macOS and the BSDs the loopback is `lo0`, so `ifconfig lo` finds nothing and `--ip` is needed there. Labels are only read on Linux. When no address is found the checker logs `No IP found` and exits.
 
 ```bash
 ip address add 192.0.2.10/32 dev lo label lo:web1
 ip address add 192.0.2.11/32 dev lo label lo:web2
 ```
 
-Unless `--no-ip-setup` is given, the checker adds any `--ip` address missing from the loopback when it starts, and removes it when it exits. Adding an address requires root, or `--sudo` with a sudo rule allowing `ip address add` and `ip address delete`; without either, the checker stops at startup. When it starts as root, `--user` and `--group` drop its privileges once the addresses are in place. `--ip-ifname 192.0.2.10/32%eth1` sets an address up on another interface, and the same address must also be given with `--ip`.
+Unless `--no-ip-setup` is given, the checker adds any `--ip` address missing from the loopback when it starts, and removes it when it exits. Adding an address requires root, or `--sudo` with a sudo rule allowing `ip address add` and `ip address delete`. Without either, the address is not added and the checker carries on without it: `ip` refuses with the same exit code as for an address already present, which the checker ignores. With `--sudo`, a refused `ip` stops the checker at startup. The addresses are always added with `ip`, also on systems other than Linux. When it starts as root, `--user` and `--group` drop its privileges once the addresses are in place. `--ip-ifname 192.0.2.10/32%eth1` sets an address up on another interface, and the same address must also be given with `--ip`.
 
 `--dynamic-ip-setup` goes further and removes the addresses while the service is down or disabled, adding them back when it comes up. A service listening on the service address then stops receiving traffic at once, even from a router still holding the old route.
 
@@ -136,7 +136,7 @@ run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 192.0.2.10/
 
 ## Configuration file
 
-`--config FILE` reads the options from a file, one per line, written as the long option name without its dashes. A line starting with `#` is a comment. Options given on the command line are read after the file and override it.
+`--config FILE` reads the options from a file, one per line, written as the long option name without its dashes. A line starting with `#` is a comment. Options given on the command line are read after the file and override it, except repeatable ones such as `--ip`, which add to it.
 
 ```ini
 # /etc/exabgp/healthcheck-web.conf
@@ -204,7 +204,15 @@ run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 192.0.2.10/
 
 ### Several services on one host
 
-Each service gets its own process, with its own name, addresses and drain file.
+Each service gets its own process, with its own name, addresses and drain file. The database check quotes its query, so its options live in a [configuration file](#configuration-file).
+
+```ini
+# /etc/exabgp/healthcheck-db.conf
+name = db
+command = mysql -u check -e 'SELECT 1'
+label = db
+disable = /var/run/exabgp-db.disabled
+```
 
 ```ini
 process watch-web {
@@ -213,7 +221,7 @@ process watch-web {
 }
 
 process watch-db {
-    run exabgp healthcheck --name db --cmd "mysql -u check -e 'SELECT 1'" --label db --disable /var/run/exabgp-db.disabled;
+    run exabgp healthcheck --config /etc/exabgp/healthcheck-db.conf;
     encoder text;
 }
 
@@ -231,7 +239,7 @@ neighbor 198.51.100.1 {
 
 ## Option reference
 
-Every option `exabgp healthcheck --help` lists, grouped as it groups them.
+Every option `exabgp healthcheck --help` lists, grouped as it groups them, with its advertising options split into addresses and announcement.
 
 ### General
 
@@ -321,7 +329,7 @@ peer * announce route 192.0.2.10/32 next-hop self med 100
 peer * announce route 192.0.2.11/32 next-hop self med 101
 ```
 
-Under ExaBGP, its log goes to syslog with the facility `daemon`, tagged with the name given by `--name`.
+Under ExaBGP, its log goes to syslog with the facility `daemon`, tagged `healthcheck-NAME` with the name given by `--name`. With `--debug` it logs to the console only, not to syslog.
 
 After each command the checker reads one line from ExaBGP and takes it as the answer, so its process must receive nothing else. The `api` block naming the checker should therefore not ask for `receive`, `send` or `neighbor-changes` messages, and other programs need a process of their own. When ExaBGP runs with `exabgp.api.ack=false` it sends no answer, and the checker needs `--no-ack` or it waits forever after its first command.
 

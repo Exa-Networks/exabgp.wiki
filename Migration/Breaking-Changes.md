@@ -37,7 +37,7 @@ A **breaking change** is a modification that requires users to update their:
 ## ExaBGP 6.0.0 (main branch)
 
 **Version**: ExaBGP 5.x → 6.0.0
-**Release**: Development (main branch)
+**Release**: Development (main branch), not tagged yet
 **Severity**: 🟡 **MEDIUM** - Breaking changes, but migration tools available
 
 ### ⚠️ Breaking Changes in 6.0.0
@@ -50,7 +50,7 @@ ExaBGP 6.0.0 requires Python 3.12+. Its event loop now runs on Python's asyncio,
 - ✅ Python 3.8+ minimum
 
 **ExaBGP 6.0.0**:
-- ❌ **Python 3.7-3.11 dropped**
+- ❌ **Python 3.8-3.11 dropped**
 - ✅ Python 3.12+ **minimum**
 - ✅ Python 3.13 and 3.14 supported
 
@@ -488,7 +488,7 @@ See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x) for complete details.
 
 ### ⚠️ Breaking Changes in 5.0.0
 
-**ExaBGP 5.0.0 introduces SIGNIFICANT breaking changes** compared to 4.x. This is the largest release in ExaBGP history (871 commits, 920 files changed).
+**ExaBGP 5.0.0 introduces SIGNIFICANT breaking changes** compared to 4.x. This is the largest release in ExaBGP history (871 commits and 917 files changed since 4.2.25).
 
 #### 1. Python Version Requirements (CRITICAL)
 
@@ -648,7 +648,7 @@ ExaBGP 4.x has maintained API and configuration compatibility throughout the 4.0
 ## ExaBGP 3.x → 4.x
 
 **Version**: ExaBGP 3.4.x → 4.0.0
-**Release**: ~2017
+**Release**: May 2017
 **Severity**: 🟡 **MODERATE** - Configuration and some API changes
 
 ### Configuration Syntax Changes
@@ -859,7 +859,7 @@ JSON encoder output format changed between 3.x and 4.x.
 ### ExaBGP Development Policy
 
 - **6.0.0 (main branch)**: Development branch with latest features
-- **5.0.0**: LTS (Long-Term Support) - stable, production recommended
+- **5.0.x**: LTS (Long-Term Support) - stable, production recommended (latest release 5.0.13)
 - **4.x branch**: Maintenance mode - critical fixes only, no new features
 - **Major versions**: Reserved for breaking changes
 
@@ -907,7 +907,7 @@ Before upgrading production:
 |------|---------|---------|
 | **Major version** | Breaking changes possible | 3.x → 4.x → 5.0.0 |
 | **Minor version** | New features, backwards-compatible | 4.0 → 4.1 → 4.2 |
-| **Patch version** | Bug fixes only | 4.2.0 → 4.2.1 → 4.2.22 or 5.0.0 → 5.0.1 |
+| **Patch version** | Bug fixes only | 4.2.0 → 4.2.1 → 4.2.25 or 5.0.0 → 5.0.1 |
 
 ExaBGP follows **semantic versioning** principles:
 - Major version bump = breaking changes

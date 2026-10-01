@@ -16,9 +16,12 @@ Validates all internal wiki links in markdown files.
 - ✅ Checks wiki-style links: ``[[Page-Name]]``, ``[[Page-Name#anchor]]``, ``[[Text|Page-Name]]``
 - ✅ Checks markdown links: ``[text](Page-Name)``, ``[text](Page-Name#anchor)``
 - ✅ Validates that target files exist
-- ✅ Validates that anchors exist in target files
-- ✅ Skips external links (http, https, mailto, etc.)
+- ✅ Validates that anchors exist in target files (a missing anchor is a warning, not an error)
+- ✅ Skips external links (http, https, mailto, ftp) and same-page `#anchor` links
+- ✅ Skips links inside code blocks and inline code
 - ✅ Generates detailed error and warning reports
+
+A link with a directory path, such as `API/API-Overview`, is resolved against the file system and is not reported, even though GitHub does not follow it. A link with the directory folded into the name, such as `API-API-Overview`, is reported.
 
 **Usage:**
 ```bash
@@ -38,12 +41,12 @@ Validating 72 markdown files in /Users/thomas/wiki
 ❌ ERRORS FOUND:
 
   API/API-Commands.md:
-    • Broken markdown link: [Text API](Text-API-Reference) - target 'API-Text-API-Reference' not found
+    • Broken markdown link: [Text API](API-Text-API) - target 'API-Text-API' not found
 
 ⚠️  WARNINGS:
 
   Reference/BGP-State-Machine.md:
-    • Markdown link [RFC 4271](RFC-Information#rfc-4271) - anchor '#rfc-4271' not found in RFC-Info.md
+    • Markdown link [RFC 4271](RFC-Information#rfc-4271) - anchor '#rfc-4271' not found in RFC-Information.md
 
 ────────────────────────────────────────────────────────────
 Files with errors: 1
@@ -57,10 +60,12 @@ Total warnings: 1
 Automatically fixes common wiki link format issues.
 
 **What it fixes:**
-- Removes directory prefixes from links (GitHub wiki doesn't use paths)
-- Converts `[Text](Text-API-Reference)` → `[Text](Text-API-Reference)`
-- Converts `[Text](Text-API-Reference)` → `[Text](Text-API-Reference)`
-- Preserves anchors: ``[Text](Page#anchor)`` → ``[Text](Page#anchor)``
+- Removes directory prefixes from markdown links (GitHub wiki doesn't use paths)
+- Converts `[Text](Directory-Page-Name)` to `[Text](Page-Name)`
+- Converts `[Text](Directory/Page-Name)` to `[Text](Page-Name)`
+- Keeps the anchor: `[Text](Directory/Page-Name#anchor)` becomes `[Text](Page-Name#anchor)`
+
+It only rewrites a link when `Page-Name.md` exists somewhere in the wiki, and it leaves `[[wiki-style]]` links alone. It does not skip code blocks: a wrong link to a real page in any `.md` file, these docs included, is rewritten too, so use made-up page names in examples.
 
 **Usage:**
 ```bash
@@ -89,12 +94,12 @@ Markdown links fixed: 47
 
 ## Git Pre-Commit Hook
 
-A pre-commit hook is installed at `.git/hooks/pre-commit` that automatically validates wiki links before allowing commits.
+A pre-commit hook is installed at `.git/hooks/pre-commit` that automatically validates wiki links before allowing commits. Git does not clone hooks, so a fresh checkout does not have it until you copy it there.
 
 **How it works:**
 1. When you run `git commit`, the hook runs automatically
-2. It validates all markdown files being committed
-3. If broken links are found, the commit is blocked
+2. If any markdown file is staged, it validates the whole wiki, not only the staged files
+3. If broken links are found, the commit is blocked (anchor warnings do not block it)
 4. Fix the links and try committing again
 
 **Bypassing the hook (not recommended):**
@@ -133,15 +138,17 @@ GitHub wikis use a specific link format that differs from regular markdown:
 ### Common mistakes:
 
 ```markdown
-❌ [Text](API-Overview)        # Don't include directory prefix
-✅ [Text](Overview)            # Use page name only
+❌ [Text](Directory-Page-Name)   # Don't include directory prefix
+✅ [Text](Page-Name)             # Use page name only
 
-❌ [Text](API-Overview)        # Don't use path separators
-✅ [Text](Overview)            # Use page name only
+❌ [Text](Directory/Page-Name)   # Don't use path separators
+✅ [Text](Page-Name)             # Use page name only
 
-❌ [Text](Overview.md)         # Don't include .md extension
-✅ [Text](Overview)            # Extension is implicit
+❌ [Text](Page-Name.md)          # Don't include .md extension
+✅ [Text](Page-Name)             # Extension is implicit
 ```
+
+The validator does not report the last two: it finds the file either way.
 
 ## How Validation Works
 
@@ -238,7 +245,7 @@ scripts/
 
 ## Requirements
 
-- Python 3.6+
+- Python 3.10+ (the validator uses the `Path | None` annotation)
 - No external dependencies (uses only standard library)
 
 ## License

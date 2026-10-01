@@ -7,9 +7,9 @@
 > **ExaBGP 6.0.0** brings modernization and new features, but requires careful migration planning.
 >
 > **Key Changes**:
-> - ❌ Python 3.7-3.11 dropped (Python 3.12+ required)
-> - ❌ `role { otc disable; }` and the per-route `otc none` removed. A configuration using
->   either **will not load**
+> - ❌ Python 3.8-3.11 dropped (Python 3.12+ required)
+> - ❌ `role { otc disable; }` and the per-route `otc none`, which only 6.0.0 development
+>   snapshots had, removed. A configuration using either **will not load**
 > - ⚠️ BGP-LS JSON API field changes (ip-reachability-tlv, sr-adj, remote-te-router-id)
 > - ⚠️ Several changes to the bytes ExaBGP puts on the wire, against an unchanged peer
 > - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
@@ -91,7 +91,7 @@
 
 **Severity**: 🟡 **MEDIUM** - Breaking changes, but migration tools available
 
-**Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0.0 remains LTS for stability.
+**Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0 remains LTS for stability.
 
 **Changes**: Python 3.12+, two configuration options removed, stricter checks on routes from EBGP neighbours, JSON API changes (OPEN capabilities, NOTIFICATION data, BGP-LS), new CLI features
 
@@ -116,7 +116,7 @@
 - ⏸️ You need guaranteed stability for production
 - ⏸️ You cannot test the migration thoroughly
 
-Nothing here is a reason to stay on 5.x for `role { otc disable; }`: the option is gone
+5.x never had `role { otc disable; }`, so it is no reason to stay on 5.x: the option is gone
 because RFC 9234 forbids it, and it is not coming back.
 
 **Recommendation**: Test 6.0.0 in staging first. ExaBGP 5.x remains a stable LTS option.
@@ -129,12 +129,12 @@ because RFC 9234 forbids it, and it is not coming back.
 
 | Area | Change | Impact |
 |------|--------|--------|
-| **Python** | 3.12+ required (3.7-3.11 dropped) | 🔴 **CRITICAL** - System upgrade needed |
+| **Python** | 3.12+ required (3.8-3.11 dropped) | 🔴 **CRITICAL** - System upgrade needed |
 | **BGP-LS JSON** | `ip-reachability-tlv` gains the prefix length (CIDR notation) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `sr-adj` → `sr-adjs` (array) | 🔴 **HIGH** - Parser updates required |
 | **BGP-LS JSON** | `remote-te-router-id` → `remote-router-ids` (array) | 🔴 **HIGH** - Parser updates required |
-| **Configuration** | `role { otc disable; }` and `otc none` removed | 🔴 **CRITICAL** - Configuration will not load |
-| **Wire format** | MP_REACH first, announce and withdraw split, one Capabilities parameter, four NOTIFICATION subcodes corrected | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
+| **Configuration** | `role { otc disable; }` and `otc none` (6.0.0 snapshots only) removed | 🟢 **LOW** - 5.x never had them |
+| **Wire format** | MP_REACH first, announce and withdraw split, one Capabilities parameter, NOTIFICATION subcodes corrected | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
 | **Security** | `incoming-ttl` installs the IPv4 inbound check for the first time | 🟡 **MEDIUM** - A peer further away than your minimum allows will now fail |
 | **JSON API** | `link-local-next-hop` and `enlp-name` added | 🟢 **LOW** - Additive |
 | **JSON API** | The capabilities of an OPEN are keyed by name, with `code` inside each one | 🟡 **MEDIUM** - A parser reading `capabilities["65"]` from a received OPEN finds nothing |
@@ -186,7 +186,7 @@ because RFC 9234 forbids it, and it is not coming back.
 - ✅ Python 3.13 supported
 
 #### ExaBGP 6.0.0
-- ❌ **Python 3.7-3.11 dropped**
+- ❌ **Python 3.8-3.11 dropped**
 - ✅ Python 3.12+ **minimum**
 - ✅ Python 3.13 and 3.14 supported
 
@@ -243,8 +243,8 @@ python3.12 --version
 ```json
 {
   "bgp-ls": {
-    "sr-adj": {"sid": 100, "flags": "0x80"},
-    "sr-adj": {"sid": 200, "flags": "0x40"}
+    "sr-adj": {"flags": {"F": 0, "B": 0, "V": 1, "L": 1, ...}, "sids": [299792], "weight": 0, "undecoded-sids": []},
+    "sr-adj": {"flags": {"F": 0, "B": 1, "V": 1, "L": 1, ...}, "sids": [299776], "weight": 0, "undecoded-sids": []}
   }
 }
 ```
@@ -254,8 +254,8 @@ python3.12 --version
 {
   "bgp-ls": {
     "sr-adjs": [
-      {"sid": 100, "flags": "0x80"},
-      {"sid": 200, "flags": "0x40"}
+      {"flags": {"F": 0, "B": 0, "V": 1, "L": 1, ...}, "sids": [299792], "weight": 0, "undecoded-sids": []},
+      {"flags": {"F": 0, "B": 1, "V": 1, "L": 1, ...}, "sids": [299776], "weight": 0, "undecoded-sids": []}
     ]
   }
 }
@@ -306,7 +306,7 @@ router_id = data['bgp-ls']['remote-te-router-id']  # Only gets last duplicate
 ip_prefix = data['ip-reachability-tlv']  # Now includes /length
 adj_sids = data['bgp-ls']['sr-adjs']  # Array of all SIDs
 for sid in adj_sids:
-    print(f"SID: {sid['sid']}, Flags: {sid['flags']}")
+    print(f"SIDs: {sid['sids']}, Flags: {sid['flags']}")
 router_ids = data['bgp-ls']['remote-router-ids']  # Array of all IDs
 ```
 
@@ -314,7 +314,8 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Array of all IDs
 
 ### Only-to-Customer (OTC) Options Removed
 
-This is the one change here which stops a working configuration from loading.
+This only concerns a configuration written for a 6.0.0 development snapshot: 5.x has no
+`role` block and no OTC attribute, so no 5.x configuration uses either.
 
 #### What Changed
 
@@ -322,11 +323,9 @@ This is the one change here which stops a working configuration from loading.
 A configuration using either is refused at startup:
 
 ```
-syntax error in section neighbor/role
-line 8: otc disable ;
-'role otc' was removed in 6.0.0: RFC 9234 section 5 says the operator MUST
-NOT have the ability to modify the Only-to-Customer procedures. Delete the
-line; the egress marking is unconditional for IPv4 and IPv6 unicast.
+/etc/exabgp/exabgp.conf:8:13: 'role otc' was removed in 6.0.0: RFC 9234 section 5
+says the operator MUST NOT have the ability to modify the Only-to-Customer procedures.
+Delete the line; the egress marking is unconditional for IPv4 and IPv6 unicast.
 ```
 
 #### Why
@@ -335,7 +334,7 @@ RFC 9234 section 5 ends with "The operator MUST NOT have the ability to modify t
 procedures defined in this section". Those two options were that ability, twice over: one
 for a whole neighbour, one for a single route. RFC 9234 prevents route leaks, and a leak
 prevention mechanism an operator can switch off is switched off in exactly the deployments
-which most need it. ExaBGP already knew it was doing the wrong thing; it logged
+which most need it. The development snapshot already knew it was doing the wrong thing; it logged
 `role.otc.disabled ... rfc9234=nonconformant` as it declined to mark.
 
 Refusing the configuration was chosen over ignoring the keyword. Accepting a file and then
@@ -381,8 +380,8 @@ name, and the code is inside each capability as `code`:
 
 **The `data` of a received NOTIFICATION is its Data field.** For a NOTIFICATION ExaBGP sends
 it always was: the octets in hex, with `message` holding the same octets as text. For a
-received one 5.x put a display string there, so a Shutdown Communication came through as
-`Shutdown Communication: "..."`. Both directions are now the same:
+received one 5.x put a display string there instead, so a Shutdown Communication came through as
+`Shutdown Communication: "..."` in `message`, and as that text in hex in `data`. Both directions are now the same:
 
 ```json
 "notification": { "code": 6, "subcode": 2, "data": "0x0B6D61696E74656E616E6365", "message": "\u000bmaintenance" }
@@ -437,7 +436,7 @@ will show up in a packet capture or a diff of your monitoring.
 | MP_REACH_NLRI is the first path attribute | RFC 7606 5.1 requires it; ExaBGP emitted ORIGIN and AS_PATH first | Attribute order in a capture |
 | An announce and a withdrawal of the same family no longer share one UPDATE | RFC 7606 5.1 forbids it | One more UPDATE where both used to travel together. Withdrawals go first, so ordering is preserved, and batching is unchanged |
 | The OPEN carries one Capabilities parameter, not one per capability | RFC 5492 4 | Parameter count in a capture. Same capabilities, same order |
-| Four NOTIFICATION subcodes corrected | RFC 4271 6.1 and 6.2 | Different code/subcode pairs in your logs and alerts: 1/3 for an unrecognised message type, 2/4 for an unrecognised OPEN parameter, and a Bad Message Length now carries the length rather than a sentence |
+| NOTIFICATION subcodes corrected | RFC 4271 6.1 and 6.2 | Different code/subcode pairs in your logs and alerts: 1/3 for an unrecognised message type (5.0.13 already sends it, earlier 5.0 releases sent 1/0), 2/4 for an unrecognised OPEN parameter, and a Bad Message Length now carries the length rather than a sentence |
 | A non-zero reserved octet in MP_REACH no longer ends the session | RFC 4760 3 says ignore it | A session which used to reset against certain peers stops resetting |
 | A labelled-unicast label stack is bounded by the NLRI length, not by a sentinel value | RFC 8277 2.4: the Compatibility field MUST be ignored | A legal RFC 8277 withdraw used to get a NOTIFICATION and reset the session. If you saw unexplained resets on a labelled or VPN session, this is a likely cause |
 | An attribute with a reserved flag bit set keeps its route | RFC 4271 4.3 | Routes which used to vanish from a peer that set a reserved bit now arrive |
@@ -459,7 +458,7 @@ matching on code, subcode or text, will see the difference.
 | Situation | 5.x | 6.0.0 |
 |-----------|-----|-------|
 | Connection from a peer no neighbour matches | 6/3 Peer De-configured | 6/5 Connection Rejected (RFC 4486 section 4). A neighbour a reload just removed still gets 6/3 |
-| No OPEN received in time | 5/1, the RFC 6608 subcode for an unexpected message | 4/0 Hold Timer Expired (RFC 4271 section 8) |
+| No OPEN received in time | 1/1 Connection Not Synchronised, a Message Header Error | 4/0 Hold Timer Expired (RFC 4271 section 8) |
 | API process cannot be told the session is up | 6/0, reserved by IANA | 6/8 Out of Resources |
 | ROUTE-REFRESH with a subtype other than 0, 1 or 2 | 7/2, from an expired draft, closing the session | Ignored and logged (RFC 7313 section 5) |
 | BoRR or EoRR received | Taken for a refresh request: every route we send was replayed | A BoRR marks the peer's routes for that family stale in the adj-rib-in, the EoRR removes those not sent again (RFC 7313 section 4) |
@@ -535,7 +534,7 @@ Delete whatever follows the SAFI on any line it reports.
 
 ### ttl-security Now Actually Runs on IPv4
 
-If you have `incoming-ttl` configured, read this. On 5.x and earlier the IPv4 inbound TTL
+If you have `incoming-ttl` configured, read this. On 5.0.13 and earlier the IPv4 inbound TTL
 check was not installed on any platform. ExaBGP asked Python's `socket` module for the
 `IP_MINTTL` option by name, CPython exports that constant on no platform, and the failed
 lookup was swallowed. So the session came up, nothing was logged, and no arriving packet was
@@ -748,8 +747,9 @@ alone is the empty path).
 
 #### Migration Action
 
-Only scripts which parse the text form of a route's `as-path` are affected. The JSON is
-unchanged.
+Scripts which parse the text form of a route's `as-path` are affected. In the JSON, the
+`element` of a confederation segment is now `as-confed-sequence` or `as-confed-set`, where 5.x
+called both `as-sequence`; `as-sequence` and `as-set` are unchanged.
 
 ---
 
@@ -942,7 +942,7 @@ capability {
 
 A peer whose OPEN lacks it gets Unsupported Capability (RFC 5492), the Data field listing our
 capabilities it left out, and is not reconnected until the configuration is reloaded. Accepted by
-`asn4`, `route-refresh`, `extended-message`, `operational`, `software-version`, `nexthop` and
+`asn4`, `route-refresh`, `route-refresh-normal`, `route-refresh-enhanced`, `extended-message`, `operational`, `software-version`, `nexthop` and
 `link-local-nexthop`. Without `require`, a missing capability is logged and the session runs
 without it, as before.
 
@@ -1121,11 +1121,11 @@ exabgp migrate conf -f 4 -t main --wrap-api old-config.conf
 # Migrate API commands
 exabgp migrate api -f 5 -t main
 
-# Interactive mode - enter commands to convert
-> announce route 10.0.0.0/24 next-hop 1.2.3.4
+# Commands are read from stdin, or given as an argument
+$ echo 'announce route 10.0.0.0/24 next-hop 1.2.3.4' | exabgp migrate api -f 5 -t main
 peer * announce route 10.0.0.0/24 next-hop 1.2.3.4
 
-> neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+$ echo 'neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self' | exabgp migrate api -f 5 -t main
 peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 ```
 
@@ -1264,7 +1264,6 @@ ExaBGP 6.0.0 uses a "target-first" command format:
 | `announce route 10.0.0.0/24...` | `peer * announce route 10.0.0.0/24...` |
 | `neighbor 192.0.2.1 announce...` | `peer 192.0.2.1 announce...` |
 | `shutdown` | `daemon shutdown` |
-| `status` | `daemon status` |
 | `enable-ack` | `session ack enable` |
 | `disable-ack` | `session ack disable` |
 | `silence-ack` | `session ack silence` |
@@ -1272,7 +1271,7 @@ ExaBGP 6.0.0 uses a "target-first" command format:
 | `show adj-rib in` | `rib show in` |
 | `show adj-rib out` | `rib show out` |
 
-**Note:** The 5.x format is not accepted by default, as the API version defaults to 6. To keep 5.x scripts running unchanged, start ExaBGP with `env exabgp_api_version=4`, switch at runtime with `system api version 4`, or wrap the script with `exabgp migrate api -f 5 -t main --exec <script>`.
+**Note:** The 5.x format is still accepted. By default (`exabgp.api.version` is `auto`) each process is held to API 4 or 6 by the first command it writes, and a process on API 4 gets the 5.x text or JSON its `encoder` asks for. API 6 is JSON only. To hold every process to one version, start ExaBGP with `env exabgp_api_version=4` (or `6`), or use `system api version 4` at runtime, which applies to processes started afterwards. Wrapping a script with `exabgp migrate api -f 5 -t main --exec <script>` also works.
 
 ---
 
@@ -1303,8 +1302,8 @@ cp -r /etc/exabgp/programs /etc/exabgp/programs.5.x.bak
 ### Step 3: Run Migration Tool
 
 ```bash
-# Migrate configuration
-exabgp migrate conf -f 5 -t main /etc/exabgp/exabgp.conf
+# Migrate configuration in place (without -i it prints to stdout)
+exabgp migrate conf -f 5 -t main -i /etc/exabgp/exabgp.conf
 
 # Review changes
 diff /etc/exabgp/exabgp.conf.5.x.bak /etc/exabgp/exabgp.conf
@@ -1446,7 +1445,7 @@ exabgp cli show neighbor summary
 
 **Symptom**:
 ```
-Python 3.12+ required, found 3.11
+exabgp requires python3.12 or later
 ```
 
 **Cause**: Python < 3.12
@@ -1463,15 +1462,15 @@ pip install exabgp
 
 **Symptom**:
 ```python
-KeyError: 'ip'
+ValueError: '10.134.2.88/30' does not appear to be an IPv4 or IPv6 address
 ```
 
-**Cause**: Field renamed to `prefix`
+**Cause**: `ip-reachability-tlv` now includes the prefix length
 
 **Solution**:
 ```python
 # Update parser
-prefix = data['bgp-ls']['prefix']  # Now "10.134.2.88/30"
+prefix = data['ip-reachability-tlv']  # Now "10.134.2.88/30"
 ```
 
 ### Issue 3: BGP-LS Adjacency SID Missing
@@ -1514,7 +1513,7 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 |---------|-----|-------|-------------|
 | **Configuration** | 5.x syntax | 6.0.0 syntax | ✅ Compatible (migration tool available) |
 | **Text API** | Text encoder | Text encoder | ✅ Compatible |
-| **JSON API** | 5.x JSON | 6.0.0 JSON | ⚠️ BGP-LS fields changed |
+| **JSON API** | 5.x JSON | 6.0.0 JSON | ⚠️ BGP-LS fields, OPEN capabilities and NOTIFICATION data changed |
 | **Python** | 3.8+ | 3.12+ only | ❌ 3.8-3.11 removed |
 | **Reactor** | Own loop on `select.poll()` | Python `asyncio` | ✅ Generator callbacks still work |
 

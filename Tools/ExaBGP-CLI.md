@@ -88,11 +88,12 @@ docker run -v /etc/exabgp:/etc/exabgp:ro \
 # Display ExaBGP version
 exabgp version
 
-# Output (one line each for exabgp, python, uname and the install path):
+# Output (one line each for exabgp, python, the build, uname and the install path):
 # ExaBGP : 6.0.0
 # Python : 3.13.5 ...
+# Build  : python
 # Uname  : Linux ...
-# Root   : /opt/exabgp
+# From   : /opt/exabgp/lib/python3.13/site-packages/exabgp
 ```
 
 ### Help Information
@@ -122,7 +123,7 @@ exabgp $EXABGP_CONF
 # Validate configuration without starting ExaBGP (ExaBGP 5.x)
 exabgp configuration validate /etc/exabgp/exabgp.conf
 
-# No output on success (exit code 0)
+# Only the loading log on stderr on success (exit code 0)
 # Error messages printed to stderr on failure (exit code 1)
 
 # Check exit code
@@ -168,8 +169,8 @@ echo "<hex>" | exabgp decode
 # Run without forking (for containerized environments)
 env exabgp.daemon.daemonize=false exabgp /etc/exabgp/exabgp.conf
 
-# Disable privileges drop (not recommended)
-env exabgp.daemon.user='' exabgp /etc/exabgp/exabgp.conf
+# Keep root privileges, privileges are always dropped to this user (not recommended)
+env exabgp.daemon.user=root exabgp /etc/exabgp/exabgp.conf
 ```
 
 ## Shell Completion (6.0.0+)
@@ -224,17 +225,20 @@ exabgp shell completion fish > ~/.config/fish/completions/exabgp.fish
 After installation, you can:
 
 - Tab-complete subcommands: `exabgp <TAB>`
-- Tab-complete options: `exabgp --<TAB>`
+- Tab-complete options: `exabgp decode --<TAB>`
 - Tab-complete configuration files: `exabgp /etc/exabgp/<TAB>.conf`
+
+The script does not yet offer `configuration`, `migrate` or `schema`, and it still offers
+`validate`, which is now `exabgp configuration validate`.
 
 ### Example
 
 ```bash
 $ exabgp <TAB>
-cli  configuration  decode  encode  env  healthcheck  migrate  run  schema  server  shell  version
+cli  decode  encode  env  healthcheck  run  server  shell  validate  version
 
 $ exabgp shell <TAB>
-install    completion
+completion  install  uninstall
 
 $ exabgp configuration validate /etc/exa<TAB>
 /etc/exabgp/exabgp.conf
@@ -269,17 +273,17 @@ exabgp migrate conf -f 4 -t main -v /etc/exabgp/exabgp.conf
 ### API Command Migration
 
 ```bash
-# Interactive API command conversion
-exabgp migrate api -f 5 -t main
+# Convert the API commands read from stdin (it is not interactive)
+exabgp migrate api -f 5 -t main < commands.txt
 
-# Enter 5.x commands, get 6.x equivalents:
-> announce route 10.0.0.0/24 next-hop 1.2.3.4
+# Each 5.x command gives its 6.x equivalent:
+$ echo 'announce route 10.0.0.0/24 next-hop 1.2.3.4' | exabgp migrate api -f 5 -t main
 peer * announce route 10.0.0.0/24 next-hop 1.2.3.4
 
-> neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
+$ echo 'neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self' | exabgp migrate api -f 5 -t main
 peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 
-> show neighbor
+$ echo 'show neighbor' | exabgp migrate api -f 5 -t main
 peer show
 ```
 
@@ -533,13 +537,15 @@ exec exabgp /etc/exabgp/exabgp.conf
 
 ## Interactive Mode
 
-ExaBGP doesn't have a traditional interactive shell, but you can send commands via stdin.
+For an interactive shell, use `exabgp cli` (see below). A script can also send commands over the Unix socket, or through a named pipe.
 
 ### Sending Commands to Running ExaBGP
 
 ```bash
-# ExaBGP listens for commands on stdin
-echo "announce route 198.51.100.0/24 next-hop 192.0.2.10" | socat - UNIX-CONNECT:/var/run/exabgp/exabgp.sock
+# ExaBGP listens for commands on a Unix socket, which only takes 6.0 commands.
+# The socket is run/exabgp.sock under the install prefix, unless the daemon was
+# started with exabgp_api_socketpath=/var/run/exabgp/exabgp.sock
+echo "peer * announce route 198.51.100.0/24 next-hop 192.0.2.10" | socat - UNIX-CONNECT:/var/run/exabgp/exabgp.sock
 ```
 
 ### Using Named Pipe
@@ -591,7 +597,7 @@ ExaBGP 6.0.0 significantly improves the `exabgp cli` interactive command-line to
 - **Intelligent Tab Completion** - Complete commands and neighbor addresses
 - **JSON Pretty-Printing** - Formatted JSON output for responses
 - **Command Descriptions** - Help text for all commands
-- **Dual Transport Support** - Unix sockets and named pipes
+- **Persistent Connection** - One Unix socket connection, checked by a regular ping
 - **Inline Help** - Press `?` for context-sensitive help
 - **Graceful Signal Handling** - Clean exit with Ctrl+C
 
@@ -601,8 +607,8 @@ ExaBGP 6.0.0 significantly improves the `exabgp cli` interactive command-line to
 # Connect to running ExaBGP (default socket)
 exabgp cli
 
-# Connect with specific pipe name
-exabgp cli --pipename my-instance
+# Connect to a socket at a given path
+env exabgp_api_socketpath=/run/exabgp/my-instance.sock exabgp cli
 
 # Show help
 exabgp cli --help
@@ -612,41 +618,49 @@ exabgp cli --help
 
 ```bash
 $ exabgp cli
-ExaBGP CLI - Type '?' for help, TAB for completion
+(banner with the version)
+✓ Connected to ExaBGP daemon (UUID: abc123-def456)
 
-# Show daemon status
-> daemon status
-ExaBGP Daemon Status
-====================
-Version: 6.0.0
-UUID: abc123-def456
-PID: 12345
-Uptime: 2h 30m 15s
-Peers: 2
-  - 192.0.2.1: established
-  - 192.0.2.2: established
+Type 'help' for available commands
+Type 'exit' or press Ctrl+D/Ctrl+C to quit
+...
+
+# Show daemon status (the daemon answers in JSON, shown as text by default)
+exabgp> daemon status
+✓ Command sent
+pid       : 12345
+start_time: 1790849913.79
+uptime    : 9015
+uuid      : abc123-def456
+version   : 6.0.0
+peers     :
+  neighbor 192.0.2.1 local-ip ... family-allowed in-open: ESTABLISHED
 
 # Health check ping
-> session ping
-{"pong": "abc123-def456", "active": true}
+exabgp> session ping
+✓ Command sent
+active: true
+pong  : abc123-def456
 
 # Show RIB
-> rib show in
+exabgp> rib show in
 ...
 
 # Send route announcement
-> peer * announce route 10.0.0.0/24 next-hop self
-done
+exabgp> peer * announce route 10.0.0.0/24 next-hop self
+✓ Command sent
+✓ Command accepted
 
 # Get help
-> system help
-Available API commands (v6 format):
-- peer *|<ip> announce|withdraw route ...
-- peer show|list
-- rib show in|out
-- daemon shutdown|status
-- session ping|ack enable|disable|silence
+exabgp> system help
+✓ Command sent
+description : Available API commands (v6 format)
+commands    :
+  command                      neighbor_support  json_support  options
+  ...
 ```
+
+Start a command with `json` to see the raw JSON, or use `set display json` for the session.
 
 The UUID in the pong is how the CLI notices a daemon restart, and it printed a false alarm.
 A truncated reply which opened with a brace but did not parse as JSON fell through to the text
@@ -661,28 +675,29 @@ session was over while it carried on.
 
 ```bash
 # Complete commands
-> peer <TAB>
-*   192.0.2.1   192.0.2.2   show
+exabgp> peer <TAB>
+*   192.0.2.1   192.0.2.2   list
 
 # Complete subcommands
-> peer * <TAB>
-announce   withdraw
+exabgp> peer * <TAB>
+announce   withdraw   show   teardown   disable   enable
 
 # Complete peer addresses
-> peer 192.<TAB>
+exabgp> peer 192.<TAB>
 192.0.2.1   192.0.2.2
 ```
 
 ### Multiple CLI Instances
 
-ExaBGP 6.0.0 supports multiple CLI instances with different named pipes:
+A daemon takes one CLI client at a time. To run several ExaBGP instances, give each its own socket.
+`exabgp cli` accepts `--pipename` but does not use it: it always connects to the Unix socket.
 
 ```bash
-# Start ExaBGP with a custom pipe name
-env exabgp_api_pipename=production exabgp /etc/exabgp/exabgp.conf
+# Start ExaBGP with its own socket
+env exabgp_api_socketpath=/run/exabgp/production.sock exabgp /etc/exabgp/exabgp.conf
 
-# Connect with that pipe name
-exabgp cli --pipename production
+# Connect to that socket
+env exabgp_api_socketpath=/run/exabgp/production.sock exabgp cli
 ```
 
 ### Transport Options
@@ -694,7 +709,7 @@ exabgp cli --pipename production
 exabgp cli
 
 # Named pipe (legacy compatibility), for a single command
-exabgp run --pipe show neighbor summary
+exabgp run --pipe peer show summary
 ```
 
 ---
@@ -704,11 +719,11 @@ exabgp run --pipe show neighbor summary
 ### Reloading Configuration
 
 ```bash
-# Send SIGHUP to reload configuration
+# Send SIGUSR1 to reload configuration (SIGHUP shuts ExaBGP down)
 sudo systemctl reload exabgp
 
 # Or manually
-kill -HUP $(cat /var/run/exabgp/exabgp.pid)
+kill -USR1 $(cat /var/run/exabgp/exabgp.pid)
 ```
 
 ### Graceful Shutdown
@@ -839,7 +854,7 @@ Environment=exabgp.log.destination=/var/log/exabgp/exabgp.log
 Environment=exabgp.daemon.daemonize=false
 
 ExecStart=/usr/local/bin/exabgp /etc/exabgp/exabgp.conf
-ExecReload=/bin/kill -HUP $MAINPID
+ExecReload=/bin/kill -USR1 $MAINPID
 
 Restart=always
 RestartSec=10

@@ -74,7 +74,8 @@ class WikiLinkValidator:
 
         # Remove inline code (backticks)
         # This prevents `[link](url)` from being validated
-        content = re.sub(r'`[^`]+`', '', content)
+        # A span opens and closes with the same number of backticks, ``like this``, on one line
+        content = re.sub(r'(`+)[^`\n]+\1', '', content)
 
         # Remove indented code blocks (4 spaces or 1 tab)
         # This is more complex as we need to handle consecutive lines
@@ -230,22 +231,16 @@ class WikiLinkValidator:
         """Convert header text to GitHub-style anchor ID."""
         # Remove markdown formatting
         text = re.sub(r'\[([^\]]+)\]\([^\)]+\)', r'\1', text)  # Remove links
-        text = re.sub(r'[*_`]', '', text)  # Remove formatting
+        text = re.sub(r'[*`]', '', text)  # Remove formatting
 
         # Convert to lowercase
-        text = text.lower()
+        text = text.lower().strip()
 
-        # Replace spaces with hyphens
+        # Remove punctuation as GitHub does: letters, digits, underscores, hyphens and spaces stay
+        text = re.sub(r'[^\w\- ]', '', text)
+
+        # Replace each space with a hyphen, without collapsing them: "A & B" becomes "a--b"
         text = text.replace(' ', '-')
-
-        # Remove special characters (keep alphanumeric and hyphens)
-        text = re.sub(r'[^a-z0-9\-]', '', text)
-
-        # Remove consecutive hyphens
-        text = re.sub(r'-+', '-', text)
-
-        # Remove leading/trailing hyphens
-        text = text.strip('-')
 
         return text
 
