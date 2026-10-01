@@ -790,7 +790,7 @@ export exabgp_daemon_user=exabgp
 ### API Settings
 
 ```bash
-# ACL for API commands (allow specific IPs)
+# Answer each command a program writes with done or error (default: true)
 export exabgp_api_ack=true
 
 # API encoder

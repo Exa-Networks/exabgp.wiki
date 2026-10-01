@@ -39,11 +39,25 @@ ExaBGP enables L3VPN services by:
 
 ### Basic L3VPN Service
 
-Provide L3VPN for enterprise customer:
+Provide L3VPN for enterprise customer. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Enterprise L3VPN configuration
 CUSTOMER_VPN = {
@@ -67,10 +81,10 @@ SITE = 'hq'  # This PE serves HQ site
 if SITE in CUSTOMER_VPN['sites']:
     prefix = CUSTOMER_VPN['sites'][SITE]
 
-    print(f"announce route {prefix} "
-          f"next-hop {PE_ADDRESS} "
-          f"route-distinguisher {CUSTOMER_VPN['rd']} "
-          f"route-target {CUSTOMER_VPN['rt_export']}", flush=True)
+    send(f"announce route {prefix} "
+         f"next-hop {PE_ADDRESS} "
+         f"route-distinguisher {CUSTOMER_VPN['rd']} "
+         f"route-target {CUSTOMER_VPN['rt_export']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -85,6 +99,20 @@ Connect multiple customer sites via L3VPN:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Multi-site enterprise VPN
 ENTERPRISE_VPN = {
@@ -106,10 +134,10 @@ local_sites = [s for s in ENTERPRISE_VPN['sites'] if s['pe'] == PE_ADDRESS]
 
 # Announce local site prefixes
 for site in local_sites:
-    print(f"announce route {site['prefix']} "
-          f"next-hop {PE_ADDRESS} "
-          f"route-distinguisher {ENTERPRISE_VPN['rd']} "
-          f"route-target {ENTERPRISE_VPN['rt']}", flush=True)
+    send(f"announce route {site['prefix']} "
+         f"next-hop {PE_ADDRESS} "
+         f"route-distinguisher {ENTERPRISE_VPN['rd']} "
+         f"route-target {ENTERPRISE_VPN['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -124,6 +152,20 @@ Central hub site with spoke branches:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Hub-and-spoke VPN
 HUB_SPOKE_VPN = {
@@ -150,17 +192,17 @@ ROLE = 'hub'  # or 'spoke'
 
 if ROLE == 'hub':
     # Announce hub prefix
-    print(f"announce route {HUB_SPOKE_VPN['hub']['prefix']} "
-          f"next-hop {PE_ADDRESS} "
-          f"route-distinguisher {HUB_SPOKE_VPN['hub']['rd']} "
-          f"route-target {HUB_SPOKE_VPN['hub']['rt_export']}", flush=True)
+    send(f"announce route {HUB_SPOKE_VPN['hub']['prefix']} "
+         f"next-hop {PE_ADDRESS} "
+         f"route-distinguisher {HUB_SPOKE_VPN['hub']['rd']} "
+         f"route-target {HUB_SPOKE_VPN['hub']['rt_export']}")
 else:
     # Announce spoke prefixes
     for prefix in HUB_SPOKE_VPN['spokes']['prefixes']:
-        print(f"announce route {prefix} "
-              f"next-hop {PE_ADDRESS} "
-              f"route-distinguisher {HUB_SPOKE_VPN['spokes']['rd']} "
-              f"route-target {HUB_SPOKE_VPN['spokes']['rt_export']}", flush=True)
+        send(f"announce route {prefix} "
+             f"next-hop {PE_ADDRESS} "
+             f"route-distinguisher {HUB_SPOKE_VPN['spokes']['rd']} "
+             f"route-target {HUB_SPOKE_VPN['spokes']['rt_export']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -177,6 +219,20 @@ Provide both internet and VPN access per customer:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Customer with both VPN and internet
 CUSTOMER = {
@@ -199,16 +255,16 @@ PE_ADDRESS = "10.1.1.1"
 
 # Announce VPN routes
 for prefix in CUSTOMER['vpn']['prefixes']:
-    print(f"announce route {prefix} "
-          f"next-hop {PE_ADDRESS} "
-          f"route-distinguisher {CUSTOMER['vpn']['rd']} "
-          f"route-target {CUSTOMER['vpn']['rt_export']}", flush=True)
+    send(f"announce route {prefix} "
+         f"next-hop {PE_ADDRESS} "
+         f"route-distinguisher {CUSTOMER['vpn']['rd']} "
+         f"route-target {CUSTOMER['vpn']['rt_export']}")
 
 # Announce default route for internet VRF
-print(f"announce route {CUSTOMER['internet']['default_route']} "
-      f"next-hop {CUSTOMER['internet']['gateway']} "
-      f"route-distinguisher {CUSTOMER['internet']['rd']} "
-      f"route-target {CUSTOMER['internet']['rt_export']}", flush=True)
+send(f"announce route {CUSTOMER['internet']['default_route']} "
+     f"next-hop {CUSTOMER['internet']['gateway']} "
+     f"route-distinguisher {CUSTOMER['internet']['rd']} "
+     f"route-target {CUSTOMER['internet']['rt_export']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -223,6 +279,20 @@ Different internet breakout per customer:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Multiple customers with dedicated internet gateways
 CUSTOMERS = {
@@ -244,10 +314,10 @@ CUSTOMERS = {
 
 # Announce default routes with customer-specific gateways
 for customer_id, config in CUSTOMERS.items():
-    print(f"announce route 0.0.0.0/0 "
-          f"next-hop {config['internet-gateway']} "
-          f"route-distinguisher {config['internet-rd']} "
-          f"route-target {config['internet-rt']}", flush=True)
+    send(f"announce route 0.0.0.0/0 "
+         f"next-hop {config['internet-gateway']} "
+         f"route-distinguisher {config['internet-rd']} "
+         f"route-target {config['internet-rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -264,6 +334,20 @@ Provide network segmentation within customer network:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Customer with multiple VRFs
 CUSTOMER_VRFS = {
@@ -297,10 +381,10 @@ PE_ADDRESS = "10.1.1.1"
 for customer, vrfs in CUSTOMER_VRFS.items():
     for vrf_name, config in vrfs.items():
         for prefix in config['prefixes']:
-            print(f"announce route {prefix} "
-                  f"next-hop {PE_ADDRESS} "
-                  f"route-distinguisher {config['rd']} "
-                  f"route-target {config['rt']}", flush=True)
+            send(f"announce route {prefix} "
+                 f"next-hop {PE_ADDRESS} "
+                 f"route-distinguisher {config['rd']} "
+                 f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -315,6 +399,20 @@ Allow controlled communication between VRFs:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # VRFs with selective route import/export
 VRFS_WITH_LEAKING = {
@@ -345,10 +443,10 @@ for vrf_name, config in VRFS_WITH_LEAKING.items():
     for prefix in config['prefixes']:
         # Export with all configured RTs
         rt_list = ' '.join(config['rt_export'])
-        print(f"announce route {prefix} "
-              f"next-hop {PE_ADDRESS} "
-              f"route-distinguisher {config['rd']} "
-              f"route-target {rt_list}", flush=True)
+        send(f"announce route {prefix} "
+             f"next-hop {PE_ADDRESS} "
+             f"route-distinguisher {config['rd']} "
+             f"route-target {rt_list}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -447,6 +545,12 @@ def delete_vpn(customer_id):
 while True:
     line = sys.stdin.readline().strip()
     if not line:
+        continue
+
+    # ExaBGP's answers to the commands above arrive on the same input
+    if line in ('done', 'error') or line.startswith('error:'):
+        if line == 'error':
+            sys.stderr.write("ExaBGP refused a command\n")
         continue
 
     try:

@@ -152,7 +152,21 @@ neighbor 192.0.2.1 {
 # /etc/exabgp/announce-ipv6.py
 
 import sys
-import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_ipv6_route(prefix, nexthop="self", **attributes):
     """Announce IPv6 unicast route"""
@@ -167,13 +181,11 @@ def announce_ipv6_route(prefix, nexthop="self", **attributes):
         communities = ' '.join(attributes['community'])
         cmd += f" community [ {communities} ]"
 
-    print(cmd)
-    sys.stdout.flush()
+    return send(cmd)
 
 def withdraw_ipv6_route(prefix, nexthop="self"):
     """Withdraw IPv6 unicast route"""
-    print(f"withdraw route {prefix} next-hop {nexthop}")
-    sys.stdout.flush()
+    return send(f"withdraw route {prefix} next-hop {nexthop}")
 
 # Example: Announce IPv6 service prefix
 announce_ipv6_route(
@@ -183,10 +195,12 @@ announce_ipv6_route(
     community=["65001:100"]
 )
 
-# Keep process running
-while True:
-    time.sleep(60)
+# Keep process running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 
@@ -380,90 +394,27 @@ print("announce route 2001:db8::/32 next-hop self med 50")
 
 **Scenario**: Multiple DNS servers announce the same IPv6 anycast address.
 
-```python
-#!/usr/bin/env python3
-import sys
-import subprocess
-import time
-
-DNS_ANYCAST_IP = "2001:db8:53::1/128"
-
-def check_dns_health():
-    """Check if DNS service is healthy"""
-    try:
-        result = subprocess.run(
-            ['dig', '@::1', 'example.com', '+short'],
-            timeout=2,
-            capture_output=True
-        )
-        return result.returncode == 0
-    except:
-        return False
-
-def announce():
-    print(f"announce route {DNS_ANYCAST_IP} next-hop self")
-    sys.stdout.flush()
-
-def withdraw():
-    print(f"withdraw route {DNS_ANYCAST_IP} next-hop self")
-    sys.stdout.flush()
-
-announced = False
-
-while True:
-    healthy = check_dns_health()
-
-    if healthy and not announced:
-        announce()
-        announced = True
-        print(f"[INFO] DNS healthy, announced {DNS_ANYCAST_IP}", file=sys.stderr)
-    elif not healthy and announced:
-        withdraw()
-        announced = False
-        print(f"[WARN] DNS unhealthy, withdrew {DNS_ANYCAST_IP}", file=sys.stderr)
-
-    time.sleep(5)
+```ini
+process watch-dns {
+    run exabgp healthcheck --name dns --cmd "dig @::1 example.com +short" --ip 2001:db8:53::1/128 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+Each server announces `2001:db8:53::1/128` while its resolver answers, and withdraws it once the check has failed three times in a row. The health checker shipped with ExaBGP does this without a script of your own, and the [Healthcheck](Healthcheck-Module) page describes all its options. The process must also be named in the neighbour's `api { processes [ watch-dns ]; }` block.
 
 ### 2. Dual-Stack Service High Availability
 
 **Scenario**: Announce both IPv4 and IPv6 addresses for a service.
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-
-SERVICE_IPv4 = "100.64.1.1/32"
-SERVICE_IPv6 = "2001:db8:100::1/128"
-
-def check_service_health():
-    # Check service health (HTTP, TCP, etc.)
-    # Return True if healthy
-    return True
-
-def announce_both():
-    print(f"announce route {SERVICE_IPv4} next-hop self")
-    print(f"announce route {SERVICE_IPv6} next-hop self")
-    sys.stdout.flush()
-
-def withdraw_both():
-    print(f"withdraw route {SERVICE_IPv4} next-hop self")
-    print(f"withdraw route {SERVICE_IPv6} next-hop self")
-    sys.stdout.flush()
-
-announced = False
-
-while True:
-    if check_service_health() and not announced:
-        announce_both()
-        announced = True
-    elif not check_service_health() and announced:
-        withdraw_both()
-        announced = False
-
-    time.sleep(10)
+```ini
+process watch-service {
+    run exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 100.64.1.1/32 --ip 2001:db8:100::1/128 --withdraw-on-down --interval 10;
+    encoder text;
+}
 ```
+
+The health checker announces both addresses while the check passes and withdraws both when it fails, as described on the [Healthcheck](Healthcheck-Module) page.
 
 ### 3. IPv6 Load Balancing with MED
 
@@ -477,6 +428,20 @@ import time
 
 SERVICE_PREFIX = "2001:db8:100::/48"
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            return False
+
 def get_load_metric():
     """Calculate MED based on CPU load"""
     cpu_percent = psutil.cpu_percent(interval=1)
@@ -484,11 +449,10 @@ def get_load_metric():
 
 def announce_with_load():
     med = get_load_metric()
-    print(f"announce route {SERVICE_PREFIX} "
-          f"next-hop self "
-          f"med {med}")
-    sys.stdout.flush()
-    print(f"[INFO] Announced {SERVICE_PREFIX} with MED {med}", file=sys.stderr)
+    if send(f"announce route {SERVICE_PREFIX} "
+            f"next-hop self "
+            f"med {med}"):
+        print(f"[INFO] Announced {SERVICE_PREFIX} with MED {med}", file=sys.stderr)
 
 while True:
     announce_with_load()
@@ -681,27 +645,14 @@ print("announce route 2001:db8::1/128 next-hop self")
 
 Always verify service before announcing:
 
-```python
-rise_count = 0
-fall_count = 0
-announced = False
-
-while True:
-    if check_ipv6_service_health():
-        rise_count += 1
-        fall_count = 0
-        if rise_count >= 3 and not announced:
-            announce()
-            announced = True
-    else:
-        fall_count += 1
-        rise_count = 0
-        if fall_count >= 2 and announced:
-            withdraw()
-            announced = False
-
-    time.sleep(5)
+```ini
+process watch-service {
+    run exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 2001:db8::1/128 --withdraw-on-down --rise 3 --fall 2;
+    encoder text;
+}
 ```
+
+The health checker announces the address after three consecutive passes and withdraws it after two consecutive failures, as described on the [Healthcheck](Healthcheck-Module) page.
 
 ### 3. Use Global Unicast Addresses
 

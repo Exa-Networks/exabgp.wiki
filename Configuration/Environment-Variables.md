@@ -240,14 +240,14 @@ env exabgp.log.all=true exabgp server config.conf
 ### api.ack
 - **Default:** `true`
 - **Type:** boolean
-- **Description:** Acknowledge API commands and report issues. When enabled, ExaBGP sends `done` or error responses after each command.
+- **Description:** Answer each command a program writes. When enabled, ExaBGP writes one line on the program's stdin after each command: `done` when it accepted it, `error` when it did not, and an `error` may be preceded by a line `error: <reason>`. The answers are plain text, whatever the encoder. Setting it to `false` turns the answers off for every program, and in 4.x it is the only way to turn them off.
 
 ```bash
 # Disable ACK for simple fire-and-forget scripts
 env exabgp.api.ack=false exabgp server config.conf
 ```
 
-**Note:** ACK can also be controlled at runtime with `enable-ack`, `disable-ack`, and `silence-ack` commands (5.x/6.x). See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature).
+**Note:** A program can also turn its own answers off at runtime, with `session ack disable`, `session ack silence` and `session ack enable` in 6.0, or `disable-ack`, `silence-ack` and `enable-ack` in 5.x. `silence-ack` stops every answer, errors included. See [Reading the answers](Writing-API-Programs#reading-the-answers).
 
 ### api.version
 - **Default:** `6`

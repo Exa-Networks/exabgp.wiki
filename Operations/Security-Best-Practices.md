@@ -225,11 +225,27 @@ def is_allowed_prefix(prefix_str):
     except:
         return False
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_route(prefix, next_hop):
     """Announce route only if allowed"""
     if is_allowed_prefix(prefix):
-        print(f"announce route {prefix} next-hop {next_hop}", flush=True)
-        sys.stderr.write(f"Announced allowed prefix: {prefix}\n")
+        if send(f"announce route {prefix} next-hop {next_hop}"):
+            sys.stderr.write(f"Announced allowed prefix: {prefix}\n")
+        else:
+            sys.stderr.write(f"ExaBGP refused: {prefix}\n")
     else:
         sys.stderr.write(f"SECURITY: Blocked unauthorized prefix: {prefix}\n")
 
@@ -237,6 +253,8 @@ def announce_route(prefix, next_hop):
 announce_route("198.51.100.0/24", "192.0.2.10")  # Allowed
 announce_route("10.0.0.0/8", "192.0.2.10")       # Blocked
 ```
+
+The program reads ExaBGP's answer after each command, see [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ## System Security
 
@@ -542,7 +560,9 @@ def validate_route(prefix, next_hop):
 
 def announce_route(prefix, next_hop):
     if validate_route(prefix, next_hop):
-        print(f"announce route {prefix} next-hop {next_hop}", flush=True)
+        # send() as defined in the Route Filtering example above
+        if not send(f"announce route {prefix} next-hop {next_hop}"):
+            sys.stderr.write(f"ExaBGP refused: {prefix} -> {next_hop}\n")
     else:
         sys.stderr.write(f"SECURITY: Blocked invalid route: {prefix} -> {next_hop}\n")
 
@@ -561,8 +581,8 @@ Never use shell commands with unsanitized input:
 route = user_input  # e.g., "198.51.100.0/24; rm -rf /"
 os.system(f"echo 'announce route {route} next-hop self'")
 
-# GOOD: Use safe API
-print(f"announce route {validated_route} next-hop self", flush=True)
+# GOOD: Use safe API (send() as defined above)
+send(f"announce route {validated_route} next-hop self")
 ```
 
 ### API Process Isolation

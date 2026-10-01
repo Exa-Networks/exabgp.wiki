@@ -685,6 +685,20 @@ def is_prefix_allowed(prefix_str):
     except:
         return False
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_route(prefix, **attributes):
     """Announce route only if allowed"""
     if not is_prefix_allowed(prefix):
@@ -697,15 +711,17 @@ def announce_route(prefix, **attributes):
     if 'next_hop' in attributes:
         cmd += f" next-hop {attributes['next_hop']}"
 
-    sys.stdout.write(cmd + "\n")
-    sys.stdout.flush()
-
-    sys.stderr.write(f"ALLOWED: Announced {prefix}\n")
+    if send(cmd):
+        sys.stderr.write(f"ALLOWED: Announced {prefix}\n")
+    else:
+        sys.stderr.write(f"ExaBGP refused: {cmd}\n")
 
 # Example usage
 announce_route('100.10.0.100/32', next_hop='self')
 announce_route('1.1.1.1/32', next_hop='self')  # Blocked!
 ```
+
+The program reads ExaBGP's answer after each command, and the other examples on this page use the same `send()` function, see [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 
@@ -864,9 +880,10 @@ def check_service_health(url):
 
 # Safe usage
 if check_service_health('http://localhost/health'):
-    sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
-    sys.stdout.flush()
+    send("announce route 100.10.0.100/32 next-hop self")  # send() as defined above
 ```
+
+For a plain health check, the health checker shipped with ExaBGP runs a fixed command given in its configuration and needs no external input at all, see [Healthcheck](Healthcheck-Module).
 
 ---
 
@@ -1153,8 +1170,7 @@ limiter = RateLimiter(max_rate=100, window=1.0)
 def announce_route(prefix):
     """Rate-limited route announcement"""
     if limiter.allow():
-        sys.stdout.write(f"announce route {prefix} next-hop self\n")
-        sys.stdout.flush()
+        send(f"announce route {prefix} next-hop self")  # send() as defined above
     else:
         sys.stderr.write(f"SECURITY: Rate limit exceeded for {prefix}\n")
 ```

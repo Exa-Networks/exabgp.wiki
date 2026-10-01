@@ -485,23 +485,38 @@ neighbor 192.168.1.1 {
 """Advertise multiple paths using ADD-PATH"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def announce_multiple_paths():
     """Announce 10.0.0.0/8 via two different next-hops"""
 
     # Path 1: via 192.168.1.10 (Path ID: 1)
     route1 = "announce route 10.0.0.0/8 next-hop 192.168.1.10 path-information 1"
-    sys.stdout.write(f"{route1}\n")
-    sys.stdout.flush()
+    send(route1)
 
     # Path 2: via 192.168.1.20 (Path ID: 2)
     route2 = "announce route 10.0.0.0/8 next-hop 192.168.1.20 path-information 2"
-    sys.stdout.write(f"{route2}\n")
-    sys.stdout.flush()
+    send(route2)
 
     print("Announced 2 paths for 10.0.0.0/8", file=sys.stderr)
 
 announce_multiple_paths()
 ```
+
+The programs on this page read ExaBGP's answer after each command with this `send()` function, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 **Syntax:**
 ```
@@ -522,13 +537,27 @@ announce route <prefix> next-hop <ip> path-information <path-id>
 """Withdraw specific path using ADD-PATH"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def withdraw_specific_path():
     """Withdraw Path ID 1 for 10.0.0.0/8, keep Path ID 2"""
 
     # Withdraw only path with ID 1
     withdraw = "withdraw route 10.0.0.0/8 path-information 1"
-    sys.stdout.write(f"{withdraw}\n")
-    sys.stdout.flush()
+    send(withdraw)
 
     print("Withdrew path ID 1 (path ID 2 remains active)", file=sys.stderr)
 
@@ -546,6 +575,21 @@ withdraw_specific_path()
 """Anycast service with ADD-PATH"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def announce_anycast_paths():
     """Announce 1.1.1.1/32 from 3 data centers"""
 
@@ -557,8 +601,7 @@ def announce_anycast_paths():
 
     for prefix, nexthop, path_id, dc in paths:
         route = f"announce route {prefix} next-hop {nexthop} path-information {path_id} community 65001:{path_id}"
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+        send(route)
         print(f"Announced {prefix} from {dc} (Path ID {path_id})", file=sys.stderr)
 
 announce_anycast_paths()
@@ -611,6 +654,21 @@ process_received_paths()
 """ECMP load balancing with ADD-PATH"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def announce_ecmp_paths():
     """Announce 4 equal-cost paths for load balancing"""
 
@@ -630,8 +688,7 @@ def announce_ecmp_paths():
             f"med 100 "  # Same MED for ECMP
             f"as-path [ 65001 ]"
         )
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+        send(route)
 
     print(f"Announced {len(next_hops)} ECMP paths for {prefix}", file=sys.stderr)
 
@@ -707,6 +764,21 @@ neighbor 192.168.1.10 {  # Client 1
 """Load balancing with ADD-PATH"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def setup_load_balancing():
     """Advertise prefix via 4 next-hops for ECMP"""
 
@@ -725,8 +797,7 @@ def setup_load_balancing():
             f"path-information {path_id} "
             f"as-path [ 65001 ]"
         )
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+        send(route)
 
         print(f"Path {path_id}: {prefix} via {isp} ({nexthop})", file=sys.stderr)
 
@@ -757,6 +828,21 @@ import sys
 import time
 import subprocess
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def check_primary_health():
     """Check if primary path is healthy"""
     try:
@@ -782,9 +868,8 @@ def announce_paths_with_failover():
         primary = "announce route 192.168.0.0/16 next-hop 10.0.1.1 path-information 1 med 200"
         backup = "announce route 192.168.0.0/16 next-hop 10.0.2.1 path-information 2 med 50"
 
-    sys.stdout.write(f"{primary}\n")
-    sys.stdout.write(f"{backup}\n")
-    sys.stdout.flush()
+    send(primary)
+    send(backup)
 
 # Monitor and adjust
 while True:
@@ -802,6 +887,21 @@ while True:
 #!/usr/bin/env python3
 """Anycast DNS with ADD-PATH"""
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_anycast_dns():
     """Announce 8.8.8.8 from 3 geographic locations"""
@@ -821,8 +921,7 @@ def announce_anycast_dns():
             f"as-path [ {asn} ] "
             f"community 65000:{path_id}"
         )
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+        send(route)
 
         print(f"Anycast {anycast_ip} from {location} (Path {path_id})", file=sys.stderr)
 
@@ -972,10 +1071,24 @@ grep "with path-information" /var/log/exabgp.log
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Announce 2 paths
-sys.stdout.write("announce route 10.0.0.0/8 next-hop 192.168.1.1 path-information 1\n")
-sys.stdout.write("announce route 10.0.0.0/8 next-hop 192.168.1.2 path-information 2\n")
-sys.stdout.flush()
+send("announce route 10.0.0.0/8 next-hop 192.168.1.1 path-information 1")
+send("announce route 10.0.0.0/8 next-hop 192.168.1.2 path-information 2")
 
 # Verify peer receives both paths
 ```
@@ -1109,6 +1222,21 @@ protocols {
 """Properly manage Path IDs"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 class PathManager:
     def __init__(self):
         self.next_path_id = 1
@@ -1130,8 +1258,7 @@ class PathManager:
             self.prefix_paths[prefix][nexthop] = path_id
 
         route = f"announce route {prefix} next-hop {nexthop} path-information {path_id}"
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+        send(route)
 
         return path_id
 
@@ -1141,8 +1268,7 @@ class PathManager:
         if prefix in self.prefix_paths and nexthop in self.prefix_paths[prefix]:
             path_id = self.prefix_paths[prefix][nexthop]
             withdraw = f"withdraw route {prefix} path-information {path_id}"
-            sys.stdout.write(f"{withdraw}\n")
-            sys.stdout.flush()
+            send(withdraw)
 
             del self.prefix_paths[prefix][nexthop]
 
@@ -1170,13 +1296,26 @@ pm.announce_path("10.0.0.0/8", "192.168.1.2")
 """Correct path withdrawal with Path ID"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # INCORRECT: Withdraws all paths for prefix
-sys.stdout.write("withdraw route 10.0.0.0/8\n")
-sys.stdout.flush()
+send("withdraw route 10.0.0.0/8")
 
 # CORRECT: Withdraws specific path by ID
-sys.stdout.write("withdraw route 10.0.0.0/8 path-information 1\n")
-sys.stdout.flush()
+send("withdraw route 10.0.0.0/8 path-information 1")
 
 # Verify Path ID matches announced path
 # Announce:  path-information 42
@@ -1201,6 +1340,21 @@ sys.stdout.flush()
 """Limit paths per prefix"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 class LimitedPathManager:
     MAX_PATHS_PER_PREFIX = 4  # Limit to 4 paths
 
@@ -1218,15 +1372,13 @@ class LimitedPathManager:
             # Remove oldest path
             old_nexthop, old_path_id = self.prefix_paths[prefix].pop(0)
             withdraw = f"withdraw route {prefix} path-information {old_path_id}"
-            sys.stdout.write(f"{withdraw}\n")
-            sys.stdout.flush()
+            send(withdraw)
             print(f"Removed oldest path (ID {old_path_id}) due to limit", file=sys.stderr)
 
         # Announce new path
         self.prefix_paths[prefix].append((nexthop, path_id))
         route = f"announce route {prefix} next-hop {nexthop} path-information {path_id}"
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+        send(route)
 
 # Enforce path limit
 lpm = LimitedPathManager()

@@ -98,8 +98,8 @@ Combine edge caches with origin servers:
 
 ```ini
 process cache-monitor {
-    run python3 /etc/exabgp/cache-health.py;
-    encoder json;
+    run exabgp healthcheck --name cache --cmd "curl -sf --max-time 5 http://127.0.0.1/health" --ip 1.2.3.4/32 --next-hop 10.0.0.1 --interval 10 --rise 1 --fall 3 --withdraw-on-down;
+    encoder text;
 }
 
 neighbor 192.0.2.1 {
@@ -168,106 +168,17 @@ neighbor 192.0.2.1 {
 
 ### HTTP Health Check for Cache Servers
 
-**API Program** (`/etc/exabgp/cache-health.py`):
-
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import requests
-
-# CDN anycast IP
-ANYCAST_IP = "1.2.3.4/32"
-NEXT_HOP = "10.0.0.1"
-
-# Health check configuration
-HEALTH_URL = "http://127.0.0.1/health"
-CHECK_INTERVAL = 10
-FAILURE_THRESHOLD = 3
-
-def check_cache_health():
-    """Check if cache server is healthy"""
-    try:
-        response = requests.get(HEALTH_URL, timeout=5)
-        return response.status_code == 200
-    except:
-        return False
-
-def announce_route():
-    """Announce anycast route"""
-    print(f"announce route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-
-def withdraw_route():
-    """Withdraw anycast route"""
-    print(f"withdraw route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-
-# Main loop
-announced = False
-failures = 0
-
-while True:
-    healthy = check_cache_health()
-
-    if healthy:
-        failures = 0
-        if not announced:
-            announce_route()
-            announced = True
-    else:
-        failures += 1
-        if failures >= FAILURE_THRESHOLD and announced:
-            withdraw_route()
-            announced = False
-
-    time.sleep(CHECK_INTERVAL)
-```
+The `cache-monitor` process above runs the health checker shipped with ExaBGP, so the cache server needs no program of its own. Every 10 seconds it fetches `http://127.0.0.1/health`; it announces `1.2.3.4/32` with next hop `10.0.0.1` after the first success, and withdraws it after 3 consecutive failures. [Healthcheck](Healthcheck-Module) describes every option.
 
 ### Load-Based Advertisement
 
-Withdraw route when server is overloaded:
+Withdraw route when server is overloaded. The checker counts any command exiting with zero as a pass, so the load test can be a one-line Python command:
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import psutil
-
-ANYCAST_IP = "1.2.3.4/32"
-NEXT_HOP = "10.0.0.1"
-
-# Thresholds
-CPU_THRESHOLD = 80.0
-MEMORY_THRESHOLD = 90.0
-CONNECTION_THRESHOLD = 10000
-
-def check_load():
-    """Check server load"""
-    cpu = psutil.cpu_percent(interval=1)
-    memory = psutil.virtual_memory().percent
-    connections = len(psutil.net_connections())
-
-    return {
-        'healthy': cpu < CPU_THRESHOLD and
-                   memory < MEMORY_THRESHOLD and
-                   connections < CONNECTION_THRESHOLD,
-        'cpu': cpu,
-        'memory': memory,
-        'connections': connections
-    }
-
-announced = False
-
-while True:
-    status = check_load()
-
-    if status['healthy'] and not announced:
-        print(f"announce route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = True
-    elif not status['healthy'] and announced:
-        print(f"withdraw route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = False
-
-    time.sleep(30)
+```ini
+process load-monitor {
+    run exabgp healthcheck --name load --cmd "python3 -c 'import sys, psutil; sys.exit(not (psutil.cpu_percent(interval=1) < 80 and psutil.virtual_memory().percent < 90 and len(psutil.net_connections()) < 10000))'" --ip 1.2.3.4/32 --next-hop 10.0.0.1 --interval 30 --rise 1 --fall 1 --withdraw-on-down;
+    encoder text;
+}
 ```
 
 ## Geographic Load Balancing
@@ -366,56 +277,20 @@ while True:
 
 ### Dynamic Cache Pool Management
 
-Add/remove cache servers from pool dynamically:
+Add/remove cache servers from pool dynamically. The route is announced while at least one server of the pool answers its health URL, which the checker expresses as a chain of `curl` commands:
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import requests
-
-ANYCAST_IP = "1.2.3.4/32"
-NEXT_HOP = "10.0.0.1"
-
-# Cache server pool
-CACHE_SERVERS = [
-    "http://10.0.1.1",
-    "http://10.0.1.2",
-    "http://10.0.1.3"
-]
-
-def check_cache_pool():
-    """Check health of all cache servers in pool"""
-    healthy_count = 0
-    for server in CACHE_SERVERS:
-        try:
-            response = requests.get(f"{server}/health", timeout=2)
-            if response.status_code == 200:
-                healthy_count += 1
-        except:
-            pass
-
-    return healthy_count
-
-announced = False
-MIN_HEALTHY = 1  # Minimum healthy servers to announce route
-
-while True:
-    healthy = check_cache_pool()
-
-    if healthy >= MIN_HEALTHY and not announced:
-        print(f"announce route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = True
-    elif healthy < MIN_HEALTHY and announced:
-        print(f"withdraw route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = False
-
-    time.sleep(15)
+```ini
+process pool-monitor {
+    run exabgp healthcheck --name pool --cmd "curl -sf --max-time 2 http://10.0.1.1/health || curl -sf --max-time 2 http://10.0.1.2/health || curl -sf --max-time 2 http://10.0.1.3/health" --ip 1.2.3.4/32 --next-hop 10.0.0.1 --interval 15 --rise 1 --fall 1 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+When the decision needs more than the exit code of one command, such as a minimum number of healthy servers greater than one, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
 ### Origin Shield Pattern
 
-Protect origin servers with cache layer:
+Protect origin servers with cache layer. This program reads ExaBGP's answer after each command, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
@@ -430,14 +305,28 @@ EDGE_NEXT_HOP = "10.0.1.1"
 ORIGIN_IP = "10.100.0.1/32"
 ORIGIN_NEXT_HOP = "10.0.2.1"
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_edge():
     """Announce edge cache to internet"""
-    print(f"announce route {EDGE_IP} next-hop {EDGE_NEXT_HOP}", flush=True)
+    send(f"announce route {EDGE_IP} next-hop {EDGE_NEXT_HOP}")
 
 def announce_origin():
     """Announce origin to edge caches (with community)"""
-    print(f"announce route {ORIGIN_IP} next-hop {ORIGIN_NEXT_HOP} "
-          f"community [65000:100]", flush=True)
+    send(f"announce route {ORIGIN_IP} next-hop {ORIGIN_NEXT_HOP} "
+         f"community [65000:100]")
 
 # Determine server role
 import os
@@ -545,11 +434,14 @@ logging.basicConfig(
 
 def announce_route():
     logging.info(f"Announcing route {ANYCAST_IP}")
-    print(f"announce route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
+    # send() writes the command and reads ExaBGP's answer, see Reading the answers
+    if not send(f"announce route {ANYCAST_IP} next-hop {NEXT_HOP}"):
+        logging.error(f"ExaBGP refused to announce {ANYCAST_IP}")
 
 def withdraw_route():
     logging.info(f"Withdrawing route {ANYCAST_IP}")
-    print(f"withdraw route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
+    if not send(f"withdraw route {ANYCAST_IP} next-hop {NEXT_HOP}"):
+        logging.error(f"ExaBGP refused to withdraw {ANYCAST_IP}")
 ```
 
 ## See Also

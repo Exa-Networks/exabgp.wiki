@@ -380,27 +380,41 @@ process evpn-controller {
 # /etc/exabgp/evpn-announce.py
 
 import sys
-import time
+
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            sys.stderr.write(f'ExaBGP refused: {command}\n')
+            return False
+
 
 # Announce MAC/IP when VM comes online
 def announce_mac_ip(mac, ip, vni, rd, rt):
-    print(f"announce evpn mac-ip "
-          f"{mac} {ip} "
-          f"route-distinguisher {rd} "
-          f"next-hop self "
-          f"label [ {vni} ] "
-          f"extended-community [ target:{rt} ]")
-    sys.stdout.flush()
+    return send(f"announce evpn mac-ip "
+                f"{mac} {ip} "
+                f"route-distinguisher {rd} "
+                f"next-hop self "
+                f"label [ {vni} ] "
+                f"extended-community [ target:{rt} ]")
 
 # Withdraw MAC/IP when VM goes offline
 def withdraw_mac_ip(mac, ip, vni, rd, rt):
-    print(f"withdraw evpn mac-ip "
-          f"{mac} {ip} "
-          f"route-distinguisher {rd} "
-          f"next-hop self "
-          f"label [ {vni} ] "
-          f"extended-community [ target:{rt} ]")
-    sys.stdout.flush()
+    return send(f"withdraw evpn mac-ip "
+                f"{mac} {ip} "
+                f"route-distinguisher {rd} "
+                f"next-hop self "
+                f"label [ {vni} ] "
+                f"extended-community [ target:{rt} ]")
 
 # Example: Announce VM MAC/IP
 announce_mac_ip(
@@ -411,10 +425,12 @@ announce_mac_ip(
     rt="65001:100"
 )
 
-# Keep process running
-while True:
-    time.sleep(60)
+# Keep process running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 

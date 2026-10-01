@@ -1,251 +1,243 @@
 # Writing API Programs
 
-**Complete guide to building robust ExaBGP API programs**
+An API program is a program of your own which ExaBGP starts and talks to over a pair of pipes. It writes commands, such as announcing or withdrawing a route, on its standard output, and reads ExaBGP's answer to each command, and any BGP messages it asked for, on its standard input. Any language able to read and write a line of text can be used.
 
----
+The most common program announces a service address while the service works and withdraws it when it fails. ExaBGP ships with a program which does exactly that, `exabgp healthcheck`, described on the [Healthcheck](Healthcheck-Module) page. It is worth checking whether it covers your case before writing your own.
 
 ## Table of Contents
 
-- [Introduction](#introduction)
-- [Language-Agnostic Patterns](#language-agnostic-patterns)
-- [Choosing Text vs JSON API](#choosing-text-vs-json-api)
-- [Program Structure](#program-structure)
-- [STDIN/STDOUT Communication](#stdinstdout-communication)
-- [Error Handling Strategies](#error-handling-strategies)
-- [State Management](#state-management)
-- [Production Patterns](#production-patterns)
-- [Complete Examples](#complete-examples)
-- [Testing Your Programs](#testing-your-programs)
-- [Common Pitfalls](#common-pitfalls)
-- [Best Practices](#best-practices)
+- [How a program talks to ExaBGP](#how-a-program-talks-to-exabgp)
+- [Reading the answers](#reading-the-answers)
+- [Templates](#templates)
+- [Receiving messages from ExaBGP](#receiving-messages-from-exabgp)
+- [When the program stops](#when-the-program-stops)
+- [Testing a program](#testing-a-program)
+- [Common mistakes](#common-mistakes)
+- [See Also](#see-also)
 
 ---
 
-## Introduction
+## How a program talks to ExaBGP
 
-ExaBGP API programs are external processes that communicate with ExaBGP via **STDIN/STDOUT pipes**. This design is language-agnostic, simple, and powerful.
+A program is declared in a `process` block and attached to the neighbours it may talk to with an `api` block:
 
-### What Makes a Good API Program?
+```ini
+process my-program {
+    run /etc/exabgp/my-program.py;
+    encoder text;
+}
 
-**Essential characteristics:**
-- ✅ **Robust error handling** - Don't crash on unexpected input
-- ✅ **Proper buffering** - Always flush STDOUT
-- ✅ **State tracking** - Avoid redundant announcements
-- ✅ **Logging** - Use STDERR for diagnostics
-- ✅ **Signal handling** - Graceful shutdown on SIGTERM
-- ✅ **Health awareness** - React to service state changes
+neighbor 198.51.100.1 {
+    router-id 198.51.100.2;
+    local-address 198.51.100.2;
+    local-as 65001;
+    peer-as 65000;
 
-**Important principle:**
-> 🔴 **ExaBGP does NOT manipulate RIB/FIB** - Your program controls WHEN routes are announced. ExaBGP handles HOW they're sent via BGP. Route installation happens on the router, not in ExaBGP.
-
----
-
-## Language-Agnostic Patterns
-
-ExaBGP works with **any language** that can read/write streams.
-
-### Universal Pattern
-
-**All languages follow this pattern:**
-
-```
-1. Wait for ExaBGP to be ready (sleep 2-5 seconds)
-2. Initialize state (track what's announced)
-3. Enter main loop:
-   a. Check service health
-   b. Compare with current state
-   c. Send commands if state changed
-   d. FLUSH output (critical!)
-   e. Sleep/wait for next check
+    api {
+        processes [ my-program ];
+    }
+}
 ```
 
----
+ExaBGP starts the program when it starts, and restarts it if it exits. Each line the program writes on its standard output is one command. The program has to flush its output after each command, because a pipe is buffered and a command left in the buffer never reaches ExaBGP. ExaBGP does not read the program's standard error, which goes wherever ExaBGP's own standard error goes, the terminal or the service manager's journal, and is the place for the program's own diagnostics.
+
+The commands depend on the version of the API:
+
+| ExaBGP | Command |
+|--------|---------|
+| 6.0 | `peer * announce route 192.0.2.10/32 next-hop self` |
+| 5.x and 4.x | `announce route 192.0.2.10/32 next-hop self` |
+
+`peer *` sends the route to every neighbour the program is attached to, and `peer 198.51.100.1` to one of them. ExaBGP 6.0 refuses the 5.x form as an unknown command, unless it runs with `exabgp.api.version=4`; [From 5.x to 6.0.0](From-5.x-to-6.x) describes the differences and a bridge which translates an unchanged 5.x program. The rest of this page writes 5.x commands, which a 6.0 program prefixes with `peer *`. The full list of commands is in [API Commands](API-Commands).
+
+## Reading the answers
+
+ExaBGP answers every command with a line on the program's standard input: `done` when it accepted the command, `error` when it did not. An `error` can be preceded by a line starting with `error:` which gives the reason. The answers are plain text in every version, whichever encoder the process uses.
+
+A program has to read these answers. ExaBGP writes them into the pipe whether or not the program reads them, and the pipe only holds 64 KiB on Linux. In 5.x and 4.x, ExaBGP stops when the pipe is full: it waits for the program to make room, and while it waits it does nothing else, including keeping its BGP sessions alive. In 6.0 the answers the pipe cannot hold are kept in ExaBGP's memory, which grows for as long as the program runs. At five bytes per `done`, a program announcing its route every five seconds fills the pipe in about eighteen hours.
+
+Reading the answer also tells the program whether its command worked. Without it, a typing mistake in a command, or a 5.x command sent to 6.0, fails without the program ever knowing.
+
+The same pipe carries everything else ExaBGP sends to the program: the BGP messages, neighbour changes and other events asked for in the `api` block. A program waiting for its answer has to skip those lines. When it also wants them, it should handle them in the same loop rather than discard them.
+
+When the program has no use for the answers, it can tell ExaBGP to stop sending them, by writing one of these commands first:
+
+| 6.0 | 5.x | Effect |
+|-----|-----|--------|
+| `session ack disable` | `disable-ack` | Answers this command with a last `done`, then sends no more answers |
+| `session ack silence` | `silence-ack` | Sends no more answers, starting with this command |
+| `session ack enable` | `enable-ack` | Sends answers again, starting with `done` for this command |
+
+6.0 refuses the 5.x names unless it runs with `exabgp.api.version=4`. Setting `exabgp.api.ack=false` in the environment stops the answers for every program instead, and in 4.x it is the only way.
+
+## Templates
+
+These templates announce `192.0.2.10/32` while something listens on port 80 of the local machine, withdraw it when nothing does, and read the answer to each command. They write 6.0 commands; for 5.x and 4.x, `PREFIX` is set to an empty string.
 
 ### Python
 
-**Advantages:**
-- ✅ Standard library (no dependencies needed)
-- ✅ Easy JSON parsing
-- ✅ Good string handling
-- ✅ Rich libraries (socket, subprocess, etc.)
-
-**Basic template:**
-
 ```python
 #!/usr/bin/env python3
+import socket
 import sys
 import time
 
-# Wait for ExaBGP
-time.sleep(2)
+ROUTE = 'route 192.0.2.10/32 next-hop self'
+PREFIX = 'peer * '  # ExaBGP 6.0; empty for 4.x and 5.x
+CHECK_INTERVAL = 5
 
-# Main loop
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(PREFIX + command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+        # any other line is the reason for an error, or a message
+        # this process was configured to receive
+
+
+def healthy():
+    try:
+        with socket.create_connection(('127.0.0.1', 80), timeout=2):
+            return True
+    except OSError:
+        return False
+
+
+announced = False
 while True:
-    # Your logic here
-    command = "announce route 100.10.0.0/24 next-hop self"
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()  # CRITICAL
-    time.sleep(5)
+    up = healthy()
+    if up != announced:
+        action = 'announce' if up else 'withdraw'
+        if send(f'{action} {ROUTE}'):
+            announced = up
+        else:
+            sys.stderr.write(f'ExaBGP refused: {action} {ROUTE}\n')
+    time.sleep(CHECK_INTERVAL)
 ```
 
----
+The program only writes when the state of the service changes, and it only records the new state once ExaBGP has accepted the command, so a refused command is tried again on the next check.
 
-### Bash
+### Shell
 
-**Advantages:**
-- ✅ No dependencies (available everywhere)
-- ✅ Simple for basic tasks
-- ✅ Easy to wrap existing tools
+```sh
+#!/bin/sh
+ROUTE="route 192.0.2.10/32 next-hop self"
+PREFIX="peer * "   # ExaBGP 6.0; empty for 4.x and 5.x
 
-**Disadvantages:**
-- ❌ Limited JSON parsing
-- ❌ Harder to manage state
-- ❌ Less robust error handling
+send() {
+    echo "${PREFIX}$1"
+    while read -r answer; do
+        case "$answer" in
+            done) return 0 ;;
+            error) return 1 ;;
+        esac
+    done
+    exit 0   # ExaBGP closed the pipe: it is stopping
+}
 
-**Basic template:**
-
-```bash
-#!/bin/bash
-
-# Wait for ExaBGP
-sleep 2
-
-# Main loop
+announced=no
 while true; do
-    # Your logic here
-    echo "announce route 100.10.0.0/24 next-hop self"
+    if nc -z 127.0.0.1 80 2>/dev/null; then
+        [ "$announced" = no ] && send "announce $ROUTE" && announced=yes
+    else
+        [ "$announced" = yes ] && send "withdraw $ROUTE" && announced=no
+    fi
     sleep 5
 done
 ```
 
----
+`echo` writes its line at once, so the shell needs no explicit flush.
 
 ### Go
-
-**Advantages:**
-- ✅ Fast and efficient
-- ✅ Static binary (no dependencies)
-- ✅ Excellent concurrency
-- ✅ Strong typing
-
-**Basic template:**
 
 ```go
 package main
 
 import (
-    "bufio"
-    "fmt"
-    "os"
-    "time"
+	"bufio"
+	"fmt"
+	"net"
+	"os"
+	"time"
 )
 
+const route = "route 192.0.2.10/32 next-hop self"
+const prefix = "peer * " // ExaBGP 6.0; empty for 4.x and 5.x
+
+var answers = bufio.NewScanner(os.Stdin)
+
+// send writes one command, then reads lines until ExaBGP answers it.
+func send(command string) bool {
+	fmt.Println(prefix + command) // os.Stdout is not buffered
+	for answers.Scan() {
+		switch answers.Text() {
+		case "done":
+			return true
+		case "error":
+			return false
+		}
+	}
+	os.Exit(0) // ExaBGP closed the pipe: it is stopping
+	return false
+}
+
+func healthy() bool {
+	conn, err := net.DialTimeout("tcp", "127.0.0.1:80", 2*time.Second)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
+}
+
 func main() {
-    // Wait for ExaBGP
-    time.Sleep(2 * time.Second)
-
-    // Main loop
-    for {
-        // Your logic here
-        fmt.Println("announce route 100.10.0.0/24 next-hop self")
-        time.Sleep(5 * time.Second)
-    }
+	announced := false
+	for {
+		up := healthy()
+		if up != announced {
+			action := "withdraw"
+			if up {
+				action = "announce"
+			}
+			if send(action + " " + route) {
+				announced = up
+			} else {
+				fmt.Fprintf(os.Stderr, "ExaBGP refused: %s %s\n", action, route)
+			}
+		}
+		time.Sleep(5 * time.Second)
+	}
 }
 ```
 
----
+### Other languages
 
-### Ruby
-
-**Basic template:**
-
-```ruby
-#!/usr/bin/env ruby
-
-# Wait for ExaBGP
-sleep 2
-
-# Main loop
-loop do
-  # Your logic here
-  puts "announce route 100.10.0.0/24 next-hop self"
-  STDOUT.flush  # CRITICAL
-  sleep 5
-end
-```
+The same three steps apply in any language: write the command followed by a newline, flush the output, and read lines from the input until one is `done` or `error`. In Ruby, `STDOUT.sync = true` removes the need to flush and `STDIN.gets` reads a line. In Node.js, `process.stdout.write` sends the command and the `readline` module reads the answers from `process.stdin`.
 
 ---
 
-### Node.js
+## Receiving messages from ExaBGP
 
-**Basic template:**
-
-```javascript
-#!/usr/bin/env node
-
-// Wait for ExaBGP
-setTimeout(() => {
-    // Main loop
-    setInterval(() => {
-        // Your logic here
-        console.log("announce route 100.10.0.0/24 next-hop self");
-    }, 5000);
-}, 2000);
-```
-
----
-
-## Choosing Text vs JSON API
-
-### Text API
-
-**Use text encoder when:**
-- ✅ Only **sending** commands (announce/withdraw)
-- ✅ Simple use cases (static routes, basic health checks)
-- ✅ Want human-readable format
-- ✅ Testing manually
-
-**Configuration:**
-```ini
-process announce {
-    run /etc/exabgp/api/announce.py;
-    encoder text;
-}
-```
-
-**Example:**
-```python
-print("announce route 100.10.0.0/24 next-hop self")
-sys.stdout.flush()
-```
-
----
-
-### JSON API
-
-**Use JSON encoder when:**
-- ✅ **Receiving** BGP updates from router
-- ✅ Need structured data parsing
-- ✅ Building complex integrations
-- ✅ Processing routes from peers
-
-**Configuration:**
-Define the helper at top level, then attach it to the neighbor with `api`. Put `neighbor-changes` directly under `api` and incoming message subscriptions under `receive`, not in the `process` block.
+A program can also receive the BGP messages ExaBGP exchanges with its neighbours, and the changes of state of each session. What it receives is chosen in the `api` block of the neighbour, which also names the process:
 
 ```ini
-process receive {
-    run /etc/exabgp/api/receive.py;
-    encoder json;
-}
-
-neighbor 192.168.1.1 {
-    router-id 192.168.1.2;
-    local-address 192.168.1.2;
+neighbor 198.51.100.1 {
+    router-id 198.51.100.2;
+    local-address 198.51.100.2;
     local-as 65001;
     peer-as 65000;
 
     api {
-        processes [ receive ];
+        processes [ watcher ];
         neighbor-changes;
         receive {
             parsed;
@@ -255,1404 +247,103 @@ neighbor 192.168.1.1 {
 }
 ```
 
-**Example:**
+`neighbor-changes` reports each session going up or down, `receive { update; }` the UPDATE messages received from the neighbour, and `send { update; }` those ExaBGP sends to it. `parsed` asks for the decoded message; `packets` would give the raw bytes as well. [API Overview](API-Overview) lists every message type which can be requested.
+
+The `encoder` of the process chooses the format. 6.0 always writes JSON, and replaces `encoder text` with JSON unless it runs with `exabgp.api.version=4`. In 5.x and 4.x, `encoder json` gives JSON and `encoder text` a line of text per message, which is easier to read but harder to parse. JSON is the format to use for a program.
+
+Each message is one JSON object on one line. An UPDATE received from a neighbour looks like this, with the announced routes grouped by family and then by next hop, and the withdrawn routes grouped by family:
+
+```json
+{ "exabgp": "6.0.0", "type": "update", "neighbor": { "address": { "local": "198.51.100.2", "peer": "198.51.100.1" }, "asn": { "local": 65001, "peer": 65000 }, "direction": "in", "message": { "update": { "attribute": { "origin": "igp", "local-preference": 100 }, "announce": { "ipv4 unicast": { "192.0.2.1": [ { "nlri": "10.0.0.0/24" } ] } } } } } }
+```
+
+```json
+{ "exabgp": "6.0.0", "type": "update", "neighbor": { "address": { "local": "198.51.100.2", "peer": "198.51.100.1" }, "direction": "in", "message": { "update": { "withdraw": { "ipv4 unicast": [ { "nlri": "10.0.0.0/24" } ] } } } } }
+```
+
+A session changing state is reported with the type `state`, and `neighbor.state` set to `connected`, `up` or `down`. The complete format of every message is in [JSON API Reference](JSON-API-Reference).
+
+This program logs the routes its neighbours announce and withdraw, for the unicast families. The answers to its own commands arrive on the same input, so it skips them, and a program which also writes commands would act on them there instead:
+
 ```python
+#!/usr/bin/env python3
 import json
+import sys
+
+
+def log(text):
+    sys.stderr.write(text + '\n')
+    sys.stderr.flush()
+
+
+def on_update(peer, update):
+    # announce: family -> next hop -> list of routes
+    for family, next_hops in update.get('announce', {}).items():
+        for next_hop, routes in next_hops.items():
+            for route in routes:
+                log(f'{peer} announced {route["nlri"]} via {next_hop} ({family})')
+    # withdraw: family -> list of routes
+    for family, routes in update.get('withdraw', {}).items():
+        for route in routes:
+            log(f'{peer} withdrew {route["nlri"]} ({family})')
+
 
 for line in sys.stdin:
-    msg = json.loads(line)
-    if msg['type'] == 'update':
-        # Process BGP updates
-        pass
-```
-
----
-
-### Using Both
-
-**Best practice for complex scenarios:**
-
-```ini
-# Process 1: Send commands (text)
-process announce {
-    run /etc/exabgp/api/announce.py;
-    encoder text;
-}
-
-# Process 2: Receive updates (JSON)
-process receive {
-    run /etc/exabgp/api/receive.py;
-    encoder json;
-}
-
-neighbor 192.168.1.1 {
-    router-id 192.168.1.2;
-    local-address 192.168.1.2;
-    local-as 65001;
-    peer-as 65000;
-
-    api announce-api {
-        processes [ announce ];
-    }
-
-    api receive-api {
-        processes [ receive ];
-        receive {
-            parsed;
-            update;
-        }
-    }
-}
-```
-
-Separate named `api` blocks keep the incoming-update subscription on the `receive` helper only; the `announce` helper is attached without those subscriptions.
-
----
-
-## Program Structure
-
-### Basic Structure
-
-**Every API program should have:**
-
-```python
-#!/usr/bin/env python3
-"""
-program.py - Description of what this does
-"""
-import sys
-import time
-import signal
-
-# Configuration
-CONFIG = {
-    'check_interval': 5,
-    'service_ip': '100.10.0.100',
-    'service_port': 80
-}
-
-# Global state
-announced = False
-
-def log(message):
-    """Log to STDERR (goes to ExaBGP log)"""
-    sys.stderr.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}\n")
-    sys.stderr.flush()
-
-def signal_handler(signum, frame):
-    """Handle SIGTERM gracefully"""
-    log(f"Received signal {signum}, shutting down")
-    sys.exit(0)
-
-def check_health():
-    """Check if service is healthy"""
-    # Your health check logic
-    return True
-
-def announce_route(prefix):
-    """Announce route to ExaBGP"""
-    global announced
-    sys.stdout.write(f"announce route {prefix} next-hop self\n")
-    sys.stdout.flush()
-    announced = True
-    log(f"Announced {prefix}")
-
-def withdraw_route(prefix):
-    """Withdraw route from ExaBGP"""
-    global announced
-    sys.stdout.write(f"withdraw route {prefix}\n")
-    sys.stdout.flush()
-    announced = False
-    log(f"Withdrawn {prefix}")
-
-def main():
-    """Main program loop"""
-    global announced
-
-    # Register signal handler
-    signal.signal(signal.SIGTERM, signal_handler)
-
-    # Wait for ExaBGP
-    log("Starting, waiting for ExaBGP...")
-    time.sleep(2)
-    log("Ready")
-
-    # Main loop
-    prefix = f"{CONFIG['service_ip']}/32"
-
-    while True:
-        try:
-            healthy = check_health()
-
-            if healthy and not announced:
-                announce_route(prefix)
-            elif not healthy and announced:
-                withdraw_route(prefix)
-
-            time.sleep(CONFIG['check_interval'])
-
-        except Exception as e:
-            log(f"Error in main loop: {e}")
-            time.sleep(CONFIG['check_interval'])
-
-if __name__ == '__main__':
+    line = line.strip()
+    if line in ('done', 'error') or line.startswith('error:'):
+        continue  # the answer to a command this program wrote
     try:
-        main()
-    except KeyboardInterrupt:
-        log("Interrupted by user")
-        sys.exit(0)
-    except Exception as e:
-        log(f"Fatal error: {e}")
-        sys.exit(1)
+        message = json.loads(line)
+    except ValueError:
+        log(f'not JSON: {line}')
+        continue
+    neighbor = message.get('neighbor', {})
+    peer = neighbor.get('address', {}).get('peer')
+    if message.get('type') == 'state':
+        log(f'{peer} is {neighbor.get("state")}')
+    elif message.get('type') == 'update':
+        on_update(peer, neighbor['message']['update'])
 ```
 
----
+A program which both writes commands and receives messages can wait for its answer inside the same loop which handles the messages, or be split into two processes, one for each direction, which keeps each of them simple.
 
-### Receiving BGP Updates Structure
+## When the program stops
 
-**For programs that process BGP updates:**
+When ExaBGP stops, it closes the program's input, and a program reading its input sees the end of the file and should exit, as the templates do. ExaBGP also sends a last message before closing, `shutdown` with the text encoder, or a JSON object of type `notification` containing `"notification": "shutdown"`.
 
-```python
-#!/usr/bin/env python3
-"""
-receive.py - Process incoming BGP updates
-"""
-import sys
-import json
+When the program exits while ExaBGP keeps running, ExaBGP starts it again, unless the process block says `respawn false;`. In 6.0, the routes the program announced are withdrawn when it exits, and `on-exit keep;` in the process block keeps them instead. 5.x and 4.x leave them announced, so a program for those versions which has to take its routes away should withdraw them itself on SIGTERM before it exits.
 
-def log(message):
-    """Log to STDERR"""
-    sys.stderr.write(f"{message}\n")
-    sys.stderr.flush()
+## Testing a program
 
-def handle_update(msg):
-    """Process UPDATE messages"""
-    try:
-        update = msg['neighbor']['message']['update']
+A program can be run by hand, without ExaBGP, by playing ExaBGP's part in the terminal: it prints its commands, and typing `done` after each one answers it. A program which stops after printing its first command is waiting for that answer.
 
-        # Process announcements
-        if 'announce' in update:
-            if 'ipv4 unicast' in update['announce']:
-                routes = update['announce']['ipv4 unicast']
-                for prefix, attrs_list in routes.items():
-                    for attrs in attrs_list:
-                        nexthop = attrs.get('next-hop', 'unknown')
-                        log(f"[ANNOUNCE] {prefix} via {nexthop}")
-
-        # Process withdrawals
-        if 'withdraw' in update:
-            if 'ipv4 unicast' in update['withdraw']:
-                for prefix in update['withdraw']['ipv4 unicast'].keys():
-                    log(f"[WITHDRAW] {prefix}")
-
-    except Exception as e:
-        log(f"[ERROR] Failed to process update: {e}")
-
-def handle_state(msg):
-    """Process STATE messages"""
-    try:
-        peer = msg['neighbor']['address']['peer']
-        state = msg['neighbor']['state']
-        log(f"[STATE] BGP session with {peer}: {state}")
-    except Exception as e:
-        log(f"[ERROR] Failed to process state: {e}")
-
-def handle_notification(msg):
-    """Process NOTIFICATION messages"""
-    try:
-        peer = msg['neighbor']['address']['peer']
-        notification = msg['neighbor']['notification']
-        code = notification.get('code', 'unknown')
-        log(f"[NOTIFICATION] From {peer}: code={code}")
-    except Exception as e:
-        log(f"[ERROR] Failed to process notification: {e}")
-
-def main():
-    """Main message processing loop"""
-    log("[INFO] Starting BGP message processor")
-
-    while True:
-        line = sys.stdin.readline()
-        if not line:
-            break  # EOF
-
-        try:
-            msg = json.loads(line.strip())
-
-            msg_type = msg.get('type', 'unknown')
-
-            if msg_type == 'update':
-                handle_update(msg)
-            elif msg_type == 'state':
-                handle_state(msg)
-            elif msg_type == 'notification':
-                handle_notification(msg)
-            elif msg_type == 'keepalive':
-                # Usually don't need to process
-                pass
-            else:
-                log(f"[WARN] Unknown message type: {msg_type}")
-
-        except json.JSONDecodeError as e:
-            log(f"[ERROR] JSON parse error: {e}")
-        except Exception as e:
-            log(f"[ERROR] Processing error: {e}")
-
-if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        log("[INFO] Interrupted")
-        sys.exit(0)
 ```
-
----
-
-## STDIN/STDOUT Communication
-
-### Critical Rules
-
-**ALWAYS flush STDOUT:**
-
-```python
-# WRONG - buffered, ExaBGP won't see it immediately
-print("announce route 100.10.0.0/24 next-hop self")
-
-# CORRECT - flushed
-print("announce route 100.10.0.0/24 next-hop self")
-sys.stdout.flush()
-
-# ALSO CORRECT - flush parameter
-print("announce route 100.10.0.0/24 next-hop self", flush=True)
-
-# ALSO CORRECT - write + flush
-sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
-sys.stdout.flush()
-```
-
----
-
-### Unbuffered Mode
-
-**Python unbuffered mode (recommended):**
-
-```python
-#!/usr/bin/env python3 -u
-# The -u flag disables buffering
-```
-
-**Or in configuration:**
-```ini
-process announce {
-    run python3 -u /etc/exabgp/api/announce.py;
-    encoder text;
-}
-```
-
-**Environment variable:**
-```bash
-export PYTHONUNBUFFERED=1
-python3 /etc/exabgp/api/announce.py
-```
-
----
-
-### Reading from STDIN
-
-**Blocking read (simple):**
-
-```python
-while True:
-    line = sys.stdin.readline()
-    if not line:
-        break  # EOF
-    process(line)
-```
-
-**Non-blocking read with select() (advanced):**
-
-```python
-import select
-
-# Check if data available with timeout
-ready, _, _ = select.select([sys.stdin], [], [], 1.0)
-if ready:
-    line = sys.stdin.readline()
-    process(line)
-```
-
----
-
-### Using Robust ACK Handling
-
-**ExaBGP 4.x and 5.x support ACK responses (enabled by default):**
-
-```python
-import sys
-import select
-import time
-
-def wait_for_ack(expected_count=1, timeout=30):
-    """
-    Wait for ACK responses with polling loop.
-    ExaBGP may not respond immediately, so we poll with sleep.
-
-    Handles both text and JSON encoder formats:
-    - Text: "done", "error", "shutdown"
-    - JSON: {"answer": "done|error|shutdown", "message": "..."}
-    """
-    import json
-    received = 0
-    start_time = time.time()
-
-    while received < expected_count:
-        if time.time() - start_time >= timeout:
-            return False
-
-        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
-        if ready:
-            line = sys.stdin.readline().strip()
-
-            # Parse response (could be text or JSON)
-            answer = None
-            if line.startswith('{'):
-                try:
-                    data = json.loads(line)
-                    answer = data.get('answer')
-                except:
-                    pass
-            else:
-                answer = line
-
-            if answer == "done":
-                received += 1
-            elif answer == "error":
-                return False
-            elif answer == "shutdown":
-                raise SystemExit(0)
-        else:
-            time.sleep(0.1)
-
-    return True
-
-def send_with_ack(command):
-    """Send command and wait for ACK"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    return wait_for_ack(expected_count=1)
-
-# Use it
-if send_with_ack("announce route 100.10.0.0/24 next-hop self"):
-    # Command succeeded
-    pass
-else:
-    # Command failed - handle error
-    sys.exit(1)
-```
-
----
-
-## Error Handling Strategies
-
-### Defensive Programming
-
-**Always use try/except:**
-
-```python
-def check_health():
-    """Check service health with error handling"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex(('100.10.0.100', 80))
-        sock.close()
-        return result == 0
-    except socket.error as e:
-        log(f"[ERROR] Socket error: {e}")
-        return False
-    except Exception as e:
-        log(f"[ERROR] Unexpected error: {e}")
-        return False
-```
-
----
-
-### Retry Logic
-
-**Retry with exponential backoff:**
-
-```python
-def retry_with_backoff(func, max_retries=3, initial_delay=1):
-    """Retry function with exponential backoff"""
-    delay = initial_delay
-
-    for attempt in range(max_retries):
-        try:
-            return func()
-        except Exception as e:
-            if attempt == max_retries - 1:
-                log(f"[ERROR] Failed after {max_retries} attempts: {e}")
-                raise
-
-            log(f"[WARN] Attempt {attempt + 1} failed: {e}, retrying in {delay}s")
-            time.sleep(delay)
-            delay *= 2  # Exponential backoff
-
-# Use it
-def announce():
-    sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
-    sys.stdout.flush()
-
-retry_with_backoff(announce, max_retries=3)
-```
-
----
-
-### Circuit Breaker Pattern
-
-**Prevent cascade failures:**
-
-```python
-class CircuitBreaker:
-    def __init__(self, failure_threshold=5, timeout=60):
-        self.failure_count = 0
-        self.failure_threshold = failure_threshold
-        self.timeout = timeout
-        self.last_failure_time = None
-        self.state = 'closed'  # closed, open, half-open
-
-    def call(self, func):
-        """Call function with circuit breaker protection"""
-        if self.state == 'open':
-            # Check if timeout expired
-            if time.time() - self.last_failure_time >= self.timeout:
-                self.state = 'half-open'
-                log("[CIRCUIT] Half-open, trying again")
-            else:
-                raise Exception("Circuit breaker is OPEN")
-
-        try:
-            result = func()
-
-            # Success - reset circuit
-            if self.state == 'half-open':
-                self.state = 'closed'
-                self.failure_count = 0
-                log("[CIRCUIT] Closed, service recovered")
-
-            return result
-
-        except Exception as e:
-            self.failure_count += 1
-            self.last_failure_time = time.time()
-
-            if self.failure_count >= self.failure_threshold:
-                self.state = 'open'
-                log(f"[CIRCUIT] OPEN after {self.failure_count} failures")
-
-            raise
-
-# Use it
-breaker = CircuitBreaker(failure_threshold=5, timeout=60)
-
-while True:
-    try:
-        healthy = breaker.call(check_health)
-        if healthy:
-            announce_route()
-    except Exception as e:
-        log(f"[ERROR] Circuit breaker: {e}")
-
-    time.sleep(5)
-```
-
----
-
-## State Management
-
-### Track What's Announced
-
-**Avoid redundant announcements:**
-
-```python
-# Global state tracking
-announced_routes = set()
-
-def announce_if_needed(prefix):
-    """Only announce if not already announced"""
-    global announced_routes
-
-    if prefix not in announced_routes:
-        sys.stdout.write(f"announce route {prefix} next-hop self\n")
-        sys.stdout.flush()
-        announced_routes.add(prefix)
-        log(f"[ANNOUNCE] {prefix}")
-    else:
-        log(f"[SKIP] {prefix} already announced")
-
-def withdraw_if_needed(prefix):
-    """Only withdraw if currently announced"""
-    global announced_routes
-
-    if prefix in announced_routes:
-        sys.stdout.write(f"withdraw route {prefix}\n")
-        sys.stdout.flush()
-        announced_routes.remove(prefix)
-        log(f"[WITHDRAW] {prefix}")
-    else:
-        log(f"[SKIP] {prefix} not announced")
-```
-
----
-
-### State Machine Pattern
-
-**Formal state management:**
-
-```python
-class ServiceState:
-    def __init__(self):
-        self.current_state = 'unknown'
-        self.route_announced = False
-
-    def transition(self, new_state):
-        """Handle state transitions"""
-        if new_state == self.current_state:
-            return  # No change
-
-        log(f"[STATE] {self.current_state} -> {new_state}")
-
-        old_state = self.current_state
-        self.current_state = new_state
-
-        # Handle transitions
-        if new_state == 'healthy' and not self.route_announced:
-            self.announce()
-        elif new_state == 'unhealthy' and self.route_announced:
-            self.withdraw()
-
-    def announce(self):
-        """Announce route"""
-        sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
-        sys.stdout.flush()
-        self.route_announced = True
-        log("[ACTION] Route announced")
-
-    def withdraw(self):
-        """Withdraw route"""
-        sys.stdout.write("withdraw route 100.10.0.100/32\n")
-        sys.stdout.flush()
-        self.route_announced = False
-        log("[ACTION] Route withdrawn")
-
-# Use it
-state = ServiceState()
-
-while True:
-    healthy = check_health()
-    state.transition('healthy' if healthy else 'unhealthy')
-    time.sleep(5)
-```
-
----
-
-## Production Patterns
-
-### Health Check Patterns
-
-**HTTP health check:**
-
-```python
-import urllib.request
-
-def http_health_check(url, timeout=2):
-    """HTTP GET health check"""
-    try:
-        req = urllib.request.Request(url)
-        response = urllib.request.urlopen(req, timeout=timeout)
-        return response.status == 200
-    except Exception as e:
-        log(f"[HEALTH] HTTP check failed: {e}")
-        return False
-
-# Use it
-if http_health_check('http://127.0.0.1:8080/health'):
-    announce_route('100.10.0.100/32')
-```
-
-**TCP port check:**
-
-```python
-import socket
-
-def tcp_port_check(host, port, timeout=2):
-    """TCP connection check"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(timeout)
-        result = sock.connect_ex((host, port))
-        sock.close()
-        return result == 0
-    except Exception as e:
-        log(f"[HEALTH] TCP check failed: {e}")
-        return False
-
-# Use it
-if tcp_port_check('127.0.0.1', 80):
-    announce_route('100.10.0.100/32')
-```
-
-**Command execution check:**
-
-```python
-import subprocess
-
-def command_health_check(command, timeout=5):
-    """Execute command, check exit code"""
-    try:
-        result = subprocess.run(
-            command,
-            shell=True,
-            capture_output=True,
-            timeout=timeout
-        )
-        return result.returncode == 0
-    except Exception as e:
-        log(f"[HEALTH] Command check failed: {e}")
-        return False
-
-# Use it
-if command_health_check('curl -sf http://localhost/health'):
-    announce_route('100.10.0.100/32')
-```
-
----
-
-### Hysteresis Pattern
-
-**Prevent route flapping:**
-
-```python
-class HealthTracker:
-    def __init__(self, threshold_up=3, threshold_down=2):
-        self.threshold_up = threshold_up
-        self.threshold_down = threshold_down
-        self.consecutive_up = 0
-        self.consecutive_down = 0
-        self.current_state = 'down'
-
-    def update(self, healthy):
-        """Update health state with hysteresis"""
-        if healthy:
-            self.consecutive_up += 1
-            self.consecutive_down = 0
-
-            if self.consecutive_up >= self.threshold_up:
-                if self.current_state != 'up':
-                    log(f"[HEALTH] Service UP (after {self.consecutive_up} checks)")
-                    self.current_state = 'up'
-        else:
-            self.consecutive_down += 1
-            self.consecutive_up = 0
-
-            if self.consecutive_down >= self.threshold_down:
-                if self.current_state != 'down':
-                    log(f"[HEALTH] Service DOWN (after {self.consecutive_down} checks)")
-                    self.current_state = 'down'
-
-        return self.current_state
-
-# Use it
-health = HealthTracker(threshold_up=3, threshold_down=2)
-
-while True:
-    check_result = check_health()
-    state = health.update(check_result)
-
-    if state == 'up':
-        announce_route('100.10.0.100/32')
-    else:
-        withdraw_route('100.10.0.100/32')
-
-    time.sleep(5)
-```
-
----
-
-### Graceful Shutdown
-
-**Handle SIGTERM properly:**
-
-```python
-import signal
-
-def shutdown_handler(signum, frame):
-    """Handle shutdown signal"""
-    log("[SHUTDOWN] Received SIGTERM, cleaning up...")
-
-    # Withdraw all announced routes
-    for prefix in announced_routes:
-        sys.stdout.write(f"withdraw route {prefix}\n")
-        sys.stdout.flush()
-        log(f"[CLEANUP] Withdrawn {prefix}")
-
-    log("[SHUTDOWN] Complete")
-    sys.exit(0)
-
-# Register handler
-signal.signal(signal.SIGTERM, shutdown_handler)
-signal.signal(signal.SIGINT, shutdown_handler)
-```
-
----
-
-## Complete Examples
-
-### Example 1: Production Health Check (Python)
-
-```python
-#!/usr/bin/env python3
-"""
-healthcheck.py - Production-grade health check for ExaBGP
-"""
-import sys
-import time
-import socket
-import signal
-import urllib.request
-
-# Configuration
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-CHECK_INTERVAL = 5
-HEALTH_THRESHOLD_UP = 3
-HEALTH_THRESHOLD_DOWN = 2
-TIMEOUT = 2
-
-# State
-announced = False
-consecutive_healthy = 0
-consecutive_unhealthy = 0
-
-def log(message):
-    """Log to STDERR"""
-    timestamp = time.strftime('%Y-%m-%d %H:%M:%S')
-    sys.stderr.write(f"[{timestamp}] {message}\n")
-    sys.stderr.flush()
-
-def signal_handler(signum, frame):
-    """Handle shutdown gracefully"""
-    log(f"Received signal {signum}, withdrawing routes and exiting")
-    if announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-        sys.stdout.flush()
-    sys.exit(0)
-
-def check_tcp_port(host, port, timeout):
-    """Check if TCP port is open"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(timeout)
-        result = sock.connect_ex((host, port))
-        sock.close()
-        return result == 0
-    except Exception as e:
-        log(f"TCP check error: {e}")
-        return False
-
-def check_http(url, timeout):
-    """Check HTTP endpoint"""
-    try:
-        req = urllib.request.Request(url)
-        response = urllib.request.urlopen(req, timeout=timeout)
-        return response.status == 200
-    except Exception as e:
-        log(f"HTTP check error: {e}")
-        return False
-
-def is_healthy():
-    """Perform health checks"""
-    # TCP port check
-    if not check_tcp_port('127.0.0.1', SERVICE_PORT, TIMEOUT):
-        return False
-
-    # HTTP health endpoint check
-    if not check_http(f'http://127.0.0.1:{SERVICE_PORT}/health', TIMEOUT):
-        return False
-
-    return True
-
-def announce_route():
-    """Announce route"""
-    global announced
-    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-    sys.stdout.flush()
-    announced = True
-    log(f"ANNOUNCED {SERVICE_IP}/32")
-
-def withdraw_route():
-    """Withdraw route"""
-    global announced
-    sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-    sys.stdout.flush()
-    announced = False
-    log(f"WITHDRAWN {SERVICE_IP}/32")
-
-def main():
-    """Main loop with hysteresis"""
-    global consecutive_healthy, consecutive_unhealthy
-
-    # Register signal handlers
-    signal.signal(signal.SIGTERM, signal_handler)
-    signal.signal(signal.SIGINT, signal_handler)
-
-    log("Starting health check daemon")
-    time.sleep(2)  # Wait for ExaBGP
-    log("Ready")
-
-    while True:
-        try:
-            healthy = is_healthy()
-
-            if healthy:
-                consecutive_healthy += 1
-                consecutive_unhealthy = 0
-
-                # Announce after N consecutive healthy checks
-                if consecutive_healthy >= HEALTH_THRESHOLD_UP and not announced:
-                    announce_route()
-            else:
-                consecutive_unhealthy += 1
-                consecutive_healthy = 0
-
-                # Withdraw after N consecutive unhealthy checks
-                if consecutive_unhealthy >= HEALTH_THRESHOLD_DOWN and announced:
-                    withdraw_route()
-
-            time.sleep(CHECK_INTERVAL)
-
-        except Exception as e:
-            log(f"Error in main loop: {e}")
-            time.sleep(CHECK_INTERVAL)
-
-if __name__ == '__main__':
-    main()
-```
-
----
-
-### Example 2: BGP Route Monitor (Python)
-
-```python
-#!/usr/bin/env python3
-"""
-route_monitor.py - Monitor BGP routes and trigger actions
-"""
-import sys
-import json
-import subprocess
-
-# Track routes
-routes = {}
-
-def log(message):
-    """Log to STDERR"""
-    sys.stderr.write(f"{message}\n")
-    sys.stderr.flush()
-
-def trigger_script(action, prefix, nexthop):
-    """Trigger external script on route change"""
-    script = f"/etc/exabgp/scripts/on_{action}.sh"
-    try:
-        subprocess.run([script, prefix, nexthop], timeout=5)
-        log(f"[TRIGGER] Executed {script} for {prefix}")
-    except Exception as e:
-        log(f"[ERROR] Script execution failed: {e}")
-
-def handle_announcement(prefix, attrs):
-    """Handle route announcement"""
-    nexthop = attrs.get('next-hop', 'unknown')
-
-    if prefix not in routes:
-        log(f"[NEW] {prefix} via {nexthop}")
-        routes[prefix] = attrs
-        trigger_script('announce', prefix, nexthop)
-    else:
-        log(f"[UPDATE] {prefix} via {nexthop}")
-        routes[prefix] = attrs
-
-def handle_withdrawal(prefix):
-    """Handle route withdrawal"""
-    if prefix in routes:
-        nexthop = routes[prefix].get('next-hop', 'unknown')
-        log(f"[WITHDRAWN] {prefix}")
-        del routes[prefix]
-        trigger_script('withdraw', prefix, nexthop)
-
-def main():
-    """Main message processing loop"""
-    log("[START] BGP route monitor")
-
-    while True:
-        line = sys.stdin.readline()
-        if not line:
-            break
-
-        try:
-            msg = json.loads(line.strip())
-
-            if msg['type'] == 'update':
-                update = msg['neighbor']['message']['update']
-
-                # Process announcements
-                if 'announce' in update:
-                    if 'ipv4 unicast' in update['announce']:
-                        for prefix, attrs_list in update['announce']['ipv4 unicast'].items():
-                            handle_announcement(prefix, attrs_list[0])
-
-                # Process withdrawals
-                if 'withdraw' in update:
-                    if 'ipv4 unicast' in update['withdraw']:
-                        for prefix in update['withdraw']['ipv4 unicast'].keys():
-                            handle_withdrawal(prefix)
-
-            elif msg['type'] == 'state':
-                peer = msg['neighbor']['address']['peer']
-                state = msg['neighbor']['state']
-                log(f"[STATE] BGP session {peer}: {state}")
-
-        except json.JSONDecodeError as e:
-            log(f"[ERROR] JSON parse error: {e}")
-        except Exception as e:
-            log(f"[ERROR] Processing error: {e}")
-
-if __name__ == '__main__':
-    main()
-```
-
----
-
-### Example 3: Health Check (Go)
-
-```go
-package main
-
-import (
-    "fmt"
-    "net"
-    "os"
-    "os/signal"
-    "syscall"
-    "time"
-)
-
-const (
-    serviceIP    = "100.10.0.100"
-    servicePort  = 80
-    checkInterval = 5 * time.Second
-)
-
-var announced = false
-
-func log(message string) {
-    timestamp := time.Now().Format("2006-01-02 15:04:05")
-    fmt.Fprintf(os.Stderr, "[%s] %s\n", timestamp, message)
-}
-
-func checkHealth() bool {
-    conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", servicePort), 2*time.Second)
-    if err != nil {
-        return false
-    }
-    conn.Close()
-    return true
-}
-
-func announceRoute() {
-    fmt.Printf("announce route %s/32 next-hop self\n", serviceIP)
-    announced = true
-    log(fmt.Sprintf("ANNOUNCED %s/32", serviceIP))
-}
-
-func withdrawRoute() {
-    fmt.Printf("withdraw route %s/32\n", serviceIP)
-    announced = false
-    log(fmt.Sprintf("WITHDRAWN %s/32", serviceIP))
-}
-
-func main() {
-    // Handle signals
-    sigChan := make(chan os.Signal, 1)
-    signal.Notify(sigChan, syscall.SIGTERM, syscall.SIGINT)
-
-    go func() {
-        sig := <-sigChan
-        log(fmt.Sprintf("Received signal %v, exiting", sig))
-        if announced {
-            withdrawRoute()
-        }
-        os.Exit(0)
-    }()
-
-    log("Starting health check daemon")
-    time.Sleep(2 * time.Second)  // Wait for ExaBGP
-    log("Ready")
-
-    for {
-        healthy := checkHealth()
-
-        if healthy && !announced {
-            announceRoute()
-        } else if !healthy && announced {
-            withdrawRoute()
-        }
-
-        time.Sleep(checkInterval)
-    }
-}
-```
-
----
-
-### Example 4: Health Check (Bash)
-
-```bash
-#!/bin/bash
-# healthcheck.sh - Simple health check in bash
-
-SERVICE_IP="100.10.0.100"
-SERVICE_PORT=80
-CHECK_INTERVAL=5
-
-ANNOUNCED=0
-
-log() {
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >&2
-}
-
-check_health() {
-    # Use nc (netcat) or curl for health check
-    timeout 2 nc -z 127.0.0.1 $SERVICE_PORT 2>/dev/null
-    return $?
-}
-
-announce_route() {
-    echo "announce route ${SERVICE_IP}/32 next-hop self"
-    ANNOUNCED=1
-    log "ANNOUNCED ${SERVICE_IP}/32"
-}
-
-withdraw_route() {
-    echo "withdraw route ${SERVICE_IP}/32"
-    ANNOUNCED=0
-    log "WITHDRAWN ${SERVICE_IP}/32"
-}
-
-cleanup() {
-    log "Received SIGTERM, cleaning up"
-    if [ $ANNOUNCED -eq 1 ]; then
-        withdraw_route
-    fi
-    exit 0
-}
-
-trap cleanup SIGTERM SIGINT
-
-log "Starting health check daemon"
-sleep 2  # Wait for ExaBGP
-log "Ready"
-
-while true; do
-    if check_health; then
-        if [ $ANNOUNCED -eq 0 ]; then
-            announce_route
-        fi
-    else
-        if [ $ANNOUNCED -eq 1 ]; then
-            withdraw_route
-        fi
-    fi
-
-    sleep $CHECK_INTERVAL
+$ ./my-program.py
+peer * announce route 192.0.2.10/32 next-hop self
 done
 ```
 
----
-
-## Testing Your Programs
-
-### Manual Testing
-
-**Test commands without ExaBGP:**
+A receiving program can be fed the JSON from this page, or real messages produced by `exabgp decode`:
 
 ```bash
-# Test your program's output
-./announce.py | head -5
-
-# Expected output:
-# announce route 100.10.0.0/24 next-hop self
+exabgp encode "route 10.0.0.0/24 next-hop 192.0.2.1" | exabgp decode | ./watcher.py
 ```
 
-**Test with mock stdin:**
+Under ExaBGP, running with `exabgp.log.level=DEBUG` and `exabgp.log.processes=true` logs every command a program writes and every answer it receives, which shows at once whether a command was refused.
 
-```bash
-# Send test JSON to your receive program
-echo '{"type":"state","neighbor":{"state":"up"}}' | ./receive.py
-```
+## Common mistakes
 
----
-
-### Unit Testing
-
-**Python unittest example:**
-
-```python
-import unittest
-from io import StringIO
-import sys
-
-class TestHealthCheck(unittest.TestCase):
-    def test_tcp_check(self):
-        """Test TCP health check"""
-        result = tcp_port_check('127.0.0.1', 80, timeout=2)
-        self.assertIsInstance(result, bool)
-
-    def test_announce_format(self):
-        """Test announce command format"""
-        output = StringIO()
-        sys.stdout = output
-
-        announce_route('100.10.0.0/24')
-
-        result = output.getvalue()
-        self.assertIn('announce route 100.10.0.0/24', result)
-
-        sys.stdout = sys.__stdout__
-
-if __name__ == '__main__':
-    unittest.main()
-```
-
----
-
-### Integration Testing
-
-**Test with ExaBGP:**
-
-```bash
-# 1. Start ExaBGP in one terminal
-exabgp /etc/exabgp/exabgp.conf
-
-# 2. Check ExaBGP logs for your program output
-tail -f /var/log/exabgp.log
-
-# 3. Trigger health changes
-# - Stop service -> Should withdraw route
-# - Start service -> Should announce route
-```
-
----
-
-## Common Pitfalls
-
-### 1. Forgot to Flush
-
-**Problem:**
-```python
-print("announce route 100.10.0.0/24 next-hop self")
-# Route never announced - stuck in buffer
-```
-
-**Solution:**
-```python
-print("announce route 100.10.0.0/24 next-hop self")
-sys.stdout.flush()  # Always flush!
-```
-
----
-
-### 2. Process Exits Immediately
-
-**Problem:**
-```python
-print("announce route 100.10.0.0/24 next-hop self")
-sys.stdout.flush()
-# Script exits, ExaBGP restarts it repeatedly
-```
-
-**Solution:**
-```python
-print("announce route 100.10.0.0/24 next-hop self")
-sys.stdout.flush()
-
-# Keep running
-while True:
-    time.sleep(60)
-```
-
----
-
-### 3. No Error Handling
-
-**Problem:**
-```python
-# Crashes on any error
-result = check_health()
-```
-
-**Solution:**
-```python
-try:
-    result = check_health()
-except Exception as e:
-    log(f"Health check failed: {e}")
-    result = False
-```
-
----
-
-### 4. Route Flapping
-
-**Problem:**
-```python
-# Announces and withdraws on every tiny change
-if check_health():
-    announce()
-else:
-    withdraw()
-```
-
-**Solution:**
-```python
-# Use hysteresis (require N consecutive checks)
-if consecutive_healthy >= 3:
-    announce()
-elif consecutive_unhealthy >= 2:
-    withdraw()
-```
-
----
-
-### 5. Redundant Announcements
-
-**Problem:**
-```python
-# Announces same route repeatedly
-while True:
-    announce_route('100.10.0.0/24')  # Wastes bandwidth
-    time.sleep(5)
-```
-
-**Solution:**
-```python
-# Track state
-if healthy and not announced:
-    announce_route('100.10.0.0/24')
-    announced = True
-```
-
----
-
-## Best Practices
-
-### 1. Always Flush Output
-
-```python
-sys.stdout.flush()  # After every command
-```
-
-### 2. Use STDERR for Logging
-
-```python
-# STDOUT = commands to ExaBGP
-# STDERR = logging (goes to ExaBGP log)
-sys.stderr.write(f"[INFO] Service healthy\n")
-```
-
-### 3. Track State
-
-```python
-# Avoid redundant operations
-if new_state != old_state:
-    take_action()
-```
-
-### 4. Handle Signals
-
-```python
-signal.signal(signal.SIGTERM, shutdown_handler)
-```
-
-### 5. Use Hysteresis
-
-```python
-# Require N consecutive checks before changing state
-if consecutive_healthy >= THRESHOLD:
-    announce()
-```
-
-### 6. Add Timeouts
-
-```python
-# All I/O operations should timeout
-sock.settimeout(2)
-urllib.request.urlopen(req, timeout=2)
-subprocess.run(cmd, timeout=5)
-```
-
-### 7. Validate Input
-
-```python
-# When receiving JSON
-try:
-    msg = json.loads(line)
-    # Validate structure
-    if 'type' not in msg:
-        raise ValueError("Missing type field")
-except Exception as e:
-    log(f"Invalid message: {e}")
-```
-
-### 8. Log Everything Important
-
-```python
-log(f"[STATE] Service: {state}")
-log(f"[ACTION] Announced {prefix}")
-log(f"[ERROR] Health check failed: {error}")
-```
-
-### 9. Use Configuration
-
-```python
-# Don't hardcode - use config file or environment
-SERVICE_IP = os.getenv('SERVICE_IP', '100.10.0.100')
-CHECK_INTERVAL = int(os.getenv('CHECK_INTERVAL', '5'))
-```
-
-### 10. Test Without ExaBGP
-
-```python
-# Make your program testable independently
-if __name__ == '__main__':
-    # Can run without ExaBGP for testing
-    main()
-```
-
----
+- The output is not flushed, so ExaBGP never sees the command. Python needs `sys.stdout.flush()` or `print(..., flush=True)`.
+- The answers are never read. In 5.x ExaBGP stops once the pipe is full, and in 6.0 its memory grows; see [Reading the answers](#reading-the-answers).
+- The program waits for an answer while the answers are switched off with `exabgp.api.ack=false` or `session ack disable`, and blocks forever.
+- A 5.x command is sent to 6.0, which answers `error`. The command needs `peer *` in front of it.
+- The process is declared but not named in any neighbour's `api` block, so its commands reach no neighbour.
 
 ## See Also
 
-- **[API Overview](API-Overview)** - API architecture and concepts
-- **[Text API Reference](Text-API-Reference)** - Command syntax reference
-- **[JSON API Reference](JSON-API-Reference)** - JSON message format
-- **[Error Handling](Error-Handling)** - Comprehensive error handling guide
-- **[Production Best Practices](Production-Best-Practices)** - Production deployment
-- **[Service High Availability](Service-High-Availability)** - HA patterns
-- **[Configuration Syntax](Configuration-Syntax)** - Process configuration
-
----
-
-**Ready for production?** See [Production Best Practices](Production-Best-Practices) →
-
----
-
+- [Healthcheck](Healthcheck-Module), the health checker shipped with ExaBGP
+- [API Commands](API-Commands), every command a program can write
+- [JSON API Reference](JSON-API-Reference), every message a program can receive
+- [API Overview](API-Overview), how the API fits together
+- [From 5.x to 6.0.0](From-5.x-to-6.x), the API changes in 6.0 and the bridge for 5.x programs
+- [Process](Process), the `process` block

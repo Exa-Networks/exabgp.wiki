@@ -313,6 +313,10 @@ neighbor 192.168.1.1 {
 
     api {
         processes [ bgp-ls-processor ];
+        receive {
+            parsed;
+            update;
+        }
     }
 }
 
@@ -357,8 +361,8 @@ def process_bgp_ls_update(message):
 
         neighbor = msg['neighbor']['address']['peer']
 
-        if 'update' in msg:
-            update = msg['update']
+        if 'update' in msg['neighbor'].get('message', {}):
+            update = msg['neighbor']['message']['update']
 
             # Process BGP-LS announcements
             if 'announce' in update and 'bgp-ls bgp-ls' in update['announce']:
@@ -471,6 +475,8 @@ while True:
 
 **HTTP gateway for SDN controllers:**
 
+The programs in this section write commands to ExaBGP and read its answer (`done` or `error`) after each one, with a `send()` function taken from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ```python
 #!/usr/bin/env python3
 """
@@ -479,9 +485,9 @@ Allows SDN controllers to control BGP via HTTP
 """
 from flask import Flask, request, jsonify
 import subprocess
+import sys
 import threading
 import queue
-
 app = Flask(__name__)
 
 # Command queue for ExaBGP
@@ -570,9 +576,22 @@ def get_routes():
         'routes': active_routes
     }), 200
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def exabgp_worker():
-    """Send commands to ExaBGP via STDOUT"""
-    import sys
+    """Send commands to ExaBGP via STDOUT, one at a time"""
     import time
 
     time.sleep(2)
@@ -580,9 +599,10 @@ def exabgp_worker():
     while True:
         try:
             command = command_queue.get(timeout=1)
-            sys.stdout.write(command + "\n")
-            sys.stdout.flush()
-            sys.stderr.write(f"[API] Executed: {command}\n")
+            if send(command):
+                sys.stderr.write(f"[API] Executed: {command}\n")
+            else:
+                sys.stderr.write(f"[API] ExaBGP refused: {command}\n")
         except queue.Empty:
             pass
 
@@ -745,6 +765,20 @@ def get_routing_decisions():
 
     return []
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_route(prefix, next_hop, attributes):
     """Announce route via ExaBGP"""
     command = f"announce route {prefix} next-hop {next_hop}"
@@ -756,10 +790,10 @@ def announce_route(prefix, next_hop, attributes):
         community_str = ' '.join(attributes['communities'])
         command += f" community [{community_str}]"
 
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-
-    sys.stderr.write(f"[ONOS] Announced: {command}\n")
+    if send(command):
+        sys.stderr.write(f"[ONOS] Announced: {command}\n")
+    else:
+        sys.stderr.write(f"[ONOS] ExaBGP refused: {command}\n")
 
 time.sleep(2)
 sys.stderr.write("[ONOS] ExaBGP-ONOS integration started\n")
@@ -911,6 +945,20 @@ import time
 
 CONGESTION_THRESHOLD = 80  # Percentage
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def get_link_utilization(link_id):
     """Get link utilization from BGP-LS or SNMP"""
     # TODO: Query from BGP-LS or monitoring system
@@ -920,12 +968,11 @@ def adjust_routing_for_congestion(link_id, utilization):
     """Adjust BGP to avoid congested link"""
     if utilization > CONGESTION_THRESHOLD:
         # Prepend AS-PATH for routes using this link
-        sys.stdout.write(
+        send(
             f"announce route 203.0.113.0/24 "
             f"next-hop self "
-            f"as-path [ 65001 65001 65001 ]\n"  # Prepend to make less attractive
+            f"as-path [ 65001 65001 65001 ]"  # Prepend to make less attractive
         )
-        sys.stdout.flush()
 
         sys.stderr.write(
             f"[SDN-TE] Link {link_id} congested ({utilization}%), "
@@ -933,10 +980,9 @@ def adjust_routing_for_congestion(link_id, utilization):
         )
     else:
         # Normal announcement
-        sys.stdout.write(
-            f"announce route 203.0.113.0/24 next-hop self\n"
+        send(
+            f"announce route 203.0.113.0/24 next-hop self"
         )
-        sys.stdout.flush()
 
 time.sleep(2)
 
@@ -976,6 +1022,20 @@ SERVICE_CHAINS = {
     ],
 }
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_with_service_chain(prefix, chain_type):
     """Announce prefix with specific next-hop for service chaining"""
     chain = SERVICE_CHAINS.get(chain_type, [])
@@ -989,12 +1049,11 @@ def announce_with_service_chain(prefix, chain_type):
     # Tag with community indicating chain type
     community = f"65000:{100 if chain_type == 'critical' else 200}"
 
-    sys.stdout.write(
+    send(
         f"announce route {prefix} "
         f"next-hop {next_hop} "
-        f"community [{community}]\n"
+        f"community [{community}]"
     )
-    sys.stdout.flush()
 
     sys.stderr.write(
         f"[SFC] {prefix} → {chain_type} chain via {next_hop}\n"
@@ -1038,6 +1097,20 @@ TENANTS = {
     },
 }
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_tenant_routes():
     """Announce routes with VPN labels for tenant isolation"""
     for tenant_id, config in TENANTS.items():
@@ -1046,16 +1119,14 @@ def announce_tenant_routes():
 
         for prefix in config['prefixes']:
             # Announce with route-distinguisher and route-target
-            sys.stdout.write(
+            send(
                 f"announce route {prefix} "
                 f"next-hop self "
                 f"route-distinguisher {rd} "
-                f"extended-community [ target:{rt_export} ]\n"
+                f"extended-community [ target:{rt_export} ]"
             )
 
         sys.stderr.write(f"[SDN] Announced routes for {tenant_id}\n")
-
-    sys.stdout.flush()
 
 time.sleep(2)
 

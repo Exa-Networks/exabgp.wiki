@@ -201,6 +201,8 @@ ExaBGP can integrate with various DDoS detection systems:
 
 **Build your own detection system:**
 
+Every program on this page reads ExaBGP's answer (`done` or `error`) after each command it writes, with a `send()` function taken from the Python template on [Reading the answers](Writing-API-Programs#reading-the-answers). A program which never reads its answers eventually stalls or bloats ExaBGP, and never learns that a rule was refused. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ```python
 #!/usr/bin/env python3
 """
@@ -209,6 +211,7 @@ Analyzes traffic patterns and generates FlowSpec rules
 """
 import sys
 import time
+import threading
 import collections
 from datetime import datetime
 
@@ -221,6 +224,23 @@ SYN_FLOOD_THRESHOLD = 10000  # SYN packets per second
 UDP_FLOOD_THRESHOLD = 50000  # UDP packets per second
 BANDWIDTH_THRESHOLD = 1000000000  # 1 Gbps
 
+# One command and its answer at a time, as withdrawals run in other threads
+send_lock = threading.Lock()
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    with send_lock:
+        sys.stdout.write(command + "\n")
+        sys.stdout.flush()
+        while True:
+            line = sys.stdin.readline()
+            if not line:  # ExaBGP closed the pipe: it is stopping
+                sys.exit(0)
+            answer = line.strip()
+            if answer == 'done':
+                return True
+            if answer == 'error':
+                return False
 def analyze_traffic():
     """
     Analyze traffic patterns (placeholder - integrate with your monitoring)
@@ -301,8 +321,9 @@ def mitigate_attack(attack):
             f"}}"
         )
 
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
+    if not send(rule):
+        sys.stderr.write(f"[ERROR] ExaBGP refused: {rule}\n")
+        return
 
     blocked_sources.add(source)
 
@@ -324,8 +345,7 @@ def schedule_withdrawal(rule, timeout):
         withdraw = rule.replace('announce', 'withdraw')
         # Remove 'then' clause for withdrawal
         withdraw = withdraw.split('then')[0].rstrip() + '}'
-        sys.stdout.write(withdraw + "\n")
-        sys.stdout.flush()
+        send(withdraw)
         sys.stderr.write(f"[AUTO-WITHDRAW] {withdraw}\n")
 
     thread = threading.Thread(target=withdraw_after_timeout, daemon=True)
@@ -418,6 +438,20 @@ import os
 # Named pipe from FastNetMon
 PIPE_PATH = "/var/run/exabgp.cmd"
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def read_fastnetmon_commands():
     """Read FlowSpec commands from FastNetMon pipe"""
     if not os.path.exists(PIPE_PATH):
@@ -428,11 +462,9 @@ def read_fastnetmon_commands():
             for line in pipe:
                 command = line.strip()
                 if command:
-                    # Forward to ExaBGP
-                    sys.stdout.write(command + "\n")
-                    sys.stdout.flush()
-                    sys.stderr.write(f"[FASTNETMON] {command}\n")
-
+                    # Forward to ExaBGP, and log its answer
+                    result = 'done' if send(command) else 'error'
+                    sys.stderr.write(f"[FASTNETMON] {command} -> {result}\n")
 time.sleep(2)
 read_fastnetmon_commands()
 ```
@@ -582,9 +614,9 @@ rule = (
 **Step 3: ExaBGP Announcement**
 
 ```python
-# Send to ExaBGP via API
-sys.stdout.write(rule + "\n")
-sys.stdout.flush()
+# Send to ExaBGP via API, and read its answer
+if not send(rule):
+    sys.stderr.write(f"ExaBGP refused: {rule}\n")
 ```
 
 ---
@@ -615,8 +647,7 @@ Edge routers install FlowSpec rule in hardware (TCAM)
 # After attack ends (e.g., 5 minutes)
 time.sleep(300)
 withdraw = "withdraw flow route { match { source 203.0.113.0/24; ... } }"
-sys.stdout.write(withdraw + "\n")
-sys.stdout.flush()
+send(withdraw)
 ```
 
 ---
@@ -870,6 +901,20 @@ process ddos-controller {
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 time.sleep(2)
 sys.stderr.write("[DDOS] Controller started\n")
 
@@ -883,9 +928,10 @@ def block_attack(source_ip, attack_type):
         f"then {{ discard; }} "
         f"}}"
     )
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
-    sys.stderr.write(f"[DDOS] Blocked {attack_type} from {source_ip}\n")
+    if send(rule):
+        sys.stderr.write(f"[DDOS] Blocked {attack_type} from {source_ip}\n")
+    else:
+        sys.stderr.write(f"[DDOS] ExaBGP refused the rule for {source_ip}\n")
 
 # Main loop
 while True:
@@ -1010,9 +1056,10 @@ logging.basicConfig(
 )
 
 def announce_flowspec(rule, reason):
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
-    logging.info(f"ANNOUNCE: {rule} - Reason: {reason}")
+    if send(rule):
+        logging.info(f"ANNOUNCE: {rule} - Reason: {reason}")
+    else:
+        logging.error(f"REFUSED: {rule} - Reason: {reason}")
 ```
 
 ---
@@ -1188,8 +1235,8 @@ def should_block(ip):
 ```python
 def announce_with_ttl(rule, ttl=300):
     """Announce rule with auto-withdrawal"""
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
+    if not send(rule):
+        return
 
     # Schedule withdrawal
     threading.Timer(ttl, withdraw_rule, args=[rule]).start()
@@ -1286,15 +1333,16 @@ grep ERROR exabgp.log
 
 **Common causes:**
 - API process not running
-- Syntax error in FlowSpec rule
+- Syntax error in FlowSpec rule, which ExaBGP answers with `error`
 - stdout not flushed
 
 **Solutions:**
 
 ```python
-# Always flush stdout
+# Always flush stdout, then read the answer
 sys.stdout.write(rule + "\n")
 sys.stdout.flush()  # Critical!
+answer = sys.stdin.readline().strip()  # 'done', or 'error' for a refused rule
 
 # Check process is running
 ps aux | grep ddos_controller

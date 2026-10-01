@@ -1187,6 +1187,8 @@ print('shutdown', flush=True)
 
 # Read v4-style JSON input
 for line in sys.stdin:
+    if line.strip() in ('done', 'error') or line.startswith('error:'):
+        continue  # the plain text answer to a command, never JSON
     data = json.loads(line)
     # Process v4 format JSON...
 ```
@@ -1268,6 +1270,7 @@ ExaBGP 6.0.0 uses a "target-first" command format:
 | `status` | `daemon status` |
 | `enable-ack` | `session ack enable` |
 | `disable-ack` | `session ack disable` |
+| `silence-ack` | `session ack silence` |
 | `show neighbor` | `peer show` |
 | `show adj-rib in` | `rib show in` |
 | `show adj-rib out` | `rib show out` |

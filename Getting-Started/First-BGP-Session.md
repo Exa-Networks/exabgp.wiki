@@ -395,10 +395,22 @@ Create `/etc/exabgp/api/announce.py`:
 Simple dynamic route announcement
 """
 import sys
-import time
 
-# Wait for ExaBGP to be ready
-time.sleep(2)
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 
 # Announce routes
 routes = [
@@ -408,14 +420,17 @@ routes = [
 ]
 
 for route in routes:
-    sys.stdout.write(f"announce route {route} next-hop self\n")
-    sys.stdout.flush()
-    sys.stderr.write(f"[API] Announced {route}\n")
+    if send(f"announce route {route} next-hop self"):
+        sys.stderr.write(f"[API] Announced {route}\n")
+    else:
+        sys.stderr.write(f"[API] ExaBGP refused {route}\n")
 
-# Keep process alive
-while True:
-    time.sleep(60)
+# Keep process alive until ExaBGP closes the pipe
+while sys.stdin.readline():
+    pass
 ```
+
+ExaBGP answers each command with `done` or `error` on the script's standard input, and the script reads that answer before sending the next command, see [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 Make executable:
 ```bash

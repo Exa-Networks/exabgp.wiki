@@ -51,10 +51,10 @@ sys.stdout.flush()  # CRITICAL: Always flush!
 - ✅ Always end commands with `\n`
 - ✅ Always call `sys.stdout.flush()` after writing
 - ✅ Commands are **case-sensitive**
-- ✅ ExaBGP 4.x and 5.x send ACK responses by default (`done`, `error`, `shutdown`)
+- ✅ ExaBGP answers every command with `done` or `error` on the program's STDIN, which the program has to read, see [Reading the answers](Writing-API-Programs#reading-the-answers)
 - ℹ️ ACK can be disabled:
-  - Environment variable: `exabgp.api.ack=false` (4.x and 5.x)
-  - Runtime commands: `disable-ack` or `silence-ack` (5.x/main only)
+  - Environment variable: `exabgp.api.ack=false` (4.x, 5.x and 6.0)
+  - Runtime commands: `disable-ack` or `silence-ack` in 5.x, `session ack disable` or `session ack silence` in 6.0
 
 ---
 
@@ -623,11 +623,13 @@ session ack enable
 session ack disable
 session ack silence
 
-# 5.x format (still works)
+# 5.x format
 enable-ack
 disable-ack
 silence-ack
 ```
+
+`disable` answers with a last `done` before the answers stop; `silence` sends no answer from this command on, and silences `error` answers as well.
 
 ---
 
@@ -674,7 +676,7 @@ encoder = text|json
 
 ```ini
 [exabgp.api]
-ack = true          # Enable command acknowledgment (5.x/main only)
+ack = true          # Command acknowledgment (done/error answers), on by default
 encoder = text      # Default encoder: text or json
 ```
 
@@ -1267,11 +1269,11 @@ All basic commands supported:
 
 **Not supported in 4.x:**
 - `flush route` (5.x only)
-- `ack = true` in `[exabgp.api]` (5.x only)
+- `enable-ack`, `disable-ack`, `silence-ack` (5.x only; in 4.x `exabgp.api.ack=false` is the only way to turn the answers off)
 
 #### ExaBGP 5.x/main New Commands
 - `flush route` - Withdraw all routes
-- Command acknowledgment (ACK) feature
+- ACK control commands (`enable-ack`, `disable-ack`, `silence-ack`)
 - Enhanced JSON API format
 
 **See also:** [Migration from 4.x to 5.x](From-4.x-to-5.x)

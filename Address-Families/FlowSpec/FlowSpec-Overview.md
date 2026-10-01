@@ -571,6 +571,23 @@ neighbor 192.168.1.1 {
 import sys
 import time
 
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
+
 time.sleep(2)
 
 # Announce FlowSpec rule
@@ -586,13 +603,14 @@ rule = (
     "}"
 )
 
-sys.stdout.write(rule + "\n")
-sys.stdout.flush()
+send(rule)
 
-# Keep running
-while True:
-    time.sleep(60)
+# Keep running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The scripts on this page read ExaBGP's answer after each command with this `send()` function, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 
@@ -690,6 +708,20 @@ blocked_sources = set()
 THRESHOLD = 1000  # SYN packets per second
 CHECK_INTERVAL = 1
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            return False
+
 def detect_syn_flood():
     """Detect SYN flood attacks"""
     # Your detection logic here
@@ -707,8 +739,9 @@ def block_source(source_ip):
         f"then {{ discard; }} "
         f"}}"
     )
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
+    if not send(rule):
+        sys.stderr.write(f"[REFUSED] {rule}\n")
+        return
     blocked_sources.add(source_ip)
     sys.stderr.write(f"[BLOCKED] SYN flood from {source_ip}\n")
 
@@ -812,6 +845,20 @@ import requests
 
 DETECTION_API = "http://localhost:5000/detect"
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            return False
+
 def get_attack_info():
     """Query detection system"""
     response = requests.get(DETECTION_API)
@@ -834,8 +881,9 @@ def announce_flowspec(attack):
         f"}}"
     )
 
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
+    if not send(rule):
+        sys.stderr.write(f"[REFUSED] {rule}\n")
+        return
     sys.stderr.write(f"[BLOCKED] Attack from {source} to port {dest_port}\n")
 
 time.sleep(2)

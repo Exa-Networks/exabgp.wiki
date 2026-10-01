@@ -76,7 +76,7 @@ env exabgp.log.level=DEBUG exabgp server config.conf
 
 **See also:**
 - [Environment Variables](Environment-Variables) — complete reference
-- [API Overview - Command Acknowledgment](API-Overview#command-acknowledgment-ack-feature)
+- [Writing API Programs - Reading the answers](Writing-API-Programs#reading-the-answers)
 
 ---
 

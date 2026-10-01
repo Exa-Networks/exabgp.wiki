@@ -510,20 +510,22 @@ announce ipv4 mup mup-t1st 192.168.0.1/32 rd 100:100 teid 12345 qfi 9 \
 - ✨ **NEW**: Runtime control commands
 
 ```python
-# Disable ACK for this connection
+# Disable ACK for this process: answered with a last "done", then no more answers
 sys.stdout.write("disable-ack\n")
 sys.stdout.flush()
 
-# Re-enable ACK
+# Re-enable ACK: answered with "done", and every command after it is answered
 sys.stdout.write("enable-ack\n")
 sys.stdout.flush()
 
-# Temporarily suppress ACK messages
+# Silence ACK: no answer to this command or any later one, errors included
 sys.stdout.write("silence-ack\n")
 sys.stdout.flush()
 ```
 
-**See**: [API Overview - ACK Feature](../API/API-Overview#command-acknowledgment-ack-feature)
+`silence-ack` stops the `error` answers as well as `done`, so a program using it is never told that a command was refused.
+
+**See**: [Reading the answers](Writing-API-Programs#reading-the-answers)
 
 #### Neighbor Wildcards (NEW)
 
@@ -550,9 +552,9 @@ New options:
 
 ```bash
 # Set IP addresses on physical interfaces
-exabgp healthcheck --ip-ifname
+exabgp healthcheck --ip-ifname 192.0.2.10/32%eth1
 
-# Debounce flapping routes
+# Announce on state changes only, instead of after every check
 exabgp healthcheck --debounce
 
 # Exact loopback interface label matching

@@ -87,13 +87,31 @@ neighbor 192.0.2.1 {
 import sys
 import time
 
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+
 # Announce a route
-print("announce route 198.51.100.0/24 next-hop 192.0.2.10", flush=True)
+send("announce route 198.51.100.0/24 next-hop 192.0.2.10")
 
 # Keep process running
 while True:
     time.sleep(60)
 ```
+
+ExaBGP answers every command with `done` or `error`, and a program has to read these answers, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. The examples on this page use this `send()` function for that. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ## Process Directives
 
@@ -240,7 +258,7 @@ sys.stderr.write(f"Neighbor: {neighbor}\n")
 # Use local address for next-hop
 local_address = os.environ.get('exabgp.neighbor.local_address', 'self')
 
-print(f"announce route 198.51.100.0/24 next-hop {local_address}", flush=True)
+send(f"announce route 198.51.100.0/24 next-hop {local_address}")  # send() as defined above
 
 while True:
     import time
@@ -261,8 +279,19 @@ PEER_AS="${exabgp.neighbor.peer_as}"
 echo "Connected to neighbor: $NEIGHBOR (AS $PEER_AS)" >&2
 echo "Our AS: $LOCAL_AS" >&2
 
+send() {
+    echo "$1"
+    while read -r answer; do
+        case "$answer" in
+            done) return 0 ;;
+            error) return 1 ;;
+        esac
+    done
+    exit 0   # ExaBGP closed the pipe: it is stopping
+}
+
 # Announce route
-echo "announce route 198.51.100.0/24 next-hop self"
+send "announce route 198.51.100.0/24 next-hop self"
 
 # Keep running
 while true; do
@@ -282,17 +311,19 @@ Text API uses simple command syntax:
 
 import sys
 
+# send() as defined in the Simple Announcement Script above
+
 # Announce route
-print("announce route 198.51.100.0/24 next-hop 192.0.2.10", flush=True)
+send("announce route 198.51.100.0/24 next-hop 192.0.2.10")
 
 # Announce with attributes
-print("announce route 203.0.113.0/24 next-hop 192.0.2.10 as-path [ 65001 65002 ] community [ 65001:100 ]", flush=True)
+send("announce route 203.0.113.0/24 next-hop 192.0.2.10 as-path [ 65001 65002 ] community [ 65001:100 ]")
 
 # Withdraw route
-print("withdraw route 198.51.100.0/24 next-hop 192.0.2.10", flush=True)
+send("withdraw route 198.51.100.0/24 next-hop 192.0.2.10")
 
 # FlowSpec rule
-print("announce flow route { match { source 192.0.2.0/24; destination-port =80; } then { rate-limit 9600; } }", flush=True)
+send("announce flow route { match { source 192.0.2.0/24; destination-port =80; } then { rate-limit 9600; } }")
 
 while True:
     import time
@@ -366,8 +397,6 @@ process healthcheck {
 process monitor {
     run /etc/exabgp/monitor.py;
     encoder json;
-    neighbor-changes;
-    receive-routes;
 }
 
 # Metrics exporter
@@ -393,6 +422,8 @@ neighbor 192.0.2.1 {
     }
 }
 ```
+
+What the monitoring process receives is chosen in the neighbor's `api` block, as shown in [Process with Neighbor Updates](#process-with-neighbor-updates). Every process named in that block receives those messages, so a process which only reads its answers, such as the health check, is better attached through an `api` block of its own.
 
 ### Process Coordination
 
@@ -425,13 +456,14 @@ def should_announce():
 route_announced = False
 
 while True:
+    # send() as defined in the Simple Announcement Script above
     if should_announce() and not route_announced:
-        print("announce route 198.51.100.0/24 next-hop self", flush=True)
-        route_announced = True
+        if send("announce route 198.51.100.0/24 next-hop self"):
+            route_announced = True
         sys.stderr.write("Route announced based on shared state\n")
     elif not should_announce() and route_announced:
-        print("withdraw route 198.51.100.0/24 next-hop self", flush=True)
-        route_announced = False
+        if send("withdraw route 198.51.100.0/24 next-hop self"):
+            route_announced = False
         sys.stderr.write("Route withdrawn based on shared state\n")
 
     time.sleep(10)
@@ -443,27 +475,12 @@ while True:
 
 ```ini
 process healthcheck {
-    run /etc/exabgp/healthcheck.py;
+    run exabgp healthcheck --cmd "curl -sf --max-time 5 http://127.0.0.1/health" --ip 198.51.100.0/24 --no-ip-setup --interval 10 --withdraw-on-down;
     encoder text;
 }
 ```
 
-```python
-#!/usr/bin/env python3
-import sys, time, requests
-
-while True:
-    try:
-        r = requests.get("http://127.0.0.1/health", timeout=5)
-        if r.status_code == 200:
-            print("announce route 198.51.100.0/24 next-hop self", flush=True)
-        else:
-            print("withdraw route 198.51.100.0/24 next-hop self", flush=True)
-    except:
-        print("withdraw route 198.51.100.0/24 next-hop self", flush=True)
-
-    time.sleep(10)
-```
+The health checker shipped with ExaBGP announces the route while the check passes and withdraws it when it fails, see [Healthcheck](Healthcheck-Module) for its options. When the decision needs more logic than one command can give, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
 ### Monitoring Process
 
@@ -471,8 +488,18 @@ while True:
 process monitor {
     run /etc/exabgp/monitor.py;
     encoder json;
-    neighbor-changes;
-    receive-routes;
+}
+
+neighbor 192.0.2.1 {
+    # ...
+    api {
+        processes [ monitor ];
+        neighbor-changes;
+        receive {
+            parsed;
+            update;
+        }
+    }
 }
 ```
 
@@ -529,7 +556,7 @@ while True:
     # Randomly adjust AS path to influence routing
     for route in ROUTES:
         as_path = random.choice(AS_PATHS)
-        print(f"announce route {route} next-hop self as-path {as_path}", flush=True)
+        send(f"announce route {route} next-hop self as-path {as_path}")  # send() as defined above
         sys.stderr.write(f"Updated {route} with AS path {as_path}\n")
 
     time.sleep(300)  # Adjust every 5 minutes
@@ -552,8 +579,10 @@ import time
 def block_attack(source_ip, dport):
     """Send FlowSpec rule to block attack"""
     rule = f"announce flow route {{ match {{ source {source_ip}/32; destination-port ={dport}; }} then {{ discard; }} }}"
-    print(rule, flush=True)
-    sys.stderr.write(f"Blocked {source_ip} attacking port {dport}\n")
+    if send(rule):  # send() as defined above
+        sys.stderr.write(f"Blocked {source_ip} attacking port {dport}\n")
+    else:
+        sys.stderr.write(f"ExaBGP refused: {rule}\n")
 
 # Example: Block detected attacks
 while True:
@@ -757,11 +786,15 @@ tail -f /var/log/exabgp/exabgp.log | grep -i error
 
 **Solutions**:
 
-1. Enable update reception:
+1. Enable update reception in the neighbor's `api` block:
 ```ini
-process monitor {
+api {
+    processes [ monitor ];
     neighbor-changes;   # For neighbor state updates
-    receive-routes;     # For route updates
+    receive {
+        parsed;
+        update;         # For route updates
+    }
 }
 ```
 

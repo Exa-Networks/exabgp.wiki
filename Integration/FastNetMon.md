@@ -202,7 +202,7 @@ exabgp_flow_spec_announces = on
 
 # Process to receive commands from FastNetMon
 process fastnetmon {
-    run /usr/bin/mkfifo /var/run/exabgp.cmd && /bin/cat /var/run/exabgp.cmd;
+    run /etc/exabgp/fifo-relay.sh;
     encoder text;
 }
 
@@ -225,6 +225,33 @@ neighbor 192.0.2.1 {
     }
 }
 ```
+
+### Pipe Relay
+
+The `fastnetmon` process copies each line written to the named pipe to ExaBGP, and reads ExaBGP's answer to each one. A plain `cat` of the pipe would never read the answers, which would fill the pipe from ExaBGP. The relay reads the named pipe on file descriptor 3 and the answers on its standard input, and logs refused commands to its standard error:
+
+```sh
+#!/bin/sh
+# /etc/exabgp/fifo-relay.sh
+send() {
+    echo "$1"
+    while read -r answer; do
+        case "$answer" in
+            done) return 0 ;;
+            error) echo "refused: $1" >&2; return 1 ;;
+        esac
+    done
+    exit 0   # ExaBGP closed the pipe: it is stopping
+}
+
+while true; do
+    while read -r command <&3; do
+        send "$command"
+    done 3< /var/run/exabgp.cmd
+done
+```
+
+See [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ### Named Pipe Setup
 

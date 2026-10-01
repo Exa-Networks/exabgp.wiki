@@ -366,31 +366,43 @@ neighbor 192.0.2.1 {
 # /etc/exabgp/vpls-announce.py
 
 import sys
-import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_vpls(ve_id, base, offset, size, rd, rt, nexthop="self"):
     """Announce VPLS route"""
-    print(f"announce vpls "
-          f"route-distinguisher {rd} "
-          f"endpoint {ve_id} "
-          f"base {base} "
-          f"offset {offset} "
-          f"size {size} "
-          f"next-hop {nexthop} "
-          f"extended-community [ target:{rt} l2info:19:0:1500:0 ]")
-    sys.stdout.flush()
+    return send(f"announce vpls "
+                f"route-distinguisher {rd} "
+                f"endpoint {ve_id} "
+                f"base {base} "
+                f"offset {offset} "
+                f"size {size} "
+                f"next-hop {nexthop} "
+                f"extended-community [ target:{rt} l2info:19:0:1500:0 ]")
 
 def withdraw_vpls(ve_id, base, offset, size, rd, rt, nexthop="self"):
     """Withdraw VPLS route"""
-    print(f"withdraw vpls "
-          f"route-distinguisher {rd} "
-          f"endpoint {ve_id} "
-          f"base {base} "
-          f"offset {offset} "
-          f"size {size} "
-          f"next-hop {nexthop} "
-          f"extended-community [ target:{rt} l2info:19:0:1500:0 ]")
-    sys.stdout.flush()
+    return send(f"withdraw vpls "
+                f"route-distinguisher {rd} "
+                f"endpoint {ve_id} "
+                f"base {base} "
+                f"offset {offset} "
+                f"size {size} "
+                f"next-hop {nexthop} "
+                f"extended-community [ target:{rt} l2info:19:0:1500:0 ]")
 
 # Announce VPLS instance
 announce_vpls(
@@ -402,10 +414,12 @@ announce_vpls(
     rt="65001:100"      # Route Target
 )
 
-# Keep process running
-while True:
-    time.sleep(60)
+# Keep process running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ### Text API Format Examples
 

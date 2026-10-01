@@ -16,9 +16,9 @@ Comprehensive definitions of terms, acronyms, and concepts used in BGP routing a
 ## A
 
 ### ACK (Acknowledgment)
-Feature in **ExaBGP 4.x and 5.x** (enabled by default) that sends command acknowledgments (`done`, `error`, `shutdown`) back to API processes after executing commands.
+Feature (enabled by default) that answers each command an API process writes with one line on its STDIN, `done` or `error`, as plain text in 4.x, 5.x and 6.0. The process has to read these answers.
 
-**See also:** [API Overview - ACK Feature](API-Overview#command-acknowledgment-ack-feature)
+**See also:** [Reading the answers](Writing-API-Programs#reading-the-answers), [API Overview - ACK Feature](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -356,7 +356,7 @@ Mechanism to monitor service availability and announce/withdraw routes based on 
 python3 -m exabgp healthcheck --cmd "curl http://localhost"
 ```
 
-**See also:** [Service High Availability](Service-High-Availability), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/example-healthcheck.conf)
+**See also:** [Healthcheck](Healthcheck-Module), [Service High Availability](Service-High-Availability), [Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/example-healthcheck.conf)
 
 ---
 

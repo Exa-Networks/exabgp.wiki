@@ -79,6 +79,7 @@ sys.stdout.flush()
 2. **Always flush after write** (`sys.stdout.flush()`)
 3. **One command per line**
 4. **Case-sensitive** (`announce` not `ANNOUNCE`)
+5. **Read the answer** (`done` or `error`) ExaBGP sends on STDIN after each command, see [Reading the answers](Writing-API-Programs#reading-the-answers)
 
 ---
 
@@ -1203,7 +1204,7 @@ A neighbor which is not established can be disabled too. `shutdown true;` in the
 
 ### ACK Control Commands (ExaBGP 5.x/main)
 
-Dynamically control command acknowledgment behavior at runtime:
+Dynamically control command acknowledgment behavior at runtime. ExaBGP 6.0 names these commands `session ack enable`, `session ack disable` and `session ack silence`.
 
 ```python
 # Re-enable ACK responses (sends "done" for this command, then enables ACK for future commands)
@@ -1212,14 +1213,14 @@ print("enable-ack")
 # Disable ACK responses gracefully (sends final "done" for this command, then disables ACK)
 print("disable-ack")
 
-# Disable ACK immediately (NO response for this command, immediate silence)
+# Disable ACK immediately (NO response for this command, immediate silence, errors included)
 print("silence-ack")
 ```
 
 **Use cases:**
 - `enable-ack`: Re-enable error checking after fire-and-forget mode
 - `disable-ack`: Graceful transition to high-performance mode (final ACK confirms the change)
-- `silence-ack`: Maximum performance (no overhead, immediate silence)
+- `silence-ack`: Maximum performance (no overhead, immediate silence); `error` answers are silenced too, so a refused command goes unnoticed
 
 **Example: Optimize bulk announcements**
 ```python
@@ -1248,21 +1249,20 @@ sys.stdout.flush()
 ```
 
 **Version compatibility:**
-- ExaBGP 4.x: Commands are ignored with warning (safe, no harm)
-- ExaBGP 5.x/main: ACK can be controlled dynamically at runtime with these commands
+- ExaBGP 4.x: these commands do not exist, and `exabgp.api.ack=false` is the only way to turn the answers off
+- ExaBGP 5.x: ACK can be controlled dynamically at runtime with these commands
+- ExaBGP 6.0: the same commands are `session ack enable`, `session ack disable` and `session ack silence`
 
 **Best practice for non-ACK-aware programs:**
 
-Use `disable-ack` at the start of your program when running on ExaBGP 5.x/main:
+Use `disable-ack` at the start of your program when running on ExaBGP 5.x:
 
 ```python
 #!/usr/bin/env python3
 import sys
 import time
 
-# Best practice: Safe on all ExaBGP versions
-# - ExaBGP 5.x/main: Disables ACK (works as intended)
-# - ExaBGP 4.x: Prints warning but continues (no harm)
+# ExaBGP 5.x: answers this command with a last "done", then sends no more
 sys.stdout.write("disable-ack\n")
 sys.stdout.flush()
 time.sleep(0.1)  # Brief pause for processing
@@ -1282,50 +1282,26 @@ exabgp /etc/exabgp/exabgp.conf
 ```
 
 See also:
-- [API Overview - Dynamic ACK Control](API-Overview#dynamic-ack-control-runtime-commands)
-- [API Overview - Best Practice: Non-ACK-Aware Programs](API-Overview#best-practice-non-ack-aware-programs-on-exabgp-5xmain)
+- [Writing API Programs - Reading the answers](Writing-API-Programs#reading-the-answers)
 
 ---
 
 ## Examples by Use Case
 
+ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ### High Availability with Anycast
 
 **Announce service IP when healthy:**
-```python
-import sys
-import time
-import socket
 
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-
-def is_healthy():
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex((SERVICE_IP, SERVICE_PORT))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    if is_healthy():
-        if not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-            sys.stdout.flush()
-            announced = True
-    else:
-        if announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-            sys.stdout.flush()
-            announced = False
-    time.sleep(5)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "nc -z 100.10.0.100 80" --ip 100.10.0.100/32 --withdraw-on-down --no-ip-setup;
+    encoder text;
+}
 ```
+
+The health checker shipped with ExaBGP announces the service address while the service answers and withdraws it when it fails; the [Healthcheck](Healthcheck-Module) page describes every option.
 
 ---
 
@@ -1335,6 +1311,20 @@ while True:
 ```python
 import sys
 import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 def detect_attack():
     # Your DDoS detection logic
@@ -1348,13 +1338,12 @@ while True:
     if attack:
         source, port, proto = attack
         # Block the attack
-        sys.stdout.write(
+        send(
             f"announce flow route {{ "
             f"match {{ source {source}; destination-port ={port}; protocol ={proto}; }} "
             f"then {{ discard; }} "
-            f"}}\n"
+            f"}}"
         )
-        sys.stdout.flush()
         sys.stderr.write(f"[BLOCKED] Attack from {source} to port {port}\n")
 
     time.sleep(1)

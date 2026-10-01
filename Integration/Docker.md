@@ -87,13 +87,13 @@ docker run -d \
     /etc/exabgp/exabgp.conf
 ```
 
-### With Health Check Script
+### With Health Check
 
-Configuration with API process:
+Configuration with ExaBGP's built-in health checker as API process:
 
 ```ini
 process health-check {
-    run /usr/local/bin/health_check.py;
+    run exabgp healthcheck --cmd /usr/local/bin/health_check.py --ip 203.0.113.1/32 --no-ip-setup --withdraw-on-down;
     encoder json;
 }
 
@@ -108,6 +108,8 @@ neighbor 192.168.1.1 {
     }
 }
 ```
+
+The health checker runs `health_check.py` every 5 seconds, and announces `203.0.113.1/32` once the script has exited with 0 three times in a row, withdrawing it after three failures. The script only checks the service, as in [Application Health Integration](#application-health-integration). The image runs ExaBGP as an unprivileged user, so `--no-ip-setup` stops the checker from trying to add the address to the loopback. The [Healthcheck](Healthcheck-Module) page describes every option.
 
 Run with health check script:
 
@@ -608,14 +610,13 @@ healthcheck:
 
 ### Application Health Integration
 
-Monitor application and announce via BGP:
+Monitor application and announce via BGP. The script only checks the application and exits with 0 when it is healthy, and ExaBGP's health checker, given the script with `--cmd` as in [With Health Check](#with-health-check), announces or withdraws the route:
 
 ```python
 #!/usr/bin/env python3
-# app_health.py
+# health_check.py
 
 import sys
-import time
 import requests
 
 def check_app_health():
@@ -625,16 +626,10 @@ def check_app_health():
     except:
         return False
 
-# Announce route when healthy
-while True:
-    if check_app_health():
-        sys.stdout.write('announce route 203.0.113.1/32 next-hop self\n')
-    else:
-        sys.stdout.write('withdraw route 203.0.113.1/32 next-hop self\n')
-
-    sys.stdout.flush()
-    time.sleep(10)
+sys.exit(0 if check_app_health() else 1)
 ```
+
+When the decision needs logic the checker cannot express, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
 ## Networking
 

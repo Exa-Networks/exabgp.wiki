@@ -288,6 +288,21 @@ echo "announce route 2001:db8:1::/64 next-hop 2001:db8::1 \
 import sys
 import json
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def announce_srv6_route(prefix, next_hop, segment_list):
     """Announce SRv6 route with segment list"""
     announcement = {
@@ -309,7 +324,7 @@ def announce_srv6_route(prefix, next_hop, segment_list):
         }
     }
 
-    print(json.dumps(announcement), flush=True)
+    send(json.dumps(announcement))
 
 # Example: Announce route with SRv6 segment list
 announce_srv6_route(
@@ -329,11 +344,28 @@ while True:
         break
 ```
 
+The programs on this page read ExaBGP's answer after each command with this `send()` function, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ### MUP Route Example
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_mup_route(mobile_prefix, upf_sid):
     """Announce MUP route for mobile user plane"""
@@ -342,7 +374,7 @@ def announce_mup_route(mobile_prefix, upf_sid):
                    f"next-hop {upf_sid} " \
                    f"attribute [ 0x28 ... ]"  # MUP-specific attributes
 
-    print(announcement, flush=True)
+    send(announcement)
 
 # Example: Announce mobile session route
 announce_mup_route(
@@ -391,17 +423,31 @@ neighbor 2001:db8::1 {
 ```python
 #!/usr/bin/env python3
 import sys
-import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 # Announce route with SRv6 path
-print('announce route 2001:db8:1::/64 next-hop 2001:db8::1 '
-      'attribute [ 0x28 0x0c 0x00 0x00 0x00 0x01 '
-      '0x20 0x01 0x0d 0xb8 0x01 0x00 0x00 0x00 '
-      '0x20 0x01 0x0d 0xb8 0x02 0x00 0x00 0x00 ]', flush=True)
+send('announce route 2001:db8:1::/64 next-hop 2001:db8::1 '
+     'attribute [ 0x28 0x0c 0x00 0x00 0x00 0x01 '
+     '0x20 0x01 0x0d 0xb8 0x01 0x00 0x00 0x00 '
+     '0x20 0x01 0x0d 0xb8 0x02 0x00 0x00 0x00 ]')
 
-# Keep running
-while True:
-    time.sleep(60)
+# Keep running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
 
 ### Example 2: 5G MUP Integration
@@ -440,11 +486,26 @@ neighbor 2001:db8:5000::1 {
 import sys
 import json
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def announce_mobile_session(subscriber_ip, upf_sid):
     """Announce mobile user session to network"""
     announcement = f"announce route {subscriber_ip}/32 " \
                    f"next-hop {upf_sid}"
-    print(announcement, flush=True)
+    send(announcement)
 
 def handle_session_setup(ue_ip):
     """Handle new mobile session setup"""
@@ -478,6 +539,21 @@ Implement network slicing for different traffic types:
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Define SRv6 paths for different slices
 SLICES = {
     'eMBB': {  # Enhanced Mobile Broadband
@@ -503,7 +579,7 @@ def announce_slice_route(prefix, slice_type):
     sid_list = slice_config['sid_list']
     next_hop = sid_list[0]
 
-    print(f"announce route {prefix} next-hop {next_hop}", flush=True)
+    send(f"announce route {prefix} next-hop {next_hop}")
 
 # Setup slices
 announce_slice_route("2001:db8:embb::/48", "eMBB")

@@ -126,6 +126,21 @@ neighbor 192.168.1.1 {
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Announce route with standard communities
 route = (
     "announce route 10.0.0.0/8 "
@@ -133,8 +148,7 @@ route = (
     "community [ 65001:100 65001:200 ]"
 )
 
-sys.stdout.write(f"{route}\n")
-sys.stdout.flush()
+send(route)
 
 # Well-known community: NO_EXPORT
 route_no_export = (
@@ -143,8 +157,7 @@ route_no_export = (
     "community [ no-export ]"  # or 65535:65281 or 0xFFFFFF01
 )
 
-sys.stdout.write(f"{route_no_export}\n")
-sys.stdout.flush()
+send(route_no_export)
 
 # BLACKHOLE community for DDoS mitigation
 blackhole = (
@@ -153,9 +166,10 @@ blackhole = (
     "community [ blackhole ]"  # or 65535:666 or 0xFFFF029A
 )
 
-sys.stdout.write(f"{blackhole}\n")
-sys.stdout.flush()
+send(blackhole)
 ```
+
+The programs on this page read ExaBGP's answer after each command with this `send()` function, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ### Common Standard Community Patterns
 
@@ -312,6 +326,21 @@ neighbor 192.168.1.1 {
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # VPNv4 route with Route Target
 vpn_route = (
     "announce route 10.0.0.0/8 "
@@ -321,8 +350,7 @@ vpn_route = (
     "extended-community [ target:65001:100 target:65001:200 ]"
 )
 
-sys.stdout.write(f"{vpn_route}\n")
-sys.stdout.flush()
+send(vpn_route)
 
 # FlowSpec with traffic action
 flowspec = (
@@ -331,8 +359,7 @@ flowspec = (
     "then { rate-limit 0; } }"  # Drop traffic
 )
 
-sys.stdout.write(f"{flowspec}\n")
-sys.stdout.flush()
+send(flowspec)
 
 # EVPN with MAC mobility
 evpn_route = (
@@ -341,8 +368,7 @@ evpn_route = (
     "extended-community [ mac-mobility:1 ]"
 )
 
-sys.stdout.write(f"{evpn_route}\n")
-sys.stdout.flush()
+send(evpn_route)
 ```
 
 ---
@@ -404,6 +430,21 @@ neighbor 192.168.1.1 {
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Route with large communities (4-byte ASN)
 route = (
     "announce route 10.0.0.0/8 "
@@ -411,8 +452,7 @@ route = (
     "large-community [ 4200000000:100:200 4200000000:100:300 ]"
 )
 
-sys.stdout.write(f"{route}\n")
-sys.stdout.flush()
+send(route)
 
 # Mix standard and large communities
 mixed = (
@@ -422,8 +462,7 @@ mixed = (
     "large-community [ 4200000000:1:1 ]"
 )
 
-sys.stdout.write(f"{mixed}\n")
-sys.stdout.flush()
+send(mixed)
 ```
 
 ### Large Community Patterns
@@ -648,21 +687,32 @@ neighbor 192.168.1.1 {
 """Standard communities via text API"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Single community
-sys.stdout.write("announce route 10.0.0.0/8 next-hop 192.168.1.2 community 65001:100\n")
-sys.stdout.flush()
+send("announce route 10.0.0.0/8 next-hop 192.168.1.2 community 65001:100")
 
 # Multiple communities
-sys.stdout.write("announce route 10.0.1.0/24 next-hop 192.168.1.2 community [ 65001:100 65001:200 ]\n")
-sys.stdout.flush()
+send("announce route 10.0.1.0/24 next-hop 192.168.1.2 community [ 65001:100 65001:200 ]")
 
 # Well-known communities
-sys.stdout.write("announce route 10.0.2.0/24 next-hop 192.168.1.2 community no-export\n")
-sys.stdout.flush()
+send("announce route 10.0.2.0/24 next-hop 192.168.1.2 community no-export")
 
 # BLACKHOLE community
-sys.stdout.write("announce route 1.2.3.4/32 next-hop 192.0.2.1 community blackhole\n")
-sys.stdout.flush()
+send("announce route 1.2.3.4/32 next-hop 192.0.2.1 community blackhole")
 ```
 
 ### Text API - Extended Communities
@@ -672,33 +722,44 @@ sys.stdout.flush()
 """Extended communities via text API"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Route Target
-sys.stdout.write(
+send(
     "announce route 10.0.0.0/8 next-hop 192.168.1.2 rd 65001:1 label 100 "
-    "extended-community [ target:65001:100 ]\n"
+    "extended-community [ target:65001:100 ]"
 )
-sys.stdout.flush()
 
 # Multiple extended communities
-sys.stdout.write(
+send(
     "announce route 10.0.1.0/24 next-hop 192.168.1.2 rd 65001:1 label 101 "
-    "extended-community [ target:65001:100 target:65001:200 origin:65001:1 ]\n"
+    "extended-community [ target:65001:100 target:65001:200 origin:65001:1 ]"
 )
-sys.stdout.flush()
 
 # IPv4-based Route Target
-sys.stdout.write(
+send(
     "announce route 10.0.2.0/24 next-hop 192.168.1.2 rd 65001:1 label 102 "
-    "extended-community [ target:192.0.2.1:100 ]\n"
+    "extended-community [ target:192.0.2.1:100 ]"
 )
-sys.stdout.flush()
 
 # 4-byte ASN Route Target
-sys.stdout.write(
+send(
     "announce route 10.0.3.0/24 next-hop 192.168.1.2 rd 65001:1 label 103 "
-    "extended-community [ target4:4200000000:100 ]\n"
+    "extended-community [ target4:4200000000:100 ]"
 )
-sys.stdout.flush()
 ```
 
 ### Text API - Large Communities
@@ -708,27 +769,39 @@ sys.stdout.flush()
 """Large communities via text API"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Single large community
-sys.stdout.write(
+send(
     "announce route 10.0.0.0/8 next-hop 192.168.1.2 "
-    "large-community 4200000000:100:200\n"
+    "large-community 4200000000:100:200"
 )
-sys.stdout.flush()
 
 # Multiple large communities
-sys.stdout.write(
+send(
     "announce route 10.0.1.0/24 next-hop 192.168.1.2 "
-    "large-community [ 4200000000:100:200 4200000000:100:300 ]\n"
+    "large-community [ 4200000000:100:200 4200000000:100:300 ]"
 )
-sys.stdout.flush()
 
 # Mix standard and large communities
-sys.stdout.write(
+send(
     "announce route 10.0.2.0/24 next-hop 192.168.1.2 "
     "community [ 65001:100 no-export ] "
-    "large-community [ 4200000000:1:1 ]\n"
+    "large-community [ 4200000000:1:1 ]"
 )
-sys.stdout.flush()
 ```
 
 ### JSON API - Communities
@@ -738,6 +811,21 @@ sys.stdout.flush()
 """Communities via JSON API"""
 import sys
 import json
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 # Route with communities
 route = {
@@ -768,8 +856,7 @@ route = {
     }
 }
 
-sys.stdout.write(json.dumps(route) + "\n")
-sys.stdout.flush()
+send(json.dumps(route))
 ```
 
 ---
@@ -787,6 +874,21 @@ sys.stdout.flush()
 """Traffic engineering with community-based path selection"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Prefer path via ISP-1
 route_isp1 = (
     "announce route 10.0.0.0/8 "
@@ -801,9 +903,8 @@ route_isp2 = (
     "community [ 65001:200 ]"  # Tag: ISP-2 (backup)
 )
 
-sys.stdout.write(f"{route_isp1}\n")
-sys.stdout.write(f"{route_isp2}\n")
-sys.stdout.flush()
+send(route_isp1)
+send(route_isp2)
 
 # Upstream applies policy:
 # - Match community 65001:100 → Set LOCAL_PREF 150
@@ -835,6 +936,21 @@ route-map SET_PREF permit 20
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def blackhole_ip(attacker_ip):
     """Blackhole attacker IP via BGP"""
     route = (
@@ -843,16 +959,14 @@ def blackhole_ip(attacker_ip):
         f"community [ blackhole ]"
     )
 
-    sys.stdout.write(f"{route}\n")
-    sys.stdout.flush()
+    send(route)
 
     print(f"Blackholed {attacker_ip}", file=sys.stderr)
 
 def unblackhole_ip(attacker_ip):
     """Remove blackhole"""
     withdraw = f"withdraw route {attacker_ip}/32"
-    sys.stdout.write(f"{withdraw}\n")
-    sys.stdout.flush()
+    send(withdraw)
 
     print(f"Removed blackhole for {attacker_ip}", file=sys.stderr)
 
@@ -885,6 +999,21 @@ unblackhole_ip(attacker)
 """L3VPN with Route Target communities"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Customer A VPN routes (RT: 65001:100)
 def announce_customer_a_routes():
     """Announce routes for Customer A VPN"""
@@ -901,9 +1030,8 @@ def announce_customer_a_routes():
             f"label 1000 "
             f"extended-community [ target:65001:100 ]"
         )
-        sys.stdout.write(f"{route}\n")
+        send(route)
 
-    sys.stdout.flush()
     print("Customer A routes announced (RT: 65001:100)", file=sys.stderr)
 
 # Customer B VPN routes (RT: 65001:200)
@@ -921,9 +1049,8 @@ def announce_customer_b_routes():
             f"label 2000 "
             f"extended-community [ target:65001:200 ]"
         )
-        sys.stdout.write(f"{route}\n")
+        send(route)
 
-    sys.stdout.flush()
     print("Customer B routes announced (RT: 65001:200)", file=sys.stderr)
 
 announce_customer_a_routes()
@@ -947,6 +1074,21 @@ announce_customer_b_routes()
 """Geographic tagging with large communities"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Define geographic regions
 REGIONS = {
     "us-east": 4200000000:1000:1,
@@ -967,8 +1109,7 @@ def announce_regional_route(prefix, region, nexthop):
         f"large-community [ {REGIONS[region]} ]"
     )
 
-    sys.stdout.write(f"{route}\n")
-    sys.stdout.flush()
+    send(route)
 
     print(f"Announced {prefix} from {region}", file=sys.stderr)
 
@@ -991,6 +1132,21 @@ announce_regional_route("10.3.0.0/16", "apac", "10.0.3.1")
 """Internal-only routes with NO_EXPORT"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Infrastructure routes - iBGP only
 internal_routes = [
     "10.0.0.0/8",      # Internal network
@@ -1004,9 +1160,7 @@ for prefix in internal_routes:
         f"next-hop 192.168.1.2 "
         f"community [ no-export ]"
     )
-    sys.stdout.write(f"{route}\n")
-
-sys.stdout.flush()
+    send(route)
 
 print("Internal routes announced with NO_EXPORT", file=sys.stderr)
 # Routes visible to iBGP neighbors only

@@ -190,7 +190,7 @@ neighbor 192.168.1.1 {
 }
 
 process load-balancer {
-    run /etc/exabgp/lb-health.py;
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdraw-on-down;
     encoder text;
 }
 ```
@@ -277,33 +277,17 @@ Tier 3: HAProxy (L7 application routing)
 
 **Three servers with different capacities:**
 
-```python
-#!/usr/bin/env python3
-"""
-MED-based load distribution
-Different servers announce with different metrics
-"""
-import sys
-import time
+The health checker shipped with ExaBGP announces its addresses with the MED given by `--up-metric` while the service is up, so each server only needs a different value:
 
-SERVICE_IP = "100.10.0.100"
-
-# Server capacity configuration
-# High-end server: MED 50
-# Mid-range server: MED 100
-# Low-end server: MED 150
-SERVER_MED = 100  # Set per server
-
-time.sleep(2)
-
-while True:
-    sys.stdout.write(
-        f"announce route {SERVICE_IP}/32 next-hop self med {SERVER_MED}\n"
-    )
-    sys.stdout.flush()
-
-    time.sleep(30)  # Refresh every 30 seconds
+```ini
+# Set per server: high-end 50, mid-range 100, low-end 150
+process med-announcer {
+    run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 100.10.0.100/32 --up-metric 100;
+    encoder text;
+}
 ```
+
+[Healthcheck](Healthcheck-Module) describes the checker and the MED it uses in each state.
 
 **Result:** High-end server (MED 50) receives most traffic
 
@@ -312,6 +296,8 @@ while True:
 ### Dynamic MED Based on Load
 
 **Adjust MED based on real-time CPU load:**
+
+The checker uses a fixed MED for each state, so a MED computed from the load needs a program of your own. This one reads ExaBGP's answer after each command with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
@@ -325,6 +311,20 @@ import psutil
 
 SERVICE_IP = "100.10.0.100"
 BASE_MED = 100
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 def calculate_med():
     """Calculate MED based on current system load"""
@@ -361,12 +361,10 @@ sys.stderr.write("[LOAD-BALANCER] Dynamic load balancer started\n")
 while True:
     med = calculate_med()
 
-    sys.stdout.write(
-        f"announce route {SERVICE_IP}/32 next-hop self med {med}\n"
-    )
-    sys.stdout.flush()
-
-    sys.stderr.write(f"[LOAD] Announced with MED={med}\n")
+    if send(f"announce route {SERVICE_IP}/32 next-hop self med {med}"):
+        sys.stderr.write(f"[LOAD] Announced with MED={med}\n")
+    else:
+        sys.stderr.write(f"[LOAD] ExaBGP refused the announcement with MED={med}\n")
 
     # Update every 30 seconds
     time.sleep(30)
@@ -387,37 +385,19 @@ Server 3: 90% CPU → MED 190 → Higher metric → Less traffic
 
 **Distribute different services across servers:**
 
-```python
-#!/usr/bin/env python3
-"""
-Multi-service load distribution
-Each server is primary for different service IPs
-"""
-import sys
-import time
+The checker gives each address it announces the MED of the one before it plus `--increase`, and `--start-ip` chooses which address comes first, so each server lists the same addresses and only changes `--start-ip`:
 
-# Service IP configuration
-# Each server has different primary service
-SERVICES = [
-    ("100.10.0.10", 100),  # Web service
-    ("100.10.0.20", 150),  # API service
-    ("100.10.0.30", 200),  # Database read replicas
-]
+```ini
+# Server 1: Web primary (100), API backup (150), DB backup (200)
+process services {
+    run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 100.10.0.10/32 --ip 100.10.0.20/32 --ip 100.10.0.30/32 --up-metric 100 --increase 50;
+    encoder text;
+}
 
-# On Server 1: Web primary (100), API backup (150), DB backup (200)
-# On Server 2: API primary (100), DB backup (150), Web backup (200)
-# On Server 3: DB primary (100), Web backup (150), API backup (200)
-
-time.sleep(2)
-
-while True:
-    for service_ip, med in SERVICES:
-        sys.stdout.write(
-            f"announce route {service_ip}/32 next-hop self med {med}\n"
-        )
-
-    sys.stdout.flush()
-    time.sleep(30)
+# Server 2: API primary (100), DB backup (150), Web backup (200)
+#   same line with --start-ip 1
+# Server 3: DB primary (100), Web backup (150), API backup (200)
+#   same line with --start-ip 2
 ```
 
 **Result:** Even load distribution across servers
@@ -491,59 +471,16 @@ router bgp 65000
 
 **Simple health-check based announcement:**
 
-```python
-#!/usr/bin/env python3
-"""
-ECMP load balancing with health checks
-All healthy servers announce same route
-"""
-import sys
-import time
-import socket
+All healthy servers announce the same route, using the health checker shipped with ExaBGP:
 
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-CHECK_INTERVAL = 5
-
-def is_healthy():
-    """Check if local service is healthy"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex(('127.0.0.1', SERVICE_PORT))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-sys.stderr.write("[ECMP] Load balancer started\n")
-
-while True:
-    healthy = is_healthy()
-
-    if healthy and not announced:
-        # Service healthy, announce route
-        sys.stdout.write(
-            f"announce route {SERVICE_IP}/32 next-hop self\n"
-        )
-        sys.stdout.flush()
-        sys.stderr.write(f"[ECMP] Service healthy, announcing route\n")
-        announced = True
-
-    elif not healthy and announced:
-        # Service failed, withdraw route
-        sys.stdout.write(
-            f"withdraw route {SERVICE_IP}/32 next-hop self\n"
-        )
-        sys.stdout.flush()
-        sys.stderr.write(f"[ECMP] Service failed, withdrawing route\n")
-        announced = False
-
-    time.sleep(CHECK_INTERVAL)
+```ini
+process ecmp {
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+`--withdraw-on-down` withdraws the route while the service fails, so the router stops sending it traffic. [Healthcheck](Healthcheck-Module) lists every option.
 
 ---
 
@@ -578,42 +515,15 @@ Server 3: 16 GB RAM,  4 CPU cores (low-capacity)
 **What you CAN do:**
 
 **Option 1: ECMP with Load-Based Withdrawal**
-```python
-#!/usr/bin/env python3
-"""
-Binary health check - withdraw when overloaded
-Each server announces same route, ECMP distributes equally
-Overloaded servers withdraw to prevent failure
-"""
-import sys
-import time
-import psutil
+Binary health check, withdraw when overloaded: each server announces the same route, ECMP distributes equally, and overloaded servers withdraw to prevent failure. The checker counts any command exiting with zero as a pass, so the check can be a one-line CPU test:
 
-SERVICE_IP = "100.10.0.100"
-
-def is_overloaded():
-    cpu = psutil.cpu_percent(interval=1)
-    # Low-capacity server: withdraw at 80% CPU
-    # High-capacity server: withdraw at 95% CPU
-    threshold = 80  # Adjust per server capacity
-    return cpu > threshold
-
-announced = False
-time.sleep(2)
-
-while True:
-    if is_overloaded():
-        if announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-            sys.stdout.flush()
-            announced = False
-    else:
-        if not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
-            sys.stdout.flush()
-            announced = True
-
-    time.sleep(5)
+```ini
+# Low-capacity server: withdraw above 80% CPU
+# High-capacity server: withdraw above 95% CPU
+process overload {
+    run exabgp healthcheck --cmd "python3 -c 'import sys, psutil; sys.exit(psutil.cpu_percent(interval=1) > 80)'" --ip 100.10.0.100/32 --next-hop 192.0.2.1 --withdraw-on-down;
+    encoder text;
+}
 ```
 
 **Result:** Equal distribution, but overloaded servers drop out
@@ -702,119 +612,14 @@ neighbor 192.168.1.1 {
 }
 
 process tier1-announcer {
-    run /etc/exabgp/tier1-announcer.py;
+    run exabgp healthcheck --name tier1 --cmd "test -f /etc/lb/v6-ready && ipvsadm -L -n | grep -q ActiveConn && echo 'show stat' | socat stdio /var/run/haproxy.sock | grep -q UP" --disable /etc/lb/disable --withdraw-on-down;
     encoder text;
 }
 ```
 
-**Health Check Script:**
+**Health Check:**
 
-```python
-#!/usr/bin/env python3
-"""
-Multi-tier load balancer health check
-Announces loopback IPs when IPVS/HAProxy are ready
-"""
-import sys
-import os
-import time
-import netifaces
-
-READY_FILE = '/etc/lb/v6-ready'
-DISABLE_FILE = '/etc/lb/disable'
-LOOPBACK_INTERFACE = 'lo'
-CHECK_INTERVAL = 5
-
-def get_loopback_ips():
-    """Get all IPs configured on loopback interface"""
-    addrs = netifaces.ifaddresses(LOOPBACK_INTERFACE)
-    ips = []
-
-    # IPv4 addresses
-    if netifaces.AF_INET in addrs:
-        ips.extend([a['addr'] for a in addrs[netifaces.AF_INET]])
-
-    # IPv6 addresses
-    if netifaces.AF_INET6 in addrs:
-        ips.extend([a['addr'].split('%')[0] for a in addrs[netifaces.AF_INET6]])
-
-    return [ip for ip in ips if not ip.startswith('127.') and ip != '::1']
-
-def is_service_ready():
-    """Check if service should announce routes"""
-    return os.path.exists(READY_FILE) and not os.path.exists(DISABLE_FILE)
-
-def check_ipvs_healthy():
-    """Check IPVS is running and has healthy backends"""
-    try:
-        import subprocess
-        result = subprocess.run(
-            ['ipvsadm', '-L', '-n'],
-            capture_output=True,
-            timeout=2
-        )
-        # Parse output to check for active destinations
-        return result.returncode == 0 and b'ActiveConn' in result.stdout
-    except:
-        return False
-
-def check_haproxy_healthy():
-    """Check HAProxy has healthy backends"""
-    try:
-        import socket
-        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        s.connect('/var/run/haproxy.sock')
-        s.send(b'show stat\n')
-        stats = s.recv(8192).decode()
-        s.close()
-
-        # Check for UP backends
-        return 'UP' in stats
-    except:
-        return False
-
-# Get service IPs to announce
-service_ips = get_loopback_ips()
-
-time.sleep(2)
-sys.stderr.write(f"[TIER1] Multi-tier LB started, monitoring {len(service_ips)} IPs\n")
-
-announced = False
-
-while True:
-    # All checks must pass
-    ready = (
-        is_service_ready() and
-        check_ipvs_healthy() and
-        check_haproxy_healthy()
-    )
-
-    if ready and not announced:
-        # Announce all service IPs
-        for ip in service_ips:
-            if ':' in ip:
-                # IPv6
-                sys.stdout.write(f'announce route {ip}/128 next-hop self\n')
-            else:
-                # IPv4
-                sys.stdout.write(f'announce route {ip}/32 next-hop self\n')
-        sys.stdout.flush()
-        sys.stderr.write(f"[TIER1] Services healthy, announced {len(service_ips)} routes\n")
-        announced = True
-
-    elif not ready and announced:
-        # Withdraw all service IPs
-        for ip in service_ips:
-            if ':' in ip:
-                sys.stdout.write(f'withdraw route {ip}/128\n')
-            else:
-                sys.stdout.write(f'withdraw route {ip}/32\n')
-        sys.stdout.flush()
-        sys.stderr.write(f"[TIER1] Services unhealthy, withdrew routes\n")
-        announced = False
-
-    time.sleep(CHECK_INTERVAL)
-```
+The health checker shipped with ExaBGP does what a script would do here. Without `--ip` or `--label`, it announces every address configured on the loopback, except `127.0.0.0/8` and `::1`. The command checks that the service is marked ready, that IPVS has destinations and that HAProxy has backends up, and the routes are only announced while all three pass. While `/etc/lb/disable` exists the service is disabled, and with `--withdraw-on-down` its routes are withdrawn. [Healthcheck](Healthcheck-Module) describes every option.
 
 **Maintenance workflow:**
 
@@ -840,21 +645,19 @@ rm /etc/lb/disable
 
 **Check all dependencies before announcing:**
 
+The health checker runs any command and only looks at its exit code, so a check of several dependencies is best written as a small script which exits with zero when everything passes, here `/etc/exabgp/check-all.py`, and given to the checker with `--cmd`:
+
 ```python
 #!/usr/bin/env python3
 """
 Comprehensive health checking for load balancing
 Checks web server, database, cache, disk, memory
+Exits with 0 when every check passes, used as: exabgp healthcheck --cmd
 """
 import sys
-import time
-import socket
 import urllib.request
 import psycopg2
 import redis
-
-SERVICE_IP = "100.10.0.100"
-CHECK_INTERVAL = 5
 
 def check_web_server():
     """Check web server responds"""
@@ -925,25 +728,14 @@ def comprehensive_health_check():
     # All checks must pass
     return all(checks.values())
 
-time.sleep(2)
-announced = False
+sys.exit(0 if comprehensive_health_check() else 1)
+```
 
-while True:
-    healthy = comprehensive_health_check()
-
-    if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        sys.stderr.write("[HEALTH] All checks passed, announcing route\n")
-        announced = True
-
-    elif not healthy and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        sys.stderr.write("[HEALTH] Health checks failed, withdrawing route\n")
-        announced = False
-
-    time.sleep(CHECK_INTERVAL)
+```ini
+process lb-health {
+    run exabgp healthcheck --cmd /etc/exabgp/check-all.py --ip 100.10.0.100/32 --withdraw-on-down;
+    encoder text;
+}
 ```
 
 ---
@@ -979,46 +771,14 @@ neighbor 192.168.1.1 {
 }
 
 process lb-health {
-    run /etc/exabgp/lb-health.py;
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdraw-on-down;
     encoder text;
 }
 ```
 
-**Step 3: Health check script**
+**Step 3: Health check**
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import socket
-
-SERVICE_IP = "100.10.0.100"
-
-def is_healthy():
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex(('127.0.0.1', 80))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    if is_healthy() and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = True
-    elif not is_healthy() and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = False
-
-    time.sleep(5)
-```
+The process above runs the health checker shipped with ExaBGP, so there is no script to write. It announces `100.10.0.100/32` once the service has accepted connections three times in a row, and withdraws it once it has refused them three times in a row. [Healthcheck](Healthcheck-Module) lists its options.
 
 **Step 4: Start ExaBGP**
 
@@ -1084,26 +844,10 @@ router bgp 65000
 
 **Prevent route flapping:**
 
-```python
-RISE_THRESHOLD = 3  # 3 consecutive successes to announce
-FALL_THRESHOLD = 2  # 2 consecutive failures to withdraw
+The health checker counts consecutive results: `--rise` successes before announcing and `--fall` failures before withdrawing.
 
-rise_count = 0
-fall_count = 0
-
-while True:
-    healthy = check_health()
-
-    if healthy:
-        rise_count += 1
-        fall_count = 0
-        if rise_count >= RISE_THRESHOLD and not announced:
-            announce_route()
-    else:
-        fall_count += 1
-        rise_count = 0
-        if fall_count >= FALL_THRESHOLD and announced:
-            withdraw_route()
+```ini
+run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdraw-on-down --rise 3 --fall 2;
 ```
 
 ---
@@ -1136,9 +880,11 @@ logging.basicConfig(
 )
 
 def announce_route():
-    sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-    sys.stdout.flush()
-    logging.info(f"ANNOUNCE: {SERVICE_IP}")
+    # send() writes the command and reads ExaBGP's answer, see Writing API Programs
+    if send(f"announce route {SERVICE_IP}/32 next-hop self"):
+        logging.info(f"ANNOUNCE: {SERVICE_IP}")
+    else:
+        logging.error(f"ANNOUNCE refused: {SERVICE_IP}")
 ```
 
 ---

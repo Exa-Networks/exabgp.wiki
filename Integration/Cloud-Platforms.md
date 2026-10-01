@@ -139,7 +139,7 @@ neighbor 169.254.255.1 {
 # exabgp.conf for Transit Gateway
 
 process health-check {
-    run /opt/scripts/aws_health_check.py;
+    run exabgp healthcheck --cmd /opt/scripts/aws_health_check.py --ip 203.0.113.10/32 --no-ip-setup --withdraw-on-down --interval 30;
     encoder json;
 }
 
@@ -161,14 +161,13 @@ neighbor 10.0.0.1 {
 
 ### AWS Route 53 Health Checks
 
-Integrate with Route 53 for DNS failover:
+Integrate with Route 53 for DNS failover. The script only decides whether the service is healthy, and exits with 0 when it is. ExaBGP's health checker, started by the `health-check` process above, runs it every 30 seconds and announces or withdraws `203.0.113.10/32` accordingly, see [Healthcheck](Healthcheck-Module):
 
 ```python
 #!/usr/bin/env python3
 # aws_health_check.py
 
 import sys
-import time
 import boto3
 
 # Initialize Route 53 client
@@ -190,15 +189,7 @@ def check_route53_health():
         print(f"Error checking Route 53: {e}", file=sys.stderr)
         return False
 
-# Main loop
-while True:
-    if check_route53_health():
-        sys.stdout.write('announce route 203.0.113.10/32 next-hop self\n')
-    else:
-        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop self\n')
-
-    sys.stdout.flush()
-    time.sleep(30)
+sys.exit(0 if check_route53_health() else 1)
 ```
 
 ### AWS ECS/Fargate
@@ -457,13 +448,13 @@ neighbor 10.0.1.5 {
 
 ### Azure Load Balancer Integration
 
+The script decides whether the backends are healthy and exits with 0 when they are. ExaBGP's health checker runs it and announces or withdraws the route, see [Healthcheck](Healthcheck-Module):
+
 ```python
 #!/usr/bin/env python3
 # azure_health_check.py
 
 import sys
-import time
-import requests
 from azure.identity import DefaultAzureCredential
 from azure.mgmt.network import NetworkManagementClient
 
@@ -488,15 +479,17 @@ def check_load_balancer_health():
 
     return False
 
-while True:
-    if check_load_balancer_health():
-        sys.stdout.write('announce route 203.0.113.10/32 next-hop self\n')
-    else:
-        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop self\n')
-
-    sys.stdout.flush()
-    time.sleep(30)
+sys.exit(0 if check_load_balancer_health() else 1)
 ```
+
+```ini
+process azure-health {
+    run exabgp healthcheck --cmd /opt/scripts/azure_health_check.py --ip 203.0.113.10/32 --no-ip-setup --withdraw-on-down --interval 30;
+    encoder json;
+}
+```
+
+The process is named in the `api { processes [ azure-health ]; }` block of each neighbor, in place of the `static` route.
 
 ### Azure ExpressRoute
 
@@ -608,7 +601,7 @@ gcloud compute firewall-rules create allow-bgp \
 # exabgp.conf for GCP Cloud Router
 
 process gcp-health {
-    run /opt/scripts/gcp_health_check.py;
+    run exabgp healthcheck --cmd /opt/scripts/gcp_health_check.py --ip 203.0.113.10/32 --no-ip-setup --withdraw-on-down --interval 30;
     encoder json;
 }
 
@@ -630,12 +623,13 @@ neighbor 169.254.1.1 {
 
 ### GCP Load Balancer Health Checks
 
+The script decides whether a backend is healthy and exits with 0 when one is. ExaBGP's health checker, started by the `gcp-health` process above, runs it and announces or withdraws the route, see [Healthcheck](Healthcheck-Module):
+
 ```python
 #!/usr/bin/env python3
 # gcp_health_check.py
 
 import sys
-import time
 from google.cloud import compute_v1
 
 def check_backend_health():
@@ -660,14 +654,7 @@ def check_backend_health():
 
     return False
 
-while True:
-    if check_backend_health():
-        sys.stdout.write('announce route 203.0.113.10/32 next-hop self\n')
-    else:
-        sys.stdout.write('withdraw route 203.0.113.10/32 next-hop self\n')
-
-    sys.stdout.flush()
-    time.sleep(30)
+sys.exit(0 if check_backend_health() else 1)
 ```
 
 ### GCP Kubernetes Engine (GKE)
@@ -794,52 +781,17 @@ neighbor 203.0.113.1 {
 
 Announce same service IP from multiple clouds:
 
-```python
-#!/usr/bin/env python3
-# multi_cloud_anycast.py
+Each site runs ExaBGP's health checker with a check suited to its cloud, and a MED chosen by region preference (for example 100 in us-east-1, 110 in us-west-2, 120 in eu-west-1 and 130 in ap-southeast-1). The route is withdrawn from a site whose service fails:
 
-import sys
-import time
-import os
-
-CLOUD_PROVIDER = os.getenv('CLOUD_PROVIDER', 'aws')
-SERVICE_IP = os.getenv('SERVICE_IP', '203.0.113.100')
-REGION = os.getenv('REGION', 'us-east-1')
-
-def check_local_health():
-    """Check if local service is healthy"""
-    # Cloud-specific health check logic
-    if CLOUD_PROVIDER == 'aws':
-        return check_aws_health()
-    elif CLOUD_PROVIDER == 'gcp':
-        return check_gcp_health()
-    elif CLOUD_PROVIDER == 'azure':
-        return check_azure_health()
-
-def get_metric():
-    """Calculate BGP MED based on region preference"""
-    region_preference = {
-        'us-east-1': 100,
-        'us-west-2': 110,
-        'eu-west-1': 120,
-        'ap-southeast-1': 130
-    }
-    return region_preference.get(REGION, 200)
-
-while True:
-    if check_local_health():
-        metric = get_metric()
-        sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop self med {metric}\n'
-        )
-    else:
-        sys.stdout.write(
-            f'withdraw route {SERVICE_IP}/32 next-hop self\n'
-        )
-
-    sys.stdout.flush()
-    time.sleep(10)
+```ini
+# us-east-1
+process anycast {
+    run exabgp healthcheck --cmd /opt/scripts/check_local_health.sh --ip 203.0.113.100/32 --up-metric 100 --withdraw-on-down --interval 10;
+    encoder json;
+}
 ```
+
+`/opt/scripts/check_local_health.sh` stands for the cloud-specific check, any command which exits with 0 when the local service is healthy. The [Healthcheck](Healthcheck-Module) page describes every option. When the decision needs logic the checker cannot express, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
 ## Hybrid Cloud Scenarios
 
@@ -876,22 +828,34 @@ import psutil
 CPU_THRESHOLD = 80.0
 SERVICE_IP = "203.0.113.10"
 
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+
 while True:
     cpu_usage = psutil.cpu_percent(interval=5)
 
     if cpu_usage < CPU_THRESHOLD:
         # Low load - announce with low metric
-        sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop self med 100\n'
-        )
+        send(f'announce route {SERVICE_IP}/32 next-hop self med 100')
     else:
         # High load - announce with high metric (cloud takes traffic)
-        sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop self med 200\n'
-        )
-
-    sys.stdout.flush()
+        send(f'announce route {SERVICE_IP}/32 next-hop self med 200')
 ```
+
+ExaBGP answers each command with `done` or `error`, and these programs read that answer after each command, see [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ### Pattern 2: Active-Passive Failover
 
@@ -908,33 +872,40 @@ PRIMARY_ENDPOINT = "http://on-premises-service:80/health"
 SERVICE_IP = "203.0.113.10"
 IS_PRIMARY = True  # Set based on deployment
 
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+
 while True:
     if IS_PRIMARY:
         # Primary site - always announce with low metric
-        sys.stdout.write(
-            f'announce route {SERVICE_IP}/32 next-hop self med 50\n'
-        )
+        send(f'announce route {SERVICE_IP}/32 next-hop self med 50')
     else:
         # Backup site - check if primary is down
         try:
             response = requests.get(PRIMARY_ENDPOINT, timeout=3)
             if response.status_code == 200:
                 # Primary is up - don't announce (or use high metric)
-                sys.stdout.write(
-                    f'announce route {SERVICE_IP}/32 next-hop self med 200\n'
-                )
+                send(f'announce route {SERVICE_IP}/32 next-hop self med 200')
             else:
                 # Primary is down - take over with low metric
-                sys.stdout.write(
-                    f'announce route {SERVICE_IP}/32 next-hop self med 50\n'
-                )
+                send(f'announce route {SERVICE_IP}/32 next-hop self med 50')
         except:
             # Primary is unreachable - take over
-            sys.stdout.write(
-                f'announce route {SERVICE_IP}/32 next-hop self med 50\n'
-            )
+            send(f'announce route {SERVICE_IP}/32 next-hop self med 50')
 
-    sys.stdout.flush()
     time.sleep(10)
 ```
 
@@ -956,6 +927,22 @@ REGIONS = {
 
 CURRENT_REGION = 'us-east-1'
 
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+
 while True:
     for region, config in REGIONS.items():
         if region == CURRENT_REGION:
@@ -965,11 +952,8 @@ while True:
             # Remote region - high metric
             metric = config['metric'] + 50
 
-        sys.stdout.write(
-            f'announce route {config["ip"]}/32 next-hop self med {metric}\n'
-        )
+        send(f'announce route {config["ip"]}/32 next-hop self med {metric}')
 
-    sys.stdout.flush()
     time.sleep(30)
 ```
 

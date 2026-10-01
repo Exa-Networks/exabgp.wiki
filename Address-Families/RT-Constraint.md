@@ -152,8 +152,19 @@ A route target is written the way `extended-community target:` writes it:
 import sys
 
 def send(command):
-    sys.stdout.write(command + '\n')
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write('peer * ' + command + '\n')
     sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            sys.stderr.write(f'ExaBGP refused: {command}\n')
+            return False
 
 # the VRFs behind this speaker import these route targets
 for target in ('65001:100', '65001:200'):
@@ -165,6 +176,8 @@ send('withdraw ipv4 rtc origin-as 65001 route-target 65001:200')
 for line in sys.stdin:
     pass
 ```
+
+The program reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, which `send()` adds in front of each one, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 | Command | |
 |---------|--|

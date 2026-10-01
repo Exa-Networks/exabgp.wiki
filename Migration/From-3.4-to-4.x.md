@@ -323,16 +323,16 @@ flush adj-rib out
 
 **ExaBGP 4.x:**
 - ACK enabled by default
-- Sends `done`, `error`, `shutdown` responses
+- Answers each command with one line on the program's STDIN, `done` or `error`, always as plain text whatever the encoder
 - Programs can verify command success
 
-**Migration Note**: If your 3.x programs don't read STDIN, they will hang in 4.x unless you:
-- **Option 1**: Update programs to read ACK responses (recommended)
-- **Option 2**: Disable ACK (choose based on ExaBGP version):
-  - Environment variable: `export exabgp_api_ack=false` (4.x and 5.x)
-  - Runtime command: Send `disable-ack` or `silence-ack` (5.x/main only)
+**Migration Note**: If your 3.x programs don't read STDIN, the answers fill the 64 KiB pipe, and once it is full ExaBGP blocks and stops doing anything else, its BGP sessions included. To avoid it:
+- **Option 1**: Update programs to read the answer after each command (recommended)
+- **Option 2**: Turn the answers off:
+  - Environment variable: `export exabgp_api_ack=false`, for every program, and the only way in 4.x
+  - Runtime command, 5.x: `disable-ack` (answered with a last `done`) or `silence-ack` (no answer at all, errors included); 6.0 uses `session ack disable` and `session ack silence`
 
-See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for details.
+See [Reading the answers](Writing-API-Programs#reading-the-answers) for details.
 
 ---
 
@@ -481,69 +481,43 @@ def parse_4x(line):
 
 **Option 1 - Disable ACK (simpler, but no error feedback):**
 ```bash
-# Environment variable (works on 4.x and 5.x)
+# Environment variable (the only way in 4.x)
 export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 
-# OR runtime command (5.x/main only)
-# Send: disable-ack or silence-ack
+# OR runtime command written by the program (5.x: disable-ack or silence-ack,
+# 6.0: session ack disable or session ack silence)
 ```
 
 **Option 2 - Update programs to read ACK (recommended):**
 ```python
 #!/usr/bin/env python3
 import sys
-import select
-import time
 
-def wait_for_ack(expected_count=1, timeout=30):
-    """
-    Wait for ACK responses with polling loop (new in 4.x).
-    ExaBGP may not respond immediately, so we poll with sleep.
-    Handles both text and JSON encoder formats.
-    """
-    import json
-    received = 0
-    start_time = time.time()
 
-    while received < expected_count:
-        if time.time() - start_time >= timeout:
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
             return False
+        # any other line is the reason for an error, or a message
+        # this process was configured to receive
 
-        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
-        if ready:
-            line = sys.stdin.readline().strip()
 
-            # Parse response (could be text or JSON)
-            answer = None
-            if line.startswith('{'):
-                try:
-                    data = json.loads(line)
-                    answer = data.get('answer')
-                except:
-                    pass
-            else:
-                answer = line
-
-            if answer == "done":
-                received += 1
-            elif answer == "error":
-                return False
-            elif answer == "shutdown":
-                raise SystemExit(0)
-        else:
-            time.sleep(0.1)
-
-    return True
-
-# Send command
-sys.stdout.write("announce route 100.10.0.0/24 next-hop self\n")
-sys.stdout.flush()
-
-# Read ACK (new in 4.x, with robust polling)
-if not wait_for_ack():
+# Send a command and read its answer (new in 4.x)
+if not send("announce route 100.10.0.0/24 next-hop self"):
     sys.exit(1)  # Command failed
 ```
+
+The answer is always a plain text line, whatever the encoder of the process. See [Reading the answers](Writing-API-Programs#reading-the-answers).
 
 ---
 
@@ -674,28 +648,21 @@ ERROR: Syntax error at line X
 - API program starts but becomes unresponsive
 - ExaBGP stops processing commands
 
-**Cause:** ACK feature enabled (default in 4.x), but program doesn't read responses
+**Cause:** ACK feature enabled (default in 4.x), but program doesn't read responses. The answers fill the 64 KiB pipe, and once it is full ExaBGP blocks and stops doing anything else.
 
 **Solution:**
 
 **Option 1 - Disable ACK:**
 ```bash
-# Environment variable (works on 4.x and 5.x)
+# Environment variable (the only way in 4.x)
 export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 
-# OR runtime command (5.x/main only)
-# Send: disable-ack or silence-ack
+# OR runtime command written by the program (5.x: disable-ack or silence-ack,
+# 6.0: session ack disable or session ack silence)
 ```
 
-**Option 2 - Read ACK responses:**
-```python
-# Add ACK handling to your program
-import select
-ready, _, _ = select.select([sys.stdin], [], [], 5.0)
-if ready:
-    response = sys.stdin.readline().strip()
-```
+**Option 2 - Read ACK responses:** read lines from STDIN after each command until one is `done` or `error`, as the `send()` function in [Step 6](#step-6-handle-ack-feature) does.
 
 ---
 
@@ -728,7 +695,7 @@ msg['neighbor']['message']['update']['announce']['ipv4 unicast']
 - Routes not appearing on router
 
 **Possible causes:**
-1. **ACK responses not read** - Program hangs, commands not processed
+1. **ACK responses not read** - ExaBGP blocks once the pipe is full, commands not processed
 2. **Family mismatch** - Neighbor not configured for correct address family
 3. **Next-hop unreachable** - Router can't reach next-hop IP
 4. **BGP session not established** - Check session state

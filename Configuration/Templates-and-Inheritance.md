@@ -761,21 +761,16 @@ process healthcheck {
 }
 ```
 
-**Process script** (`healthcheck.py`):
+A health check announcing a prefix while a service answers is what the health checker shipped with ExaBGP does, and its command line options carry the same values without a script of your own:
 
-```python
-import os
-
-service_ip = os.environ['SERVICE_IP']
-service_port = os.environ['SERVICE_PORT']
-announce_prefix = os.environ['ANNOUNCE_PREFIX']
-
-# Use variables in logic
-if check_health(service_ip, service_port):
-    print(f"announce route {announce_prefix} next-hop self")
-else:
-    print(f"withdraw route {announce_prefix}")
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "nc -z 100.10.0.100 80" --ip 100.10.0.0/24 --no-ip-setup --withdraw-on-down;
+    encoder text;
+}
 ```
+
+See [Healthcheck](Healthcheck-Module) for its options. When the logic cannot be expressed by the checker, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
 ---
 

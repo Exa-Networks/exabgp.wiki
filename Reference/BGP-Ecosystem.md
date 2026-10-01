@@ -620,7 +620,7 @@ Ok... we got it... no point in getting agitated :-) NTT supports the development
 
 If you want something for your website resilience:
 
-You should look at healthcheck in ExaBGP but as you insist on not using it, the Wikimedia Foundation wrote something cool named PyBal.
+You should look at [healthcheck](Healthcheck-Module) in ExaBGP but as you insist on not using it, the Wikimedia Foundation wrote something cool named PyBal.
 
 **Key Features**:
 - BGP-based load balancing

@@ -285,25 +285,37 @@ process vpn-controller {
 # /etc/exabgp/vpn-announce.py
 
 import sys
-import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_vpn_route(prefix, rd, rt, label, nexthop="self"):
     """Announce L3VPN route"""
-    print(f"announce vpn {prefix} "
-          f"next-hop {nexthop} "
-          f"route-distinguisher {rd} "
-          f"extended-community [ target:{rt} ] "
-          f"label [ {label} ]")
-    sys.stdout.flush()
+    return send(f"announce vpn {prefix} "
+                f"next-hop {nexthop} "
+                f"route-distinguisher {rd} "
+                f"extended-community [ target:{rt} ] "
+                f"label [ {label} ]")
 
 def withdraw_vpn_route(prefix, rd, rt, label, nexthop="self"):
     """Withdraw L3VPN route"""
-    print(f"withdraw vpn {prefix} "
-          f"next-hop {nexthop} "
-          f"route-distinguisher {rd} "
-          f"extended-community [ target:{rt} ] "
-          f"label [ {label} ]")
-    sys.stdout.flush()
+    return send(f"withdraw vpn {prefix} "
+                f"next-hop {nexthop} "
+                f"route-distinguisher {rd} "
+                f"extended-community [ target:{rt} ] "
+                f"label [ {label} ]")
 
 # Announce customer route
 announce_vpn_route(
@@ -313,10 +325,12 @@ announce_vpn_route(
     label=10000
 )
 
-# Keep process running
-while True:
-    time.sleep(60)
+# Keep process running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 

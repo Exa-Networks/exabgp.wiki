@@ -222,6 +222,21 @@ neighbor 192.0.2.1 {
 import sys
 import time
 
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    print(command, flush=True)
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+
 # Announce routes to route reflector
 # Route reflector will reflect to other clients
 
@@ -231,13 +246,17 @@ routes = [
 ]
 
 for route in routes:
-    print(f"announce route {route} next-hop self", flush=True)
-    sys.stderr.write(f"Announced {route} to route reflector\n")
+    if send(f"announce route {route} next-hop self"):
+        sys.stderr.write(f"Announced {route} to route reflector\n")
+    else:
+        sys.stderr.write(f"ExaBGP refused {route}\n")
 
 # Keep process running
 while True:
     time.sleep(60)
 ```
+
+The program reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ## Cluster Configuration
 

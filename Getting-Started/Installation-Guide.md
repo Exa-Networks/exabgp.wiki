@@ -640,8 +640,10 @@ You should see available options for health checks, IP management, metrics, and 
 **Example health check test:**
 ```bash
 # Test a simple health check command
-exabgp healthcheck --cmd "curl -sf http://localhost" --ip 10.0.0.1/32 --interval 5
+exabgp healthcheck --cmd "curl -sf http://localhost" --ip 10.0.0.1/32 --interval 5 --no-ip-setup
 ```
+
+Started from a terminal, the checker prints the commands it would send to ExaBGP. Without `--no-ip-setup` it adds `10.0.0.1/32` to the loopback interface, which needs root.
 
 See [Healthcheck Module](Healthcheck-Module) for complete documentation.
 

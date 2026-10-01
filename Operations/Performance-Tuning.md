@@ -232,24 +232,43 @@ Optimal: Use bulk announcements for same attributes
 """
 import sys
 
+
+def read_answer():
+    """Read lines until ExaBGP answers one command with done or error."""
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer in ('done', 'error'):
+            return answer == 'done'
+
+
+def send(command):
+    """Write one command, then wait for its answer."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    return read_answer()
+
+
 # Generate 10,000 routes
 routes = [f"100.{i//256}.{i%256}.0/24" for i in range(10000)]
 
 # Option 1: Announce ALL in one command (fastest)
 # Good for routes with same attributes
-sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(routes)}\n")
-sys.stdout.flush()
+send(f"announce attributes next-hop self nlri {' '.join(routes)}")
 
 # Option 2: Announce in batches (if command line too long)
 # Use batches of 1000 routes
 batch_size = 1000
 for i in range(0, len(routes), batch_size):
     batch = routes[i:i+batch_size]
-    sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(batch)}\n")
-    sys.stdout.flush()
+    send(f"announce attributes next-hop self nlri {' '.join(batch)}")
 ```
 
 **Performance**: 10-100x faster than individual `announce route` commands.
+
+ExaBGP answers every command with `done` or `error`, and a program has to read these answers, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. The examples on this page use the `read_answer()` and `send()` functions above. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 **Legacy method (ExaBGP 3.x or if attributes differ per route):**
 
@@ -274,6 +293,10 @@ for i in range(0, len(routes), batch_size):
 
     # Flush after batch
     sys.stdout.flush()
+
+    # Read one answer per command (read_answer() as defined above)
+    for route in batch:
+        read_answer()
 ```
 
 ---
@@ -448,54 +471,14 @@ Large route updates         High
 
 **1. Reduce API process CPU:**
 
-```python
-#!/usr/bin/env python3
-"""
-Efficient health check with minimal CPU
-"""
-import sys
-import time
-import subprocess
-
-# Cache results to avoid repeated checks
-last_check_time = 0
-last_check_result = False
-check_interval = 5  # Only check every 5 seconds
-
-def check_service():
-    """Cached health check"""
-    global last_check_time, last_check_result
-
-    now = time.time()
-    if now - last_check_time < check_interval:
-        # Return cached result
-        return last_check_result
-
-    # Perform check
-    try:
-        result = subprocess.run(
-            ['curl', '-sf', '-m', '2', 'http://localhost/health'],
-            capture_output=True,
-            timeout=3
-        )
-        last_check_result = result.returncode == 0
-    except:
-        last_check_result = False
-
-    last_check_time = now
-    return last_check_result
-
-while True:
-    if check_service():
-        sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
-    else:
-        sys.stdout.write("withdraw route 100.10.0.100/32\n")
-
-    sys.stdout.flush()
-
-    # Sleep to reduce CPU (critical!)
-    time.sleep(10)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "curl -sf -m 2 http://localhost/health" --timeout 3 --interval 10 --ip 100.10.0.100/32 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+The health checker shipped with ExaBGP runs the check at a fixed interval and sleeps in between, so it does not need a script of your own; see [Healthcheck](Healthcheck-Module) for its options. When the decision needs more than one command can give, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
 **2. Use efficient data structures:**
 
@@ -615,6 +598,8 @@ for route in routes:
 
 sys.stdout.write('\n'.join(messages) + '\n')
 sys.stdout.flush()
+for message in messages:
+    read_answer()  # one answer per command
 
 # ❌ BAD: Flush after every route
 for route in routes:
@@ -630,12 +615,15 @@ for route in routes:
 prefixes = [f"10.{i//256}.{i%256}.0/24" for i in range(1000)]
 sys.stdout.write(f"announce attributes next-hop self nlri {' '.join(prefixes)}\n")
 sys.stdout.flush()
+read_answer()  # one command, one answer
 
 # ❌ SLOW: Individual announcements
 # 1000 separate commands = 10-100x slower
 for i in range(1000):
     sys.stdout.write(f"announce route 10.{i//256}.{i%256}.0/24 next-hop self\n")
 sys.stdout.flush()
+for i in range(1000):
+    read_answer()  # 1000 commands, 1000 answers
 ```
 
 **Performance gain**: 10-100x faster for bulk operations. Single command reduces parsing overhead significantly.
@@ -654,6 +642,7 @@ output = io.TextIOWrapper(sys.stdout.buffer, line_buffering=False)
 # Write messages
 output.write("announce route 10.0.0.0/8 next-hop self\n")
 output.flush()  # Flush when ready
+read_answer()   # then read ExaBGP's answer
 ```
 
 **4. Avoid external commands:**
@@ -785,6 +774,18 @@ import time
 
 routes = [f"100.{i//256}.{i%256}.0/24" for i in range(1000)]
 
+
+def read_answer():
+    """Read lines until ExaBGP answers one command with done or error."""
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer in ('done', 'error'):
+            return answer == 'done'
+
+
 # Measure announcement speed
 start = time.time()
 
@@ -793,6 +794,8 @@ for i in range(10):  # 10 iterations
     for route in routes:
         sys.stdout.write(f"announce route {route} next-hop self\n")
     sys.stdout.flush()
+    for route in routes:
+        read_answer()  # one answer per command
 
     time.sleep(1)
 
@@ -800,6 +803,8 @@ for i in range(10):  # 10 iterations
     for route in routes:
         sys.stdout.write(f"withdraw route {route}\n")
     sys.stdout.flush()
+    for route in routes:
+        read_answer()
 
     time.sleep(1)
 
@@ -1020,6 +1025,7 @@ watch -n 5 'ps aux | grep exabgp | grep -v grep'
 2. Storing routes in API process
 3. Memory leak in API script
 4. Too many API processes
+5. An API process which never reads its answers: ExaBGP 6.0 keeps the unread answers in its memory without limit (see [Reading the answers](Writing-API-Programs#reading-the-answers))
 
 **Fix:**
 

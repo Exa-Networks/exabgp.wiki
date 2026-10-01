@@ -269,7 +269,7 @@ Queue for Execution
     ↓
 Execute Command
     ↓
-Send ACK (5.x only)
+Send answer (done or error)
 ```
 
 **See also:** [Text API Reference](Text-API-Reference), [JSON API Reference](JSON-API-Reference)
@@ -628,67 +628,34 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 
 ### Command Acknowledgment (ACK)
 
-**ExaBGP 4.x and 5.x feature** (enabled by default) - Sends ACK after executing commands.
-
-**Responses:**
-- `done` - Command executed successfully
-- `error <message>` - Command failed with error
-- `shutdown` - ExaBGP is shutting down
+ExaBGP answers each command a process writes with one line on the process's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line `error: <reason>`. The answers are plain text in 4.x, 5.x and 6.0, whatever the encoder. The process has to read them: in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full and stops doing anything, BGP sessions included, and in 6.0 the unread answers accumulate in ExaBGP's memory without limit.
 
 **Example Flow:**
 ```python
 import sys
-import select
-import time
 
-def wait_for_ack(expected_count=1, timeout=30):
-    """Wait for ACK with polling loop. Handles text and JSON formats."""
-    import json
-    received = 0
-    start_time = time.time()
-
-    while received < expected_count:
-        if time.time() - start_time >= timeout:
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
             return False
 
-        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
-        if ready:
-            line = sys.stdin.readline().strip()
-
-            # Parse response (could be text or JSON)
-            answer = None
-            if line.startswith('{'):
-                try:
-                    data = json.loads(line)
-                    answer = data.get('answer')
-                except:
-                    pass
-            else:
-                answer = line
-
-            if answer == "done":
-                received += 1
-            elif answer == "error":
-                return False
-            elif answer == "shutdown":
-                raise SystemExit(0)
-        else:
-            time.sleep(0.1)
-
-    return True
-
-# Send command
-sys.stdout.write("announce route 10.0.0.0/24 next-hop 192.0.2.1\n")
-sys.stdout.flush()
-
-# Wait for ACK (with polling)
-if not wait_for_ack():
+# Send command and read its answer
+if not send("announce route 10.0.0.0/24 next-hop 192.0.2.1"):
     sys.exit(1)  # Command failed
 ```
 
-**Available in both 4.x and 5.x** (enabled by default).
+ExaBGP 6.0 writes this command with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
-**See also:** [API Overview - ACK Feature](API-Overview#command-acknowledgment-ack-feature)
+**See also:** [Reading the answers](Writing-API-Programs#reading-the-answers), [API Overview - ACK Feature](API-Overview#command-acknowledgment-ack-feature)
 
 ---
 
@@ -966,7 +933,7 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 - JSON API
 - Wide adoption
 
-**API:** No command acknowledgment
+**API:** Command acknowledgment (`done` or `error`), which only `exabgp.api.ack=false` turns off
 
 **Configuration:** Environment variables + config file
 
@@ -977,14 +944,13 @@ ExaBGP supports plugins for extending functionality without modifying core code.
 ### ExaBGP 5.x (LTS - Stable)
 
 **New Features:**
-- **Command acknowledgment (ACK)** - `done`, `error`, `shutdown` responses
+- **ACK control commands** - `enable-ack`, `disable-ack` and `silence-ack` turn the `done`/`error` answers on and off at runtime
 - **flush route** command - Withdraw all routes
 - Enhanced JSON API format
 - Improved error messages
 - SRv6, BGP-MUP support
 
 **Breaking changes from 4.x:**
-- ACK changes API behavior (must handle responses)
 - Some configuration syntax updates
 - Python 3.8+ required (Python 2 removed)
 

@@ -548,14 +548,39 @@ echo "announce route 198.51.100.0/24 next-hop 192.0.2.10" | socat - UNIX-CONNECT
 # Create named pipe
 mkfifo /var/run/exabgp/commands
 
-# ExaBGP reads from pipe (in configuration)
+# ExaBGP runs a relay which copies the pipe to its stdout (in configuration)
 # process commands {
-#     run /bin/cat /var/run/exabgp/commands;
+#     run /etc/exabgp/fifo-relay.sh;
 # }
 
 # Send commands
 echo "announce route 198.51.100.0/24 next-hop self" > /var/run/exabgp/commands
 ```
+
+The relay has to read ExaBGP's answer to each command it copies, so `cat` alone is not enough: it never reads its input, and the unread answers fill the pipe from ExaBGP. This relay reads the named pipe on file descriptor 3 and the answers on its standard input:
+
+```sh
+#!/bin/sh
+# /etc/exabgp/fifo-relay.sh
+send() {
+    echo "$1"
+    while read -r answer; do
+        case "$answer" in
+            done) return 0 ;;
+            error) echo "refused: $1" >&2; return 1 ;;
+        esac
+    done
+    exit 0   # ExaBGP closed the pipe: it is stopping
+}
+
+while true; do
+    while read -r command <&3; do
+        send "$command"
+    done 3< /var/run/exabgp/commands
+done
+```
+
+See [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ## Enhanced CLI (exabgpcli 6.0.0+)
 

@@ -309,7 +309,21 @@ process dual-stack-controller {
 # /etc/exabgp/ipv6-multicast-announce.py
 
 import sys
-import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_ipv6_multicast(prefix, nexthop="self", local_pref=None):
     """Announce IPv6 multicast route for RPF"""
@@ -318,13 +332,11 @@ def announce_ipv6_multicast(prefix, nexthop="self", local_pref=None):
     if local_pref:
         cmd += f" local-preference {local_pref}"
 
-    print(cmd)
-    sys.stdout.flush()
+    return send(cmd)
 
 def withdraw_ipv6_multicast(prefix, nexthop="self"):
     """Withdraw IPv6 multicast route"""
-    print(f"withdraw route {prefix} next-hop {nexthop}")
-    sys.stdout.flush()
+    return send(f"withdraw route {prefix} next-hop {nexthop}")
 
 # Announce IPv6 multicast route for source network
 announce_ipv6_multicast(
@@ -333,10 +345,12 @@ announce_ipv6_multicast(
     local_pref=200                # Prefer this path for multicast RPF
 )
 
-# Keep process running
-while True:
-    time.sleep(60)
+# Keep process running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ### Text API Format Examples
 
@@ -369,53 +383,14 @@ sys.stdout.flush()
 
 ### Conditional IPv6 Multicast Announcement
 
-```python
-#!/usr/bin/env python3
-# /etc/exabgp/ipv6-multicast-health-check.py
-
-import sys
-import time
-import subprocess
-
-def check_ipv6_source_reachable(source_ipv6):
-    """Check if IPv6 multicast source is reachable"""
-    try:
-        result = subprocess.run(
-            ['ping6', '-c', '1', '-W', '1', source_ipv6],
-            capture_output=True,
-            timeout=2
-        )
-        return result.returncode == 0
-    except:
-        return False
-
-def announce_multicast(prefix, nexthop="self"):
-    print(f"announce route {prefix} next-hop {nexthop} local-preference 200")
-    sys.stdout.flush()
-
-def withdraw_multicast(prefix, nexthop="self"):
-    print(f"withdraw route {prefix} next-hop {nexthop}")
-    sys.stdout.flush()
-
-prefix = "2001:db8:1::/48"
-source_ipv6 = "2001:db8:1::10"
-announced = False
-
-while True:
-    reachable = check_ipv6_source_reachable(source_ipv6)
-
-    if reachable and not announced:
-        announce_multicast(prefix)
-        announced = True
-        print(f"# IPv6 multicast source {source_ipv6} reachable, route announced", file=sys.stderr)
-
-    elif not reachable and announced:
-        withdraw_multicast(prefix)
-        announced = False
-        print(f"# IPv6 multicast source {source_ipv6} unreachable, route withdrawn", file=sys.stderr)
-
-    time.sleep(5)
+```ini
+process ipv6-multicast-health-check {
+    run exabgp healthcheck --name ipv6-multicast-source --cmd "ping6 -c 1 -W 1 2001:db8:1::10" --ip 2001:db8:1::/48 --no-ip-setup --local-preference 200 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+The health checker shipped with ExaBGP announces `2001:db8:1::/48` while the multicast source answers to ping and withdraws it once the source has failed three checks in a row. `--no-ip-setup` stops it adding the addresses of the network to the loopback, since they belong to the sources and not to this host. The [Healthcheck](Healthcheck-Module) page describes all its options.
 
 ### JSON API Format
 

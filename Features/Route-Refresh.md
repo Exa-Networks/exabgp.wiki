@@ -226,24 +226,38 @@ neighbor 192.168.1.1 {
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def request_refresh():
     """Request IPv4 unicast route refresh"""
-    sys.stdout.write("announce route-refresh ipv4 unicast\n")
-    sys.stdout.flush()
+    send("announce route-refresh ipv4 unicast")
 
 def request_ipv6_refresh():
     """Request IPv6 unicast route refresh"""
-    sys.stdout.write("announce route-refresh ipv6 unicast\n")
-    sys.stdout.flush()
+    send("announce route-refresh ipv6 unicast")
 
 def request_flowspec_refresh():
     """Request IPv4 FlowSpec route refresh"""
-    sys.stdout.write("announce route-refresh ipv4 flow\n")
-    sys.stdout.flush()
+    send("announce route-refresh ipv4 flow")
 
 # Trigger refresh after policy change
 request_refresh()
 ```
+
+The programs on this page read ExaBGP's answer after each command with this `send()` function, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains.
 
 **Syntax**:
 ```
@@ -427,6 +441,21 @@ was taken as a refresh request, and ExaBGP answered it by re-sending all its rou
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def apply_new_policy():
     """Apply new import policy and refresh routes"""
 
@@ -434,8 +463,7 @@ def apply_new_policy():
     print("Applying new import policy: block AS 64512", file=sys.stderr)
 
     # Step 2: Request route refresh to apply new policy
-    sys.stdout.write("announce route-refresh ipv4 unicast\n")
-    sys.stdout.flush()
+    send("announce route-refresh ipv4 unicast")
 
     print("Route refresh requested - policy will apply to refreshed routes", file=sys.stderr)
 
@@ -458,7 +486,23 @@ apply_new_policy()
 #!/usr/bin/env python3
 """Health check integration with route refresh"""
 import sys
+import time
 import requests
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def check_backend_health():
     """Check if backend service is healthy"""
@@ -476,8 +520,7 @@ def refresh_on_health_change(was_healthy):
         print(f"Health changed: {was_healthy} -> {is_healthy}", file=sys.stderr)
 
         # Request route refresh to re-evaluate announcements
-        sys.stdout.write("announce route-refresh ipv4 unicast\n")
-        sys.stdout.flush()
+        send("announce route-refresh ipv4 unicast")
 
     return is_healthy
 
@@ -499,6 +542,21 @@ while True:
 """FlowSpec DDoS mitigation with route refresh"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def update_ddos_filters():
     """Update FlowSpec filters and refresh"""
 
@@ -509,12 +567,10 @@ def update_ddos_filters():
         "then { rate-limit 0; } }"
     )
 
-    sys.stdout.write(f"{flowspec}\n")
-    sys.stdout.flush()
+    send(flowspec)
 
     # Request route refresh to ensure rules are synchronized
-    sys.stdout.write("announce route-refresh ipv4 flow\n")
-    sys.stdout.flush()
+    send("announce route-refresh ipv4 flow")
 
     print("FlowSpec filters updated and refresh requested", file=sys.stderr)
 
@@ -557,6 +613,21 @@ neighbor 192.168.1.254 {  # Route Reflector
 """Route Reflector client route refresh"""
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def refresh_from_rr():
     """Request full route refresh from Route Reflector"""
     families = [
@@ -566,8 +637,7 @@ def refresh_from_rr():
     ]
 
     for family in families:
-        sys.stdout.write(f"announce route-refresh {family}\n")
-        sys.stdout.flush()
+        send(f"announce route-refresh {family}")
 
     print("Requested route refresh from RR for all families", file=sys.stderr)
 
@@ -686,9 +756,23 @@ level = DEBUG
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 # Request refresh
-sys.stdout.write("announce route-refresh ipv4 unicast\n")
-sys.stdout.flush()
+send("announce route-refresh ipv4 unicast")
 
 print("Route refresh requested - check logs for UPDATE messages", file=sys.stderr)
 ```
@@ -826,6 +910,21 @@ one is sent. Any limit has to live in the API process.
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 class RateLimitedRefresh:
     def __init__(self, min_interval=60):
         self.min_interval = min_interval
@@ -840,8 +939,7 @@ class RateLimitedRefresh:
             print(f"Rate limit: wait {remaining:.0f}s before next refresh", file=sys.stderr)
             return False
 
-        sys.stdout.write(f"announce route-refresh {afi} {safi}\n")
-        sys.stdout.flush()
+        send(f"announce route-refresh {afi} {safi}")
 
         self.last_refresh = now
         return True

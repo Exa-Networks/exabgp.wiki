@@ -4,18 +4,11 @@ Welcome to the comprehensive ExaBGP documentation. This wiki covers everything f
 
 ## 🚨 Common Problem - Pipe Filling
 
-> **Many online ExaBGP script examples DO NOT read ACK responses ("done") from the API.**
-> Your own code MUST read the response message to your command as otherwise:
-> - The STDIN pipe will fill up
-> - ExaBGP will block and stop processing
-> - Your BGP session will hang
+> Many ExaBGP program examples found online never read the answers ExaBGP sends back. ExaBGP answers each command a program writes with one line on the program's standard input, `done` or `error`, and the program has to read it. In 5.x and 4.x, once the 64 KiB pipe is full, ExaBGP blocks and stops doing anything else, its BGP sessions included. In 6.0 the unread answers accumulate in ExaBGP's memory without limit.
 >
-> **ExaBGP 4.x and 5.0.0+ have ACK enabled by default.** Your scripts MUST either:
-> 1. **Read ACK responses** with `select()` or equivalent (recommended)
-> 2. **Disable ACK** via `export exabgp_api_ack=false` (simpler but less reliable)
-> 3. **Use runtime control** (5.0.0+ only): `disable-ack`, `enable-ack`, `silence-ack`
+> A program should read the answer after each command, which also tells it whether the command worked. When it has no use for the answers, it can turn them off for itself (`disable-ack` in 5.x, `session ack disable` in 6.0), or they can be turned off for every program with `export exabgp_api_ack=false`, which is the only way in 4.x.
 >
-> See [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for correct implementation patterns.
+> The built-in [health checker](Healthcheck-Module) reads its answers. See [Reading the answers](Writing-API-Programs#reading-the-answers) for programs which do it correctly.
 
 
 ## Important Notice

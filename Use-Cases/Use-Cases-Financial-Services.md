@@ -41,54 +41,38 @@ ExaBGP enables:
 
 ### Anycast Trading Engines
 
-Multiple trading engines share one IP for instant failover:
+Multiple trading engines share one IP for instant failover. The health checker shipped with ExaBGP runs the check, here every 100ms with a decision after a single result:
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import socket
-
-# Trading engine anycast IP
-TRADING_IP = "10.1.1.100/32"
-NEXT_HOP = "10.0.0.1"
-
-# Health check trading engine
-def check_trading_engine():
-    """Check if trading engine is accepting orders"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(0.001)  # 1ms timeout - critical for trading
-        result = sock.connect_ex(('127.0.0.1', 7000))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-# Aggressive health checking for fast failover
-announced = False
-CHECK_INTERVAL = 0.1  # 100ms checks
-
-while True:
-    healthy = check_trading_engine()
-
-    if healthy and not announced:
-        print(f"announce route {TRADING_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = True
-    elif not healthy and announced:
-        print(f"withdraw route {TRADING_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = False
-
-    time.sleep(CHECK_INTERVAL)
+```ini
+process trading-monitor {
+    run exabgp healthcheck --name trading --cmd "timeout 0.05 nc -z 127.0.0.1 7000" --ip 10.1.1.100/32 --next-hop 10.0.0.1 --interval 0.1 --fast-interval 0.1 --rise 1 --fall 1 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+The checker's own `--timeout` counts whole seconds, so the shorter limit on the connection is set in the command with `timeout`. The checker starts the command for every check, which limits how short the interval can usefully be. [Healthcheck](Healthcheck-Module) describes every option.
 
 ### Exchange Connectivity
 
-Manage routes to multiple exchanges:
+Manage routes to multiple exchanges. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Exchange connections
 EXCHANGES = {
@@ -114,10 +98,10 @@ EXCHANGES = {
 
 # Announce exchange routes with high local preference
 for exchange, config in EXCHANGES.items():
-    print(f"announce route {config['prefix']} "
-          f"next-hop {config['next_hop']} "
-          f"community [{config['community']}] "
-          f"local-preference {config['local_pref']}", flush=True)
+    send(f"announce route {config['prefix']} "
+         f"next-hop {config['next_hop']} "
+         f"community [{config['community']}] "
+         f"local-preference {config['local_pref']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -127,61 +111,9 @@ while True:
 
 ### Sub-Millisecond Failover
 
-Achieve very fast failover using BFD-like health checks:
+Achieve very fast failover using BFD-like health checks: a program sends a UDP probe to the trading engine (`HEALTH` to `127.0.0.1:9000`, expecting `OK` within a millisecond) every 10ms, announces `10.1.1.100/32` while the engine answers, and withdraws it after 3 consecutive failures.
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import select
-
-TRADING_IP = "10.1.1.100/32"
-NEXT_HOP = "10.0.0.1"
-
-def fast_health_check():
-    """Fast health check with immediate response"""
-    # Use UDP for minimal overhead
-    import socket
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(0.0005)  # 500 microseconds
-
-    try:
-        sock.sendto(b'HEALTH', ('127.0.0.1', 9000))
-        ready = select.select([sock], [], [], 0.001)
-        if ready[0]:
-            data, _ = sock.recvfrom(16)
-            return data == b'OK'
-    except:
-        return False
-    finally:
-        sock.close()
-
-    return False
-
-# Ultra-fast monitoring
-announced = False
-failures = 0
-FAILURE_THRESHOLD = 3  # Fail after 3 consecutive failures
-
-while True:
-    start = time.time()
-
-    if fast_health_check():
-        failures = 0
-        if not announced:
-            print(f"announce route {TRADING_IP} next-hop {NEXT_HOP}", flush=True)
-            announced = True
-    else:
-        failures += 1
-        if failures >= FAILURE_THRESHOLD and announced:
-            print(f"withdraw route {TRADING_IP} next-hop {NEXT_HOP}", flush=True)
-            announced = False
-
-    # Maintain exact 10ms interval
-    elapsed = time.time() - start
-    sleep_time = max(0, 0.01 - elapsed)
-    time.sleep(sleep_time)
-```
+Starting a command every 10ms is more than the health checker shipped with ExaBGP is built for, so this needs a program of your own which probes in-process. [Writing API Programs](Writing-API-Programs#templates) gives templates for such a program, which only need their check replaced, and which read ExaBGP's answer after each command.
 
 ## Market Data Distribution
 
@@ -192,6 +124,20 @@ Distribute market data feeds using multicast BGP:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Market data multicast groups
 MARKET_DATA = {
@@ -217,9 +163,9 @@ NEXT_HOP = "10.1.1.1"
 # Announce multicast sources
 for feed, config in MARKET_DATA.items():
     # IPv4 multicast announcement
-    print(f"announce route {config['group']}/32 "
-          f"next-hop {NEXT_HOP} "
-          f"community [{config['community']}]", flush=True)
+    send(f"announce route {config['group']}/32 "
+         f"next-hop {NEXT_HOP} "
+         f"community [{config['community']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -234,6 +180,20 @@ Route market data to regional offices:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Regional market data servers
 REGIONS = {
@@ -259,10 +219,10 @@ REGIONS = {
 
 # Announce with geographic communities
 for region, config in REGIONS.items():
-    print(f"announce route {config['prefix']} "
-          f"next-hop {config['next_hop']} "
-          f"community [{config['community']}] "
-          f"med {config['med']}", flush=True)
+    send(f"announce route {config['prefix']} "
+         f"next-hop {config['next_hop']} "
+         f"community [{config['community']}] "
+         f"med {config['med']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -279,6 +239,20 @@ Isolate trading, market data, and corporate networks:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Network segments per compliance requirements
 SEGMENTS = {
@@ -312,10 +286,10 @@ NEXT_HOP = "10.0.0.1"
 
 # Announce segments with VRF isolation
 for segment, config in SEGMENTS.items():
-    print(f"announce route {config['prefix']} "
-          f"next-hop {NEXT_HOP} "
-          f"route-distinguisher {config['rd']} "
-          f"route-target {config['rt']}", flush=True)
+    send(f"announce route {config['prefix']} "
+         f"next-hop {NEXT_HOP} "
+         f"route-distinguisher {config['rd']} "
+         f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -333,6 +307,20 @@ import sys
 import json
 import logging
 from datetime import datetime
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Compliance logging
 logging.basicConfig(
@@ -357,7 +345,7 @@ NEXT_HOP = "10.0.0.1"
 
 # Announce with audit
 timestamp = datetime.utcnow().isoformat()
-print(f"announce route {TRADING_IP} next-hop {NEXT_HOP}", flush=True)
+send(f"announce route {TRADING_IP} next-hop {NEXT_HOP}")
 log_route_change('announce', TRADING_IP, NEXT_HOP, timestamp)
 
 # Process updates and log
@@ -383,17 +371,31 @@ Use FlowSpec to block malicious traffic:
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def block_malicious_ip(attacker_ip):
     """Block attacker IP using FlowSpec"""
-    print(f"announce flow route "
-          f"{{ match {{ source {attacker_ip}/32; }} "
-          f"then {{ discard; }} }}", flush=True)
+    send(f"announce flow route "
+         f"{{ match {{ source {attacker_ip}/32; }} "
+         f"then {{ discard; }} }}")
 
 def rate_limit_suspicious(source_ip, rate_kbps):
     """Rate limit suspicious traffic"""
-    print(f"announce flow route "
-          f"{{ match {{ source {source_ip}/32; }} "
-          f"then {{ rate-limit {rate_kbps}; }} }}", flush=True)
+    send(f"announce flow route "
+         f"{{ match {{ source {source_ip}/32; }} "
+         f"then {{ rate-limit {rate_kbps}; }} }}")
 
 # Example: Block detected DDoS source
 block_malicious_ip("192.0.2.100")
@@ -415,8 +417,8 @@ while True:
 
 ```ini
 process trading-monitor {
-    run python3 /etc/exabgp/trading-health.py;
-    encoder json;
+    run exabgp healthcheck --name trading --cmd "timeout 0.05 nc -z 127.0.0.1 7000" --ip 10.1.1.100/32 --next-hop 10.0.0.1 --interval 0.1 --fast-interval 0.1 --rise 1 --fall 1 --withdraw-on-down;
+    encoder text;
 }
 
 # Connection to core switches

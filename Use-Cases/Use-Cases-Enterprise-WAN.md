@@ -72,9 +72,25 @@ neighbor 192.0.2.1 {
 
 **API Program** (`/etc/exabgp/announce-branch.py`):
 
+The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Branch site configuration
 BRANCH_ID = "branch-01"
@@ -85,10 +101,10 @@ RT_IMPORT = "65000:100"
 NEXT_HOP = "10.1.1.1"
 
 # Announce branch prefix to MPLS VPN
-print(f"announce route {BRANCH_PREFIX} "
-      f"next-hop {NEXT_HOP} "
-      f"route-distinguisher {RD} "
-      f"route-target {RT_EXPORT}", flush=True)
+send(f"announce route {BRANCH_PREFIX} "
+     f"next-hop {NEXT_HOP} "
+     f"route-distinguisher {RD} "
+     f"route-target {RT_EXPORT}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -103,6 +119,20 @@ Support multiple customer VRFs:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Multiple VRFs for segmentation
 VRFS = {
@@ -127,10 +157,10 @@ NEXT_HOP = "10.1.1.1"
 
 # Announce all VRFs
 for vrf_name, config in VRFS.items():
-    print(f"announce route {config['prefix']} "
-          f"next-hop {NEXT_HOP} "
-          f"route-distinguisher {config['rd']} "
-          f"route-target {config['rt']}", flush=True)
+    send(f"announce route {config['prefix']} "
+         f"next-hop {NEXT_HOP} "
+         f"route-distinguisher {config['rd']} "
+         f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -149,6 +179,20 @@ Dynamically select best WAN path:
 import sys
 import time
 import subprocess
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # WAN links
 LINKS = {
@@ -188,11 +232,11 @@ while True:
         # Withdraw old path
         if current_link:
             old_hop = LINKS[current_link]['next_hop']
-            print(f"withdraw route {PREFIX} next-hop {old_hop}", flush=True)
+            send(f"withdraw route {PREFIX} next-hop {old_hop}")
 
         # Announce new path
         if next_hop:
-            print(f"announce route {PREFIX} next-hop {next_hop}", flush=True)
+            send(f"announce route {PREFIX} next-hop {next_hop}")
             current_link = best_link
 
     time.sleep(10)
@@ -205,6 +249,20 @@ Route based on application requirements:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Application-to-path mapping
 APPLICATIONS = {
@@ -235,9 +293,9 @@ LINKS = {
 for app_name, config in APPLICATIONS.items():
     next_hop = LINKS.get(config['path'])
     if next_hop:
-        print(f"announce route {config['prefix']} "
-              f"next-hop {next_hop} "
-              f"community [{config['community']}]", flush=True)
+        send(f"announce route {config['prefix']} "
+             f"next-hop {next_hop} "
+             f"community [{config['community']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -255,6 +313,20 @@ Connect enterprise WAN to AWS VPC:
 #!/usr/bin/env python3
 import sys
 import boto3
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # AWS configuration
 AWS_REGION = 'us-east-1'
@@ -279,7 +351,7 @@ def get_vpc_prefixes():
         return []
 
 # Announce on-premises routes to AWS
-print(f"announce route {ONPREM_PREFIX} next-hop {NEXT_HOP}", flush=True)
+send(f"announce route {ONPREM_PREFIX} next-hop {NEXT_HOP}")
 
 # Can also learn and re-advertise AWS VPC routes
 vpc_prefixes = get_vpc_prefixes()
@@ -300,6 +372,20 @@ Route between on-prem, AWS, Azure, GCP:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Cloud connectivity
 CLOUDS = {
@@ -327,9 +413,9 @@ CLOUDS = {
 
 # Announce all cloud routes
 for cloud_name, config in CLOUDS.items():
-    print(f"announce route {config['prefix']} "
-          f"next-hop {config['next_hop']} "
-          f"community [{config['community']}]", flush=True)
+    send(f"announce route {config['prefix']} "
+         f"next-hop {config['next_hop']} "
+         f"community [{config['community']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -375,6 +461,20 @@ neighbor 192.0.2.1 {
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 # Hub site routes
 HUB_ROUTES = {
     'datacenter': '10.0.0.0/16',
@@ -388,10 +488,10 @@ NEXT_HOP = "10.0.0.1"
 
 # Announce hub routes to all branches
 for route_name, prefix in HUB_ROUTES.items():
-    print(f"announce route {prefix} "
-          f"next-hop {NEXT_HOP} "
-          f"route-distinguisher {RD} "
-          f"route-target {RT}", flush=True)
+    send(f"announce route {prefix} "
+         f"next-hop {NEXT_HOP} "
+         f"route-distinguisher {RD} "
+         f"route-target {RT}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -407,6 +507,20 @@ Branch with redundant WAN links:
 #!/usr/bin/env python3
 import sys
 import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 BRANCH_PREFIX = "10.100.1.0/24"
 
@@ -441,15 +555,15 @@ primary_ok = check_link(LINKS['primary']['next_hop'])
 backup_ok = check_link(LINKS['backup']['next_hop'])
 
 if primary_ok:
-    print(f"announce route {BRANCH_PREFIX} "
-          f"next-hop {LINKS['primary']['next_hop']} "
-          f"local-preference {LINKS['primary']['local_pref']}", flush=True)
+    send(f"announce route {BRANCH_PREFIX} "
+         f"next-hop {LINKS['primary']['next_hop']} "
+         f"local-preference {LINKS['primary']['local_pref']}")
 
 if backup_ok:
-    print(f"announce route {BRANCH_PREFIX} "
-          f"next-hop {LINKS['backup']['next_hop']} "
-          f"local-preference {LINKS['backup']['local_pref']} "
-          f"as-path [{LINKS['backup']['as_prepend']}]", flush=True)
+    send(f"announce route {BRANCH_PREFIX} "
+         f"next-hop {LINKS['backup']['next_hop']} "
+         f"local-preference {LINKS['backup']['local_pref']} "
+         f"as-path [{LINKS['backup']['as_prepend']}]")
 
 while True:
     time.sleep(30)

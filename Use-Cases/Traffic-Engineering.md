@@ -162,6 +162,8 @@ Result: European traffic prefers Datacenter A (shorter AS-PATH)
 
 **Basic AS-PATH prepending:**
 
+The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ```python
 #!/usr/bin/env python3
 """
@@ -169,6 +171,20 @@ AS-PATH prepending for traffic engineering
 """
 import sys
 import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 PREFIX = "203.0.113.0/24"
 LOCAL_AS = 65001
@@ -193,12 +209,11 @@ time.sleep(2)
 while True:
     as_path = build_as_path(PREPEND_COUNT)
 
-    sys.stdout.write(
+    send(
         f"announce route {PREFIX} "
         f"next-hop self "
-        f"as-path [ {as_path} ]\n"
+        f"as-path [ {as_path} ]"
     )
-    sys.stdout.flush()
 
     time.sleep(30)
 ```
@@ -219,6 +234,20 @@ import sys
 import time
 import subprocess
 import re
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 PREFIX = "203.0.113.0/24"
 LOCAL_AS = 65001
@@ -281,12 +310,11 @@ while True:
     else:
         as_path = ' '.join([str(LOCAL_AS)] * (prepend_count + 1))
 
-    sys.stdout.write(
+    send(
         f"announce route {PREFIX} "
         f"next-hop self "
-        f"as-path [ {as_path} ]\n"
+        f"as-path [ {as_path} ]"
     )
-    sys.stdout.flush()
 
     sys.stderr.write(
         f"[TE] Utilization: {utilization:.1f}%, "
@@ -352,18 +380,31 @@ MED-based traffic engineering
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 PREFIX = "203.0.113.0/24"
 MED = 100  # Lower = preferred
 
 time.sleep(2)
 
 while True:
-    sys.stdout.write(
+    send(
         f"announce route {PREFIX} "
         f"next-hop self "
-        f"med {MED}\n"
+        f"med {MED}"
     )
-    sys.stdout.flush()
 
     time.sleep(30)
 ```
@@ -380,6 +421,20 @@ Announce lower MED on cheaper/less utilized links
 """
 import sys
 import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 PREFIX = "203.0.113.0/24"
 
@@ -409,12 +464,11 @@ time.sleep(2)
 while True:
     med = calculate_med()
 
-    sys.stdout.write(
+    send(
         f"announce route {PREFIX} "
         f"next-hop self "
-        f"med {med}\n"
+        f"med {med}"
     )
-    sys.stdout.flush()
 
     sys.stderr.write(f"[TE] Announced with MED={med}\n")
 
@@ -472,6 +526,20 @@ BGP communities for traffic engineering
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 PREFIX = "203.0.113.0/24"
 
 # Communities configuration
@@ -486,12 +554,11 @@ while True:
     # Build community string
     community_str = ' '.join(COMMUNITIES)
 
-    sys.stdout.write(
+    send(
         f"announce route {PREFIX} "
         f"next-hop self "
-        f"community [{community_str}]\n"
+        f"community [{community_str}]"
     )
-    sys.stdout.flush()
 
     time.sleep(30)
 ```
@@ -508,6 +575,20 @@ Automatically signal blackhole community when under attack
 """
 import sys
 import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 PREFIX = "203.0.113.0/24"
 BLACKHOLE_COMMUNITY = "6939:666"  # HE blackhole community
@@ -526,20 +607,19 @@ sys.stderr.write("[TE] DDoS-aware community announcements\n")
 while True:
     if is_under_ddos_attack():
         # Under attack - signal blackhole
-        sys.stdout.write(
+        send(
             f"announce route {PREFIX} "
             f"next-hop self "
-            f"community [{BLACKHOLE_COMMUNITY}]\n"
+            f"community [{BLACKHOLE_COMMUNITY}]"
         )
         sys.stderr.write(f"[TE] Under attack, blackholing {PREFIX}\n")
     else:
         # Normal operation - announce without blackhole
-        sys.stdout.write(
+        send(
             f"announce route {PREFIX} "
-            f"next-hop self\n"
+            f"next-hop self"
         )
 
-    sys.stdout.flush()
     time.sleep(30)
 ```
 
@@ -569,6 +649,8 @@ Goal: Prefer ISP A for all traffic
 
 **Configuration:**
 
+This program reacts to the routes its neighbours send, which ExaBGP only passes to it when the neighbour's `api` block asks for them with `receive { parsed; update; }`, and with `encoder json` in the process block. The answers to its own commands arrive on the same input as the messages, so its main loop skips them rather than waiting for each one.
+
 ```python
 #!/usr/bin/env python3
 """
@@ -584,16 +666,17 @@ def handle_bgp_message(message):
     try:
         msg = json.loads(message)
 
-        if 'neighbor' in msg and 'update' in msg:
+        if 'neighbor' in msg and 'update' in msg['neighbor'].get('message', {}):
             neighbor_ip = msg['neighbor']['address']['peer']
-            update = msg['update']
+            update = msg['neighbor']['message']['update']
 
             # Check if this is a route from ISP A
             if neighbor_ip == '192.168.1.1':  # ISP A
                 # Announce to route reflector with higher local-pref
                 if 'announce' in update and 'ipv4 unicast' in update['announce']:
                     for prefix_data in update['announce']['ipv4 unicast'].values():
-                        for prefix in prefix_data:
+                        for route in prefix_data:
+                            prefix = route['nlri']
                             # Re-announce with local-pref 150
                             sys.stdout.write(
                                 f"announce route {prefix} "
@@ -605,7 +688,8 @@ def handle_bgp_message(message):
                 # Announce with default local-pref 100
                 if 'announce' in update and 'ipv4 unicast' in update['announce']:
                     for prefix_data in update['announce']['ipv4 unicast'].values():
-                        for prefix in prefix_data:
+                        for route in prefix_data:
+                            prefix = route['nlri']
                             sys.stdout.write(
                                 f"announce route {prefix} "
                                 f"next-hop 192.168.2.1 "
@@ -622,9 +706,15 @@ time.sleep(2)
 # Process messages from ExaBGP
 while True:
     line = sys.stdin.readline()
-    if line:
-        handle_bgp_message(line)
-    time.sleep(0.1)
+    if not line:  # ExaBGP closed the pipe: it is stopping
+        break
+    answer = line.strip()
+    # The answers to this program's commands arrive on the same input
+    if answer == 'error':
+        sys.stderr.write("[ERROR] ExaBGP refused a command\n")
+    if answer in ('done', 'error') or answer.startswith('error:'):
+        continue
+    handle_bgp_message(line)
 ```
 
 ---
@@ -661,6 +751,20 @@ Inbound traffic balancing between two links
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 # Prefix to announce
 PREFIXES = [
     "203.0.113.0/24",
@@ -674,13 +778,12 @@ time.sleep(2)
 
 while True:
     for prefix in PREFIXES:
-        sys.stdout.write(
+        send(
             f"announce route {prefix} "
             f"next-hop self "
-            f"med {MED}\n"
+            f"med {MED}"
         )
 
-    sys.stdout.flush()
     time.sleep(30)
 ```
 
@@ -754,13 +857,14 @@ def handle_bgp_update(message):
     try:
         msg = json.loads(message)
 
-        if 'neighbor' in msg and 'update' in msg:
+        if 'neighbor' in msg and 'update' in msg['neighbor'].get('message', {}):
             neighbor_ip = msg['neighbor']['address']['peer']
-            update = msg['update']
+            update = msg['neighbor']['message']['update']
 
             if 'announce' in update and 'ipv4 unicast' in update['announce']:
                 for prefix_data in update['announce']['ipv4 unicast'].values():
-                    for prefix in prefix_data:
+                    for route in prefix_data:
+                        prefix = route['nlri']
                         if neighbor_ip == '192.168.1.1':  # ISP A (expensive)
                             if is_critical_prefix(prefix):
                                 # Critical traffic via expensive ISP
@@ -787,8 +891,15 @@ time.sleep(2)
 
 while True:
     line = sys.stdin.readline()
-    if line:
-        handle_bgp_update(line)
+    if not line:  # ExaBGP closed the pipe: it is stopping
+        break
+    answer = line.strip()
+    # The answers to this program's commands arrive on the same input
+    if answer == 'error':
+        sys.stderr.write("[ERROR] ExaBGP refused a command\n")
+    if answer in ('done', 'error') or answer.startswith('error:'):
+        continue
+    handle_bgp_update(line)
 ```
 
 ---
@@ -873,6 +984,20 @@ Different AS-PATH prepending based on peer location
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 PREFIX = "203.0.113.0/24"
 LOCAL_AS = 65001
 
@@ -902,13 +1027,12 @@ while True:
         else:
             as_path = ' '.join([str(LOCAL_AS)] * (prepend_count + 1))
 
-        sys.stdout.write(
+        send(
             f"announce route {PREFIX} "
             f"next-hop self "
-            f"as-path [ {as_path} ]\n"
+            f"as-path [ {as_path} ]"
         )
 
-    sys.stdout.flush()
     time.sleep(30)
 ```
 
@@ -969,6 +1093,20 @@ Handles AS-PATH prepending, MED, communities based on policy
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 # Prefix announcements
 PREFIXES = {
     "203.0.113.0/24": {
@@ -1011,7 +1149,7 @@ def announce_prefix(prefix, neighbor_ip, config):
     if community_str:
         announcement += f" community [{community_str}]"
 
-    sys.stdout.write(announcement + "\n")
+    send(announcement)
 
 time.sleep(2)
 sys.stderr.write("[TE] Traffic engineering controller started\n")
@@ -1021,7 +1159,6 @@ while True:
         for neighbor_ip, config in neighbors.items():
             announce_prefix(prefix, neighbor_ip, config)
 
-    sys.stdout.flush()
 
     time.sleep(30)
 ```

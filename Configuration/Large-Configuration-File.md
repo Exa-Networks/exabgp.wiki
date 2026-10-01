@@ -261,10 +261,10 @@ process healthcheck {
 process monitor {
     run /etc/exabgp/scripts/monitor.py;
     encoder json;
-    neighbor-changes;
-    receive-routes;
 }
 ```
+
+What the monitoring process receives (`neighbor-changes`, `receive { parsed; update; }`) is chosen in each neighbor's `api` block, not in the `process` block. See [Process with Neighbor Updates](Process#process-with-neighbor-updates).
 
 ## Variable Substitution
 
@@ -380,12 +380,6 @@ class ExaBGPConfig:
             lines.append(f"process {proc['name']} {{")
             lines.append(f"    run {proc['run']};")
             lines.append(f"    encoder {proc['encoder']};")
-
-            if proc.get('neighbor_changes'):
-                lines.append("    neighbor-changes;")
-            if proc.get('receive_routes'):
-                lines.append("    receive-routes;")
-
             lines.append("}")
             lines.append("")
 
@@ -414,6 +408,11 @@ class ExaBGPConfig:
                 lines.append("    api {")
                 procs = ', '.join(neighbor['api_processes'])
                 lines.append(f"        processes [ {procs} ];")
+                # what the processes receive is chosen here, not in the process block
+                if neighbor.get('neighbor_changes'):
+                    lines.append("        neighbor-changes;")
+                if neighbor.get('receive_routes'):
+                    lines.append("        receive { parsed; update; }")
                 lines.append("    }")
 
             lines.append("}")
@@ -426,8 +425,7 @@ config = ExaBGPConfig(router_id='192.0.2.10', local_as=65001)
 
 # Add processes
 config.add_process('healthcheck', '/etc/exabgp/scripts/healthcheck.py')
-config.add_process('monitor', '/etc/exabgp/scripts/monitor.py',
-                   encoder='json', neighbor_changes=True, receive_routes=True)
+config.add_process('monitor', '/etc/exabgp/scripts/monitor.py', encoder='json')
 
 # Add neighbors
 config.add_neighbor('192.0.2.1', 65001, ['ipv4 unicast', 'ipv6 unicast'],
@@ -435,14 +433,16 @@ config.add_neighbor('192.0.2.1', 65001, ['ipv4 unicast', 'ipv6 unicast'],
                     ttl_security=True,
                     route_reflector_client=True,
                     cluster_id='192.0.2.254',
-                    api_processes=['healthcheck', 'monitor'])
+                    api_processes=['healthcheck', 'monitor'],
+                    neighbor_changes=True, receive_routes=True)
 
 config.add_neighbor('192.0.2.2', 65001, ['ipv4 unicast', 'ipv6 unicast'],
                     md5_password='strong-password-456',
                     ttl_security=True,
                     route_reflector_client=True,
                     cluster_id='192.0.2.254',
-                    api_processes=['healthcheck', 'monitor'])
+                    api_processes=['healthcheck', 'monitor'],
+                    neighbor_changes=True, receive_routes=True)
 
 # Generate and save configuration
 with open('/etc/exabgp/exabgp.conf', 'w') as f:
@@ -530,9 +530,26 @@ routes = [
     # ... 1000+ routes
 ]
 
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+
 # Announce routes gradually
 for i, route in enumerate(routes):
-    print(f"announce route {route} next-hop self", flush=True)
+    if not send(f"announce route {route} next-hop self"):
+        sys.stderr.write(f"ExaBGP refused {route}\n")
 
     # Brief delay every 100 routes
     if i % 100 == 0:
@@ -541,6 +558,8 @@ for i, route in enumerate(routes):
 while True:
     time.sleep(60)
 ```
+
+The program reads ExaBGP's answer after each command, see [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ## Validation and Testing
 

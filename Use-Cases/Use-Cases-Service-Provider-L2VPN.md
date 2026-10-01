@@ -37,11 +37,25 @@ ExaBGP enables L2VPN service provisioning by:
 
 ### Basic VPLS Service
 
-Provide multipoint L2 connectivity for enterprise customer:
+Provide multipoint L2 connectivity for enterprise customer. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Enterprise customer VPLS
 CUSTOMER_VPLS = {
@@ -60,10 +74,10 @@ CUSTOMER_VPLS = {
 # Announce VPLS endpoint
 PE_ADDRESS = "10.1.1.1"  # This PE
 
-print(f"announce route-distinguisher {CUSTOMER_VPLS['rd']} "
-      f"vpls {CUSTOMER_VPLS['vpls-id']} "
-      f"endpoint {PE_ADDRESS} "
-      f"route-target {CUSTOMER_VPLS['rt_export']}", flush=True)
+send(f"announce route-distinguisher {CUSTOMER_VPLS['rd']} "
+     f"vpls {CUSTOMER_VPLS['vpls-id']} "
+     f"endpoint {PE_ADDRESS} "
+     f"route-target {CUSTOMER_VPLS['rt_export']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -78,6 +92,20 @@ Connect multiple customer sites via VPLS:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Multi-site customer VPLS
 CUSTOMERS = {
@@ -99,10 +127,10 @@ PE_ADDRESS = "10.1.1.1"
 
 # Announce VPLS for all customers at this PE
 for customer, config in CUSTOMERS.items():
-    print(f"announce route-distinguisher {config['rd']} "
-          f"vpls {config['vpls-id']} "
-          f"endpoint {PE_ADDRESS} "
-          f"route-target {config['rt']}", flush=True)
+    send(f"announce route-distinguisher {config['rd']} "
+         f"vpls {config['vpls-id']} "
+         f"endpoint {PE_ADDRESS} "
+         f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -117,6 +145,20 @@ Hub-and-spoke VPLS topology:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Hierarchical VPLS (hub-and-spoke)
 HVPLS = {
@@ -150,17 +192,17 @@ ROLE = 'hub'  # or 'spoke'
 if ROLE == 'hub':
     # Announce core VPLS
     config = HVPLS['core']
-    print(f"announce route-distinguisher {config['rd']} "
-          f"vpls {config['vpls-id']} "
-          f"endpoint {PE_ADDRESS} "
-          f"route-target {config['rt']}", flush=True)
+    send(f"announce route-distinguisher {config['rd']} "
+         f"vpls {config['vpls-id']} "
+         f"endpoint {PE_ADDRESS} "
+         f"route-target {config['rt']}")
 else:
     # Announce spoke VPLS
     for spoke in HVPLS['edge-sites']:
-        print(f"announce route-distinguisher {spoke['rd']} "
-              f"vpls {spoke['vpls-id']} "
-              f"endpoint {PE_ADDRESS} "
-              f"route-target {spoke['rt']}", flush=True)
+        send(f"announce route-distinguisher {spoke['rd']} "
+             f"vpls {spoke['vpls-id']} "
+             f"endpoint {PE_ADDRESS} "
+             f"route-target {spoke['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -177,6 +219,20 @@ Point-to-point Ethernet private line:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # E-LINE service (point-to-point)
 ELINE_SERVICES = {
@@ -205,10 +261,10 @@ PE_ADDRESS = "10.1.1.1"
 # Announce E-LINE services at this PE
 for service_id, config in ELINE_SERVICES.items():
     if PE_ADDRESS in config['endpoints']:
-        print(f"announce route-distinguisher {config['rd']} "
-              f"vpls {config['vpls-id']} "
-              f"endpoint {PE_ADDRESS} "
-              f"route-target {config['rt']}", flush=True)
+        send(f"announce route-distinguisher {config['rd']} "
+             f"vpls {config['vpls-id']} "
+             f"endpoint {PE_ADDRESS} "
+             f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -223,6 +279,20 @@ Multipoint Ethernet LAN service:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # E-LAN service (multipoint)
 ELAN_SERVICES = {
@@ -248,10 +318,10 @@ for service_id, config in ELAN_SERVICES.items():
     participating = any(site['pe'] == PE_ADDRESS for site in config['sites'])
 
     if participating:
-        print(f"announce route-distinguisher {config['rd']} "
-              f"vpls {config['vpls-id']} "
-              f"endpoint {PE_ADDRESS} "
-              f"route-target {config['rt']}", flush=True)
+        send(f"announce route-distinguisher {config['rd']} "
+             f"vpls {config['vpls-id']} "
+             f"endpoint {PE_ADDRESS} "
+             f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -328,6 +398,12 @@ while True:
     if not line:
         continue
 
+    # ExaBGP's answers to the commands above arrive on the same input
+    if line in ('done', 'error') or line.startswith('error:'):
+        if line == 'error':
+            sys.stderr.write("ExaBGP refused a command\n")
+        continue
+
     try:
         command = json.loads(line)
 
@@ -399,10 +475,10 @@ def provision_from_oss():
             rd = f"{PE_ADDRESS}:{order['vpls_id']}"
             rt = f"65000:{order['vpls_id']}"
 
-            print(f"announce route-distinguisher {rd} "
-                  f"vpls {order['vpls_id']} "
-                  f"endpoint {PE_ADDRESS} "
-                  f"route-target {rt}", flush=True)
+            send(f"announce route-distinguisher {rd} "
+                 f"vpls {order['vpls_id']} "
+                 f"endpoint {PE_ADDRESS} "
+                 f"route-target {rt}")
 
             # Update OSS
             update_service_status(order['id'], 'active')
@@ -415,6 +491,20 @@ provision_from_oss()
 
 # Periodic sync
 import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 while True:
     time.sleep(300)  # Check every 5 minutes
     provision_from_oss()

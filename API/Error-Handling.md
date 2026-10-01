@@ -331,9 +331,9 @@ def handle_notification(msg):
 
 ## API Command Errors
 
-### ExaBGP 4.x and Earlier: No Feedback
+### Without the Answers: No Feedback
 
-**Problem:** Commands are silently ignored if invalid
+**Problem:** A program which does not read ExaBGP's answers, or runs with them turned off, never learns that a command was refused
 
 ```python
 # Invalid command (missing next-hop)
@@ -376,71 +376,31 @@ if validate_announce('100.10.0.0/24', 'self'):
 
 ---
 
-### ACK Feature (ExaBGP 4.x and 5.x)
+### Reading the Answers
 
-**ACK is enabled by default** in both versions. To use ACK responses:
-
-**Responses (when ACK is enabled):**
-- `done\n` - Command succeeded
-- `error\n` - Command failed
-- `shutdown\n` - ExaBGP shutting down
+ExaBGP answers each command with one line on the program's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line `error: <reason>`. The answers are plain text in 4.x, 5.x and 6.0, whatever the encoder. A program has to read them, since in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full, and in 6.0 the unread answers accumulate in its memory. [Reading the answers](Writing-API-Programs#reading-the-answers) explains them in full.
 
 **Example with error handling:**
 
 ```python
-import select
-
-def wait_for_ack(expected_count=1, timeout=30):
-    """
-    Wait for ACK responses with polling loop.
-    ExaBGP may not respond immediately, so we poll with sleep.
-
-    Handles both text and JSON encoder formats:
-    - Text: "done", "error", "shutdown"
-    - JSON: {"answer": "done|error|shutdown", "message": "..."}
-    """
-    import json
-    received = 0
-    start_time = time.time()
-
-    while received < expected_count:
-        if time.time() - start_time >= timeout:
-            return False
-
-        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
-        if ready:
-            line = sys.stdin.readline().strip()
-
-            # Parse response (could be text or JSON)
-            answer = None
-            if line.startswith('{'):
-                try:
-                    data = json.loads(line)
-                    answer = data.get('answer')
-                except:
-                    pass
-            else:
-                answer = line
-
-            if answer == "done":
-                received += 1
-            elif answer == "error":
-                return False
-            elif answer == "shutdown":
-                raise SystemExit(0)
-        else:
-            time.sleep(0.1)
-
-    return True
-
-def send_command_with_ack(command, timeout=30):
-    """Send command and wait for ACK"""
-    sys.stdout.write(command + "\n")
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
     sys.stdout.flush()
-    return wait_for_ack(expected_count=1, timeout=timeout)
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+        # any other line is the reason for an error, or a message
+        # this process was configured to receive
 
 # Use it
-if not send_command_with_ack("announce route 100.10.0.0/24 next-hop self"):
+if not send("announce route 100.10.0.0/24 next-hop self"):
     # Command failed
     alert("[CRITICAL] Failed to announce route")
 ```
@@ -700,6 +660,8 @@ ipv4_routes = announce.get('ipv4 unicast', {})
 ---
 
 ## Health Check Failures
+
+The health checker shipped with ExaBGP already applies the patterns in this section, with a timeout on each check and `--rise` and `--fall` thresholds, see [Healthcheck](Healthcheck-Module).
 
 ### Transient Failures
 
@@ -1108,176 +1070,18 @@ with error_handler("route announcement"):
 
 ## Production Examples
 
-### Complete Error-Resistant Program
+### Complete Error-Resistant Health Check
 
-```python
-#!/usr/bin/env python3
-"""
-robust_healthcheck.py - Production-grade error handling
-"""
-import sys
-import time
-import socket
-import signal
-import json
-from contextlib import contextmanager
+Announcing a service address while a local port answers, with hysteresis, timeouts and a withdrawal on shutdown, is what the health checker shipped with ExaBGP does:
 
-# Configuration
-CONFIG = {
-    'service_ip': '100.10.0.100',
-    'service_port': 80,
-    'check_interval': 5,
-    'health_threshold_up': 3,
-    'health_threshold_down': 2,
-    'max_consecutive_errors': 10,
+```ini
+process healthcheck {
+    run exabgp healthcheck --name web --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --timeout 2 --rise 3 --fall 2 --withdraw-on-down;
+    encoder text;
 }
-
-# State
-announced = False
-consecutive_healthy = 0
-consecutive_unhealthy = 0
-consecutive_errors = 0
-
-def log(level, message, **kwargs):
-    """Structured logging"""
-    entry = {
-        'timestamp': time.time(),
-        'level': level,
-        'message': message,
-        **kwargs
-    }
-    sys.stderr.write(json.dumps(entry) + "\n")
-    sys.stderr.flush()
-
-def signal_handler(signum, frame):
-    """Handle shutdown gracefully"""
-    log('INFO', 'Shutdown signal received', signal=signum)
-    if announced:
-        try:
-            sys.stdout.write(f"withdraw route {CONFIG['service_ip']}/32\n")
-            sys.stdout.flush()
-            log('INFO', 'Route withdrawn on shutdown')
-        except Exception as e:
-            log('ERROR', 'Failed to withdraw route on shutdown', error=str(e))
-    sys.exit(0)
-
-@contextmanager
-def timeout_context(seconds):
-    """Timeout context manager"""
-    def timeout_handler(signum, frame):
-        raise TimeoutError(f"Operation timeout after {seconds}s")
-
-    old_handler = signal.signal(signal.SIGALRM, timeout_handler)
-    signal.alarm(seconds)
-    try:
-        yield
-    finally:
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, old_handler)
-
-def check_health():
-    """Health check with comprehensive error handling"""
-    try:
-        with timeout_context(2):
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(2)
-            result = sock.connect_ex(('127.0.0.1', CONFIG['service_port']))
-            sock.close()
-            return result == 0
-
-    except TimeoutError:
-        log('WARN', 'Health check timeout')
-        return False
-    except socket.error as e:
-        log('ERROR', 'Socket error during health check', error=str(e))
-        return False
-    except Exception as e:
-        log('ERROR', 'Unexpected health check error', error=str(e))
-        return False
-
-def announce_route():
-    """Announce route with error handling"""
-    global announced
-
-    try:
-        sys.stdout.write(f"announce route {CONFIG['service_ip']}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = True
-        log('INFO', 'Route announced', prefix=f"{CONFIG['service_ip']}/32")
-    except Exception as e:
-        log('ERROR', 'Failed to announce route', error=str(e))
-        raise
-
-def withdraw_route():
-    """Withdraw route with error handling"""
-    global announced
-
-    try:
-        sys.stdout.write(f"withdraw route {CONFIG['service_ip']}/32\n")
-        sys.stdout.flush()
-        announced = False
-        log('INFO', 'Route withdrawn', prefix=f"{CONFIG['service_ip']}/32")
-    except Exception as e:
-        log('ERROR', 'Failed to withdraw route', error=str(e))
-        raise
-
-def main():
-    """Main loop with error handling"""
-    global consecutive_healthy, consecutive_unhealthy, consecutive_errors
-
-    # Register signal handlers
-    signal.signal(signal.SIGTERM, signal_handler)
-    signal.signal(signal.SIGINT, signal_handler)
-
-    log('INFO', 'Starting health check daemon', config=CONFIG)
-    time.sleep(2)  # Wait for ExaBGP
-    log('INFO', 'Ready')
-
-    while True:
-        try:
-            # Health check
-            healthy = check_health()
-
-            # Reset error counter on successful check
-            consecutive_errors = 0
-
-            # Update counters
-            if healthy:
-                consecutive_healthy += 1
-                consecutive_unhealthy = 0
-            else:
-                consecutive_unhealthy += 1
-                consecutive_healthy = 0
-
-            # State transitions with hysteresis
-            if consecutive_healthy >= CONFIG['health_threshold_up'] and not announced:
-                announce_route()
-            elif consecutive_unhealthy >= CONFIG['health_threshold_down'] and announced:
-                withdraw_route()
-
-            time.sleep(CONFIG['check_interval'])
-
-        except KeyboardInterrupt:
-            log('INFO', 'Interrupted by user')
-            break
-
-        except Exception as e:
-            consecutive_errors += 1
-            log('ERROR', 'Main loop error',
-                error=str(e),
-                consecutive_errors=consecutive_errors)
-
-            if consecutive_errors >= CONFIG['max_consecutive_errors']:
-                log('FATAL', 'Too many consecutive errors, exiting')
-                sys.exit(1)
-
-            # Exponential backoff on errors
-            backoff = min(consecutive_errors * 2, 60)
-            time.sleep(backoff)
-
-if __name__ == '__main__':
-    main()
 ```
+
+The checker kills a check still running after `--timeout` seconds and counts it as a failure, announces the address after three passes in a row, withdraws it after two failures in a row, and withdraws it when it is stopped with SIGTERM, as the [Healthcheck](Healthcheck-Module) page explains with every option. When the decision needs more than the exit code of one command, [Writing API Programs](Writing-API-Programs) shows how to write your own program, including reading the answer to each command.
 
 ---
 

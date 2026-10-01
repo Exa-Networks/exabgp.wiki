@@ -39,11 +39,25 @@ ExaBGP enables IPTV distribution by:
 
 ### Basic Multicast Announcement
 
-Advertise multicast source:
+Advertise multicast source. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Video source configuration
 VIDEO_SOURCES = {
@@ -69,9 +83,9 @@ NEXT_HOP = "10.1.1.1"
 # Announce multicast sources
 for channel, config in VIDEO_SOURCES.items():
     # Announce (S,G) state via BGP
-    print(f"announce route {config['group']}/32 "
-          f"next-hop {NEXT_HOP} "
-          f"origin igp", flush=True)
+    send(f"announce route {config['group']}/32 "
+         f"next-hop {NEXT_HOP} "
+         f"origin igp")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -88,6 +102,20 @@ Failover between primary and backup video sources:
 import sys
 import time
 import socket
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Channel configuration
 CHANNEL = {
@@ -133,20 +161,20 @@ while True:
     if primary_ok and current_source != 'primary':
         # Switch to primary
         if announced:
-            print(f"withdraw route {CHANNEL['group']}/32 "
-                  f"next-hop {NEXT_HOP_BACKUP}", flush=True)
-        print(f"announce route {CHANNEL['group']}/32 "
-              f"next-hop {NEXT_HOP_PRIMARY}", flush=True)
+            send(f"withdraw route {CHANNEL['group']}/32 "
+                 f"next-hop {NEXT_HOP_BACKUP}")
+        send(f"announce route {CHANNEL['group']}/32 "
+             f"next-hop {NEXT_HOP_PRIMARY}")
         current_source = 'primary'
         announced = True
 
     elif not primary_ok and backup_ok and current_source != 'backup':
         # Switch to backup
         if announced:
-            print(f"withdraw route {CHANNEL['group']}/32 "
-                  f"next-hop {NEXT_HOP_PRIMARY}", flush=True)
-        print(f"announce route {CHANNEL['group']}/32 "
-              f"next-hop {NEXT_HOP_BACKUP}", flush=True)
+            send(f"withdraw route {CHANNEL['group']}/32 "
+                 f"next-hop {NEXT_HOP_PRIMARY}")
+        send(f"announce route {CHANNEL['group']}/32 "
+             f"next-hop {NEXT_HOP_BACKUP}")
         current_source = 'backup'
         announced = True
 
@@ -162,6 +190,20 @@ Isolate IPTV streams per customer using Multicast VPN:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Customer IPTV configurations
 CUSTOMERS = {
@@ -196,10 +238,10 @@ for customer, config in CUSTOMERS.items():
 
     for channel_name, group in config['channels'].items():
         # Announce multicast group in customer VRF
-        print(f"announce route {group}/32 "
-              f"next-hop {NEXT_HOP} "
-              f"route-distinguisher {rd} "
-              f"route-target {rt}", flush=True)
+        send(f"announce route {group}/32 "
+             f"next-hop {NEXT_HOP} "
+             f"route-distinguisher {rd} "
+             f"route-target {rt}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -236,6 +278,20 @@ REGIONS = {
 
 # Determine region
 import socket
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 hostname = socket.gethostname()
 region = None
 for r in REGIONS:
@@ -246,10 +302,10 @@ for r in REGIONS:
 if region:
     config = REGIONS[region]
     for group in config['channels']:
-        print(f"announce route {group}/32 "
-              f"next-hop self "
-              f"route-distinguisher {config['rd']} "
-              f"route-target {config['rt']}", flush=True)
+        send(f"announce route {group}/32 "
+             f"next-hop self "
+             f"route-distinguisher {config['rd']} "
+             f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -266,6 +322,20 @@ Use communities to mark IPTV traffic for QoS:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # QoS classes
 QOS_CLASSES = {
@@ -305,9 +375,9 @@ NEXT_HOP = "10.1.1.1"
 for channel, config in CHANNELS.items():
     qos_class = QOS_CLASSES.get(config['qos'])
     if qos_class:
-        print(f"announce route {config['group']}/32 "
-              f"next-hop {NEXT_HOP} "
-              f"community [{qos_class['community']}]", flush=True)
+        send(f"announce route {config['group']}/32 "
+             f"next-hop {NEXT_HOP} "
+             f"community [{qos_class['community']}]")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -323,6 +393,20 @@ Announce available bandwidth for admission control:
 #!/usr/bin/env python3
 import sys
 import psutil
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Video source capacity
 MAX_BANDWIDTH_MBPS = 1000
@@ -342,9 +426,9 @@ def announce_capacity():
 
     # Use extended community for capacity
     # This is a simplified example
-    print(f"announce route 10.1.1.1/32 "
-          f"next-hop self "
-          f"community [65000:100]", flush=True)
+    send(f"announce route 10.1.1.1/32 "
+         f"next-hop self "
+         f"community [65000:100]")
 
 announce_capacity()
 
@@ -467,6 +551,12 @@ for channel_id, config in channels.items():
 while True:
     line = sys.stdin.readline().strip()
     if not line:
+        continue
+
+    # ExaBGP's answers to the commands above arrive on the same input
+    if line in ('done', 'error') or line.startswith('error:'):
+        if line == 'error':
+            sys.stderr.write("ExaBGP refused a command\n")
         continue
 
     try:

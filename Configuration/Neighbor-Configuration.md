@@ -1348,7 +1348,7 @@ neighbor 192.168.2.1 {
 
 ```ini
 process healthcheck {
-    run /etc/exabgp/api/healthcheck.py;
+    run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 192.0.2.10/32 --withdraw-on-down;
     encoder text;
 }
 
@@ -1374,6 +1374,8 @@ neighbor 192.168.1.1 {
 ```
 
 **Use case:** Anycast IP announcement based on health checks
+
+The health checker shipped with ExaBGP announces the address while the check passes and withdraws it when it fails, see [Healthcheck](Healthcheck-Module) for its options.
 
 ---
 

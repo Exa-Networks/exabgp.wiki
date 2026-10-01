@@ -95,7 +95,21 @@ process route-injector {
 # /etc/exabgp/announce-routes.py
 
 import sys
-import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_route(prefix, nexthop="self", **attributes):
     """Announce IPv4 unicast route"""
@@ -113,13 +127,11 @@ def announce_route(prefix, nexthop="self", **attributes):
         as_path = ' '.join(map(str, attributes['as_path']))
         cmd += f" as-path [ {as_path} ]"
 
-    print(cmd)
-    sys.stdout.flush()
+    return send(cmd)
 
 def withdraw_route(prefix, nexthop="self"):
     """Withdraw IPv4 unicast route"""
-    print(f"withdraw route {prefix} next-hop {nexthop}")
-    sys.stdout.flush()
+    return send(f"withdraw route {prefix} next-hop {nexthop}")
 
 # Example: Announce service IP
 announce_route(
@@ -129,10 +141,12 @@ announce_route(
     community=["65001:100", "65001:200"]
 )
 
-# Keep process running
-while True:
-    time.sleep(60)
+# Keep process running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 
@@ -358,46 +372,22 @@ cluster-list [ 192.0.2.1 192.0.2.2 ]
 
 **Scenario**: Multiple servers announce the same service IP; traffic routed to nearest server.
 
-```python
-#!/usr/bin/env python3
-import sys
-import subprocess
-import time
+```ini
+process watch-service {
+    run exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 100.64.1.1/32 --withdraw-on-down;
+    encoder text;
+}
 
-def check_service_health():
-    """Check if local service is healthy"""
-    try:
-        result = subprocess.run(['curl', '-sf', 'http://localhost/health'],
-                                timeout=2, capture_output=True)
-        return result.returncode == 0
-    except:
-        return False
+neighbor 192.0.2.1 {
+    # ... basic config ...
 
-def announce():
-    print("announce route 100.64.1.1/32 next-hop self")
-    sys.stdout.flush()
-
-def withdraw():
-    print("withdraw route 100.64.1.1/32 next-hop self")
-    sys.stdout.flush()
-
-# Initial announcement
-announced = False
-
-while True:
-    healthy = check_service_health()
-
-    if healthy and not announced:
-        announce()
-        announced = True
-        print("[INFO] Service healthy, announced route", file=sys.stderr)
-    elif not healthy and announced:
-        withdraw()
-        announced = False
-        print("[WARN] Service unhealthy, withdrew route", file=sys.stderr)
-
-    time.sleep(5)
+    api {
+        processes [ watch-service ];
+    }
+}
 ```
+
+Each server announces `100.64.1.1/32` while its health URL answers, and withdraws it once the URL has failed three checks in a row. The health checker shipped with ExaBGP does this without a script of your own, and the [Healthcheck](Healthcheck-Module) page describes all its options.
 
 ### 2. Dynamic Load Balancing with MED
 
@@ -409,6 +399,20 @@ import sys
 import psutil
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            return False
+
 def get_load_metric():
     """Calculate MED based on CPU load (higher load = higher MED)"""
     cpu_percent = psutil.cpu_percent(interval=1)
@@ -417,11 +421,10 @@ def get_load_metric():
 
 def announce_with_load():
     med = get_load_metric()
-    print(f"announce route 100.64.1.100/32 "
-          f"next-hop self "
-          f"med {med}")
-    sys.stdout.flush()
-    print(f"[INFO] Announced with MED {med}", file=sys.stderr)
+    if send(f"announce route 100.64.1.100/32 "
+            f"next-hop self "
+            f"med {med}"):
+        print(f"[INFO] Announced with MED {med}", file=sys.stderr)
 
 while True:
     announce_with_load()
@@ -570,27 +573,14 @@ if check_service_health():
 
 Avoid route flapping due to transient failures:
 
-```python
-rise_count = 0
-fall_count = 0
-announced = False
-
-while True:
-    if check_service_health():
-        rise_count += 1
-        fall_count = 0
-        if rise_count >= 3 and not announced:  # 3 consecutive passes
-            announce()
-            announced = True
-    else:
-        fall_count += 1
-        rise_count = 0
-        if fall_count >= 2 and announced:  # 2 consecutive failures
-            withdraw()
-            announced = False
-
-    time.sleep(5)
+```ini
+process watch-service {
+    run exabgp healthcheck --cmd "curl -sf http://localhost/health" --ip 100.64.1.1/32 --withdraw-on-down --rise 3 --fall 2;
+    encoder text;
+}
 ```
+
+The health checker announces the address after three consecutive passes and withdraws it after two consecutive failures, as described on the [Healthcheck](Healthcheck-Module) page.
 
 ### 3. Flush stdout After Every Command
 

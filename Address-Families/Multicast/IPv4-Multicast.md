@@ -299,7 +299,21 @@ process route-controller {
 # /etc/exabgp/multicast-announce.py
 
 import sys
-import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
 
 def announce_multicast_route(prefix, nexthop="self", med=None, local_pref=None):
     """Announce IPv4 multicast route for RPF"""
@@ -310,13 +324,11 @@ def announce_multicast_route(prefix, nexthop="self", med=None, local_pref=None):
     if local_pref:
         cmd += f" local-preference {local_pref}"
 
-    print(cmd)
-    sys.stdout.flush()
+    return send(cmd)
 
 def withdraw_multicast_route(prefix, nexthop="self"):
     """Withdraw IPv4 multicast route"""
-    print(f"withdraw route {prefix} next-hop {nexthop}")
-    sys.stdout.flush()
+    return send(f"withdraw route {prefix} next-hop {nexthop}")
 
 # Announce multicast route for source network
 announce_multicast_route(
@@ -325,10 +337,12 @@ announce_multicast_route(
     local_pref=200           # Prefer this path for multicast RPF
 )
 
-# Keep process running
-while True:
-    time.sleep(60)
+# Keep process running until ExaBGP closes the pipe
+for line in sys.stdin:
+    pass
 ```
+
+The script reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ### Text API Format Examples
 
@@ -355,55 +369,14 @@ sys.stdout.flush()
 
 ### Conditional Announcement Based on Health Check
 
-```python
-#!/usr/bin/env python3
-# /etc/exabgp/multicast-health-check.py
-
-import sys
-import time
-import subprocess
-
-def check_multicast_source_reachable(source_ip):
-    """Check if multicast source is reachable"""
-    try:
-        result = subprocess.run(
-            ['ping', '-c', '1', '-W', '1', source_ip],
-            capture_output=True,
-            timeout=2
-        )
-        return result.returncode == 0
-    except:
-        return False
-
-def announce_multicast(prefix):
-    print(f"announce route {prefix} next-hop self local-preference 200")
-    sys.stdout.flush()
-
-def withdraw_multicast(prefix):
-    print(f"withdraw route {prefix} next-hop self")
-    sys.stdout.flush()
-
-prefix = "192.0.2.0/24"
-source_ip = "192.0.2.10"
-announced = False
-
-while True:
-    reachable = check_multicast_source_reachable(source_ip)
-
-    if reachable and not announced:
-        # Source reachable, announce multicast route
-        announce_multicast(prefix)
-        announced = True
-        print(f"# Multicast source {source_ip} reachable, route announced", file=sys.stderr)
-
-    elif not reachable and announced:
-        # Source unreachable, withdraw multicast route
-        withdraw_multicast(prefix)
-        announced = False
-        print(f"# Multicast source {source_ip} unreachable, route withdrawn", file=sys.stderr)
-
-    time.sleep(5)  # Check every 5 seconds
+```ini
+process multicast-health-check {
+    run exabgp healthcheck --name multicast-source --cmd "ping -c 1 -W 1 192.0.2.10" --ip 192.0.2.0/24 --no-ip-setup --local-preference 200 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+The health checker shipped with ExaBGP announces `192.0.2.0/24` while the multicast source answers to ping and withdraws it once the source has failed three checks in a row. `--no-ip-setup` stops it adding the addresses of the network to the loopback, since they belong to the sources and not to this host. The [Healthcheck](Healthcheck-Module) page describes all its options.
 
 ### JSON API Format
 

@@ -155,7 +155,7 @@ announce route 100.64.1.0/24 next-hop 192.0.2.1
 neighbor 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 ```
 
-**ExaBGP 6.0.0 (also supports 5.x format)**:
+**ExaBGP 6.0.0**:
 ```python
 # Target-first format (recommended)
 peer * announce route 100.64.1.0/24 next-hop 192.0.2.1
@@ -165,6 +165,8 @@ peer 192.0.2.1 announce route 10.0.0.0/24 next-hop self
 session ping
 daemon status
 ```
+
+[How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp) shows which form each version expects.
 
 ---
 

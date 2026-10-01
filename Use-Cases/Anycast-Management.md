@@ -258,43 +258,26 @@ ifconfig_lo0_alias0="inet 100.10.0.100 netmask 255.255.255.255"
 
 **Announce multiple service IPs per server:**
 
-```python
-#!/usr/bin/env python3
-"""
-Multi-service anycast announcements
-"""
-import sys
-import time
+Each service gets its own `exabgp healthcheck` process, with its own check and its own address, so one failed service only withdraws its own IP:
 
-SERVICES = {
-    '100.10.0.100': {'port': 80, 'name': 'web'},
-    '100.10.0.101': {'port': 53, 'name': 'dns'},
-    '100.10.0.102': {'port': 3306, 'name': 'db'},
+```ini
+process watch-web {
+    run exabgp healthcheck --name web --cmd "curl -sf http://127.0.0.1/health" --ip 100.10.0.100/32 --withdraw-on-down;
+    encoder text;
 }
 
-def is_service_healthy(ip, port):
-    """Check if service is healthy"""
-    # Your health check logic
-    pass
+process watch-dns {
+    run exabgp healthcheck --name dns --cmd "dig +time=1 +tries=1 @127.0.0.1 example.com" --ip 100.10.0.101/32 --withdraw-on-down;
+    encoder text;
+}
 
-time.sleep(2)
-
-# Announce all healthy services
-for service_ip, config in SERVICES.items():
-    if is_service_healthy(service_ip, config['port']):
-        sys.stdout.write(f"announce route {service_ip}/32 next-hop self\n")
-        sys.stdout.flush()
-        sys.stderr.write(f"[ANNOUNCE] {config['name']} at {service_ip}\n")
-
-# Monitor and update
-while True:
-    for service_ip, config in SERVICES.items():
-        healthy = is_service_healthy(service_ip, config['port'])
-        # Announce or withdraw based on health
-        # (implementation details below)
-
-    time.sleep(5)
+process watch-db {
+    run exabgp healthcheck --name db --cmd "mysql -u check -e 'SELECT 1'" --ip 100.10.0.102/32 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+The three processes are then named together in the neighbour's `api { processes [ watch-web watch-dns watch-db ]; }` block. [Healthcheck](Healthcheck-Module) describes the checker and every option it accepts.
 
 ---
 
@@ -304,52 +287,16 @@ while True:
 
 **Simple TCP port check:**
 
-```python
-#!/usr/bin/env python3
-"""
-Basic anycast with TCP health check
-"""
-import sys
-import time
-import socket
+The health checker shipped with ExaBGP runs a command every `--interval` seconds and counts an exit code of zero as a pass, so a TCP port check is a single command:
 
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-CHECK_INTERVAL = 5
-
-def is_service_healthy():
-    """TCP health check"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex(('127.0.0.1', SERVICE_PORT))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    healthy = is_service_healthy()
-
-    if healthy and not announced:
-        # Service is up, announce route
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        sys.stderr.write(f"[ANNOUNCE] Service healthy, announcing {SERVICE_IP}\n")
-        announced = True
-
-    elif not healthy and announced:
-        # Service is down, withdraw route
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        sys.stderr.write(f"[WITHDRAW] Service unhealthy, withdrawing {SERVICE_IP}\n")
-        announced = False
-
-    time.sleep(CHECK_INTERVAL)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+With `--withdraw-on-down`, the route is withdrawn while the service fails. Without it, the checker keeps announcing the route with a worse MED (1000 instead of 100), which leaves the failed server as a last resort. [Healthcheck](Healthcheck-Module) describes both behaviours and every option.
 
 ---
 
@@ -357,39 +304,13 @@ while True:
 
 **Check HTTP endpoint:**
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import urllib.request
+`curl -sf` exits with an error when the server answers with an HTTP error status, so the checker treats anything other than a successful answer as a failure:
 
-SERVICE_IP = "100.10.0.100"
-HEALTH_URL = "http://127.0.0.1:80/health"
-
-def is_service_healthy():
-    """HTTP health check"""
-    try:
-        response = urllib.request.urlopen(HEALTH_URL, timeout=2)
-        return response.getcode() == 200
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    healthy = is_service_healthy()
-
-    if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = True
-    elif not healthy and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = False
-
-    time.sleep(5)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "curl -sf --max-time 2 http://127.0.0.1:80/health" --ip 100.10.0.100/32 --withdraw-on-down;
+    encoder text;
+}
 ```
 
 ---
@@ -398,66 +319,16 @@ while True:
 
 **Prevent flapping with dampening:**
 
-```python
-#!/usr/bin/env python3
-"""
-Anycast with rise/fall dampening
-Requires N consecutive successes to announce
-Requires M consecutive failures to withdraw
-"""
-import sys
-import time
-import socket
+The checker only changes the state of the service after `--rise` consecutive successes or `--fall` consecutive failures (3 of each by default), so a single failed check does not withdraw the route. This announces after 3 consecutive successes and withdraws after 2 consecutive failures:
 
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-
-RISE_COUNT = 3   # Consecutive successes to announce
-FALL_COUNT = 2   # Consecutive failures to withdraw
-
-rise_counter = 0
-fall_counter = 0
-announced = False
-
-def is_service_healthy():
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex(('127.0.0.1', SERVICE_PORT))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-
-while True:
-    healthy = is_service_healthy()
-
-    if healthy:
-        rise_counter += 1
-        fall_counter = 0
-
-        # Announce after N consecutive successes
-        if rise_counter >= RISE_COUNT and not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-            sys.stdout.flush()
-            sys.stderr.write(f"[ANNOUNCE] Service stable, announcing {SERVICE_IP}\n")
-            announced = True
-
-    else:
-        fall_counter += 1
-        rise_counter = 0
-
-        # Withdraw after M consecutive failures
-        if fall_counter >= FALL_COUNT and announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-            sys.stdout.flush()
-            sys.stderr.write(f"[WITHDRAW] Service failed, withdrawing {SERVICE_IP}\n")
-            announced = False
-
-    time.sleep(5)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdraw-on-down --rise 3 --fall 2;
+    encoder text;
+}
 ```
+
+While a change of state is pending, the checker checks every `--fast-interval` seconds (1 by default), so the decision is reached quickly.
 
 ---
 
@@ -465,59 +336,13 @@ while True:
 
 **Gracefully drain traffic for maintenance:**
 
-```python
-#!/usr/bin/env python3
-"""
-Anycast with maintenance mode support
-Touch /var/run/service-maintenance to enter maintenance
-"""
-import sys
-import time
-import socket
-import os
+`--disable FILE` makes the service disabled while the file exists, whatever the check says. With `--withdraw-on-down` the route is withdrawn while disabled; without it, the route is announced with MED 500, worse than a healthy server's 100.
 
-SERVICE_IP = "100.10.0.100"
-MAINTENANCE_FILE = "/var/run/service-maintenance"
-
-def is_maintenance_mode():
-    """Check if maintenance mode enabled"""
-    return os.path.exists(MAINTENANCE_FILE)
-
-def is_service_healthy():
-    """Health check"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex(('127.0.0.1', 80))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    # Don't announce if in maintenance mode
-    if is_maintenance_mode():
-        if announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-            sys.stdout.flush()
-            sys.stderr.write(f"[MAINTENANCE] Entering maintenance, withdrawing {SERVICE_IP}\n")
-            announced = False
-    else:
-        healthy = is_service_healthy()
-
-        if healthy and not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-            sys.stdout.flush()
-            announced = True
-        elif not healthy and announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-            sys.stdout.flush()
-            announced = False
-
-    time.sleep(5)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --withdraw-on-down --disable /var/run/service-maintenance;
+    encoder text;
+}
 ```
 
 **Enter maintenance:**
@@ -540,49 +365,13 @@ rm /var/run/service-maintenance
 
 **Multiple DNS servers announce same IP:**
 
-```python
-#!/usr/bin/env python3
-"""
-Anycast DNS with health checking
-"""
-import sys
-import time
-import socket
+`dig` exits with an error when the local resolver does not answer, which makes it the check:
 
-DNS_IP = "100.10.0.53"
-DNS_PORT = 53
-
-def is_dns_healthy():
-    """Check if DNS server responds"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.settimeout(2)
-
-        # Send DNS query for example.com
-        query = b'\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x03com\x00\x00\x01\x00\x01'
-        sock.sendto(query, ('127.0.0.1', DNS_PORT))
-
-        # Expect response
-        data, _ = sock.recvfrom(512)
-        sock.close()
-        return len(data) > 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    if is_dns_healthy() and not announced:
-        sys.stdout.write(f"announce route {DNS_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = True
-    elif not is_dns_healthy() and announced:
-        sys.stdout.write(f"withdraw route {DNS_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = False
-
-    time.sleep(5)
+```ini
+process watch-dns {
+    run exabgp healthcheck --name dns --cmd "dig +time=1 +tries=1 @127.0.0.1 example.com" --ip 100.10.0.53/32 --withdraw-on-down;
+    encoder text;
+}
 ```
 
 **Benefits:**
@@ -612,15 +401,11 @@ while True:
 ```
 
 **Health check:**
-```python
-import urllib.request
-
-def is_web_healthy():
-    try:
-        response = urllib.request.urlopen('http://127.0.0.1/health', timeout=2)
-        return response.getcode() == 200
-    except:
-        return False
+```ini
+process watch-web {
+    run exabgp healthcheck --name web --cmd "curl -sf --max-time 2 http://127.0.0.1/health" --ip 100.10.0.80/32 --withdraw-on-down;
+    encoder text;
+}
 ```
 
 ---
@@ -629,60 +414,16 @@ def is_web_healthy():
 
 **Distribute read queries across replicas:**
 
-```python
-#!/usr/bin/env python3
-"""
-Anycast for database read replicas
-Only announce when replication lag is acceptable
-"""
-import sys
-import time
-import psycopg2
+The check can be any command which exits with zero when the replica is usable. Here `psql` returns a row only while the replication lag is below 10 seconds, and `grep -q` turns that into the exit code:
 
-DB_IP = "100.10.0.5432"
-MAX_LAG_SECONDS = 10
-
-def get_replication_lag():
-    """Check PostgreSQL replication lag"""
-    try:
-        conn = psycopg2.connect(
-            host='127.0.0.1',
-            database='postgres',
-            user='monitor'
-        )
-        cursor = conn.cursor()
-
-        # Check lag on replica
-        cursor.execute("""
-            SELECT EXTRACT(EPOCH FROM (now() - pg_last_xact_replay_timestamp()))
-        """)
-
-        lag = cursor.fetchone()[0]
-        conn.close()
-        return lag if lag else 0
-    except:
-        return float('inf')  # Infinite lag = unhealthy
-
-time.sleep(2)
-announced = False
-
-while True:
-    lag = get_replication_lag()
-    healthy = lag < MAX_LAG_SECONDS
-
-    if healthy and not announced:
-        sys.stdout.write(f"announce route {DB_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        sys.stderr.write(f"[ANNOUNCE] Replication lag OK ({lag:.1f}s)\n")
-        announced = True
-    elif not healthy and announced:
-        sys.stdout.write(f"withdraw route {DB_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        sys.stderr.write(f"[WITHDRAW] Replication lag too high ({lag:.1f}s)\n")
-        announced = False
-
-    time.sleep(10)
+```ini
+process watch-replica {
+    run exabgp healthcheck --name replica --interval 10 --cmd "psql -h 127.0.0.1 -U monitor -d postgres -tAc 'SELECT 1 WHERE COALESCE(EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()), 0) < 10' | grep -q 1" --ip 100.10.0.54/32 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+Only announce when replication lag is acceptable: a replica which falls behind withdraws its route, and announces it again once it has caught up for `--rise` checks in a row.
 
 ---
 
@@ -716,7 +457,7 @@ Service         IP              Port
 ─────────────────────────────────────
 Web             100.10.0.80     80/443
 DNS             100.10.0.53     53
-Database (RO)   100.10.0.5432   5432
+Database (RO)   100.10.0.54     5432
 API             100.10.0.443    443
 ```
 
@@ -765,54 +506,24 @@ neighbor 192.168.1.1 {
 }
 
 process healthcheck {
-    run /etc/exabgp/healthcheck.py;
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.80/32 --withdraw-on-down;
     encoder text;
 }
 ```
 
 ---
 
-### Step 5: Create Health Check Script
+### Step 5: Check the Health Check
 
-**Create** (`/etc/exabgp/healthcheck.py`):
+The process above runs the health checker shipped with ExaBGP, so there is no script to write. [Healthcheck](Healthcheck-Module) lists its options. The checker adds `100.10.0.80/32` to the loopback if it is missing, which needs root; `--no-ip-setup` turns this off when the address is configured by other means, as in Step 2.
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import socket
-
-SERVICE_IP = "100.10.0.80"
-SERVICE_PORT = 80
-
-def is_healthy():
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex(('127.0.0.1', SERVICE_PORT))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    if is_healthy() and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = True
-    elif not is_healthy() and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = False
-    time.sleep(5)
-```
+**Test the check command by hand:**
 
 ```bash
-chmod +x /etc/exabgp/healthcheck.py
+nc -z 127.0.0.1 80; echo $?    # 0 means the checker counts a pass
 ```
+
+When the decision needs more than the exit code of one command, [Writing API Programs](Writing-API-Programs) explains how to write your own program instead.
 
 ---
 
@@ -928,9 +639,8 @@ ip addr add 100.10.0.80/24 dev lo  # Too broad!
 
 **Prevent route flapping:**
 
-```python
-RISE_COUNT = 3   # 3 consecutive successes
-FALL_COUNT = 2   # 2 consecutive failures
+```ini
+run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.80/32 --rise 3 --fall 2;
 ```
 
 ---
@@ -953,16 +663,22 @@ def check_bgp_session():
 
 ### 4. Log All Announcements
 
+The health checker logs every state change to syslog, under the name given with `--name`. A program of your own should log each command together with ExaBGP's answer to it, using a `send()` function which writes the command and reads the answer, as in the template on [Reading the answers](Writing-API-Programs#reading-the-answers):
+
 ```python
 import logging
 
 logging.basicConfig(filename='/var/log/exabgp-anycast.log', level=logging.INFO)
 
 def announce(ip):
-    sys.stdout.write(f"announce route {ip}/32 next-hop self\n")
-    sys.stdout.flush()
-    logging.info(f"ANNOUNCE: {ip}")
+    # send() writes the command, then reads ExaBGP's answer (done or error)
+    if send(f"announce route {ip}/32 next-hop self"):
+        logging.info(f"ANNOUNCE: {ip}")
+    else:
+        logging.error(f"ANNOUNCE refused: {ip}")
 ```
+
+ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 
@@ -997,17 +713,17 @@ ps aux | grep exabgp
 # 2. Check BGP session
 # Look for "neighbor 192.168.1.1 up" in logs
 
-# 3. Verify health check script running
-ps aux | grep healthcheck.py
+# 3. Verify the health checker is running
+ps aux | grep 'exabgp healthcheck'
 
-# 4. Test health check manually
-/etc/exabgp/healthcheck.py
+# 4. Run the health checker by hand, to see the commands it would send
+exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.80/32 --no-ip-setup --rise 1 --interval 0
 ```
 
 **Common causes:**
 - ExaBGP not running
 - BGP session down
-- Health check script not executable
+- Health checker not started, or not root so it could not add the service IP to the loopback
 - Service IP not on loopback
 
 ---

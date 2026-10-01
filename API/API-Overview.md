@@ -17,10 +17,6 @@
 - [Process Lifecycle](#process-lifecycle)
 - [Communication Flow](#communication-flow)
 - [Command Acknowledgment (ACK Feature)](#command-acknowledgment-ack-feature)
-  - [What is ACK?](#what-is-ack)
-  - [Why Use ACK?](#why-use-ack)
-  - [Using ACK in Your Program](#using-ack-in-your-program)
-  - [Dynamic ACK Control (Runtime Commands)](#dynamic-ack-control-runtime-commands)
 - [Error Handling](#error-handling)
 - [Best Practices](#best-practices)
 - [Next Steps](#next-steps)
@@ -483,7 +479,6 @@ Some JSON field names changed between v4/v5 and v6:
 
 ### Backward Compatibility
 
-- **v4 commands still work in v6** - They're automatically translated
 - **Bridge mode** - Use `exabgp migrate api --exec` to run legacy scripts unchanged
 - **Set v4 mode** - Use `api version 4` if your scripts depend on v4 JSON format
 
@@ -575,6 +570,8 @@ sys.stdout.flush()
 
 ## Basic Examples
 
+The programs below read ExaBGP's answer after each command they write, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ### Example 1: Simple Route Announcement (Python)
 
 ```python
@@ -584,6 +581,22 @@ announce.py - Announce static routes
 """
 import sys
 import time
+
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()  # CRITICAL: Must flush!
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 
 # Wait for ExaBGP to be ready
 time.sleep(2)
@@ -595,8 +608,8 @@ routes = [
 ]
 
 for route in routes:
-    sys.stdout.write(f"announce route {route} next-hop self\n")
-    sys.stdout.flush()  # CRITICAL: Must flush!
+    if not send(f"announce route {route} next-hop self"):
+        sys.stderr.write(f"ExaBGP refused {route}\n")
 
 # Keep process alive
 while True:
@@ -613,48 +626,18 @@ process announce {
 
 ---
 
-### Example 2: Health Check (Python)
+### Example 2: Health Check
 
-```python
-#!/usr/bin/env python3
-"""
-healthcheck.py - Announce route only when service is healthy
-"""
-import sys
-import time
-import socket
+Announcing a route only while a service is healthy is what the health checker shipped with ExaBGP does, so no program needs to be written:
 
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-CHECK_INTERVAL = 5
-
-def is_healthy():
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex((SERVICE_IP, SERVICE_PORT))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-time.sleep(2)
-announced = False
-
-while True:
-    if is_healthy():
-        if not announced:
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-            sys.stdout.flush()
-            announced = True
-    else:
-        if announced:
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-            sys.stdout.flush()
-            announced = False
-
-    time.sleep(CHECK_INTERVAL)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "nc -z 100.10.0.100 80" --ip 100.10.0.100/32 --withdraw-on-down --no-ip-setup;
+    encoder text;
+}
 ```
+
+The [Healthcheck](Healthcheck-Module) page describes every option of the checker, which here announces `100.10.0.100/32` once port 80 has answered three checks in a row and withdraws it after three failures.
 
 ---
 
@@ -736,12 +719,23 @@ neighbor 192.168.1.1 {
 #!/bin/bash
 # announce.sh - Announce routes from bash
 
+send() {
+    echo "$1"
+    while read -r answer; do
+        case "$answer" in
+            done) return 0 ;;
+            error) return 1 ;;
+        esac
+    done
+    exit 0   # ExaBGP closed the pipe: it is stopping
+}
+
 # Wait for ExaBGP
 sleep 2
 
 # Announce routes
-echo "announce route 100.10.0.0/24 next-hop self"
-echo "announce route 100.20.0.0/24 next-hop self"
+send "announce route 100.10.0.0/24 next-hop self"
+send "announce route 100.20.0.0/24 next-hop self"
 
 # Keep running
 while true; do
@@ -757,10 +751,28 @@ done
 package main
 
 import (
+    "bufio"
     "fmt"
     "os"
     "time"
 )
+
+var answers = bufio.NewScanner(os.Stdin)
+
+// send writes one command, then reads lines until ExaBGP answers it.
+func send(command string) bool {
+    fmt.Println(command) // os.Stdout is not buffered
+    for answers.Scan() {
+        switch answers.Text() {
+        case "done":
+            return true
+        case "error":
+            return false
+        }
+    }
+    os.Exit(0) // ExaBGP closed the pipe: it is stopping
+    return false
+}
 
 func main() {
     // Wait for ExaBGP
@@ -773,7 +785,9 @@ func main() {
     }
 
     for _, route := range routes {
-        fmt.Printf("announce route %s next-hop self\n", route)
+        if !send("announce route " + route + " next-hop self") {
+            fmt.Fprintf(os.Stderr, "ExaBGP refused %s\n", route)
+        }
     }
 
     // Keep alive
@@ -887,565 +901,21 @@ while True:
 
 ## Command Acknowledgment (ACK Feature)
 
-> ✅ **Available in ExaBGP 4.x and 5.x/main** - Default: enabled in both versions
+ExaBGP answers each command a program writes with one line on the program's standard input: `done` when it accepted the command, or `error` when it did not. An `error` may be preceded by a line starting with `error:` which gives the reason. The answers are plain text in 4.x, 5.x and 6.0, whatever the `encoder` of the process, so a program never receives them as JSON.
 
-### What is ACK?
+A program has to read these answers. In 5.x and 4.x, ExaBGP blocks once the 64 KiB pipe to the program is full, and stops doing anything else, its BGP sessions included, until the program reads. In 6.0 the unread answers accumulate in ExaBGP's memory without limit. Reading them also tells the program whether each command worked.
 
-The ACK (acknowledgment) feature allows your program to receive feedback on whether commands succeeded or failed.
+A program which has no use for the answers can turn them off by writing one of these commands:
 
-**Behavior (when enabled, which is the default):**
-- Your program writes command to STDOUT
-- ExaBGP reads and validates command
-- **ExaBGP sends response on your program's STDIN**
-- Your program can verify success/failure
+| 6.0 | 5.x | Effect |
+|-----|-----|--------|
+| `session ack disable` | `disable-ack` | Answers this command with a last `done`, then sends no more answers |
+| `session ack silence` | `silence-ack` | Sends no more answers, starting with this command, and errors are silenced too |
+| `session ack enable` | `enable-ack` | Sends answers again, starting with `done` for this command |
 
-**Responses:**
-- `done\n` - Command succeeded
-- `error\n` - Command failed (syntax error, invalid route, etc.)
-- `shutdown\n` - ExaBGP is shutting down
+Setting `exabgp.api.ack=false` turns the answers off for every program, and it is the only way to do so in 4.x. A shell `export` needs the underscore form, `export exabgp_api_ack=false`, while the dotted form only works as `env exabgp.api.ack=false exabgp ...`.
 
-**Default Configuration (both 4.x and 5.x/main):**
-```bash
-# ACK is enabled by default in both versions
-export exabgp_api_ack=true  # Default
-
-# To disable (for simpler programs that don't check responses):
-export exabgp_api_ack=false
-```
-
-### Why Use ACK?
-
-**Benefits:**
-- ✅ **Reliability**: Know if commands succeeded
-- ✅ **Error Detection**: Catch syntax errors immediately
-- ✅ **Debugging**: Easier to troubleshoot failures
-- ✅ **Retry Logic**: Can retry failed commands
-- ✅ **Production-Ready**: Critical for automated systems
-
-**When ACK is disabled:**
-- Commands are fire-and-forget
-- No feedback on success/failure
-- Simpler code (no need to read responses)
-- Check ExaBGP logs for errors
-
----
-
-### Using ACK in Your Program
-
-**Robust ACK handling with polling loop:**
-
-```python
-#!/usr/bin/env python3
-"""
-announce_with_ack.py - Send commands with ACK verification
-"""
-import sys
-import select
-import time
-
-def wait_for_ack(expected_count=1, timeout=30):
-    """
-    Wait for ACK responses from ExaBGP.
-
-    Polls STDIN until all expected ACK messages are received.
-    ExaBGP may not respond immediately, so we loop with sleep.
-
-    Handles both text and JSON encoder formats:
-    - Text: "done", "error", "shutdown"
-    - JSON: {"answer": "done|error|shutdown", "message": "..."}
-
-    Args:
-        expected_count: Number of ACK messages expected (default: 1)
-        timeout: Total timeout in seconds (default: 30)
-
-    Returns:
-        True if all ACKs received successfully
-        False if any command failed or timeout occurred
-
-    Raises:
-        SystemExit: If ExaBGP sends shutdown message
-    """
-    import json
-    received = 0
-    start_time = time.time()
-
-    while received < expected_count:
-        # Check if we've exceeded timeout
-        elapsed = time.time() - start_time
-        if elapsed >= timeout:
-            return False
-
-        # Poll for data (non-blocking with short timeout)
-        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
-
-        if ready:
-            line = sys.stdin.readline().strip()
-
-            # Parse response (could be text or JSON)
-            answer = None
-            if line.startswith('{'):
-                # JSON format: {"answer": "done|error|shutdown", ...}
-                try:
-                    data = json.loads(line)
-                    answer = data.get('answer')
-                except:
-                    pass
-            else:
-                # Text format: done|error|shutdown
-                answer = line
-
-            if answer == "done":
-                received += 1
-            elif answer == "error":
-                return False
-            elif answer == "shutdown":
-                raise SystemExit(0)
-            # Ignore other messages (could be BGP updates if receiving)
-        else:
-            # No data yet, sleep briefly before next poll
-            time.sleep(0.1)
-
-    return True
-
-def send_command(command):
-    """Send command and wait for ACK"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    return wait_for_ack(expected_count=1)
-
-# Send commands with verification
-if send_command("announce route 100.10.0.0/24 next-hop self"):
-    sys.stderr.write("[OK] Route 100.10.0.0/24 announced\n")
-
-if send_command("announce route 100.20.0.0/24 next-hop self"):
-    sys.stderr.write("[OK] Route 100.20.0.0/24 announced\n")
-
-# Keep running
-while True:
-    time.sleep(60)
-```
-
----
-
-### When ACK is Disabled
-
-**When ACK is disabled (exabgp.api.ack=false):**
-
-```python
-#!/usr/bin/env python3
-"""
-announce_no_ack.py - Simple announcer when ACK is disabled
-"""
-import sys
-import time
-
-def send_command_no_ack(command):
-    """Send command without waiting for ACK"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-    # No feedback - command is fire-and-forget
-    sys.stderr.write(f"[SENT] {command}\n")
-
-# Simpler code when ACK is disabled
-send_command_no_ack("announce route 100.10.0.0/24 next-hop self")
-
-# Keep running
-while True:
-    time.sleep(60)
-```
-
----
-
-### Detecting ACK Support
-
-```python
-#!/usr/bin/env python3
-"""
-detect_ack.py - Auto-detect if ACK is enabled
-"""
-import sys
-import select
-import os
-
-def has_ack_support():
-    """Test if ExaBGP has ACK enabled"""
-    # Check environment variable
-    ack = os.getenv('exabgp.api.ack', 'true')
-    return ack.lower() == 'true'
-
-def send_command(command):
-    """Send command with or without ACK based on support"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-
-    if has_ack_support():
-        # Wait for ACK
-        ready, _, _ = select.select([sys.stdin], [], [], 5.0)
-        if ready:
-            response = sys.stdin.readline().strip()
-            return response == "done"
-        return False
-    else:
-        # No ACK - assume success
-        return True
-
-# Auto-adapts to ExaBGP version
-send_command("announce route 100.10.0.0/24 next-hop self")
-```
-
----
-
-### Configuration
-
-**ACK is enabled by default in both ExaBGP 4.x and 5.x/main:**
-```bash
-# Default (ACK enabled)
-exabgp /etc/exabgp/exabgp.conf
-
-# Explicitly enable ACK (already the default)
-export exabgp_api_ack=true
-exabgp /etc/exabgp/exabgp.conf
-```
-
-**Disable ACK (for simpler programs that don't need feedback):**
-```bash
-export exabgp_api_ack=false
-exabgp /etc/exabgp/exabgp.conf
-```
-
-**In healthcheck application:**
-```bash
-# With ACK (default)
-python -m exabgp healthcheck --cmd "curl -sf http://localhost/health"
-
-# Without ACK (simpler mode)
-python -m exabgp healthcheck --no-ack --cmd "curl -sf http://localhost/health"
-```
-
----
-
-### When to Use ACK
-
-**Use ACK (recommended for production):**
-- Production deployments
-- Automated DDoS mitigation
-- Critical route announcements
-- Any scenario where silent failures are unacceptable
-- When you need reliable error handling
-
-**Disable ACK when:**
-- Simple static announcements that don't change
-- Testing/development with manual verification
-- Programs that don't need error feedback
-- Simpler code without response handling
-
----
-
-### Dynamic ACK Control (Runtime Commands)
-
-> ✅ **Available in ExaBGP 5.0.0+** - Control ACK behavior dynamically at runtime
-
-In addition to the startup configuration (`exabgp.api.ack=true/false`), ExaBGP 5.0.0+ provides **three API commands** to dynamically control ACK behavior during runtime:
-
-#### The Three ACK Control Commands
-
-**1. `enable-ack` - Re-enable ACK Responses**
-```
-enable-ack
-```
-- Re-enables ACK responses for this API connection
-- **Sends "done" ACK** for the `enable-ack` command itself
-- All future commands will receive ACK responses (`done` or `error`)
-- Use case: Re-enable error checking after disabling it
-
-**2. `disable-ack` - Disable ACK with Final Response**
-```
-disable-ack
-```
-- Disables ACK responses for this API connection
-- **Sends "done" ACK** for the `disable-ack` command itself (final ACK)
-- Future commands will NOT receive ACK responses (fire-and-forget mode)
-- Use case: Disable ACK gracefully after receiving confirmation
-
-**3. `silence-ack` - Immediate Silence (No Response)**
-```
-silence-ack
-```
-- Disables ACK responses immediately
-- **Does NOT send ACK** for the `silence-ack` command itself
-- Future commands will NOT receive ACK responses (fire-and-forget mode)
-- Use case: Disable ACK immediately without waiting for final response
-
----
-
-#### Comparison: disable-ack vs silence-ack
-
-| Command | Sends ACK for itself? | Future commands ACKed? | Use Case |
-|---------|----------------------|------------------------|----------|
-| `enable-ack` | ✅ Yes ("done") | ✅ Yes | Re-enable error checking |
-| `disable-ack` | ✅ Yes ("done", final ACK) | ❌ No | Graceful transition to fire-and-forget |
-| `silence-ack` | ❌ No (immediate silence) | ❌ No | Immediate transition to fire-and-forget |
-
-**Key difference:**
-- `disable-ack`: Sends one final "done" response, THEN stops ACKing
-- `silence-ack`: Stops ACKing immediately (no response to this command)
-
----
-
-#### Example: Dynamic ACK Control
-
-```python
-#!/usr/bin/env python3
-"""
-dynamic_ack_control.py - Demonstrate runtime ACK control
-"""
-import sys
-import select
-import time
-
-def wait_for_ack(timeout=2):
-    """Wait for ACK response (returns True if 'done', False otherwise)"""
-    ready, _, _ = select.select([sys.stdin], [], [], timeout)
-    if ready:
-        response = sys.stdin.readline().strip()
-        return response == "done"
-    return False
-
-def send_command(command, expect_ack=True):
-    """Send command with optional ACK verification"""
-    sys.stdout.write(command + "\n")
-    sys.stdout.flush()
-
-    if expect_ack:
-        if wait_for_ack():
-            sys.stderr.write(f"[OK] {command}\n")
-            return True
-        else:
-            sys.stderr.write(f"[FAIL] {command}\n")
-            return False
-    else:
-        sys.stderr.write(f"[SENT] {command} (no ACK expected)\n")
-        return True
-
-# Initial state: ACK is enabled by default
-time.sleep(0.2)  # Wait for BGP session establishment
-
-# Step 1: Send command with ACK (baseline)
-send_command("announce route 100.10.0.0/24 next-hop self", expect_ack=True)
-
-# Step 2: Disable ACK gracefully (receive final "done")
-send_command("disable-ack", expect_ack=True)  # Gets final ACK
-
-# Step 3: Send commands without ACK (fire-and-forget mode)
-send_command("announce route 100.20.0.0/24 next-hop self", expect_ack=False)
-send_command("announce route 100.30.0.0/24 next-hop self", expect_ack=False)
-
-# Step 4: Re-enable ACK
-send_command("enable-ack", expect_ack=True)  # ACK is back
-
-# Step 5: Verify ACK is working again
-send_command("announce route 100.40.0.0/24 next-hop self", expect_ack=True)
-
-# Keep running
-while True:
-    time.sleep(60)
-```
-
-**Output:**
-```
-[OK] announce route 100.10.0.0/24 next-hop self
-[OK] disable-ack
-[SENT] announce route 100.20.0.0/24 next-hop self (no ACK expected)
-[SENT] announce route 100.30.0.0/24 next-hop self (no ACK expected)
-[OK] enable-ack
-[OK] announce route 100.40.0.0/24 next-hop self
-```
-
----
-
-#### Example: silence-ack (Immediate Silence)
-
-```python
-#!/usr/bin/env python3
-"""
-silence_ack_example.py - Demonstrate immediate ACK silencing
-"""
-import sys
-import select
-import time
-
-def wait_for_ack(timeout=1):
-    """Wait for ACK response"""
-    ready, _, _ = select.select([sys.stdin], [], [], timeout)
-    if ready:
-        response = sys.stdin.readline().strip()
-        return response == "done"
-    return False
-
-time.sleep(0.2)
-
-# Step 1: Send command with ACK
-sys.stdout.write("announce route 200.10.0.0/24 next-hop self\n")
-sys.stdout.flush()
-if wait_for_ack():
-    sys.stderr.write("[OK] Route announced with ACK\n")
-
-# Step 2: Use silence-ack (NO ACK for this command itself)
-sys.stdout.write("silence-ack\n")
-sys.stdout.flush()
-
-# Note: No ACK expected for silence-ack itself
-if wait_for_ack():
-    sys.stderr.write("[ERROR] Unexpected ACK for silence-ack\n")
-else:
-    sys.stderr.write("[OK] silence-ack executed (no ACK as expected)\n")
-
-# Step 3: Send commands without expecting ACK
-sys.stdout.write("announce route 200.20.0.0/24 next-hop self\n")
-sys.stdout.flush()
-sys.stderr.write("[SENT] Route announced (no ACK expected)\n")
-
-# Keep running
-while True:
-    time.sleep(60)
-```
-
----
-
-#### Use Cases for Dynamic ACK Control
-
-**When to use `enable-ack`:**
-- Re-enable error checking after a batch of fire-and-forget commands
-- Switch from performance mode to reliability mode
-- Debugging: Enable ACK temporarily to verify commands
-
-**When to use `disable-ack`:**
-- High-performance bulk announcements where ACK overhead is too high
-- Graceful transition to fire-and-forget mode
-- You still want confirmation that ACK was disabled successfully
-- **Best practice**: Using ExaBGP 5.x/main with non-ACK-aware API programs
-
-**When to use `silence-ack`:**
-- Maximum performance: Skip even the final ACK response
-- Immediate transition to fire-and-forget mode
-- Bulk operations where even one ACK adds latency
-
----
-
-#### Best Practice: Non-ACK-Aware Programs on ExaBGP 5.x/main
-
-If you're running ExaBGP 5.x/main with legacy API programs that don't handle ACK responses, use `disable-ack` at the start of your program:
-
-```python
-#!/usr/bin/env python3
-"""
-legacy_program.py - Old API program that doesn't handle ACK
-"""
-import sys
-import time
-
-# Best practice: Disable ACK at startup (safe on all ExaBGP versions)
-# - ExaBGP 5.x/main: Disables ACK after sending final "done"
-# - ExaBGP 4.x: Prints warning but continues (no harm)
-sys.stdout.write("disable-ack\n")
-sys.stdout.flush()
-time.sleep(0.1)  # Give ExaBGP time to process
-
-# Now your legacy code works without modification
-while True:
-    # Legacy code that doesn't expect ACK responses
-    sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
-    sys.stdout.flush()
-
-    # No ACK handling needed - fire-and-forget mode
-    time.sleep(5)
-```
-
-**Why this works:**
-- ✅ **ExaBGP 5.x/main**: ACK is disabled, your program works normally
-- ⚠️ **ExaBGP 4.x**: Command is ignored with warning, but `exabgp.api.ack=true` default still applies (your program may hang if it doesn't handle ACK)
-- 💡 **Solution**: Also set `exabgp.api.ack=false` in environment for ExaBGP 4.x compatibility
-
-**For maximum compatibility across all ExaBGP versions:**
-
-```bash
-# Run your program with both methods:
-# 1. Environment variable (works on 4.x and 5.x)
-# 2. disable-ack command (works on 5.x, ignored on 4.x)
-
-export exabgp_api_ack=false
-exabgp /etc/exabgp/exabgp.conf
-```
-
-Then in your program, still send `disable-ack` as defense-in-depth:
-```python
-# Send disable-ack even if environment variable is set
-# (no harm, ensures ACK is off regardless of config)
-sys.stdout.write("disable-ack\n")
-sys.stdout.flush()
-time.sleep(0.1)
-```
-
-**Example: Bulk Announcement Optimization**
-```python
-#!/usr/bin/env python3
-"""
-bulk_with_ack_control.py - Optimize bulk announcements
-"""
-import sys
-import time
-
-time.sleep(0.2)
-
-# Step 1: Verify ExaBGP is ready (with ACK)
-sys.stdout.write("announce route 10.0.0.1/32 next-hop self\n")
-sys.stdout.flush()
-# Check ACK...
-
-# Step 2: Disable ACK for bulk operation (10,000 routes)
-sys.stdout.write("silence-ack\n")  # Immediate silence for max performance
-sys.stdout.flush()
-
-# Step 3: Bulk announce without ACK overhead
-for i in range(10000):
-    prefix = f"10.{i//256}.{i%256}.0/24"
-    sys.stdout.write(f"announce route {prefix} next-hop self\n")
-    sys.stdout.flush()
-
-# Step 4: Re-enable ACK to verify completion
-sys.stdout.write("enable-ack\n")
-sys.stdout.flush()
-# Check ACK to confirm ExaBGP processed everything
-
-# Step 5: Send verification command
-sys.stdout.write("announce route 10.255.255.0/24 next-hop self\n")
-sys.stdout.flush()
-# Check ACK to confirm ExaBGP is still responsive
-
-while True:
-    time.sleep(60)
-```
-
----
-
-#### Version Compatibility
-
-| Feature | ExaBGP 4.x | ExaBGP 5.x/main |
-|---------|-----------|-----------------|
-| `exabgp.api.ack=true/false` (startup config) | ✅ Yes | ✅ Yes |
-| `enable-ack` (runtime command) | ⚠️ Ignored (warning) | ✅ Yes |
-| `disable-ack` (runtime command) | ⚠️ Ignored (warning) | ✅ Yes |
-| `silence-ack` (runtime command) | ⚠️ Ignored (warning) | ✅ Yes |
-
-**Backward Compatibility:**
-- ✅ **Safe to send to older versions**: These commands are safe to send to ExaBGP 4.x
-- ⚠️ **Warning only**: Older versions will print a warning but will NOT crash or fail
-- 🎯 **Best practice**: Safe to include in API programs that may run on different ExaBGP versions
-
-**Migration notes:**
-- ExaBGP 4.x: ACK behavior can only be set at startup via environment variable
-- ExaBGP 5.x/main: ACK behavior can be changed dynamically at runtime via API commands
-- **Recommended**: Use `disable-ack` at the start of your API program if you don't want to handle ACK responses
+[Reading the answers](Writing-API-Programs#reading-the-answers) shows how a program reads them, with templates in Python, shell and Go.
 
 ---
 
@@ -1563,7 +1033,7 @@ def log(message):
 log("Service UP - announced route")
 ```
 
-STDERR goes to ExaBGP log.
+ExaBGP does not read a program's STDERR: it goes wherever ExaBGP's own standard error goes, the terminal or the service manager's journal.
 
 ### 5. Handle Errors Gracefully
 

@@ -144,128 +144,51 @@ The real power of ExaBGP is the **API** - your programs control route announceme
 
 Announce a service IP only when the service is healthy. If the service fails, withdraw the route automatically.
 
-### Step 1: Create Health Check Script
+ExaBGP ships with a health checker, `exabgp healthcheck`, which does exactly this without any code of your own. ExaBGP starts it as a process, it runs a check command at a regular interval, and it announces or withdraws the service address according to the result.
 
-Create `/etc/exabgp/healthcheck.py`:
-
-```python
-#!/usr/bin/env python3
-"""
-Health check script: Announce route only when service is healthy
-"""
-import sys
-import time
-import socket
-
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-CHECK_INTERVAL = 5
-
-
-def is_service_healthy():
-    """Check if service is listening on port"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(2)
-        result = sock.connect_ex((SERVICE_IP, SERVICE_PORT))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-
-# Wait for ExaBGP to be ready
-time.sleep(2)
-
-announced = False
-
-while True:
-    if is_service_healthy():
-        if not announced:
-            # Announce route - service is UP
-            sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop 192.0.2.1\n")
-            sys.stdout.flush()
-            announced = True
-            sys.stderr.write(f"[HEALTHCHECK] Service UP - announced {SERVICE_IP}/32\n")
-    else:
-        if announced:
-            # Withdraw route - service is DOWN
-            sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-            sys.stdout.flush()
-            announced = False
-            sys.stderr.write(f"[HEALTHCHECK] Service DOWN - withdrawn {SERVICE_IP}/32\n")
-
-    time.sleep(CHECK_INTERVAL)
-```
-
-Make it executable:
-```bash
-chmod +x /etc/exabgp/healthcheck.py
-```
-
-### Step 2: Update Configuration
+### Step 1: Update Configuration
 
 Update `/etc/exabgp/exabgp.conf`:
 
 ```ini
+process watch-service {
+    run exabgp healthcheck --cmd "nc -z 100.10.0.100 80" --ip 100.10.0.100/32 --withdraw-on-down;
+    encoder text;
+}
+
 neighbor 192.168.1.1 {
     router-id 192.168.1.2;
     local-address 192.168.1.2;
     local-as 65001;
     peer-as 65000;
 
-    # API process - health check controls announcements
+    # API process - the health checker controls announcements
     api {
-        processes [healthcheck];
+        processes [ watch-service ];
     }
-}
-
-process healthcheck {
-    run /etc/exabgp/healthcheck.py;
-    encoder text;
 }
 ```
 
-### Step 3: Run ExaBGP
+The checker adds `100.10.0.100/32` to the loopback interface when it starts, which needs root. When ExaBGP does not run as root, add the address yourself and give the checker `--no-ip-setup`. When `exabgp` is not on ExaBGP's `PATH`, `run /usr/bin/python3 -m exabgp healthcheck ...` starts the same checker.
+
+### Step 2: Run ExaBGP
 
 ```bash
 exabgp /etc/exabgp/exabgp.conf
 ```
 
 **What happens:**
-1. ExaBGP starts and launches `healthcheck.py`
-2. Health check script checks if service is listening on port 80
-3. If UP → announces `100.10.0.100/32` to router
-4. If DOWN → withdraws `100.10.0.100/32` from router
+1. ExaBGP starts and launches the health checker
+2. The checker runs `nc -z 100.10.0.100 80` every 5 seconds, and every second while the state of the service is changing
+3. After 3 successful checks in a row, it announces `100.10.0.100/32` to the router, with the local address of the session as next hop
+4. After 3 failed checks in a row, it withdraws `100.10.0.100/32`
 5. Router automatically redirects traffic based on route presence
 
 **Result:** Automatic high availability! If the service fails, the route is withdrawn and traffic goes elsewhere.
 
-> **⭐ BETTER: Use Built-in Healthcheck Module (Zero Code Required!)**
->
-> ExaBGP includes a **production-ready healthcheck module** - no custom script needed:
->
-> ```ini
-> process watch-service {
->     run python -m exabgp healthcheck \
->         --cmd "nc -z 100.10.0.100 80" \
->         --ip 100.10.0.100/32 \
->         --rise 3 \
->         --fall 2;
-> }
-> ```
->
-> **Built-in features:**
-> - ✅ Rise/fall dampening (avoid flapping)
-> - ✅ Automatic IP address management
-> - ✅ Syslog integration
-> - ✅ Metric-based failover
-> - ✅ Execution hooks for alerts
-> - ✅ Configuration file support
->
-> **See:** **[Built-in Healthcheck Module](Healthcheck-Module#built-in-healthcheck-module)** for complete documentation.
->
-> **Custom scripts** (like above) are only needed for complex logic. For 90% of use cases, **use the built-in module**!
+Without `--withdraw-on-down`, the checker keeps the route announced while the service is down, with a worse MED (1000 instead of 100), so that the routers prefer a healthy server but keep this one as a last resort. The [Healthcheck](Healthcheck-Module) page describes every option: the timers, draining a server with `--disable`, communities, and commands run on each state change.
+
+When the decision needs more than the exit code of one command, you can write your own program. [Writing API Programs](Writing-API-Programs#templates) has templates in Python, shell and Go which do the same job and read ExaBGP's answer to each command correctly.
 
 ---
 
@@ -290,13 +213,15 @@ ExaBGP uses a simple **STDIN/STDOUT** API:
 
 **To announce a route:**
 ```python
-print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
+print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1", flush=True)
 ```
 
 **To withdraw a route:**
 ```python
-print("withdraw route 100.10.0.0/24")
+print("peer * withdraw route 100.10.0.0/24", flush=True)
 ```
+
+ExaBGP answers each command with one line on the program's STDIN, `done` or `error`, and the program must read it: unread answers make ExaBGP 5.x block once the pipe is full, and make the memory of ExaBGP 6.0 grow. See [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 **To receive updates from router:**
 ```python
@@ -317,7 +242,7 @@ Automatically block attack traffic by announcing FlowSpec rules:
 
 ```python
 # Block SYN flood from 10.0.0.0/8 to port 80
-print("announce flow route { "
+print("peer * announce flow route { "
       "match { source 10.0.0.0/8; destination-port =80; tcp-flags [ syn ]; } "
       "then { discard; } "
       "}")
@@ -331,7 +256,7 @@ Multiple servers announce the same IP. Router uses ECMP to distribute load:
 
 ```python
 # Each server announces the same service IP
-print("announce route 100.10.0.100/32 next-hop 192.0.2.1")
+print("peer * announce route 100.10.0.100/32 next-hop 192.0.2.1")
 ```
 
 If one server fails (route withdrawn), traffic automatically goes to healthy servers.
@@ -342,10 +267,10 @@ Control traffic paths with BGP communities and metrics:
 
 ```python
 # Prefer this path (lower MED)
-print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100")
+print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100")
 
 # Backup path (higher MED)
-print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 200")
+print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1 med 200")
 ```
 
 ---
@@ -417,18 +342,18 @@ kill -TERM $(pidof exabgp)
 
 ```python
 # IPv4 Unicast
-print("announce route 100.10.0.0/24 next-hop 192.0.2.1")
-print("withdraw route 100.10.0.0/24")
+print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1")
+print("peer * withdraw route 100.10.0.0/24")
 
 # IPv6 Unicast
-print("announce route 2001:db8::/32 next-hop 2001:db8::1")
+print("peer * announce route 2001:db8::/32 next-hop 2001:db8::1")
 
 # FlowSpec
-print("announce flow route { match { destination 100.10.0.0/24; } then { discard; } }")
+print("peer * announce flow route { match { destination 100.10.0.0/24; } then { discard; } }")
 
 # With attributes
-print("announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100 local-preference 200")
-print("announce route 100.10.0.0/24 next-hop 192.0.2.1 community [65000:100]")
+print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1 med 100 local-preference 200")
+print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.1 community [65000:100]")
 
 # Flush output (critical!)
 sys.stdout.flush()
@@ -480,8 +405,11 @@ show ip bgp neighbor 192.168.1.2 received-routes
 
 **Debug:**
 ```bash
-# Run script manually
-/etc/exabgp/healthcheck.py
+# Run the health checker by hand: it prints the commands it would send
+exabgp healthcheck --cmd "nc -z 100.10.0.100 80" --ip 100.10.0.100/32 --no-ip-setup --rise 1 --interval 0
+
+# Run your own script manually
+/etc/exabgp/my-program.py
 
 # Check ExaBGP log
 tail -f /var/log/exabgp.log

@@ -116,11 +116,25 @@ Multiple data centers in full mesh:
 
 ### EVPN Type 2: MAC/IP Advertisement
 
-Advertise endpoints across data centers:
+Advertise endpoints across data centers. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Data center configuration
 DC_ID = 1
@@ -132,10 +146,10 @@ def announce_endpoint(mac, ip):
     rd = f"{VTEP_IP}:1"
     rt = f"65000:{VNI}"
 
-    print(f"announce route-distinguisher {rd} "
-          f"mac {mac} ip {ip} "
-          f"label {VNI} "
-          f"route-target {rt}", flush=True)
+    send(f"announce route-distinguisher {rd} "
+         f"mac {mac} ip {ip} "
+         f"label {VNI} "
+         f"route-target {rt}")
 
 # Announce local endpoints
 announce_endpoint("00:11:22:33:44:55", "192.168.1.10")
@@ -155,6 +169,20 @@ For Layer 3 DCI without L2 extension:
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 DC_ID = 1
 VTEP_IP = f"10.{DC_ID}.0.1"
 VNI = 10000
@@ -165,10 +193,10 @@ def announce_prefix(prefix):
     rt = f"65000:{VNI}"
 
     # EVPN Type 5 via text API
-    print(f"announce route {prefix} "
-          f"next-hop {VTEP_IP} "
-          f"route-target {rt} "
-          f"label {VNI}", flush=True)
+    send(f"announce route {prefix} "
+         f"next-hop {VTEP_IP} "
+         f"route-target {rt} "
+         f"label {VNI}")
 
 # Announce DC1 prefixes to DC2
 announce_prefix("192.168.1.0/24")
@@ -182,61 +210,14 @@ while True:
 
 ### Gateway Redundancy
 
-Use EVPN for gateway failover:
+Use EVPN for gateway failover: each site checks its local gateway (for example `http://192.168.1.1/health`) every 10 seconds, announces the gateway's MAC/IP route while the check passes, and withdraws it when the check fails, so the other site's gateway takes over:
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import requests
-
-DC_ID = 1
-VTEP_IP = f"10.{DC_ID}.0.1"
-GATEWAY_IP = "192.168.1.1"
-VNI = 10000
-
-def check_gateway_health():
-    """Check if local gateway is healthy"""
-    try:
-        # Check gateway reachability
-        response = requests.get(f"http://{GATEWAY_IP}/health", timeout=2)
-        return response.status_code == 200
-    except:
-        return False
-
-def announce_gateway(mac, ip):
-    """Announce gateway IP to take over"""
-    rd = f"{VTEP_IP}:1"
-    rt = f"65000:{VNI}"
-
-    print(f"announce route-distinguisher {rd} "
-          f"mac {mac} ip {ip} "
-          f"label {VNI} "
-          f"route-target {rt}", flush=True)
-
-def withdraw_gateway(mac, ip):
-    """Withdraw gateway announcement"""
-    rd = f"{VTEP_IP}:1"
-
-    print(f"withdraw route-distinguisher {rd} "
-          f"mac {mac} ip {ip}", flush=True)
-
-# Monitor gateway and announce/withdraw
-announced = False
-GATEWAY_MAC = "00:11:22:33:44:01"
-
-while True:
-    healthy = check_gateway_health()
-
-    if healthy and not announced:
-        announce_gateway(GATEWAY_MAC, GATEWAY_IP)
-        announced = True
-    elif not healthy and announced:
-        withdraw_gateway(GATEWAY_MAC, GATEWAY_IP)
-        announced = False
-
-    time.sleep(10)
 ```
+announce route-distinguisher 10.1.0.1:1 mac 00:11:22:33:44:01 ip 192.168.1.1 label 10000 route-target 65000:10000
+withdraw route-distinguisher 10.1.0.1:1 mac 00:11:22:33:44:01 ip 192.168.1.1
+```
+
+The health checker shipped with ExaBGP ([Healthcheck](Healthcheck-Module)) only announces IP routes, so an EVPN route needs a program of your own. The templates in [Writing API Programs](Writing-API-Programs#templates) have this structure, check, announce and withdraw, and read ExaBGP's answer after each command; their route and check are replaced by the gateway's.
 
 ## VPLS for DCI
 
@@ -248,6 +229,20 @@ VPLS (Virtual Private LAN Service) provides Layer 2 VPN using MPLS:
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 # VPLS configuration
 VPLS_ID = 100
 RD = "10.1.0.1:100"
@@ -257,10 +252,10 @@ PE_ADDRESS = "10.1.0.1"
 def announce_vpls():
     """Announce VPLS endpoint"""
     # VPLS via BGP (RFC 4761)
-    print(f"announce route-distinguisher {RD} "
-          f"vpls {VPLS_ID} "
-          f"endpoint {PE_ADDRESS} "
-          f"route-target {RT}", flush=True)
+    send(f"announce route-distinguisher {RD} "
+         f"vpls {VPLS_ID} "
+         f"endpoint {PE_ADDRESS} "
+         f"route-target {RT}")
 
 announce_vpls()
 
@@ -277,6 +272,20 @@ Connect multiple data centers via VPLS:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Multi-site VPLS
 SITES = {
@@ -295,10 +304,10 @@ def announce_vpls_endpoint():
     rd = f"{RD_BASE}:{VPLS_ID}"
     pe = SITES[SITE_NAME]['pe']
 
-    print(f"announce route-distinguisher {rd} "
-          f"vpls {VPLS_ID} "
-          f"endpoint {pe} "
-          f"route-target {RT}", flush=True)
+    send(f"announce route-distinguisher {rd} "
+         f"vpls {VPLS_ID} "
+         f"endpoint {pe} "
+         f"route-target {RT}")
 
 announce_vpls_endpoint()
 
@@ -397,40 +406,16 @@ neighbor 10.2.0.1 {
 
 ### Stretched Anycast
 
-Simple anycast without L2 extension:
+Simple anycast without L2 extension, using the health checker shipped with ExaBGP:
 
-```python
-#!/usr/bin/env python3
-import sys
-import time
-import requests
-
-# Anycast service IP
-ANYCAST_IP = "1.2.3.4/32"
-NEXT_HOP = "10.1.0.1"
-
-def check_service_health():
-    """Check local service health"""
-    try:
-        response = requests.get("http://127.0.0.1:8080/health", timeout=2)
-        return response.status_code == 200
-    except:
-        return False
-
-announced = False
-
-while True:
-    healthy = check_service_health()
-
-    if healthy and not announced:
-        print(f"announce route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = True
-    elif not healthy and announced:
-        print(f"withdraw route {ANYCAST_IP} next-hop {NEXT_HOP}", flush=True)
-        announced = False
-
-    time.sleep(10)
+```ini
+process anycast {
+    run exabgp healthcheck --cmd "curl -sf --max-time 2 http://127.0.0.1:8080/health" --ip 1.2.3.4/32 --next-hop 10.1.0.1 --interval 10 --rise 1 --fall 1 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+The route is announced after the first successful check and withdrawn after the first failed one. [Healthcheck](Healthcheck-Module) describes every option.
 
 ## Troubleshooting
 

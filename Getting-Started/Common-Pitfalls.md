@@ -294,31 +294,17 @@ while True:
 **Problem:** Transient health check failures cause route flapping.
 
 **✅ Correct (with dampening):**
-```python
-rise_count = 0
-fall_count = 0
-announced = False
 
-while True:
-    if check_health():
-        rise_count += 1
-        fall_count = 0
-        if rise_count >= 3 and not announced:  # 3 consecutive passes
-            announce()
-            announced = True
-            rise_count = 0
-    else:
-        fall_count += 1
-        rise_count = 0
-        if fall_count >= 2 and announced:  # 2 consecutive failures
-            withdraw()
-            announced = False
-            fall_count = 0
+The health checker shipped with ExaBGP counts consecutive results before changing state, here 3 passes before announcing and 2 failures before withdrawing:
 
-    time.sleep(5)
+```ini
+process watch-service {
+    run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 100.64.1.1/32 --rise 3 --fall 2 --withdraw-on-down;
+    encoder text;
+}
 ```
 
-**Why:** Avoids BGP churn from momentary failures.
+**Why:** Avoids BGP churn from momentary failures. The [Healthcheck](Healthcheck-Module) page describes every option. When the decision needs logic the checker cannot express, [Writing API Programs](Writing-API-Programs) explains how to write your own program.
 
 ---
 
@@ -713,88 +699,64 @@ systemctl stop exabgp
 
 ## Version-Specific Pitfalls
 
-### Pitfall #24: Not Reading ACK Responses (Hanging Programs)
+### Pitfall #24: Not Reading the Answers
 
-**❌ Wrong (program hangs):**
+**❌ Wrong:**
 ```python
 import sys
+import time
 
 # Send command
 print("announce route 100.64.1.0/24 next-hop self")
 sys.stdout.flush()
 
-# Program hangs here because ACK is enabled by default!
-# ExaBGP sends "done\n" but we never read it
-# This causes backpressure and eventually hangs
+# ExaBGP answers "done" on stdin, and nothing ever reads it
+while True:
+    time.sleep(60)
 ```
 
-**Problem:** ACK is **enabled by default** in ExaBGP 4.x and 5.x. If you don't read responses, the pipe fills up and blocks.
+**Problem:** ExaBGP answers each command a program writes with one line on the program's stdin, `done` or `error`, in 4.x, 5.x and 6.0. These answers are always plain text, whatever the encoder. When the program never reads them, they fill the pipe. In 5.x and 4.x, once the 64 KiB pipe is full, ExaBGP blocks and stops doing anything else, its BGP sessions included. In 6.0 the unread answers accumulate in ExaBGP's memory without limit.
 
-**✅ Solution 1 - Read ACK responses (recommended):**
+**✅ Solution 1 - Read the answer after each command (recommended):**
 ```python
 import sys
-import select
-import time
 
-def wait_for_ack(expected_count=1, timeout=30):
-    """
-    Wait for ACK responses with polling loop.
-    Handles both text and JSON encoder formats.
-    """
-    import json
-    received = 0
-    start_time = time.time()
 
-    while received < expected_count:
-        if time.time() - start_time >= timeout:
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
             return False
 
-        ready, _, _ = select.select([sys.stdin], [], [], 0.1)
-        if ready:
-            line = sys.stdin.readline().strip()
 
-            # Parse response (could be text or JSON)
-            answer = None
-            if line.startswith('{'):
-                try:
-                    data = json.loads(line)
-                    answer = data.get('answer')
-                except:
-                    pass
-            else:
-                answer = line
-
-            if answer == "done":
-                received += 1
-            elif answer == "error":
-                return False
-            elif answer == "shutdown":
-                raise SystemExit(0)
-        else:
-            time.sleep(0.1)
-
-    return True
-
-# Send command
-sys.stdout.write("announce route 100.64.1.0/24 next-hop self\n")
-sys.stdout.flush()
-
-# Wait for ACK (with polling loop)
-if not wait_for_ack():
-    sys.exit(1)  # Command failed
+if not send("announce route 100.64.1.0/24 next-hop self"):
+    sys.stderr.write("ExaBGP refused the command\n")
 ```
 
-**✅ Solution 2 - Disable ACK (simpler but no error feedback):**
+Reading the answer also tells the program whether its command worked.
+
+**✅ Solution 2 - Turn the answers off (no error feedback):**
 ```bash
-# Option A: Environment variable (4.x and 5.x)
+# Option A: environment variable, for every program (the only way in 4.x)
 export exabgp_api_ack=false
 exabgp /etc/exabgp/exabgp.conf
 
-# Option B: Runtime command (5.x/main only)
-# Send: disable-ack or silence-ack
+# Option B: a command written by the program itself
+# 5.x: disable-ack (answers it with a last "done") or silence-ack (no answer at all)
+# 6.0: session ack disable or session ack silence
 ```
 
-**See:** [ACK Feature Documentation](API-Overview#command-acknowledgment-ack-feature) for details.
+`silence-ack` stops every answer, errors included, so a refused command goes unnoticed.
+
+**See:** [Reading the answers](Writing-API-Programs#reading-the-answers) for details. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 

@@ -353,6 +353,20 @@ data:
     import os
     from kubernetes import client, config, watch
 
+    def send(command):
+        """Write one command, then read lines until ExaBGP answers it."""
+        sys.stdout.write(command + '\n')
+        sys.stdout.flush()
+        while True:
+            line = sys.stdin.readline()
+            if not line:  # ExaBGP closed the pipe: it is stopping
+                sys.exit(0)
+            answer = line.strip()
+            if answer == 'done':
+                return True
+            if answer == 'error':
+                return False
+
     def main():
         # Load in-cluster config
         config.load_incluster_config()
@@ -395,9 +409,9 @@ data:
                         continue
 
                     # Announce route
-                    msg = f'announce route {ip}/32 next-hop self\n'
-                    sys.stdout.write(msg)
-                    sys.stdout.flush()
+                    if not send(f'announce route {ip}/32 next-hop self'):
+                        print(f"ExaBGP refused: {ip}/32 for service {svc_name}", file=sys.stderr)
+                        continue
 
                     announced[route_key] = True
                     print(f"Announced: {ip}/32 for service {svc_name}", file=sys.stderr)
@@ -411,9 +425,7 @@ data:
                         continue
 
                     # Withdraw route
-                    msg = f'withdraw route {ip}/32 next-hop self\n'
-                    sys.stdout.write(msg)
-                    sys.stdout.flush()
+                    send(f'withdraw route {ip}/32 next-hop self')
 
                     del announced[route_key]
                     print(f"Withdrew: {ip}/32 for service {svc_name}", file=sys.stderr)
@@ -425,6 +437,8 @@ data:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)
 ```
+
+ExaBGP answers each command with `done` or `error`, and these scripts read that answer after each command, see [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ## Service Mesh Integration
 
@@ -490,7 +504,7 @@ spec:
 | **Learning Curve** | Steeper | Easier for K8s |
 | **Customization** | Unlimited | Limited |
 | **Protocol Support** | 55+ RFCs | Basic BGP |
-| **Health Checks** | Custom Python | Built-in |
+| **Health Checks** | Built-in (`exabgp healthcheck`, see [Healthcheck](Healthcheck-Module)) | Built-in |
 
 ### When to Use ExaBGP Over MetalLB
 
@@ -538,8 +552,21 @@ data:
     """
     import sys
     import os
-    import time
     from kubernetes import client, config
+
+    def send(command):
+        """Write one command, then read lines until ExaBGP answers it."""
+        sys.stdout.write(command + '\n')
+        sys.stdout.flush()
+        while True:
+            line = sys.stdin.readline()
+            if not line:  # ExaBGP closed the pipe: it is stopping
+                sys.exit(0)
+            answer = line.strip()
+            if answer == 'done':
+                return True
+            if answer == 'error':
+                return False
 
     def get_pod_cidr():
         config.load_incluster_config()
@@ -555,13 +582,12 @@ data:
         print(f"Pod CIDR: {pod_cidr}", file=sys.stderr)
 
         # Announce pod CIDR
-        msg = f'announce route {pod_cidr} next-hop self\n'
-        sys.stdout.write(msg)
-        sys.stdout.flush()
+        if not send(f'announce route {pod_cidr} next-hop self'):
+            print(f"ExaBGP refused: {pod_cidr}", file=sys.stderr)
 
-        # Keep running
-        while True:
-            time.sleep(60)
+        # Keep running until ExaBGP closes the pipe
+        while sys.stdin.readline():
+            pass
 
     if __name__ == '__main__':
         main()

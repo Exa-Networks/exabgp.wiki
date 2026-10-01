@@ -39,11 +39,25 @@ ExaBGP enables multi-tenancy by:
 
 ### Basic Tenant Separation
 
-Isolate tenants using VRFs:
+Isolate tenants using VRFs. The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers), or skip the answers in the loop which reads their input. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Tenant configuration
 TENANTS = {
@@ -75,10 +89,10 @@ NEXT_HOP = "10.0.0.1"
 # Announce tenant routes with isolation
 for tenant_id, config in TENANTS.items():
     for prefix in config['prefixes']:
-        print(f"announce route {prefix} "
-              f"next-hop {NEXT_HOP} "
-              f"route-distinguisher {config['rd']} "
-              f"route-target {config['rt_export']}", flush=True)
+        send(f"announce route {prefix} "
+             f"next-hop {NEXT_HOP} "
+             f"route-distinguisher {config['rd']} "
+             f"route-target {config['rt_export']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -93,6 +107,20 @@ Support sub-tenants with hierarchical VRFs:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Hierarchical tenant structure
 HIERARCHY = {
@@ -122,20 +150,20 @@ NEXT_HOP = "10.0.0.1"
 # Announce parent tenant
 for enterprise, config in HIERARCHY.items():
     for prefix in config['prefixes']:
-        print(f"announce route {prefix} "
-              f"next-hop {NEXT_HOP} "
-              f"route-distinguisher {config['rd']} "
-              f"route-target {config['rt']}", flush=True)
+        send(f"announce route {prefix} "
+             f"next-hop {NEXT_HOP} "
+             f"route-distinguisher {config['rd']} "
+             f"route-target {config['rt']}")
 
     # Announce sub-tenants
     for dept, sub_config in config.get('sub-tenants', {}).items():
         for prefix in sub_config['prefixes']:
             # Export both sub-tenant RT and parent RT for selective import
-            print(f"announce route {prefix} "
-                  f"next-hop {NEXT_HOP} "
-                  f"route-distinguisher {sub_config['rd']} "
-                  f"route-target {sub_config['rt']} "
-                  f"route-target {sub_config['rt_import_parent']}", flush=True)
+            send(f"announce route {prefix} "
+                 f"next-hop {NEXT_HOP} "
+                 f"route-distinguisher {sub_config['rd']} "
+                 f"route-target {sub_config['rt']} "
+                 f"route-target {sub_config['rt_import_parent']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -153,6 +181,20 @@ Use Route Target Constraint (RFC 4684) to reduce route propagation:
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 # Tenant-to-PE mapping
 PE_TENANTS = {
     'pe1': ['65000:1001', '65000:1002', '65000:1003'],
@@ -165,7 +207,7 @@ PE_ID = 'pe1'  # Current PE
 # Announce RT-Constrain for subscribed tenants
 for rt in PE_TENANTS.get(PE_ID, []):
     # RFC 4684 Route Target Constraint (ExaBGP 6.0.0, family ipv4 rtc)
-    print(f"announce ipv4 rtc origin-as 65000 route-target {rt} next-hop self", flush=True)
+    send(f"announce ipv4 rtc origin-as 65000 route-target {rt} next-hop self")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -287,6 +329,12 @@ while True:
     if not line:
         continue
 
+    # ExaBGP's answers to the commands above arrive on the same input
+    if line in ('done', 'error') or line.startswith('error:'):
+        if line == 'error':
+            sys.stderr.write("ExaBGP refused a command\n")
+        continue
+
     try:
         command = json.loads(line)
 
@@ -354,16 +402,30 @@ def sync_neutron_networks():
         for subnet in subnets:
             cidr = subnet['cidr']
 
-            print(f"announce route {cidr} "
-                  f"next-hop self "
-                  f"route-distinguisher {rd} "
-                  f"route-target {rt}", flush=True)
+            send(f"announce route {cidr} "
+                 f"next-hop self "
+                 f"route-distinguisher {rd} "
+                 f"route-target {rt}")
 
 # Initial sync
 sync_neutron_networks()
 
 # Periodic sync
 import time
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 while True:
     time.sleep(300)  # Re-sync every 5 minutes
     sync_neutron_networks()
@@ -405,6 +467,20 @@ neighbor 10.0.0.1 {
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 # Shared services VRF (DNS, NTP, monitoring)
 SHARED_SERVICES = {
     'rd': '10.0.0.1:9999',
@@ -420,10 +496,10 @@ NEXT_HOP = "10.0.0.1"
 
 # Announce shared services
 for prefix in SHARED_SERVICES['prefixes']:
-    print(f"announce route {prefix} "
-          f"next-hop {NEXT_HOP} "
-          f"route-distinguisher {SHARED_SERVICES['rd']} "
-          f"route-target {SHARED_SERVICES['rt_export']}", flush=True)
+    send(f"announce route {prefix} "
+         f"next-hop {NEXT_HOP} "
+         f"route-distinguisher {SHARED_SERVICES['rd']} "
+         f"route-target {SHARED_SERVICES['rt_export']}")
 
 while True:
     line = sys.stdin.readline().strip()
@@ -438,6 +514,20 @@ Different internet gateways per tenant:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Tenant internet gateway mappings
 TENANT_GATEWAYS = {
@@ -455,10 +545,10 @@ TENANT_GATEWAYS = {
 
 # Announce default route per tenant
 for tenant, config in TENANT_GATEWAYS.items():
-    print(f"announce route 0.0.0.0/0 "
-          f"next-hop {config['gateway']} "
-          f"route-distinguisher {config['rd']} "
-          f"route-target {config['rt']}", flush=True)
+    send(f"announce route 0.0.0.0/0 "
+         f"next-hop {config['gateway']} "
+         f"route-distinguisher {config['rd']} "
+         f"route-target {config['rt']}")
 
 while True:
     line = sys.stdin.readline().strip()

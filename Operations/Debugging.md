@@ -305,7 +305,10 @@ ps aux | grep healthcheck.py
 # Common mistake: forgetting to flush stdout
 sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 sys.stdout.flush()  # ← CRITICAL!
+# then read lines from stdin until ExaBGP answers "done" or "error"
 ```
+
+ExaBGP answers every command with `done` or `error`, and the program has to read these answers, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. An `error` tells you the command was refused, which is the first thing to check when a route does not appear. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 
@@ -794,8 +797,10 @@ sys.stderr.write(f"[DEBUG] Service healthy: {is_healthy()}\n")
 sys.stderr.write("[DEBUG] Announcing route\n")
 sys.stdout.write("announce route 100.10.0.100/32 next-hop self\n")
 sys.stdout.flush()
-sys.stderr.write("[DEBUG] Route announced\n")
+sys.stderr.write("[DEBUG] Route sent, waiting for the answer\n")
 ```
+
+A program which waits for an answer while the answers are turned off, with `exabgp.api.ack=false`, `session ack disable` or `session ack silence` in 6.0, or `disable-ack` or `silence-ack` in 5.x, blocks forever. The opposite mistake, never reading the answers, also stops things: 5.x and 4.x ExaBGP stop doing anything once the 64 KiB pipe is full, BGP sessions included, and 6.0 keeps the unread answers in its memory without limit. See [Reading the answers](Writing-API-Programs#reading-the-answers).
 
 ---
 

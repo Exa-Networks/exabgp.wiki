@@ -551,12 +551,12 @@ neighbor 127.0.0.1 {
 
 **Example**: `example-healthcheck.conf`
 
-**Purpose**: Announce service IP when healthy, withdraw when unhealthy.
+**Purpose**: Announce service IP when healthy, and make it less preferred when unhealthy.
 
 **Components**:
-- Built-in healthcheck module
+- Built-in healthcheck module, see [Healthcheck](Healthcheck-Module)
 - Curl-based service check
-- Automatic route withdrawal on failure
+- Route re-announced with a worse MED (1000 by default) on failure, or withdrawn when the checker is given `--withdraw-on-down`
 
 **Use case**: High availability anycast services (DNS, load balancers, CDN).
 

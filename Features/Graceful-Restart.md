@@ -767,6 +767,21 @@ neighbor 192.168.1.1 {
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == "done":
+            return True
+        if answer == "error":
+            sys.stderr.write(f"ExaBGP refused: {command}\n")
+            return False
+
 def announce_routes():
     """Re-announce all routes after ExaBGP restart"""
     routes = [
@@ -775,13 +790,14 @@ def announce_routes():
     ]
 
     for route in routes:
-        sys.stdout.write(f"{route}\n")
-        sys.stdout.flush()
+        send(route)
 
 # On startup, wait for session establishment
 time.sleep(5)
 announce_routes()
 ```
+
+The program reads ExaBGP's answer after each command, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ---
 

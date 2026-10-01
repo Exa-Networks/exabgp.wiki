@@ -176,11 +176,27 @@ neighbor 10.0.0.100 {
 
 Advertise endpoint with VNI for tenant isolation:
 
+The programs on this page read ExaBGP's answer (`done` or `error`) after each command they write, with the `send()` function from [Reading the answers](Writing-API-Programs#reading-the-answers). ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 **API Program** (`/etc/exabgp/evpn-announce.py`):
 
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 def announce_mac_ip(mac, ip, vni, rd, rt):
     """
@@ -192,10 +208,10 @@ def announce_mac_ip(mac, ip, vni, rd, rt):
     rd: Route Distinguisher (e.g., "10.0.1.1:1")
     rt: Route Target (e.g., "65000:10000")
     """
-    print(f"announce route-distinguisher {rd} "
-          f"mac {mac} ip {ip} "
-          f"label {vni} "
-          f"route-target {rt}", flush=True)
+    send(f"announce route-distinguisher {rd} "
+         f"mac {mac} ip {ip} "
+         f"label {vni} "
+         f"route-target {rt}")
 
 # Example: Announce VM endpoint
 announce_mac_ip(
@@ -221,6 +237,20 @@ Advertise VTEP for BUM (Broadcast, Unknown Unicast, Multicast) traffic:
 #!/usr/bin/env python3
 import sys
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_imet(vtep_ip, vni, rd, rt):
     """
     Announce EVPN Type 3 route (Inclusive Multicast Ethernet Tag)
@@ -231,10 +261,10 @@ def announce_imet(vtep_ip, vni, rd, rt):
     rt: Route Target
     """
     # EVPN Type 3 via text API
-    print(f"announce route-distinguisher {rd} "
-          f"multicast {vtep_ip} "
-          f"label {vni} "
-          f"route-target {rt}", flush=True)
+    send(f"announce route-distinguisher {rd} "
+         f"multicast {vtep_ip} "
+         f"label {vni} "
+         f"route-target {rt}")
 
 # Example: Announce VTEP for VNI 10000
 announce_imet(
@@ -257,6 +287,20 @@ Isolate tenants using different VNIs and Route Targets:
 ```python
 #!/usr/bin/env python3
 import sys
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # Tenant configuration
 TENANTS = {
@@ -290,10 +334,10 @@ def announce_tenant_vtep(tenant_id):
     rt = config['rt']
     rd = f"{RD_BASE}:{vni}"
 
-    print(f"announce route-distinguisher {rd} "
-          f"multicast {VTEP_IP} "
-          f"label {vni} "
-          f"route-target {rt}", flush=True)
+    send(f"announce route-distinguisher {rd} "
+         f"multicast {VTEP_IP} "
+         f"label {vni} "
+         f"route-target {rt}")
 
 # Announce all tenants
 for tenant_id in TENANTS:
@@ -316,6 +360,20 @@ Integrate with Docker/Kubernetes networking:
 import sys
 import json
 import subprocess
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 VTEP_IP = "10.0.1.1"
 VNI = 10000
@@ -346,10 +404,10 @@ def get_container_endpoints():
 
 def announce_endpoint(mac, ip):
     """Announce container endpoint via EVPN"""
-    print(f"announce route-distinguisher {RD} "
-          f"mac {mac} ip {ip} "
-          f"label {VNI} "
-          f"route-target {RT}", flush=True)
+    send(f"announce route-distinguisher {RD} "
+         f"mac {mac} ip {ip} "
+         f"label {VNI} "
+         f"route-target {RT}")
 
 # Announce all container endpoints
 endpoints = get_container_endpoints()
@@ -372,6 +430,20 @@ Integrate with OpenStack Neutron:
 import sys
 import time
 from neutronclient.v2_0 import client as neutron_client
+
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it"""
+    sys.stdout.write(command + "\n")
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
 
 # OpenStack credentials
 OS_AUTH_URL = "http://controller:5000/v3"
@@ -408,10 +480,10 @@ def announce_neutron_ports():
             rd = f"{VTEP_IP}:{vni}"
             rt = f"65000:{vni}"
 
-            print(f"announce route-distinguisher {rd} "
-                  f"mac {mac} ip {ip} "
-                  f"label {vni} "
-                  f"route-target {rt}", flush=True)
+            send(f"announce route-distinguisher {rd} "
+                 f"mac {mac} ip {ip} "
+                 f"label {vni} "
+                 f"route-target {rt}")
 
 # Initial announcement
 announce_neutron_ports()
@@ -452,6 +524,12 @@ while True:
     line = sys.stdin.readline().strip()
     if not line:
         break
+
+    # ExaBGP's answers to the commands above arrive on the same input
+    if line in ('done', 'error') or line.startswith('error:'):
+        if line == 'error':
+            sys.stderr.write("ExaBGP refused a command\n")
+        continue
 
     try:
         event = json.loads(line)

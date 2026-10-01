@@ -581,10 +581,12 @@ neighbor 192.168.1.1 {
 }
 
 process healthcheck {
-    run /usr/local/bin/healthcheck.py;
+    run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 100.10.0.100/32;
     encoder text;
 }
 ```
+
+The health checker shipped with ExaBGP announces the service address while the check passes; the [Healthcheck](Healthcheck-Module) page describes its options.
 
 ---
 
@@ -592,25 +594,19 @@ process healthcheck {
 
 **Primary/backup failover:**
 
-```python
-#!/usr/bin/env python3
+The backup announces the same address with a worse MED in every state, so it only receives the traffic while the primary is down or drained:
+
+```ini
 # Primary server (low MED)
-SERVICE_IP = "100.10.0.100"
-MED = 100  # Lower is preferred
-
-if is_healthy():
-    print(f"announce route {SERVICE_IP}/32 next-hop self med {MED}")
+run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 100.10.0.100/32;
 ```
 
-```python
-#!/usr/bin/env python3
-# Backup server (high MED)
-SERVICE_IP = "100.10.0.100"
-MED = 200  # Higher MED = backup
-
-if is_healthy():
-    print(f"announce route {SERVICE_IP}/32 next-hop self med {MED}")
+```ini
+# Backup server (higher MED = backup)
+run exabgp healthcheck --cmd "curl -sf http://127.0.0.1/health" --ip 100.10.0.100/32 --up-metric 200 --disabled-metric 600 --down-metric 1100;
 ```
+
+The [Healthcheck](Healthcheck-Module) page explains the MED used in each state and every other option.
 
 ---
 
@@ -756,64 +752,16 @@ can also be a coroutine.
 
 **Efficient health checking:**
 
-```python
-#!/usr/bin/env python3
-"""
-Optimized health check - minimize overhead
-"""
-import sys
-import time
-import socket
+The health checker shipped with ExaBGP runs the check command at a fixed interval, kills it after `--timeout` seconds, and with `--debounce` only writes to ExaBGP when the state changes:
 
-# Configuration
-SERVICE_IP = "100.10.0.100"
-SERVICE_PORT = 80
-CHECK_INTERVAL = 5
-SOCKET_TIMEOUT = 2
-
-# Reuse socket for efficiency
-def create_socket():
-    """Create configured socket"""
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.settimeout(SOCKET_TIMEOUT)
-    # Set TCP_NODELAY for faster checks
-    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-    return sock
-
-def check_health_fast():
-    """Fast health check"""
-    sock = create_socket()
-    try:
-        result = sock.connect_ex(('127.0.0.1', SERVICE_PORT))
-        return result == 0
-    except:
-        return False
-    finally:
-        try:
-            sock.close()
-        except:
-            pass
-
-# State tracking (avoid redundant announcements)
-announced = False
-
-# Main loop
-time.sleep(2)
-
-while True:
-    healthy = check_health_fast()
-
-    if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = True
-    elif not healthy and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-        sys.stdout.flush()
-        announced = False
-
-    time.sleep(CHECK_INTERVAL)
+```ini
+process healthcheck {
+    run exabgp healthcheck --cmd "nc -z 127.0.0.1 80" --ip 100.10.0.100/32 --timeout 2 --withdraw-on-down --debounce;
+    encoder text;
+}
 ```
+
+The [Healthcheck](Healthcheck-Module) page describes every option. When the check needs logic the checker cannot express, [Writing API Programs](Writing-API-Programs) shows how to write your own program.
 
 ---
 
@@ -1240,53 +1188,20 @@ fi
 
 ## Real-World Deployment Patterns
 
+The programs on this page which write commands read ExaBGP's answer after each one, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains. ExaBGP 6.0 writes these commands with a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
+
 ### Pattern 1: Anycast DNS
 
 **Use case:** Global DNS service with anycast IPs
 
-```python
-#!/usr/bin/env python3
-"""
-DNS anycast health check
-"""
-import sys
-import time
-import dns.resolver
-
-SERVICE_IP = "1.1.1.1"  # Anycast IP
-DNS_PORT = 53
-TEST_QUERY = "example.com"
-
-def check_dns():
-    """Check if DNS resolver is working"""
-    try:
-        resolver = dns.resolver.Resolver()
-        resolver.nameservers = ['127.0.0.1']
-        resolver.timeout = 2
-        resolver.lifetime = 2
-
-        answer = resolver.resolve(TEST_QUERY, 'A')
-        return len(answer) > 0
-    except:
-        return False
-
-announced = False
-time.sleep(2)
-
-while True:
-    healthy = check_dns()
-
-    if healthy and not announced:
-        sys.stdout.write(f"announce route {SERVICE_IP}/32 next-hop self\n")
-        sys.stdout.flush()
-        announced = True
-    elif not healthy and announced:
-        sys.stdout.write(f"withdraw route {SERVICE_IP}/32\n")
-        sys.stdout.flush()
-        announced = False
-
-    time.sleep(5)
+```ini
+process watch-dns {
+    run exabgp healthcheck --name dns --cmd "dig +time=2 +tries=1 @127.0.0.1 example.com" --ip 1.1.1.1/32 --withdraw-on-down;
+    encoder text;
+}
 ```
+
+Each DNS server runs the health checker shipped with ExaBGP, which announces the anycast address while the local resolver answers and withdraws it when it fails; the [Healthcheck](Healthcheck-Module) page describes its options.
 
 ---
 
@@ -1304,6 +1219,20 @@ import time
 
 SCRUBBING_VRF = "65001:999"
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
 def announce_flowspec_block(src_prefix, dst_port, protocol):
     """Announce FlowSpec rule to block traffic"""
     rule = (
@@ -1312,8 +1241,7 @@ def announce_flowspec_block(src_prefix, dst_port, protocol):
         f"then {{ redirect {SCRUBBING_VRF}; }} "
         f"}}"
     )
-    sys.stdout.write(rule + "\n")
-    sys.stdout.flush()
+    return send(rule)
 
 def detect_attack():
     """Detect DDoS attack (integrate with your IDS)"""
@@ -1419,18 +1347,28 @@ Load test - announce many routes
 import sys
 import time
 
+def send(command):
+    """Write one command, then read lines until ExaBGP answers it."""
+    sys.stdout.write(command + '\n')
+    sys.stdout.flush()
+    while True:
+        line = sys.stdin.readline()
+        if not line:  # ExaBGP closed the pipe: it is stopping
+            sys.exit(0)
+        answer = line.strip()
+        if answer == 'done':
+            return True
+        if answer == 'error':
+            return False
+
+
 # Announce 10,000 routes
 time.sleep(2)
 
 for i in range(10000):
     prefix = f"100.{i // 256}.{i % 256}.0/24"
-    sys.stdout.write(f"announce route {prefix} next-hop self\n")
-
-    if i % 100 == 0:
-        sys.stdout.flush()
-        time.sleep(0.1)  # Rate limit
-
-sys.stdout.flush()
+    if not send(f"announce route {prefix} next-hop self"):
+        sys.stderr.write(f"ExaBGP refused {prefix}\n")
 
 # Keep running
 while True:
