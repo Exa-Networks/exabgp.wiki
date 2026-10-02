@@ -707,7 +707,7 @@ Look for `*>` = best path, installed in RIB
 
 - **ExaBGP 3.x** (legacy, deprecated)
 - **ExaBGP 4.x** (maintenance, 4.2.25+)
-- **ExaBGP 5.x** (LTS - stable)
+- **ExaBGP 5.x** (stable)
 - **ExaBGP 6.0.0** (development - main branch)
 
 ### API Changes Between Versions
@@ -868,7 +868,7 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 ---
 
-#### Migrating from 4.x to 5.0.0 (LTS)
+#### Migrating from 4.x to 5.0.0
 
 **Status:** ExaBGP 5.0.0 released November 2025 (871 commits, largest release in history).
 
@@ -894,8 +894,8 @@ print("announce flow route { match { destination 100.10.0.0/24; } then { discard
 
 ### Which Version Should You Use?
 
-**ExaBGP 5.0 (LTS - Recommended, currently 5.0.13)**
-- ✅ Latest LTS series (5.0.0 released November 2025)
+**ExaBGP 5.0 (stable, recommended, currently 5.0.13)**
+- ✅ Current stable series (5.0.0 released November 2025)
 - ✅ All newest features (SRv6, BGP-MUP, etc.)
 - ✅ Security fixes (TOCTOU vulnerability)
 - ✅ Python 3.8-3.13 support
@@ -1053,7 +1053,7 @@ Python : 3.9.16
 
 **If you see `4.2.x`:** You're on maintenance branch - plan upgrade to 5.x when ready.
 
-**If you see `5.x.x`:** You're on LTS (stable) - recommended for production!
+**If you see `5.x.x`:** You're on the stable release, recommended for production.
 
 **If you see `6.x.x` or `main`:** You're on development branch - test thoroughly before production.
 

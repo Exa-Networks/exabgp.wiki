@@ -923,7 +923,7 @@ ExaBGP is designed to be extended. Here are the main extension points:
 
 ---
 
-### ExaBGP 5.x (LTS - Stable)
+### ExaBGP 5.x (Stable)
 
 **New Features:**
 - **ACK control commands** - `enable-ack`, `disable-ack` and `silence-ack` turn the `done`/`error` answers on and off at runtime

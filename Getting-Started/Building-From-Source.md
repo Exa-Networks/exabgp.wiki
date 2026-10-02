@@ -43,7 +43,7 @@ This guide covers building ExaBGP from source code, creating Debian (.deb) packa
 
 **Python Version:**
 - **ExaBGP 6.0.0+ (main)**: Python 3.12+ required
-- **ExaBGP 5.x (LTS)**: Python 3.8+ required
+- **ExaBGP 5.x (stable)**: Python 3.8+ required
 - **ExaBGP 4.x**: Python 3.6+ (also Python 2.7, deprecated)
 - **Recommended for 6.0.0**: Python 3.12 or 3.13
 

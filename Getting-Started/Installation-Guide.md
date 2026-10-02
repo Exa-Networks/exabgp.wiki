@@ -308,7 +308,7 @@ Official Docker images for containerized deployments via GitHub Container Regist
 # ExaBGP 6.0.0+ (main branch) - Latest development
 docker pull ghcr.io/exa-networks/exabgp:latest
 
-# ExaBGP 5.x - Stable LTS
+# ExaBGP 5.x - Stable
 docker pull ghcr.io/exa-networks/exabgp:5.0.13
 ```
 

@@ -40,7 +40,7 @@
 
 **Severity**: 🔴 **HIGH** - Breaking changes require careful migration
 
-**Timeline**: ExaBGP 5.0.0 is the new LTS (Long-Term Support). ExaBGP 4.x enters maintenance mode (critical fixes only, no new features).
+**Timeline**: ExaBGP 5.0.0 is the new stable release. ExaBGP 4.x enters maintenance mode (critical fixes only, no new features).
 
 **Changes**: 871 commits, 920 files changed, largest release in ExaBGP history
 
@@ -824,7 +824,7 @@ Error: Prefix-SID Type-2 not supported
 4. ✅ **Upgrade Python to 3.8+ if needed**
 5. ✅ **Deploy to production with rollback plan ready**
 
-**ExaBGP 5.0.0 is now the LTS release**. ExaBGP 4.x enters maintenance mode (critical fixes only).
+**ExaBGP 5.0.0 is now the stable release**. ExaBGP 4.x enters maintenance mode (critical fixes only).
 
 ---
 

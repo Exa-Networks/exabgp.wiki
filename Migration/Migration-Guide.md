@@ -21,7 +21,7 @@ ExaBGP has evolved through several major versions, each introducing important ch
 | Version | Status | Recommendation |
 |---------|--------|----------------|
 | **6.0.0 (main)** | Development | Latest features: event loop on asyncio, shell completion, enhanced CLI. Requires Python 3.12+. |
-| **5.x** | **Stable LTS (Recommended)** | Production-ready. Long-Term Support. Requires Python 3.8+. |
+| **5.x** | **Stable (Recommended)** | Production-ready. Requires Python 3.8+. |
 | **4.x** | Maintenance | Critical fixes only. Upgrade to 5.x recommended. |
 | **3.x** | Deprecated | No longer maintained. Upgrade immediately. |
 

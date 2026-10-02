@@ -91,7 +91,7 @@
 
 **Severity**: 🟡 **MEDIUM** - Breaking changes, but migration tools available
 
-**Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0 remains LTS for stability.
+**Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0 remains the stable release.
 
 **Changes**: Python 3.12+, two configuration options removed, stricter checks on routes from EBGP neighbours, JSON API changes (OPEN capabilities, NOTIFICATION data, BGP-LS), new CLI features
 
@@ -119,7 +119,7 @@
 5.x never had `role { otc disable; }`, so it is no reason to stay on 5.x: the option is gone
 because RFC 9234 forbids it, and it is not coming back.
 
-**Recommendation**: Test 6.0.0 in staging first. ExaBGP 5.x remains a stable LTS option.
+**Recommendation**: Test 6.0.0 in staging first. ExaBGP 5.x remains the stable release.
 
 ---
 
@@ -1543,7 +1543,7 @@ router_ids = data['bgp-ls']['remote-router-ids']  # Now an array
 4. ✅ **Test your sessions and API programs under load**
 5. ✅ **Deploy to production with rollback plan ready**
 
-**ExaBGP 6.0.0 is the development branch**. ExaBGP 5.x remains LTS (Long-Term Support) for production stability.
+**ExaBGP 6.0.0 is the development branch**. ExaBGP 5.x remains the stable release for production.
 
 ---
 

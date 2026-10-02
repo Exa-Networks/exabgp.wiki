@@ -10,7 +10,7 @@ This document lists all breaking changes in ExaBGP's history to help you underst
 
 - [What is a Breaking Change?](#what-is-a-breaking-change)
 - [ExaBGP 6.0.0 (main branch)](#exabgp-600-main-branch)
-- [ExaBGP 5.0.0 (Current Stable/LTS)](#exabgp-500-current-stablelts)
+- [ExaBGP 5.0.0 (Current Stable)](#exabgp-500-current-stable)
 - [ExaBGP 4.x Series](#exabgp-4x-series)
 - [ExaBGP 3.x → 4.x](#exabgp-3x--4x)
 - [Summary Table](#summary-table)
@@ -480,7 +480,7 @@ See [5.x → 6.0.0 Migration Guide](From-5.x-to-6.x) for complete details.
 
 ---
 
-## ExaBGP 5.0.0 (Current Stable/LTS)
+## ExaBGP 5.0.0 (Current Stable)
 
 **Version**: ExaBGP 4.x → 5.0.0
 **Release**: November 2025
@@ -689,13 +689,13 @@ JSON encoder output format changed between 3.x and 4.x.
 
 ### Migration Strategy
 
-**Upgrade path**: 3.x → 4.2.x → 5.x (LTS - recommended)
+**Upgrade path**: 3.x → 4.2.x → 5.x (stable, recommended)
 
 **Resources**:
 - [Version Differences](First-BGP-Session#exabgp-version-differences) - Detailed version comparison
 - Configuration examples in `/etc/exabgp/` directory use 4.x/5.x syntax
 
-> **Note**: ExaBGP 3.x is deprecated and no longer maintained. All users should upgrade to 5.x (LTS).
+> **Note**: ExaBGP 3.x is deprecated and no longer maintained. All users should upgrade to 5.x (stable).
 
 ---
 
@@ -850,7 +850,7 @@ JSON encoder output format changed between 3.x and 4.x.
 - Better to isolate issues and test separately
 - Easier rollback if problems occur
 
-**Recommended**: Upgrade directly to 5.0.0 (new LTS) or via 4.x for staged migration.
+**Recommended**: Upgrade directly to 5.x (current stable) or via 4.x for staged migration.
 
 ---
 
@@ -859,7 +859,7 @@ JSON encoder output format changed between 3.x and 4.x.
 ### ExaBGP Development Policy
 
 - **6.0.0 (main branch)**: Development branch with latest features
-- **5.0.x**: LTS (Long-Term Support) - stable, production recommended (latest release 5.0.13)
+- **5.0.x**: stable, recommended for production (latest release 5.0.13)
 - **4.x branch**: Maintenance mode - critical fixes only, no new features
 - **Major versions**: Reserved for breaking changes
 
