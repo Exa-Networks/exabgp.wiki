@@ -74,14 +74,14 @@ The addresses come from one of three places:
 - `--label` selects the addresses already configured on the loopback whose label starts with `lo:` followed by the given value. With `--label web`, addresses labelled `lo:web`, `lo:web1` or `lo:web-api` match. `--label-exact-match` only accepts `lo:web`.
 - With neither option, every address on the loopback is announced, except `127.0.0.0/8` and `::1`.
 
-The addresses on the loopback are read with `ip -o address show` on Linux and `ifconfig lo` elsewhere. On macOS and the BSDs the loopback is `lo0`, so `ifconfig lo` finds nothing and `--ip` is needed there. Labels are only read on Linux. When no address is found the checker logs `No IP found` and exits.
+The addresses on the loopback are read with `ip -o address show dev lo` on Linux and `ifconfig lo0` on macOS and the BSDs. Labels are only read on Linux. When no address is found the checker logs `No IP found` and exits.
 
 ```bash
 ip address add 192.0.2.10/32 dev lo label lo:web1
 ip address add 192.0.2.11/32 dev lo label lo:web2
 ```
 
-Unless `--no-ip-setup` is given, the checker adds any `--ip` address missing from the loopback when it starts, and removes it when it exits. Adding an address requires root, or `--sudo` with a sudo rule allowing `ip address add` and `ip address delete`. Without either, the address is not added and the checker carries on without it: `ip` refuses with the same exit code as for an address already present, which the checker ignores. With `--sudo`, a refused `ip` stops the checker at startup. The addresses are always added with `ip`, also on systems other than Linux. When it starts as root, `--user` and `--group` drop its privileges once the addresses are in place. `--ip-ifname 192.0.2.10/32%eth1` sets an address up on another interface, and the same address must also be given with `--ip`.
+Unless `--no-ip-setup` is given, the checker adds any `--ip` address missing from the loopback when it starts, and removes it when it exits. On Linux an address is added with `ip address add` (with its label) and removed with `ip address delete`; on macOS and the BSDs it is an `ifconfig lo0 inet ... alias`, removed with `-alias`, and has no label. Adding an address requires root, or `--sudo` with a sudo rule allowing those commands. An address which could not be added stops the checker at startup, with the reason, for example `could not add 192.0.2.10/32 to lo0 (ifconfig: ioctl (SIOCAIFADDR): permission denied): run as root, or with --sudo`. A checker which carried on would announce an address the host does not answer for. When it starts as root, `--user` and `--group` drop its privileges once the addresses are in place. `--ip-ifname 192.0.2.10/32%eth1` sets an address up on another interface, and the same address must also be given with `--ip`.
 
 `--dynamic-ip-setup` goes further and removes the addresses while the service is down or disabled, adding them back when it comes up. A service listening on the service address then stops receiving traffic at once, even from a router still holding the old route.
 
@@ -333,7 +333,7 @@ Under ExaBGP, its log goes to syslog with the facility `daemon`, tagged `healthc
 
 After each command the checker reads one line from ExaBGP and takes it as the answer, so its process must receive nothing else. The `api` block naming the checker should therefore not ask for `receive`, `send` or `neighbor-changes` messages, and other programs need a process of their own. When ExaBGP runs with `exabgp.api.ack=false` it sends no answer, and the checker needs `--no-ack` or it waits forever after its first command.
 
-When nothing is announced, the usual causes are a check which never passes (run the command by hand and look at `echo $?`), an address the checker could not add to the loopback because it is not root, and a process missing from the neighbour's `api` block.
+When nothing is announced, the usual causes are a check which never passes (run the command by hand and look at `echo $?`), a checker which stopped at startup because it could not add an address to the loopback (its log says why), and a process missing from the neighbour's `api` block.
 
 ## Writing your own program instead
 

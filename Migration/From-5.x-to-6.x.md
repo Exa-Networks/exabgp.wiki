@@ -59,6 +59,7 @@
   - [Routes Passed from One Neighbour to Another](#routes-passed-from-one-neighbour-to-another)
   - [Smaller Changes to What Is Accepted](#smaller-changes-to-what-is-accepted)
 - [New Features in 6.0.0](#new-features-in-600)
+  - [BGP Role and Only to Customer](#bgp-role-and-only-to-customer)
   - [RT-Constraint](#rt-constraint)
   - [Disabling a Neighbour](#disabling-a-neighbour)
   - [ADD-PATH for FlowSpec](#add-path-for-flowspec)
@@ -163,6 +164,7 @@ because RFC 9234 forbids it, and it is not coming back.
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing, inline help
 - ✅ **Health Monitoring** - `session ping` and `daemon status` commands
+- ✅ **BGP Role** - RFC 9234, `role { local customer; }`, with Only to Customer marking on unicast
 - ✅ **Disable/Enable a Neighbour** - `neighbor <ip> disable` / `enable`, and `shutdown true;`
 - ✅ **ADD-PATH for FlowSpec** - `path-information` on flow routes
 - ✅ **Required Capabilities** - `asn4 require;` and friends
@@ -617,14 +619,13 @@ What an API program receives changes for the IPv6 extended community:
 | Received community | 5.x JSON `string` | 5.x text encoder and logs | 6.0.0, JSON and text |
 |--------------------|-------------------|---------------------------|----------------------|
 | type 0x000d, RFC 8956 | `""` (empty) | `0x000D2001...0064` (hex) | `redirect [2001:db8::1]:100` |
-| type 0x800b, pre-RFC draft | `0x800B2001...0064` (hex) | `redirect 2001:db8::1:100` | `0x800B2001...0064` (hex) |
+| type 0x800b, pre-RFC draft | `0x800B2001...0064` (hex) | `0x800B2001...0064` (hex) | `0x800B2001...0064` (hex) |
 
 #### Migration Action
 
-A program reading the text encoder for `redirect <address>:<number>` must expect the address in
-brackets, and a peer still sending the draft 0x800b value now shows up as hex. The old form could
-not be split reliably anyway: in `2001:db8::1:100` the number looks like the last group of the
-address. A JSON program gains a `string` where it used to get an empty one.
+The text encoder of 5.x printed both values as hex. On 6.0.0 the RFC 8956 value reads
+`redirect [<address>]:<number>`, the address in brackets, and the draft 0x800b value is still
+hex. A JSON program gains a `string` where it used to get an empty one.
 
 ---
 
@@ -784,7 +785,7 @@ sends, as its section 11 requires. `tunnel-encapsulation` on the neighbour decid
 
 | Value | Effect |
 |-------|--------|
-| `auto` (default) | removed from an EBGP neighbour's routes, kept from an IBGP one |
+| `auto` (default) | removed from an EBGP neighbour's routes, kept from an IBGP one or another Member-AS of our confederation |
 | `accept` | always kept |
 | `filter` | always removed, IBGP included |
 
@@ -801,8 +802,9 @@ the RFC leaves none, and a value set by another AS means nothing in ours.
 A labelled unicast or VPN route configured with more than one label is sent with its first
 label only, unless both ends sent the Multiple Labels Capability of RFC 8277, and never with
 more labels than the peer said it can take. 5.x sent the whole stack, which a peer without the
-capability reads as part of the prefix: it installed a different, longer route than the one
-announced.
+capability reads as part of the prefix: a prefix too long for its family is an error, which
+RFC 8277 section 7 expects to reset the session, and a short one becomes a different, longer
+route than the one announced.
 
 #### Migration Action
 
@@ -866,6 +868,41 @@ No action is needed for any of these unless a peer was relying on the old behavi
 ---
 
 ## New Features in 6.0.0
+
+### BGP Role and Only to Customer
+
+RFC 9234. On an EBGP session, `role { local <role>; }` sends the BGP Role capability in the
+OPEN, the role being `provider`, `customer`, `rs`, `rs-client` or `peer`:
+
+```
+neighbor 192.0.2.1 {
+    router-id 192.0.2.2;
+    local-address 192.0.2.2;
+    local-as 65001;
+    peer-as 65000;
+    role {
+        local customer;
+        strict enable;
+    }
+}
+```
+
+The roles must pair up: provider with customer, rs with rs-client, peer with peer. Any other
+pair closes the session with 2/11 Role Mismatch. Without `strict enable;` a peer which sends no
+role is accepted and assumed to hold the matching one; with it, that peer is refused with 2/11
+too. `role` needs `local-as` and `peer-as` written out, and different: a configuration using it
+on an IBGP session is refused.
+
+Once roles are agreed, IPv4 and IPv6 unicast routes follow the Only to Customer rules on the
+way out. A route sent to a customer, a peer or a route server client gets an OTC attribute with
+our AS when it has none. A route which already carries OTC is not sent to a provider, a peer or
+a route server. This marking cannot be turned off, as the RFC requires (see
+[Only-to-Customer (OTC) Options Removed](#only-to-customer-otc-options-removed)). Routes take
+`otc <asn>` or `otc self` in the configuration and on the API, and `add-meta enable;` gives
+both roles to the API programs with the routes they receive.
+
+On the way in, ExaBGP reports a received route which looks like a leak, but it does not add
+OTC to it or drop it: an API program which passes routes on owns that part of the RFC.
 
 ### RT-Constraint
 

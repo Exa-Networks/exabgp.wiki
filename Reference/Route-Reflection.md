@@ -592,7 +592,9 @@ neighbor 192.0.2.11 {
 
 2. Check BGP sessions are established:
 ```bash
-grep "Peer.*up" /var/log/exabgp/exabgp.log
+# "state": "up" for each neighbor with a session; the log line is peer.connected
+exabgp run peer show summary
+grep peer.connected /var/log/exabgp/exabgp.log
 ```
 
 3. Verify address families match:

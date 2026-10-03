@@ -690,7 +690,9 @@ api {
 
 3. Verify BGP session is established:
 ```bash
-grep "Peer.*up" /var/log/exabgp/exabgp.log
+# "state": "up" for each neighbor with a session; the log line is peer.connected
+exabgp run peer show summary
+grep peer.connected /var/log/exabgp/exabgp.log
 ```
 
 4. Check address family is configured:

@@ -225,17 +225,25 @@ exabgp shell completion fish > ~/.config/fish/completions/exabgp.fish
 After installation, you can:
 
 - Tab-complete subcommands: `exabgp <TAB>`
-- Tab-complete options: `exabgp decode --<TAB>`
+- Tab-complete the subcommands of `configuration` and `migrate`: `exabgp configuration <TAB>`
+- Tab-complete options: `exabgp decode --<TAB>`, `exabgp healthcheck --<TAB>`
 - Tab-complete configuration files: `exabgp /etc/exabgp/<TAB>.conf`
 
-The script does not yet offer `configuration`, `migrate` or `schema`, and it still offers
-`validate`, which is now `exabgp configuration validate`.
+The healthcheck options are read from the checker itself when the script is generated, so
+they are the ones `exabgp healthcheck --help` lists. Scripts installed from an older build
+still offer `validate`, which is now `exabgp configuration validate`: install them again.
 
 ### Example
 
 ```bash
 $ exabgp <TAB>
-cli  decode  encode  env  healthcheck  run  server  shell  validate  version
+cli  configuration  decode  encode  env  healthcheck  migrate  run  schema  server  shell  version
+
+$ exabgp configuration <TAB>
+example  export  syntax  validate
+
+$ exabgp migrate <TAB>
+api  conf
 
 $ exabgp shell <TAB>
 completion  install  uninstall
@@ -542,7 +550,7 @@ For an interactive shell, use `exabgp cli` (see below). A script can also send c
 ### Sending Commands to Running ExaBGP
 
 ```bash
-# ExaBGP listens for commands on a Unix socket, which only takes 6.0 commands.
+# ExaBGP listens for commands on a Unix socket, which takes 6.0 commands and the 5.x ones too.
 # The socket is run/exabgp.sock under the install prefix, unless the daemon was
 # started with exabgp_api_socketpath=/var/run/exabgp/exabgp.sock
 echo "peer * announce route 198.51.100.0/24 next-hop 192.0.2.10" | socat - UNIX-CONNECT:/var/run/exabgp/exabgp.sock
@@ -736,19 +744,16 @@ sudo systemctl stop exabgp
 kill -TERM $(cat /var/run/exabgp/exabgp.pid)
 ```
 
-### Resetting the API Transport
+### Clearing the CLI's Queued Commands
 
 ```bash
-# Clear a wedged API transport
-exabgp run reset
+# Drop the commands the CLI has queued and the daemon has not run yet
+exabgp run reset            # or: exabgp run session reset
 ```
 
-`reset` expects no answer from the daemon, so exit code 0 can only mean the command reached
-the transport. In 6.0.0 it now means at least that much: previously every path exited 0,
-including no socket found anywhere, no fifo, a connection refused because the daemon was not
-running, and a write which failed part way through. A CI job checking the status was told the
-reset had succeeded when no byte had left the process. Each of those four now names what went
-wrong on stderr and exits 1.
+The daemon answers `asynchronous queue cleared`, and `exabgp run` waits for that answer as it
+does for any other command, so exit code 0 means the queue was cleared. On 5.x the daemon never
+answered `reset`, and the CLI exited 0 as soon as it had sent it.
 
 ### Force Kill
 
@@ -763,8 +768,8 @@ kill -9 $(cat /var/run/exabgp/exabgp.pid)
 ### Checking Process Status
 
 ```bash
-# Check if ExaBGP is running
-if pgrep -x exabgp > /dev/null; then
+# Check if ExaBGP is running and answering: exabgp run exits 1 when it is not
+if exabgp run peer show summary > /dev/null; then
     echo "ExaBGP is running"
 else
     echo "ExaBGP is not running"
@@ -848,10 +853,11 @@ Type=simple
 User=exabgp
 Group=exabgp
 
-# Environment variables
-Environment=exabgp.log.all=true
-Environment=exabgp.log.destination=/var/log/exabgp/exabgp.log
-Environment=exabgp.daemon.daemonize=false
+# Environment variables, with underscores: systemd may refuse a name holding dots,
+# and ExaBGP reads exabgp_log_all the same as exabgp.log.all
+Environment=exabgp_log_all=true
+Environment=exabgp_log_destination=/var/log/exabgp/exabgp.log
+Environment=exabgp_daemon_daemonize=false
 
 ExecStart=/usr/local/bin/exabgp /etc/exabgp/exabgp.conf
 ExecReload=/bin/kill -USR1 $MAINPID
@@ -894,14 +900,14 @@ journalctl -u exabgp -f
 #!/bin/bash
 # /usr/local/bin/check-exabgp-health.sh
 
-# Check if ExaBGP is running
-if ! pgrep -x exabgp > /dev/null; then
+# Ask the daemon: exabgp run exits 1 when no daemon answers
+if ! SUMMARY=$(exabgp run peer show summary); then
     echo "CRITICAL: ExaBGP is not running"
     exit 2
 fi
 
-# Check if BGP sessions are up
-SESSION_COUNT=$(grep "Peer.*up" /var/log/exabgp/exabgp.log | tail -10 | wc -l)
+# The summary is JSON, one object per neighbor, with "state": "up" or "down"
+SESSION_COUNT=$(echo "$SUMMARY" | grep -o '"state": "up"' | wc -l)
 if [ "$SESSION_COUNT" -eq 0 ]; then
     echo "WARNING: No BGP sessions established"
     exit 1
