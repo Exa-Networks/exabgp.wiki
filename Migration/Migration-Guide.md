@@ -44,7 +44,7 @@ ExaBGP has evolved through several major versions, each introducing important ch
 - ⚠️ **EBGP routes checked**: the AS_PATH must start with the neighbour's AS (`enforce-first-as false;` for a route server)
 - ⚠️ **Label stacks** sent whole only with the Multiple Labels Capability
 - ⚠️ **Configuration**: `role { otc disable; }` and `otc none` removed, the configuration will not load
-- ⚠️ **API processes**: their routes are withdrawn when they exit (`on-exit keep;` to keep them)
+- ⚠️ **API processes**: the routes of one using the 6.0 commands are withdrawn when it exits (`on-exit keep;` to keep them); one using the 5.x commands keeps them
 
 **New Features**:
 - ✅ **Shell completion** for Bash, Zsh, Fish

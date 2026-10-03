@@ -15,7 +15,7 @@
 > - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
 > - ⚠️ Several NOTIFICATIONs ExaBGP sends change code, subcode or Data field
 > - ⚠️ `teardown` takes a code as well as a subcode (one number means what it did)
-> - ⚠️ The routes an API process announced are withdrawn when it exits
+> - ⚠️ The routes an API process using the 6.0 commands announced are withdrawn when it exits
 > - ⚠️ A received route with an AS_SET or AS_CONFED_SET is treated as withdrawn (RFC 9774)
 > - ⚠️ JSON API: the capabilities of an OPEN are keyed by name, the `data` of a received
 >   NOTIFICATION is the Data field in hex
@@ -150,7 +150,7 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Route refresh** | BoRR/EoRR handled per RFC 7313, unknown subtype ignored | 🟢 **LOW** - No more full replay on a BoRR |
 | **API** | `teardown` accepts a code and a subcode, and text | 🟢 **LOW** - One number sends what it did |
 | **Configuration** | Only `prefix-limit N` may follow a family | 🟢 **LOW** - `ipv4 unicast foo;` no longer loads |
-| **API processes** | The routes a process announced are withdrawn when it exits, respawned or not | 🟡 **MEDIUM** - A process which announces and exits needs `on-exit keep;` |
+| **API processes** | The routes a process using the 6.0 commands announced are withdrawn when it exits, respawned or not | 🟢 **LOW** - A 5.x helper using 5.x commands keeps its routes; a 6.0 one which announces and exits needs `on-exit keep;` |
 | **RFC 9774** | A received AS_SET or AS_CONFED_SET makes the route a withdrawal | 🟡 **MEDIUM** - Route collectors add `as-set accept;` |
 | **Configuration** | AS paths print `[ ]` for a sequence and `( )` for a set; confederation segments are `confed-sequence [ ]` / `confed-set [ ]` | 🟢 **LOW** - Scripts parsing the printed path see the brackets swap |
 | **EBGP** | A route whose AS_PATH does not start with the neighbour's AS is treated as withdrawn | 🟡 **MEDIUM** - The neighbour of a route server needs `enforce-first-as false;` |
@@ -685,7 +685,15 @@ it; otherwise nothing to do.
 
 In 5.x a process which announced routes and then died left them announced, with nothing
 left to withdraw them: a crashed DDoS detector kept its blackholes up (issue #304). In 6.0.0,
-when a process exits, the routes it announced are withdrawn from every neighbor.
+when a process using the 6.0 commands (API 6) exits, the routes it announced are withdrawn
+from every neighbor. A process using the commands of 4.x and 5.x (API 4) keeps its routes, as
+before, so a 5.x helper which announces and exits works unchanged. A process which never sent
+a command showing its version has its routes withdrawn. The API version is
+`exabgp.api.version` when set, otherwise detected from the first command of each process, and
+an explicit `on-exit keep;` or `on-exit withdraw;` always wins. ExaBGP logs, when a process
+exits, whether its routes were kept or withdrawn and why.
+
+When the routes are withdrawn:
 
 - It happens when the process is respawned too: the new process starts with nothing
   announced and announces its routes again, so they flap once.
@@ -695,8 +703,8 @@ when a process exits, the routes it announced are withdrawn from every neighbor.
 
 #### Migration Action
 
-A process which announces its routes and exits on purpose, or one whose routes must survive
-a respawn, needs:
+A helper still using the 5.x commands needs nothing. A process using the 6.0 commands which
+announces its routes and exits on purpose, or one whose routes must survive a respawn, needs:
 
 ```ini
 process announcer {
@@ -705,6 +713,10 @@ process announcer {
     on-exit keep;
 }
 ```
+
+`exabgp migrate conf -f 5 -t main` writes `on-exit keep;` in every process block which does
+not set `on-exit`, because `--wrap-api` moves the helper to API 6 through the
+`exabgp migrate api` bridge. Remove it from a process whose routes should go when it dies.
 
 See [When a Process Exits](Process#when-a-process-exits-600).
 

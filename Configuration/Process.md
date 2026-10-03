@@ -127,7 +127,8 @@ process process-name {
     # Start the program again if it exits (default: true)
     respawn true;
 
-    # What happens to the routes it announced when it exits (6.0.0+, default: withdraw)
+    # What happens to the routes it announced when it exits (6.0.0+)
+    # unset: kept for a process using API 4, withdrawn otherwise
     on-exit withdraw;
 }
 ```
@@ -143,7 +144,7 @@ is chosen per neighbor, in the neighbor's `api` block. See
 | `run` | Command to execute | Path + arguments | Required |
 | `encoder` | API message format | `text`, `json` | `text` (6.0), required in 5.x |
 | `respawn` | Start the program again if it exits | `true`, `false` | `true` |
-| `on-exit` | What happens to the routes it announced when it exits (6.0.0+) | `withdraw`, `keep` | `withdraw` |
+| `on-exit` | What happens to the routes it announced when it exits (6.0.0+) | `withdraw`, `keep` | API 4: `keep`, otherwise `withdraw` |
 
 ### Process with Arguments
 
@@ -183,9 +184,25 @@ neighbor 192.0.2.1 {
 
 ### When a Process Exits (6.0.0+)
 
-When a process exits, the routes it announced are withdrawn from every neighbor. A process
-which dies should not leave its routes behind: a crashed DDoS detector would otherwise keep
-its blackholes up with nothing left to withdraw them (issue #304).
+`on-exit` decides what happens to the routes a process announced when it exits. With
+`withdraw`, they are withdrawn from every neighbor. A process which dies should not leave
+its routes behind: a crashed DDoS detector would otherwise keep its blackholes up with
+nothing left to withdraw them (issue #304). With `keep`, they stay announced.
+
+When `on-exit` is not set, the API the process speaks decides:
+
+- A process using API 4, the commands of 4.x and 5.x (`announce route ...`,
+  `neighbor <ip> announce ...`), keeps its routes, as 4.x and 5.x did. An old helper which
+  announces its routes and exits works unchanged.
+- A process using API 6, or one which never sent a command showing its version, has its
+  routes withdrawn.
+
+The API version is `exabgp.api.version` when it is set to `4` or `6`, otherwise it is
+detected from the first command of each process (see
+[api.version](Environment-Variables#apiversion)). An explicit `on-exit keep;` or
+`on-exit withdraw;` always wins, whatever the API.
+
+When the routes are withdrawn:
 
 - If the process replaced a route from the configuration with one for the same prefix,
   the configured route is announced again rather than the prefix going away.
@@ -193,9 +210,13 @@ its blackholes up with nothing left to withdraw them (issue #304).
   announced, and announces its routes again.
 - The last process to announce a prefix owns it. A withdraw from anywhere, or the
   configuration announcing the prefix again, takes it away from the process.
-- Routes sent from the CLI are never withdrawn this way.
 
-To keep the routes announced, as releases before 6.0.0 did:
+Routes sent from the CLI are never withdrawn this way.
+
+When a process exits, ExaBGP logs whether its routes were kept or withdrawn, and why: the
+`on-exit` setting, API 4, API 6, or an API it could not decide.
+
+To keep the routes announced whatever the API:
 
 ```ini
 process announcer {
@@ -205,8 +226,10 @@ process announcer {
 }
 ```
 
-A process which announces its routes and then exits on purpose needs `on-exit keep`, or it
-should stay running (see [Keep Processes Running](#4-keep-processes-running)).
+A process using API 6 which announces its routes and then exits on purpose needs
+`on-exit keep`, or it should stay running (see [Keep Processes Running](#4-keep-processes-running)).
+`exabgp migrate conf` to 6.0 writes `on-exit keep;` in every process block which does not set
+`on-exit`, as `--wrap-api` moves the helper to API 6 through the `exabgp migrate api` bridge.
 
 To stop ExaBGP altogether when a process dies, set the environment variable
 `exabgp.api.terminate=true`. Every session is closed, so the peers drop every route, and
@@ -586,7 +609,7 @@ print("announce route 198.51.100.0/24 next-hop self", flush=True)  # API command
 ### 4. Keep Processes Running
 
 Since 6.0.0 the routes a process announced are withdrawn when it exits, unless the process
-is configured with `on-exit keep` (see [When a Process Exits](#when-a-process-exits-600)).
+uses API 4 or is configured with `on-exit keep` (see [When a Process Exits](#when-a-process-exits-600)).
 Before 6.0.0 they stayed announced, with nothing left to withdraw them.
 
 ```python

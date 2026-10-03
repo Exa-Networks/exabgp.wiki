@@ -521,7 +521,8 @@ process <name> {
 **Required fields:**
 - `run`: Command to execute
 
-`encoder` defaults to `text`, `respawn` to `true` and `on-exit` to `withdraw`.
+`encoder` defaults to `text` and `respawn` to `true`. Without `on-exit`, the routes of a
+process using API 4 are kept when it exits, and those of any other process withdrawn.
 
 **Example:**
 
@@ -602,12 +603,15 @@ A process which exits more than five times in about a minute is not started agai
 on-exit <withdraw|keep>;
 ```
 
-**Default:** withdraw
+**Default:** `keep` for a process using API 4, `withdraw` otherwise
 
 With `withdraw`, the routes the process announced are withdrawn from every neighbor when it
 exits, respawned or not, and a configured route it had replaced is announced again. `keep`
-leaves them announced, as releases before 6.0.0 did. See
-[When a Process Exits](Process#when-a-process-exits-600).
+leaves them announced, as releases before 6.0.0 did. When `on-exit` is not set, a process
+using API 4 (the commands of 4.x and 5.x) keeps its routes, and a process using API 6, or
+one which never sent a command showing its version, has them withdrawn. The API version is
+`exabgp.api.version` when set, otherwise detected from the first command of the process. An
+explicit setting always wins. See [When a Process Exits](Process#when-a-process-exits-600).
 
 ---
 

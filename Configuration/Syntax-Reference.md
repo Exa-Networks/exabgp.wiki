@@ -25,7 +25,7 @@ process <name> {  # an external program exabgp runs and talks to over the API
     run <program> [<argument> ...];  # the program to run, with its arguments, mandatory
     encoder text|json;  # how messages to the program are written, default text
     respawn true|false;  # restart the program when it exits, default true
-    on-exit withdraw|keep;  # what happens to the routes the program announced when it exits, default withdraw
+    on-exit withdraw|keep;  # what happens to the routes the program announced when it exits; unset, they are kept for a program using API 4 and withdrawn otherwise
 }
 ```
 

@@ -314,17 +314,20 @@ error.
 **Migration required**: run `exabgp configuration validate` and delete the extra words. See
 [Only prefix-limit May Follow a Family](From-5.x-to-6.x#only-prefix-limit-may-follow-a-family).
 
-#### 13. Routes of a Process Which Exits Are Withdrawn (MEDIUM)
+#### 13. Routes of a Process Which Exits Are Withdrawn (LOW)
 
 **ExaBGP 5.x**: the routes a process announced stayed announced after it exited.
 
-**ExaBGP 6.0.0**: they are withdrawn from every neighbor when it exits, respawned or not, and a
-configured route it had replaced is announced again (issue #304).
+**ExaBGP 6.0.0**: for a process using the 6.0 commands (API 6), or one which never sent a
+command showing its version, they are withdrawn from every neighbor when it exits, respawned or
+not, and a configured route it had replaced is announced again (issue #304). A process using
+the commands of 4.x and 5.x (API 4) keeps its routes, as before.
 
-**Who is affected**: a process which announces its routes and exits on purpose, or whose routes
-must survive a respawn.
+**Who is affected**: a process using the 6.0 commands which announces its routes and exits on
+purpose, or whose routes must survive a respawn. A 5.x helper using 5.x commands is not.
 
-**Migration required**: add `on-exit keep;` to that process. See
+**Migration required**: add `on-exit keep;` to that process. `exabgp migrate conf` to 6.0 adds
+it to every process block which does not set `on-exit`. See
 [Routes of a Process Which Exits Are Withdrawn](From-5.x-to-6.x#routes-of-a-process-which-exits-are-withdrawn).
 
 #### 14. AS_SET and AS_CONFED_SET Are Treated as Withdrawn (MEDIUM)
@@ -716,7 +719,7 @@ JSON encoder output format changed between 3.x and 4.x.
 | **5.x→6.0.0** | NOTIFICATION codes and Data fields, RFC 7313 BoRR/EoRR | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | `teardown` takes a code and a subcode | API Input | 🟢 Low | ✅ Yes (one number unchanged) |
 | **5.x→6.0.0** | Only `prefix-limit` may follow a family | Config | 🟢 Low | ❌ No (delete the extra words) |
-| **5.x→6.0.0** | Routes of a process which exits are withdrawn | API | 🟡 Medium | ✅ Yes (`on-exit keep;`) |
+| **5.x→6.0.0** | Routes of an API 6 process which exits are withdrawn | API | 🟢 Low | ✅ Yes (`on-exit keep;`) |
 | **5.x→6.0.0** | Received AS_SET / AS_CONFED_SET treated as withdrawn | Protocol | 🟡 Medium | ✅ Yes (`as-set accept;`) |
 | **5.x→6.0.0** | AS path text brackets swapped back to the configuration's | API Output | 🟢 Low | ❌ No (parser updates) |
 | **4.x→5.0.0** | Python 3.8+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |

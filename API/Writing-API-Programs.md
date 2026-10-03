@@ -313,7 +313,7 @@ A program which both writes commands and receives messages can wait for its answ
 
 When ExaBGP stops, it closes the program's input, and a program reading its input sees the end of the file and should exit, as the templates do. ExaBGP also sends a last message before closing, `shutdown` with the text encoder, or a JSON object of type `notification` containing `"notification": "shutdown"`.
 
-When the program exits while ExaBGP keeps running, ExaBGP starts it again, unless the process block says `respawn false;`. In 6.0, the routes the program announced are withdrawn when it exits, and `on-exit keep;` in the process block keeps them instead. 5.x and 4.x leave them announced, so a program for those versions which has to take its routes away should withdraw them itself on SIGTERM before it exits.
+When the program exits while ExaBGP keeps running, ExaBGP starts it again, unless the process block says `respawn false;`. In 6.0, the routes of a program using the 6.0 commands (API 6) are withdrawn when it exits, while a program using the commands of 4.x and 5.x (API 4) keeps them, as those releases did. `on-exit keep;` or `on-exit withdraw;` in the process block decides instead, whatever the API. 5.x and 4.x leave them announced, so a program for those versions which has to take its routes away should withdraw them itself on SIGTERM before it exits.
 
 ## Testing a program
 
