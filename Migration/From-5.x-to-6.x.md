@@ -17,8 +17,8 @@
 > - ⚠️ `teardown` takes a code as well as a subcode (one number means what it did)
 > - ⚠️ The routes an API process using the 6.0 commands announced are withdrawn when it exits
 > - ⚠️ A received route with an AS_SET or AS_CONFED_SET is treated as withdrawn (RFC 9774)
-> - ⚠️ JSON API: the capabilities of an OPEN are keyed by name, the `data` of a received
->   NOTIFICATION is the Data field in hex
+> - ⚠️ JSON API 6: the capabilities of an OPEN are keyed by name, the `data` of a received
+>   NOTIFICATION is the Data field in hex (a program on API 4 is written the 5.x shape)
 > - ⚠️ Routes from an EBGP neighbour must start with its AS, and the attributes it may not
 >   send (LOCAL_PREF, ORIGINATOR_ID, CLUSTER_LIST, Tunnel Encapsulation) are dropped
 > - ⚠️ A labelled route is sent with one label unless the peer announced Multiple Labels
@@ -138,7 +138,7 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Wire format** | MP_REACH first, announce and withdraw split, one Capabilities parameter, NOTIFICATION subcodes corrected | 🟡 **MEDIUM** - Review NOTIFICATION alerting |
 | **Security** | `incoming-ttl` installs the IPv4 inbound check for the first time | 🟡 **MEDIUM** - A peer further away than your minimum allows will now fail |
 | **JSON API** | `link-local-next-hop` and `enlp-name` added | 🟢 **LOW** - Additive |
-| **JSON API** | The capabilities of an OPEN are keyed by name, with `code` inside each one | 🟡 **MEDIUM** - A parser reading `capabilities["65"]` from a received OPEN finds nothing |
+| **JSON API 6** | The capabilities of an OPEN are keyed by name, with `code` inside each one | 🟢 **LOW** - API 6 only: a program on API 4 still finds `capabilities["65"]` |
 | **JSON API** | The `data` of a received NOTIFICATION is the Data field in hex, as for a sent one | 🟢 **LOW** - Read `message` for the text |
 | **BGP-LS JSON** | A sub-TLV repeated in an SRv6 End.X or LAN End.X SID is an array | 🟢 **LOW** - The second occurrence used to be lost |
 | **FlowSpec** | A rule mixing IPv4 and IPv6 prefixes is refused, in the configuration and on the API | 🔴 **HIGH** - Configuration will not load, API announce returns an error |
@@ -368,9 +368,10 @@ Outside BGP-LS, UPDATE messages keep their shape, so a program reading unicast, 
 FlowSpec routes from 5.x output keeps working. Two keys are added, and three things change
 shape: two of them are in other messages, the third in BGP-LS.
 
-**The capabilities of an OPEN are keyed by their name.** 5.x keyed a received OPEN by the
-capability code (`"1"`, `"65"`) and a sent one by the name, without the code. Both now use the
-name, and the code is inside each capability as `code`:
+**The capabilities of an OPEN are keyed by their name, in API 6.** 5.x keyed a received OPEN by
+the capability code (`"1"`, `"65"`) and a sent one by the name, without the code. API 6 uses the
+name for both, and the code is inside each capability as `code`. A program on API 4, which
+writes the 5.x commands or runs with `exabgp_api_version=4`, is still given the code as key:
 
 ```json
 "capabilities": {
@@ -1320,7 +1321,7 @@ ExaBGP 6.0.0 uses a "target-first" command format:
 | `show adj-rib in` | `rib show in` |
 | `show adj-rib out` | `rib show out` |
 
-**Note:** The 5.x format is still accepted. By default (`exabgp.api.version` is `auto`) each process is held to API 4 or 6 by the first command it writes, and a process on API 4 gets the 5.x text or JSON its `encoder` asks for. API 6 is JSON only. To hold every process to one version, start ExaBGP with `env exabgp_api_version=4` (or `6`), or use `system api version 4` at runtime, which applies to processes started afterwards. Wrapping a script with `exabgp migrate api -f 5 -t main --exec <script>` also works.
+**Note:** The 5.x format is still accepted. By default (`exabgp.api.version` is `auto`) each process is held to API 4 or 6 by the first command it writes, and a process on API 4 gets the 5.x text or JSON its `encoder` asks for. A process which never writes a command, a 5.x helper which only reads, stays undecided and gets API 6 JSON with `encoder json`: start ExaBGP with `env exabgp_api_version=4` for it. API 6 is JSON only. To hold every process to one version, start ExaBGP with `env exabgp_api_version=4` (or `6`), or use `system api version 4` at runtime, which applies to processes started afterwards. Wrapping a script with `exabgp migrate api -f 5 -t main --exec <script>` also works.
 
 ---
 

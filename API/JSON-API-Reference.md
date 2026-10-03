@@ -842,6 +842,10 @@ Three things change shape against 5.x. Outside BGP-LS, UPDATE messages are not a
 - **BGP-LS** members which a peer may repeat are arrays. See
   [BGP-LS JSON API Changes](From-5.x-to-6.x#bgp-ls-json-api-changes).
 
+The first two are API 6. A program on API 4, which writes the 5.x commands or runs with
+`exabgp_api_version=4`, is written what 5.x wrote: the capabilities under their code, and the
+readable text of a NOTIFICATION as its `data`.
+
 ## New Keys in 6.0.0
 
 Two keys were added, and neither is a rename or a change of type.
