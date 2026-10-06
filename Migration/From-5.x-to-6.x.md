@@ -22,6 +22,8 @@
 > - ⚠️ Routes from an EBGP neighbour must start with its AS, and the attributes it may not
 >   send (LOCAL_PREF, ORIGINATOR_ID, CLUSTER_LIST, Tunnel Encapsulation) are dropped
 > - ⚠️ A labelled route is sent with one label unless the peer announced Multiple Labels
+> - ⚠️ Lines and commands 5.x accepted and then ignored or got wrong now do what they say, or
+>   are refused (`multi-session`, `split`, `announce ipv4 mpls-vpn`, `path-information`, ...)
 > - ✅ Two new JSON keys
 > - ✅ New shell completion (Bash, Zsh, Fish)
 > - ✅ Enhanced interactive CLI
@@ -58,6 +60,7 @@
   - [FlowSpec: No Next Hop, and Rules Which Cannot Match](#flowspec-no-next-hop-and-rules-which-cannot-match)
   - [Routes Passed from One Neighbour to Another](#routes-passed-from-one-neighbour-to-another)
   - [Smaller Changes to What Is Accepted](#smaller-changes-to-what-is-accepted)
+  - [What 5.x Accepted and Did Not Do](#what-5x-accepted-and-did-not-do)
 - [New Features in 6.0.0](#new-features-in-600)
   - [BGP Role and Only to Customer](#bgp-role-and-only-to-customer)
   - [RT-Constraint](#rt-constraint)
@@ -157,6 +160,7 @@ because RFC 9234 forbids it, and it is not coming back.
 | **EBGP** | LOCAL_PREF, ORIGINATOR_ID and CLUSTER_LIST from an EBGP neighbour are discarded, the Tunnel Encapsulation attribute filtered | 🟢 **LOW** - `tunnel-encapsulation accept;` keeps the last |
 | **Labels** | A route configured with several labels is sent with the first only, unless both ends sent the Multiple Labels Capability | 🟡 **MEDIUM** - Add `capability { multiple-labels N; }` where the peer supports RFC 8277 |
 | **FlowSpec** | A flow route is sent with a next hop length of 0; one matching an ICMP type or code with a port is not announced | 🟢 **LOW** - Look for the warning in the log |
+| **Configuration and API** | Lines and commands 5.x ignored or got wrong now do what they say or are refused; `multi-session` opens one session per family | 🟡 **MEDIUM** - Validate the configuration, check the answers your helper gets |
 
 ### New Major Features
 
@@ -877,6 +881,44 @@ None, unless you relied on ExaBGP passing on a route its communities told it to 
 | An OPERATIONAL message too short for its own header | 5/0 | 1/2 Bad Message Length, from the header check |
 
 No action is needed for any of these unless a peer was relying on the old behaviour.
+
+---
+
+### What 5.x Accepted and Did Not Do
+
+Every configuration and API command of the 4.2 and 5.0 tests was replayed against 6.0.0, and
+what reached the peer compared. Most behave as they did. The ones below do not, because 5.x
+accepted them and then did something other than what they say, often nothing at all: 6.0.0
+does what they say, or refuses them so the mistake shows.
+
+| You wrote | 5.x | 6.0.0 | What to write |
+|-----------|-----|-------|---------------|
+| `multi-session;` on a neighbour with several families | One session carrying every family, the draft capability sent twice and naming no capability | One session per family, each advertising its own family alone, as the multisession draft intends | Nothing, but expect one TCP session per family from the same address, and a peer which accepts them |
+| `router-id 10.0.0.1 local-as 65000;` on one line | The router-id, the rest of the line ignored, so the local-as was lost | Refused: `'local-as' follows the value of router-id, which ends before it` | `router-id 10.0.0.1;` and `local-as 65000;`, one per line |
+| `source-interface` with a name longer than 15 characters | Accepted, the `<...>` placeholder of the documentation included | Refused, no interface name can be that long (IFNAMSIZ) | The name of a real interface |
+| `attributes ... nlri ...` in a `static` block | Nothing announced | Each prefix announced with those attributes, as the API command of the same words does | Delete the line if you did not mean to announce them |
+| `announce ipv4 mpls-vpn ...` or `announce ipv6 mpls-vpn ...` on the API | Packed in the unicast NLRI field, where the peer read the label and the route distinguisher as part of the prefix | A VPN route, SAFI 128, as `announce route ... rd ... label` sends | Nothing |
+| `split /25` in `announce ipv4 <family> ...` or `announce ipv6 <family> ...` | Accepted and ignored, the prefix sent whole | The more specifics, as `announce route ... split` always did | Remove `split` to keep sending the prefix whole |
+| `path-information` with no value | Ignored | Refused, in the configuration and on the API | `path-information <id>`, or nothing |
+| `next-hop` given twice in an API command | The first for IPv4 unicast, the last for the multiprotocol families | The first, for every family | One `next-hop` |
+| A link-local next-hop (`fe80::...`) on the API, without the link-local next-hop capability | Sent, where RFC 2545 wants a global address | Refused | A global next-hop, or `link-local-nexthop enable;` in the `capability` block |
+| A VPN route announced on the API without a `label` | Sent with no label field, so the peer read the route distinguisher as the label | Refused; a withdrawal without a label carries the RFC 8277 Compatibility field | Give the route its label |
+
+The text encoder of API 4 also writes an operational advisory as its message, where 5.0 wrote
+the representation of Python bytes: `advisory "b'a message'"`.
+
+#### Migration Action
+
+```bash
+# the configuration lines refused now
+exabgp configuration validate /etc/exabgp/exabgp.conf
+
+# lines which change what is announced without being refused
+grep -rnE 'multi-session|^\s*attributes .* nlri ' /etc/exabgp/
+```
+
+For an API helper, read the answer to each command: a command 5.x answered `done` and then
+ignored may now get an error, and a helper which ignores the answer just misses the route.
 
 ---
 
