@@ -1030,7 +1030,7 @@ group processed: 3 announced, 1 withdrawn
 
 ## Command Acknowledgment (ACK)
 
-ExaBGP answers each command a program writes with one line on the program's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line `error: <reason>`. The answers are plain text in 4.x, 5.x and 6.0, whatever the encoder of the process. A program has to read them: in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full and stops doing anything, BGP sessions included, and in 6.0 the unread answers accumulate in ExaBGP's memory without limit.
+ExaBGP answers each command a program writes with one line on the program's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line giving the reason: `error: <reason>` for an API 4 program, `{"error": "<reason>"}` for an API 6 one. `done` and `error` are plain text in 4.x, 5.x and 6.0, whatever the encoder. A program has to read them: in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full and stops doing anything, BGP sessions included, and in 6.0 the unread answers accumulate in ExaBGP's memory without limit.
 
 The answers can be turned off with the commands in [Control Commands](#control-commands), or for every program with `exabgp.api.ack=false`, which is the only way in 4.x.
 

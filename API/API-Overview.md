@@ -919,7 +919,7 @@ while True:
 
 ## Command Acknowledgment (ACK Feature)
 
-ExaBGP answers each command a program writes with one line on the program's standard input: `done` when it accepted the command, or `error` when it did not. An `error` may be preceded by a line starting with `error:` which gives the reason. The answers are plain text in 4.x, 5.x and 6.0, whatever the `encoder` of the process, so a program never receives them as JSON.
+ExaBGP answers each command a program writes with one line on the program's standard input: `done` when it accepted the command, or `error` when it did not. An `error` may be preceded by a line giving the reason: `error: <reason>` for an API 4 program, `{"error": "<reason>"}` for an API 6 one. `done` and `error` are plain text in 4.x, 5.x and 6.0, whatever the `encoder` of the process.
 
 A program has to read these answers. In 5.x and 4.x, ExaBGP blocks once the 64 KiB pipe to the program is full, and stops doing anything else, its BGP sessions included, until the program reads. In 6.0 the unread answers accumulate in ExaBGP's memory without limit. Reading them also tells the program whether each command worked.
 

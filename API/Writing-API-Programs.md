@@ -52,7 +52,7 @@ The commands depend on the version of the API:
 
 ## Reading the answers
 
-ExaBGP answers every command with a line on the program's standard input: `done` when it accepted the command, `error` when it did not. An `error` can be preceded by a line starting with `error:` which gives the reason. The answers are plain text in every version, whichever encoder the process uses.
+ExaBGP answers every command with a line on the program's standard input: `done` when it accepted the command, `error` when it did not. An `error` can be preceded by a line giving the reason: `error: <reason>` for an API 4 program, `{"error": "<reason>"}` for an API 6 one. `done` and `error` are plain text in every version, whichever encoder the process uses.
 
 A program has to read these answers. ExaBGP writes them into the pipe whether or not the program reads them, and the pipe only holds 64 KiB on Linux. In 5.x and 4.x, ExaBGP stops when the pipe is full: it waits for the program to make room, and while it waits it does nothing else, including keeping its BGP sessions alive. In 6.0 the answers the pipe cannot hold are kept in ExaBGP's memory, which grows for as long as the program runs. At five bytes per `done`, a program announcing its route every five seconds fills the pipe in about eighteen hours.
 

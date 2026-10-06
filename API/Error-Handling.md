@@ -374,7 +374,7 @@ if validate_announce('100.10.0.0/24', 'self'):
 
 ### Reading the Answers
 
-ExaBGP answers each command with one line on the program's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line `error: <reason>`. The answers are plain text in 4.x, 5.x and 6.0, whatever the encoder. A program has to read them, since in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full, and in 6.0 the unread answers accumulate in its memory. [Reading the answers](Writing-API-Programs#reading-the-answers) explains them in full.
+ExaBGP answers each command with one line on the program's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line giving the reason: `error: <reason>` for an API 4 program, `{"error": "<reason>"}` for an API 6 one. `done` and `error` are plain text in 4.x, 5.x and 6.0, whatever the encoder. A program has to read them, since in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full, and in 6.0 the unread answers accumulate in its memory. [Reading the answers](Writing-API-Programs#reading-the-answers) explains them in full.
 
 **Example with error handling:**
 

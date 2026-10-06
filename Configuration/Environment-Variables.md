@@ -269,7 +269,7 @@ env exabgp.log.all=true exabgp server config.conf
 ### api.ack
 - **Default:** `true`
 - **Type:** boolean
-- **Description:** Answer each command a program writes. When enabled, ExaBGP writes one line on the program's stdin after each command: `done` when it accepted it, `error` when it did not, and an `error` may be preceded by a line `error: <reason>`. The answers are plain text, whatever the encoder. Setting it to `false` turns the answers off for every program, and in 4.x it is the only way to turn them off.
+- **Description:** Answer each command a program writes. When enabled, ExaBGP writes one line on the program's stdin after each command: `done` when it accepted it, `error` when it did not, and an `error` may be preceded by a line giving the reason: `error: <reason>` for an API 4 program, `{"error": "<reason>"}` for an API 6 one. `done` and `error` are plain text, whatever the encoder. Setting it to `false` turns the answers off for every program, and in 4.x it is the only way to turn them off.
 
 ```bash
 # Disable ACK for simple fire-and-forget scripts

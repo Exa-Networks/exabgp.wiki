@@ -624,7 +624,7 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 
 ### Command Acknowledgment (ACK)
 
-ExaBGP answers each command a process writes with one line on the process's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line `error: <reason>`. The answers are plain text in 4.x, 5.x and 6.0, whatever the encoder. The process has to read them: in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full and stops doing anything, BGP sessions included, and in 6.0 the unread answers accumulate in ExaBGP's memory without limit.
+ExaBGP answers each command a process writes with one line on the process's STDIN: `done` when it accepted the command, or `error` when it did not, and an `error` may be preceded by a line giving the reason: `error: <reason>` for an API 4 program, `{"error": "<reason>"}` for an API 6 one. `done` and `error` are plain text in 4.x, 5.x and 6.0, whatever the encoder. The process has to read them: in 5.x and 4.x ExaBGP blocks once the 64 KiB pipe is full and stops doing anything, BGP sessions included, and in 6.0 the unread answers accumulate in ExaBGP's memory without limit.
 
 **Example Flow:**
 ```python
