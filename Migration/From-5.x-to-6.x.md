@@ -849,11 +849,18 @@ The capability is off by default.
 - A flow route matching an ICMP type or code together with a port is not announced, and a
   warning is logged: no packet carries both (RFC 8955 4.2). 5.x sent it, and it matched
   nothing on the router either.
+- A flow route with no match at all is refused, on the API (`announce flow route discard`,
+  `announce ipv4 flow discard`) and in the configuration (`flow { route discard; }`). 5.x
+  sent it: a flow route with no component matches every packet, so its `discard` or
+  `rate-limit` applied to all the traffic the peer forwards. The `route { }` block already
+  refused it.
 
 #### Migration Action
 
 After the upgrade, look in the log for the warning about ICMP and ports: each one is a rule
-which never filtered anything, so the intent behind it needs another look.
+which never filtered anything, so the intent behind it needs another look. A helper which
+announced a flow route with no match now gets `error`: give the route the match it was
+meant to have.
 
 ---
 
