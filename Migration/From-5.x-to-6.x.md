@@ -886,8 +886,11 @@ None, unless you relied on ExaBGP passing on a route its communities told it to 
 | The AS of a peer which sent the four octet AS capability | The capability only when the OPEN's My Autonomous System field is AS_TRANS | Always the capability (RFC 6793 4.1). A peer whose two fields disagree is checked against `peer-as` by the capability |
 | A BGP Prefix-SID without a Label-Index TLV on a labelled unicast route | Kept | Discarded, the route kept (RFC 8669). Other families unchanged |
 | An OPERATIONAL message too short for its own header | 5/0 | 1/2 Bad Message Length, from the header check |
+| An API route, EOR or route-refresh for a family no selected peer carries | `done`, and nothing sent | `error`, with the family named. A selector which takes in one peer carrying the family still gets `done` |
 
-No action is needed for any of these unless a peer was relying on the old behaviour.
+No action is needed for any of these unless a peer was relying on the old behaviour. A helper
+which announced to every peer whatever their families now gets `error` for a family none of
+them carries: select the peers which carry it, or add the family to them.
 
 ---
 
