@@ -373,14 +373,18 @@ The value is laid out like the three Route Target types, with the type's high bi
 |---------------|----------------------|---------------------|-------------|
 | 0x8008 | two octet AS | 32 bits | `redirect:65001:100` |
 | 0x8108 | IPv4 address | 16 bits | `redirect:192.0.2.1:100` |
-| 0x8208 | four octet AS | 16 bits | `redirect:4200000000:100` |
+| 0x8208 | four octet AS | 16 bits | `redirect:4200000000:100`, or `redirect:65001L:100` for an AS below 65536 |
 
 ExaBGP decodes all three and prints them in that text, which the configuration reads back.
-Before 6.0.0 the 0x8108 form was not decoded.
+Before 6.0.0 the 0x8108 form was not decoded. RFC 8955 7.4 makes 0x8008 and 0x8208 two
+encodings, so a 0x8208 whose AS is below 65536 is printed, and given to the API, with the
+trailing `L` which asks for it, `redirect:65001L:100`. It used to be printed `redirect:65001:100`,
+which reads back as 0x8008.
 
 **ExaBGP Usage:**
 ```
-# Redirect to VRF with RT 65001:100 (0x8008); an AS above 65535 gives 0x8208
+# Redirect to VRF with RT 65001:100 (0x8008); an AS above 65535, or a trailing L
+# as in 65001L:100, gives 0x8208
 then {
     redirect 65001:100;
 }

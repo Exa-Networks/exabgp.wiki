@@ -216,6 +216,14 @@ an SR Policy update with neither the NO_ADVERTISE community nor a Route Target i
 
 The next hop of either family may be 4, 16 or 32 octets (RFC 9830 2.1): an `ipv6 sr-policy` route with an IPv4 next hop is sent with a 4 octet one.
 
+RFC 9830 allows several sub-TLVs once in a policy, so a line with a second `preference`, `binding-sid`, `enlp`, `priority`, `policy-name` or `candidate-path-name` is refused, where only `enlp` used to be. A `binding-sid mpls` label from 0 to 15 is refused, as those labels are reserved (RFC 9830 2.4.2), and so is an `endpoint-behavior` whose four lengths add up to more than the 128 bits of an SRv6 SID (RFC 9830 2.4.4.2.4):
+
+```
+Preference sub-TLV may appear only once
+binding-sid mpls 15 is not a label for a binding SID, it is 16 to 1048575 (0-15 are reserved)
+endpoint-behavior lengths 64 32 32 16 total 144 bits, an SRv6 SID structure is at most 128
+```
+
 ### MUP-Enabled Configuration
 
 ```ini
@@ -242,6 +250,13 @@ neighbor 2001:db8:5000::1 {
 `etc/exabgp/conf-srv6-mup.conf` in the source shows the four MUP route types for both address families.
 
 MUP routes are encoded as draft-mpmz-bess-mup-safi-05 describes. A Type 1 Session Transformed route (`mup-t1st`) is always sent with its Source Address Length octet, 0 when the route has no source; the earlier -02 form without that octet is still accepted on receipt. The draft makes a TEID of 0 malformed, so a `mup-t1st` with `teid 0`, and a `mup-t2st` whose TEID is 0 with a non-zero length, are refused (`teid 0/0` is accepted).
+
+The prefix of a `mup-isd` or `mup-t1st` route must be of the family of the route, and no longer than its address: 32 bits for `ipv4 mup`, 128 for `ipv6 mup` (draft sections 3.1.1 and 3.1.3). Both used to be sent as written, `mup-isd 10.0.1.0/255` included, and are now refused:
+
+```
+prefix length 255 is past the 32 bits of an ipv4 address
+'2001:db8::' is not an ipv4 address, which the family of the route needs
+```
 
 On receipt, a route type or architecture type the draft does not define is ignored and not passed to the API. A malformed MUP route is skipped, or withdrawn when its key could still be read, and the session stays up; a Direct Segment Discovery route of the wrong size is one of those.
 

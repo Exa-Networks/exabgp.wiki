@@ -1157,7 +1157,11 @@ send("announce route 10.0.0.0/8 next-hop 192.168.1.2 path-information 2")
 **Symptom**: ADD-PATH configured but not negotiated.
 
 ExaBGP does not log a warning when the peer leaves ADD-PATH out of its OPEN; the routes
-are simply exchanged without Path IDs. A family named in `add-path { }` but missing from
+are simply exchanged without Path IDs. Routes which differ only by their Path ID are then one
+route to that peer (RFC 4271 9.2): it is sent the first, when that one is withdrawn another is
+sent in its place, and the prefix is withdrawn only with the last of them. Earlier 6.0.0
+snapshots sent each as the same UPDATE, and withdrawing one withdrew the prefix while another
+was still announced. A family named in `add-path { }` but missing from
 `family { }` is dropped, with a debug message (`configuration` logging):
 `skipping add-path family (<afi>, <safi>) as it is not negotiated`.
 

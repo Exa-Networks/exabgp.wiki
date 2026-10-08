@@ -347,7 +347,9 @@ hold-time 180;
 **Keepalive interval:** Automatically set to `hold-time / 3`, then jittered: each interval
 is multiplied by a random factor between 0.75 and 1, as RFC 4271 section 10 suggests, and
 never falls below one second. The delay before retrying a connection is jittered the same
-way.
+way. Sending an UPDATE restarts the interval as a KEEPALIVE does (RFC 4271 8.2.2), so a
+KEEPALIVE only goes out after an interval in which nothing else was sent. Before 6.0.0 one
+was sent every interval, however many UPDATEs had been sent.
 
 **Examples:**
 
@@ -600,7 +602,9 @@ when:
 - a peer outside the confederation sends confederation segments
 - another member sends a path which does not start with a `confed-sequence`
 
-Without a `confederation` block these paths are accepted, as they always were.
+Without a `confederation` block, an external (EBGP) neighbour which sends confederation
+segments has its routes treated as withdrawn too (RFC 5065 5), where earlier 6.0.0 snapshots
+accepted them. Paths from an internal neighbour are accepted as they always were.
 
 `local-as` and `peer-as` must be explicit, not `auto`, `local-as` can not be the identifier,
 and the identifier can not be one of the members.
@@ -884,14 +888,17 @@ neighbor 192.168.1.1 {
   installed `incoming-ttl`, and a session the peer opened never applied `outgoing-ttl`
 
 **Where the check is made:** the minimum is applied to each accepted connection once it is
-matched to its neighbour, and never to the listening socket, which every neighbour on one
-address and port shares. Neighbours behind the same listener can therefore have different
+matched to its neighbour. Neighbours behind the same listener can therefore have different
 `incoming-ttl` values, and connections reaching the global listener are checked too. On
-Linux the TTL of the connection's SYN is read back from the kernel, and a connection below
-the minimum is closed and logged as `connection.ttl.dropped`; on other systems only the
-segments after the handshake are checked. Until 6.0.0 the minimum was set on the listening
-socket, so the last neighbour configured decided for all of them, and a session reaching
-the global listener was not checked at all.
+Linux the TTL of the connection's SYN is read back from the kernel, a connection below the
+minimum is closed and logged as `connection.ttl.dropped`, and the listening socket, which
+every neighbour on one address shares, carries no minimum. FreeBSD does not keep the SYN, so
+there the listening socket carries the minimum when every neighbour which can connect to it
+asks for the same `incoming-ttl`, and the handshake is checked; when they differ, or one asks
+for none, it carries none, ExaBGP warns `listener.ttl.minimum.unset`, and only the segments
+after the handshake are checked. Until 6.0.0 the minimum was set on the listening socket, so
+the last neighbour configured decided for all of them, and a session reaching the global
+listener was not checked at all.
 
 ---
 
@@ -983,7 +990,8 @@ hold-time 180;  # Default: 180 seconds
 ```
 
 - Determines when session is considered dead
-- Keepalive interval = hold-time / 3, jittered down by up to a quarter (RFC 4271 10)
+- Keepalive interval = hold-time / 3, jittered down by up to a quarter (RFC 4271 10), and
+  restarted by every UPDATE sent (RFC 4271 8.2.2)
 - Negotiated to minimum of both peers
 
 ---
@@ -1162,7 +1170,18 @@ point-to-point links and in data centre fabrics where the interfaces carry no
 global address.
 
 A link-local next-hop only means something to a peer on the same link, so ExaBGP
-never sends one over a multihop session.
+never sends one over a multihop session (`outgoing-ttl` above 1). A route with a
+link-local next-hop for such a neighbour is refused by the configuration and by the API
+(draft-ietf-idr-linklocal-capability section 4):
+
+```
+route 2001:db8:100::/48: next-hop fe80::1 is link-local and can not reach the multihop peer 2001:db8::1
+```
+
+When the peer did not advertise the capability, an IPv6 route whose next-hop is link-local
+is not sent, and a warning names it. Earlier 6.0.0 snapshots raised an error in both cases when the route was
+encoded, which reset the session again on every reconnection, and `configuration validate`
+ended with a traceback.
 
 ```ini
 capability {
@@ -1204,8 +1223,18 @@ in establishing it and is used only when building the next-hop.
 | LLNH not negotiated | the global next-hop as configured, 16 bytes |
 | Multihop session (`outgoing-ttl` above 1) | the global next-hop as configured, no link-local appended |
 | Next-hop is link-local | that address alone, 16 bytes |
-| Next-hop is global and `local-link-local` is set | global then link-local, 32 bytes |
-| Next-hop is global and `local-link-local` is unset | the global address alone, 16 bytes |
+| Next-hop is the session's `local-address` (`next-hop self`, or written out) and `local-link-local` is set | global then link-local, 32 bytes |
+| Next-hop is any other global address, or `local-link-local` is unset | the global address alone, 16 bytes |
+
+RFC 2545 section 3 adds the link-local address only when the speaker shares a link with
+both the peer and the global next-hop, and ExaBGP only knows that of its own address. Earlier 6.0.0 snapshots appended
+`local-link-local` to every global next-hop, a third party's included.
+
+An IPv4 route can also carry a link-local next-hop once the Extended Next Hop Encoding is
+negotiated for its family (`nexthop` in the `capability` block, RFC 8950). It is sent as 16
+octets when the Link-Local Next Hop capability was negotiated too, and otherwise as 32 octets,
+the unspecified address `::` then the link-local one (draft-ietf-idr-linklocal-capability
+section 5). Earlier 6.0.0 snapshots sent 16 octets in every case.
 
 **Requirements:**
 

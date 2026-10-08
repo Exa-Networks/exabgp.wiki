@@ -38,6 +38,18 @@ included, and never puts the same attribute in one UPDATE twice. On receipt, the
 bit of the flags is ignored for every attribute (RFC 4271 4.3, RFC 7606 3(c)), where
 an ORIGIN with the bit set used to make the route a withdrawal.
 
+A received UPDATE with a malformed attribute which is treated as withdraw, discarded or
+ignored, or whose routes are withdrawn for a missing mandatory attribute or a rejected
+AS_PATH, is logged once, as an error, with the reason, its NLRI and the UPDATE in hex
+(RFC 7606 6):
+
+```
+update.malformed peer=<address> reason="<attribute> <action>: <why>" nlri=[<routes>] update=<hex>
+```
+
+At most 16 NLRI are named and 4096 octets of the message shown. Some of these cases used to
+be logged at debug level or not at all, and none named the routes or the message.
+
 ### Attribute Format
 
 **In configuration files:**
@@ -191,6 +203,11 @@ peer. ExaBGP sends the path it is given, so when a route sent to an external pee
 AS_PATH which does not start with our AS, `as-path [ ]` included, it logs a
 `route.as_path.not_ours` warning and sends the route unchanged.
 
+An AS_PATH from an external neighbour holding AS_CONFED_SEQUENCE or AS_CONFED_SET segments is
+malformed (RFC 5065 5), and its routes are treated as withdrawn, whether or not the neighbor
+has a `confederation` block. Earlier 6.0.0 snapshots accepted such a path when no
+confederation was configured. Internal neighbours are unchanged.
+
 **Text API:**
 
 ```python
@@ -268,6 +285,14 @@ A next hop which is an address of the peer the route is sent to is refused, as R
 with such a next hop is not sent to that peer, a `route.skipped` warning is logged, and the
 other selected peers still get it; the command fails only when no selected peer can take
 the route.
+
+A peer of a passive range is only known once it connects, so the configuration can not check
+its address. When it connects, a route of the range whose next hop is that peer's address is
+not sent to it, with a `route.skipped` warning, and the other peers of the range still get
+it. Earlier 6.0.0 snapshots only checked the first address of the range.
+
+A malformed NEXT_HOP attribute in an UPDATE whose routes are all in MP_REACH_NLRI is ignored
+(RFC 4760 3): those routes carry their own next hop, and they used to be withdrawn for it.
 
 **See also**: [RFC 4271 Section 5.1.3](https://tools.ietf.org/html/rfc4271#section-5.1.3)
 
@@ -741,6 +766,12 @@ announce route 2001:db8::/64 next-hop 2001:db8::1
 announce flow route { match { source 10.0.0.0/8; } then { discard; } }
 ```
 
+An empty MP_REACH_NLRI, one whose length runs past the attributes, or one whose header is cut
+short, ends the session with 3/9 Optional Attribute Error, the attribute as the Data field
+(RFC 7606 3(j) and 5.3, RFC 4760 7). The same applies to MP_UNREACH_NLRI. Earlier 6.0.0
+snapshots treated one sent beside an IPv4 NLRI field as withdraw, keeping the session up, and
+answered one alone with 3/1.
+
 **See also**: [RFC 4760](https://tools.ietf.org/html/rfc4760)
 
 ---
@@ -760,6 +791,11 @@ withdraw route 2001:db8::/64
 # Withdraw FlowSpec rule
 withdraw flow route { match { source 10.0.0.0/8; } }
 ```
+
+A labelled unicast or VPN route (SAFI 4 or 128) is withdrawn with one Compatibility field of
+0x800000 where its labels were, whatever the Multiple Labels Capability says (RFC 8277 2.4).
+5.x withdrew it with the label stack it was announced with, which a receiver reads as part of
+the prefix once more than one label is sent.
 
 **See also**: [RFC 4760](https://tools.ietf.org/html/rfc4760)
 

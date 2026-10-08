@@ -23,7 +23,7 @@ This document lists all RFC (Request for Comments) specifications implemented in
 
 ## Where the Answer Comes From
 
-**For the forty-nine RFCs and four Internet Drafts in the ledger, this page is no longer the best source. Read
+**For the forty-nine RFCs and five Internet Drafts in the ledger, this page is no longer the best source. Read
 [doc/RFC_COMPLIANCE.md](https://github.com/Exa-Networks/exabgp/blob/main/doc/RFC_COMPLIANCE.md)
 instead, and where the two disagree, believe that one.**
 
@@ -39,10 +39,10 @@ run, so a requirement which is not in the document cannot be recorded as one. Te
 marker naming the requirements they prove. `./qa/bin/check_rfc_compliance` joins the two and
 fails the build when they disagree.
 
-It currently covers 49 RFCs and four Internet Drafts, and all 368 of their binding
+It currently covers 49 RFCs and five Internet Drafts, and all 393 of their binding
 requirements are proven by a named test. What is still owed is not hidden: each gap left is
 listed with the reason it is not met, most of them in the multisession draft and the others
-in RFC 4271, 6515, 7607, 9085 and 9136, and a gap can be demonstrated by a test which is
+in the link-local next hop draft and RFC 4271, 6515, 7607, 9085 and 9136, and a gap can be demonstrated by a test which is
 expected to fail, so the day the behaviour arrives the suite says so. A requirement which never applied to ExaBGP at all,
 because it does not touch the FIB and re-advertises nothing, is recorded separately from
 one we owe and do not meet.
@@ -57,8 +57,8 @@ In the ledger today: RFC 1997, 2545, 2918, 4271, 4360, 4364, 4456, 4486, 4659, 4
 4760, 4761, 4798, 5065, 5082, 5307, 5492, 5668, 6074, 6286, 6514, 6515, 6608, 6793, 7311,
 7313, 7432, 7606, 7607, 7911, 8092, 8277, 8654, 8669, 8950, 8955, 8956, 9003, 9012, 9072,
 9085, 9136, 9234, 9252, 9514, 9552, 9774 and 9830, and draft-abraitis-bgp-version-capability-18,
-draft-ietf-idr-bgp-multisession-07, draft-ietf-idr-operational-message-00 and
-draft-mpmz-bess-mup-safi-05. The
+draft-ietf-idr-bgp-multisession-07, draft-ietf-idr-linklocal-capability-06,
+draft-ietf-idr-operational-message-00 and draft-mpmz-bess-mup-safi-05. The
 coverage figures are deliberately not copied here, because a second copy drifts and this
 page has already done that once.
 
@@ -104,7 +104,18 @@ The foundational BGP-4 specification defining:
   (section 6.8), comparing BGP Identifiers and then AS numbers (RFC 6286). Every new
   connection used to replace ours.
 - The keepalive interval and the connection retry delay are jittered by a factor between
-  0.75 and 1 (section 10).
+  0.75 and 1 (section 10), and sending an UPDATE restarts the keepalive timer as a KEEPALIVE
+  does (section 8.2.2), where a KEEPALIVE used to go out every interval whatever was sent.
+- An OPEN with octets after its Optional Parameters is refused with 2/0 OPEN Message Error
+  (section 4.1 allows no padding after the message). They were ignored.
+- The withdrawn routes of an UPDATE are processed before its NLRI (section 9), so a peer at
+  its `prefix-limit` which replaces one prefix by another in one UPDATE is not cut off.
+- Routes which differ only by their Path Identifier are one route to a peer which did not
+  negotiate ADD-PATH for the family (section 9.2): the first is sent, another takes its place
+  when it is withdrawn, and the prefix is withdrawn only with the last.
+- A peer of a passive range is not sent a route whose next hop is its own address, with a
+  warning (section 5.1.3). Earlier 6.0.0 snapshots only checked the first address of the
+  range.
 
 **Recorded gap:** section 5.1.2 wants the AS_PATH sent to an external peer to start with our
 own AS. ExaBGP sends the AS_PATH it is given, and since 6.0.0 logs a warning when it does not
@@ -120,7 +131,9 @@ confederation, with `local-as` as its Member-AS. The OPEN carries the identifier
 outside and the Member-AS to a peer inside; a route with no AS_PATH gets the one section 4.1
 gives an originated route; LOCAL_PREF is sent to the other members; confederation segments
 never reach a peer outside; and confederation segments from outside, or a path from another
-member not starting with an AS_CONFED_SEQUENCE, are treated as withdrawn. The rules for
+member not starting with an AS_CONFED_SEQUENCE, are treated as withdrawn. Confederation
+segments from an external neighbour are treated as withdrawn without a `confederation` block
+too (section 5), where earlier 6.0.0 snapshots accepted them. The rules for
 propagating learned routes, path selection, loop detection and aggregation do not apply,
 ExaBGP does none of those. Before 6.0.0 ExaBGP decoded the confederation segments but had no
 confederation configuration. See [Confederations](Neighbor-Configuration#confederations-600).
@@ -166,8 +179,9 @@ peer named are kept in the adj-RIB-in, marked stale, and a timer of the peer's R
 starts. The new session keeps them for each family its OPEN still names with the Forwarding
 State bit set and removes the others at once; the End-of-RIB of a family removes what is
 still stale in it, and the Restart Time passing without a new session removes every stale
-route. Each removal reaches the API as a withdrawal. A session ended by a NOTIFICATION keeps
-nothing. Before 6.0.0, an API client watching a peer restart saw a withdrawal of every route
+route. Each removal reaches the API as a withdrawal. A family the new session did not
+negotiate loses its stale routes once it is established, as the End-of-RIB which would remove
+them is ignored for such a family. A session ended by a NOTIFICATION keeps nothing. Before 6.0.0, an API client watching a peer restart saw a withdrawal of every route
 followed by a re-announcement of the same prefixes.
 
 One more thing changed in 6.0.0. The Restart State bit used to be set on every OPEN for the
@@ -346,6 +360,12 @@ octet one. It now appears as `link-local-next-hop` beside the existing `next-hop
 keeps meaning the global address. RFC 8950 pairs report theirs the same way. See
 [JSON API Reference](JSON-API-Reference#new-keys-in-600).
 
+**Changed in 6.0.0:** the `local-link-local` address is added after a global next hop only when
+that next hop is the session's own local address (`next-hop self`, or written out) and the
+session is one hop away. Section 3 includes it only when the speaker shares a subnet with the
+next hop and the peer, which ExaBGP knows of its own address alone; earlier 6.0.0 snapshots
+added it to a third party's next hop as well.
+
 **Implementation**: IPv6 address family support
 
 ### RFC 4760 - Multiprotocol Extensions for BGP-4
@@ -370,7 +390,13 @@ Core multiprotocol BGP (MP-BGP) specification enabling BGP to carry multiple add
   "SHOULD be ignored upon receipt" and ExaBGP answered with a NOTIFICATION, which cost the
   peer every route in every family over one byte a future document may give meaning to.
 - The remaining MP attribute errors answer 3/9 Optional Attribute Error rather than 3/0
-  Unspecific, which is what section 7 asks for.
+  Unspecific, which is what section 7 asks for. An empty MP_REACH_NLRI or MP_UNREACH_NLRI,
+  one whose length runs past the attributes, and one whose header is cut short are among
+  them (RFC 7606 3(j) and 5.3): earlier 6.0.0 snapshots treated one sent beside an IPv4 NLRI
+  field as withdraw, and answered one alone with 3/1.
+- A malformed NEXT_HOP attribute in an UPDATE whose only routes are in MP_REACH_NLRI is
+  ignored (section 3): those routes carry their own next hop, and earlier 6.0.0 snapshots
+  withdrew them.
 
 **Implementation**:
 - `src/exabgp/bgp/message/update/attribute/mprnlri.py` (MP_REACH_NLRI)
@@ -381,6 +407,14 @@ Core multiprotocol BGP (MP-BGP) specification enabling BGP to carry multiple add
 **Status**: Fully Implemented
 
 Allows IPv4 prefixes to be advertised with IPv6 next hops (extended next-hop capability).
+Obsoleted by **RFC 8950**, which is what the ledger tracks.
+
+**Changed in 6.0.0:** each entry of the capability says what its sender accepts (RFC 8950
+section 4). ExaBGP accepts an IPv6 next hop for every family its own OPEN offered, whatever
+the peer's says, where it needed both and refused the route with a NOTIFICATION otherwise;
+what it sends still needs both. The capability is not sent when it has no family to list,
+where it went out empty. See
+[IPv6 Next-Hop for IPv4 Routes](IPv6-Unicast#ipv6-next-hop-for-ipv4-routes-rfc-5549).
 
 **Implementation**: `src/exabgp/bgp/message/open/capability/capability.py`
 
@@ -434,7 +468,7 @@ transitive bit. Types which shared a class with an unrelated one (Source AS, BGP
 Collection, L2VPN Identifier, Route Aggregation) are shown as hex instead of as a traffic
 mark, redirect or rate, and a value those classes could not read no longer withdraws the
 route. Redirect to an IPv4 address (0x8108) is decoded, and `redirect:<ipv4>:<n>` and
-`redirect:<large asn>:<n>` build the 0x8108 and 0x8208 forms.
+`redirect:<large asn>:<n>` (or `redirect:<asn>L:<n>`) build the 0x8108 and 0x8208 forms.
 
 **Implementation**: `src/exabgp/bgp/message/update/attribute/community/extended/`
 
@@ -507,6 +541,11 @@ a NOTIFICATION. The stack is now bounded by the NLRI length instead. This affect
 labelled unicast (SAFI 4) and VPN (SAFI 128). If you saw unexplained resets on a labelled
 session with Cisco or Juniper kit, this is a likely cause.
 
+**Changed in 6.0.0:** a labelled unicast or VPN route is withdrawn with one Compatibility field
+of 0x800000 in place of its labels, whatever the Multiple Labels Capability says (RFC 8277
+2.4). It was withdrawn with its label stack, which a receiver reads as part of the prefix once
+there is more than one label.
+
 **Implementation**: NLRI MPLS label support
 
 ### RFC 4364 - BGP/MPLS IP Virtual Private Networks (VPNs)
@@ -550,6 +589,8 @@ ExaBGP does not implement BGP-AD. Since 6.0.0 a 12 octet VPLS NLRI, which is a B
 (an RD and a four octet VSI-ID), is logged and skipped, and the NLRI after it in the same
 MP_REACH_NLRI is decoded, using the length to tell the two apart as section 7 suggests. It
 used to reset the session, so a peer running BGP-AD alongside VPLS could not keep one up.
+Only the 12 octet length is skipped: any other VPLS NLRI shorter than 17 octets resets the
+session with 3/10 (RFC 7606 5.3), where earlier 6.0.0 snapshots skipped every length below 17.
 
 **Implementation**: `src/exabgp/bgp/message/update/nlri/vpls.py`
 
@@ -640,7 +681,10 @@ bit, as section 7.7 defines it.
 
 Obsoleted by **RFC 8955** (IPv4) and **RFC 8956** (IPv6), which are what the ledger tracks.
 The fragment bitmask is now split per family, because RFC 8956 has no Don't Fragment bit and
-the shared implementation reported IPv6 flows as carrying one.
+the shared implementation reported IPv6 flows as carrying one. A `fragment` given as a number
+which sets a bit the family does not define is refused (RFC 8955 4.2.2.12, RFC 8956 3.6), and
+flags joined with `+` are OR-ed: `syn+syn` used to be sent as `rst`. With `flow-validation`, a
+flow route sent again which is not feasible replaces the one received before it (RFC 4271 9).
 
 BGP FlowSpec for distributing traffic filtering rules:
 - IPv4/IPv6 FlowSpec
@@ -656,6 +700,10 @@ BGP FlowSpec for distributing traffic filtering rules:
 **Status**: Fully Implemented
 
 Redirect to VRF using 4-octet AS numbers for FlowSpec.
+
+**Changed in 6.0.0:** a 0x8208 redirect whose AS is below 65536 is printed, and given to the
+API, as `redirect:<asn>L:<number>`, and the flow `redirect <asn>L:<number>` action builds it
+(RFC 8955 7.4). It was printed as the two octet AS form, which reads back as 0x8008.
 
 **Implementation**: `src/exabgp/bgp/message/update/attribute/community/extended/traffic.py`
 
@@ -760,7 +808,10 @@ used to ignore. A received update missing either is treat-as-withdraw, and this 
 update from an external peer whose Tunnel Encapsulation the default
 `tunnel-encapsulation auto` removed (RFC 9012 section 11): set `tunnel-encapsulation accept`
 to receive SR Policy over eBGP. Either AFI accepts a 4, 16 or 32 octet next hop, and an
-IPv4 next hop under AFI 2 is sent as four octets.
+IPv4 next hop under AFI 2 is sent as four octets. The configuration also refuses a second
+`preference`, `binding-sid`, `enlp`, `priority`, `policy-name` or `candidate-path-name`
+(section 2.4), a `binding-sid mpls` label from 0 to 15 (section 2.4.2), and an
+`endpoint-behavior` whose four lengths total more than 128 bits (section 2.4.4.2.4).
 
 **Implementation**: `src/exabgp/bgp/message/update/nlri/sr_policy.py`
 
@@ -787,6 +838,11 @@ Detailed subcodes for BGP Cease notifications.
 **Changed in 6.0.0:** `teardown` and `disable` send their Cease when Graceful Restart is
 negotiated. The session used to be closed silently, so the peer kept our routes as stale.
 
+`prefix-limit` counts address prefixes (section 4): with ADD-PATH, the paths of one prefix
+count once until the last of them is withdrawn. The withdrawals of an UPDATE are counted
+before its announcements, and with `flow-validation` a flow route counts once it becomes
+feasible and stops counting when it no longer is.
+
 **Implementation**: `src/exabgp/bgp/message/notification.py`
 
 ### RFC 6608 - Subcodes for BGP Finite State Machine Error
@@ -805,7 +861,7 @@ unexpected message in the Data field, where there used to be a sentence or nothi
 
 Improved error handling using "treat-as-withdraw" approach instead of session reset.
 
-This is the largest ledger in the tree, 51 binding requirements, and it is where most of
+This is the largest ledger in the tree, 52 binding requirements, and it is where most of
 the 6.0.0 error handling work landed. A long list of malformed inputs which used to end the
 session, costing the peer every route in every family, now withdraw the affected route
 instead: a malformed community, a malformed BGP Prefix-SID, an MP_REACH with the wrong
@@ -813,6 +869,12 @@ attribute flags, a non-zero reserved octet in MP_REACH, a truncated tunnel encap
 TLV, a FlowSpec NLRI ExaBGP could not read back, two octets which crashed the MVPN decoder.
 An empty FlowSpec NLRI used to decode to a filter with no component, which matches every
 packet; it is treated as a withdrawal now.
+
+Section 6 asks for an error log naming the NLRI and holding the UPDATE. An UPDATE with a
+malformed attribute treated as withdraw, discarded or ignored, or whose routes are withdrawn
+for a missing mandatory attribute or a rejected AS_PATH, is logged once, as an error
+(`update.malformed`), with the reason, its NLRI and the message in hex. Some of these were
+logged at debug level or not at all. See [Attribute Reference](Attribute-Reference#overview).
 
 **Implementation**: UPDATE message processing
 
@@ -870,7 +932,9 @@ installed on Linux and FreeBSD.
 to its neighbour, and never set on the listening socket, which every neighbour on one
 address and port shares. The last neighbour configured used to decide for all of them, and a
 connection reaching the global listener was not checked at all. On Linux the TTL of the
-connection's SYN is read back from the kernel. See
+connection's SYN is read back from the kernel. FreeBSD keeps no SYN, so there the listening
+socket carries the minimum when every neighbour which can connect to it asks for the same
+one, and none, with the warning `listener.ttl.minimum.unset`, when they differ. See
 [Security Hardening](Security-Hardening).
 
 **Implementation**: `src/exabgp/reactor/network/tcp.py`, `src/exabgp/reactor/listener.py`
@@ -905,7 +969,10 @@ off unless `software-version` is enabled on the neighbour.
 
 **Changed in 6.0.0:** the capability is sent in the current format, the version string with
 no length octet of its own, cut to 64 octets. Both formats are accepted, and an empty or
-undecodable value is ignored where it used to refuse the session.
+undecodable value is ignored where it used to refuse the session. The older format is
+recognised by its length octet only when that octet is below 32, a control character, so a
+version string whose first character happens to equal the length of the rest ("0" then 48
+octets) is shown whole.
 
 **Implementation**: `src/exabgp/bgp/message/open/capability/software.py`
 
@@ -923,9 +990,35 @@ accepted, a deliberate leniency the ledger records. A TEID of 0 is malformed: th
 configuration and the API refuse it, and a received route carrying one is withdrawn (Type 1)
 or skipped (Type 2). Route types and architectures the draft does not define are ignored
 rather than passed to the API, and a malformed MUP route is skipped, or withdrawn when its
-key is intact, instead of resetting the session.
+key is intact, instead of resetting the session. The prefix of an ISD or a Type 1 Session
+Transformed route must be of the family of the route and no longer than its address, 32 bits
+for IPv4 and 128 for IPv6 (sections 3.1.1 and 3.1.3); the configuration refuses any other.
 
 **Implementation**: `src/exabgp/protocol/family.py`
+
+### draft-ietf-idr-linklocal-capability-06 - Link-Local Next Hop Capability for BGP
+**Status**: Implemented since 6.0.0, on the ledger, with one gap
+
+The Link-Local Next Hop capability (code 77) lets an IPv6 route carry a link-local next hop
+on its own, 16 octets, where RFC 2545 wants a global one first. `link-local-nexthop enable;`
+in the `capability` block advertises it. ExaBGP has no interface table, so a session is taken
+to be one hop away unless `outgoing-ttl` is above one.
+
+What the session can not carry is withheld rather than sent: a link-local next hop is refused
+by the configuration and the API for a neighbour more than one hop away (section 4), and a
+route with one is not sent, with a warning, when the peer did not advertise the capability
+(section 2). An IPv4 route with a link-local next hop is sent as 32 octets, the unspecified
+address then the link-local one, unless both this capability and the Extended Next Hop
+Encoding were negotiated (section 5). Earlier 6.0.0 snapshots raised an error when such a
+route was encoded, which reset the session again on every reconnection.
+
+**Recorded gap:** section 6 has a malformed Next Hop field treated as withdraw. A 32 octet next
+hop whose second address is not link-local is decoded as it is rather than found malformed.
+
+See [Link-Local Next Hop](Neighbor-Configuration#link-local-next-hop-600).
+
+**Implementation**: `src/exabgp/bgp/message/open/capability/linklocal.py`,
+`src/exabgp/bgp/message/update/nlri/collection.py`
 
 ---
 
@@ -937,7 +1030,7 @@ has code for. It is not a compliance measure and never was. For a measure, read
 which counts sentences and names the ones that fail.
 
 - **Total RFCs with implementation**: 55+
-- **Of those, with a checked requirement ledger**: 49, and four Internet Drafts
+- **Of those, with a checked requirement ledger**: 49, and five Internet Drafts
 - **Core BGP RFCs**: 8
 - **Capability RFCs**: 9
 - **Community RFCs**: 7

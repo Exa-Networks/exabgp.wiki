@@ -179,10 +179,15 @@ GTSM is load bearing for you, grep for that warning, and do not count a macOS ho
 protected.
 
 In 6.0.0 the minimum is also checked per neighbour, on each accepted connection, instead of
-on the listening socket every neighbour on one address and port shares. Neighbours behind
-one listener can therefore have different minimums, and a session reaching the global
-listener is checked too, where before 6.0.0 it was not. On Linux the TTL of the SYN is
-checked as well; on other systems the check starts with the segments after the handshake.
+only on the listening socket every neighbour on one address shares. Neighbours behind one
+listener can therefore have different minimums, and a session reaching the global listener
+is checked too, where before 6.0.0 it was not. On Linux the TTL of the SYN is checked as well.
+FreeBSD keeps no SYN to check, so its listening socket carries the minimum when every
+neighbour which can connect to it asks for the same `incoming-ttl`, and the handshake is
+checked. When they differ, or one asks for none, the listening socket carries none, ExaBGP
+logs `listener.ttl.minimum.unset`, and the check starts with the segments after the
+handshake. Giving the neighbours of one listening address the same value keeps the
+handshake checked on FreeBSD.
 
 ### Bounding What a Peer Can Make You Store
 

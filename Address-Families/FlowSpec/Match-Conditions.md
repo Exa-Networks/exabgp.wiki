@@ -387,7 +387,7 @@ tcp-flags [ <flags> ]
 | `ece` | ECE - ECN echo |
 | `cwr` | CWR - Congestion window reduced |
 
-A flag written alone matches a packet which has it set, whatever the other flags. `!flag` matches a packet which does not have it. `&` joins conditions which must all hold, and the values of a bracketed list are alternatives (OR).
+A flag written alone matches a packet which has it set, whatever the other flags. `!flag` matches a packet which does not have it. `&` joins conditions which must all hold, and the values of a bracketed list are alternatives (OR). `+` joins flags into one value, `syn+ack` being the bitmask with both bits; a flag named twice is that flag once, where 5.x added the bits and sent `syn+syn` as `rst`.
 
 **Examples:**
 
@@ -692,6 +692,20 @@ both families, so a reserved bit arriving on an IPv6 flow was reported back as
 `dont-fragment` and the string ExaBGP printed for it was malformed
 (`fragment 0Ddont-fragment+first-fragment`). The masks are split per family now, and the IPv6
 path cannot report a bit IPv6 does not have.
+
+A fragment value can also be written as a number, read as the bitmask, and since 6.0.0 one
+which sets a bit the family does not define is refused (RFC 8955 4.2.2.12, RFC 8956 3.6): 1,
+2, 4 and 8 are the IPv4 bits, and the same without 1 (`dont-fragment`) for IPv6. `fragment 255`
+used to be sent with the reserved bits set, and `fragment 256` as two octets where the bitmask
+is one:
+
+```
+fragment 255 sets a reserved bit, the fragment bits are 0x0f (dont-fragment is-fragment first-fragment last-fragment)
+```
+
+Flags joined with `+` make one bitmask, and a flag named twice is that flag once. 5.x added
+the values, so `is-fragment+is-fragment` was sent as `first-fragment`. The same
+applies to `tcp-flags`.
 
 **Examples:**
 

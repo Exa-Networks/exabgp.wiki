@@ -511,6 +511,8 @@ IPv6 BGP can use two types of next-hop addresses:
 - Common in eBGP sessions on directly connected links
 - Requires interface specification (not supported by all implementations)
 - ExaBGP typically uses global unicast next-hop
+- A link-local next-hop alone needs the Link-Local Next Hop capability on both sides and a
+  peer one hop away, see [Link-Local Next Hop](Neighbor-Configuration#link-local-next-hop-600)
 
 **Global Unicast Next-Hop** (2000::/3):
 - Recommended for ExaBGP
@@ -529,7 +531,36 @@ sys.stdout.flush()
 
 ### IPv6 Next-Hop for IPv4 Routes (RFC 5549)
 
-Some implementations support advertising IPv4 prefixes with IPv6 next-hop. ExaBGP supports this via RFC 5549 (Extended Next-Hop capability).
+Some implementations support advertising IPv4 prefixes with IPv6 next-hop. ExaBGP supports this via RFC 5549 (Extended Next-Hop capability), now RFC 8950.
+
+```ini
+neighbor 2001:db8::1 {
+    router-id 192.0.2.2;
+    local-address 2001:db8::2;
+    local-as 65001;
+    peer-as 65000;
+    capability {
+        nexthop enable;
+    }
+    family {
+        ipv4 unicast;
+        ipv6 unicast;
+    }
+    nexthop {
+        ipv4 unicast ipv6;
+    }
+    static {
+        route 198.51.100.0/24 next-hop 2001:db8::2;
+    }
+}
+```
+
+Each entry of the capability says what its sender is willing to receive (RFC 8950 section 4).
+ExaBGP sends an IPv4 route with an IPv6 next-hop only when the peer offered the family and the
+`nexthop` block offers it too, and since 6.0.0 accepts one from the peer for every family its
+own OPEN offered, whatever the peer's says. It used to need both, and refused the route with a
+NOTIFICATION otherwise. With `nexthop enable` and no family to list, the capability is not
+sent at all, where 4.2 and 5.0 sent it empty.
 
 ---
 

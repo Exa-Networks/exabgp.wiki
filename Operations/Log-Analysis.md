@@ -505,8 +505,18 @@ dashboard or alert keyed on the pair will see different numbers for the same eve
 | Bad Message Length | 1/2 with an English sentence in the Data field | 1/2 with the offending length |
 | Malformed MP_REACH or MP_UNREACH attribute | 3/0 Unspecific | 3/9 Optional Attribute Error |
 
-2/0 now means what RFC 4271 section 6.2 reserves it for, a parameter which was recognised
-and malformed, so the pair 2/0 against 2/4 tells you which of the two happened.
+2/0 now means an OPEN which was malformed in a way no other subcode names: a parameter which
+was recognised and malformed, or octets after the Optional Parameters, which RFC 4271 section
+4.1 does not allow and which used to be ignored. The pair 2/0 against 2/4 tells a malformed
+parameter from an unrecognised one.
+
+A received UPDATE whose malformed attribute is treated as withdraw, discarded or ignored ends
+no session, so the log is the only record of it. Each one is logged once, as an error, with
+the reason, its NLRI and the UPDATE in hex (RFC 7606 section 6):
+
+```bash
+grep 'update.malformed' /var/log/exabgp.log
+```
 
 ---
 

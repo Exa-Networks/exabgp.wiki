@@ -53,6 +53,11 @@ covered and withdraws what no longer is. The filter needs the neighbor's adj-rib
 which are on unless disabled. Without it, a program which announces VPN routes and wants to honour
 the peer's membership has that membership on the API and decides what to announce.
 
+The filter compares the type of a membership and of a route's Route Target with only the
+Transitive bit cleared, on both sides (RFC 4360 2). A membership of type 0x80 or 0x82 with
+sub-type 2, which is no Route Target, does not admit the Route Target of type 0x00 or 0x02 it
+resembles, which earlier 6.0.0 development snapshots let through.
+
 The usual deployment is ExaBGP as a PE-like speaker next to a route reflector which does the
 filtering: ExaBGP announces the route targets its VRFs (or the programs behind it) import, and the
 route reflector only sends it VPN routes carrying one of them.

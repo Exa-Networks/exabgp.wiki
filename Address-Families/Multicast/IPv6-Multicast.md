@@ -608,7 +608,7 @@ protocols {
 
 ### Problem: The peer does not use the route because of its next-hop
 
-**Cause**: Unusable next-hop address (not global unicast 2000::/3 or link-local fe80::/10). ExaBGP does not check the next-hop and sends what it is given; the peer decides whether the route is usable.
+**Cause**: Unusable next-hop address (not global unicast 2000::/3 or link-local fe80::/10). ExaBGP does not check a global next-hop and sends what it is given; the peer decides whether the route is usable. A link-local next-hop is the exception: it needs `link-local-nexthop enable;`, is refused for a neighbour with `outgoing-ttl` above 1, and is not sent to a peer which did not advertise the capability (see [Link-Local Next Hop](Neighbor-Configuration#link-local-next-hop-600)).
 
 **Solution**: Use valid IPv6 next-hop.
 

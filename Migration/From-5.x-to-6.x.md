@@ -19,7 +19,10 @@
 >   over EBGP needs `tunnel-encapsulation accept;`
 > - ❌ More routes are refused by the configuration: a second flow destination or source, a next
 >   hop which is the peer's address, raw `attribute [ ]` codes 14, 15, 17 and 18, the AIGP maximum,
->   l2info control flags other than C and S, a MUP TEID of 0
+>   l2info control flags other than C and S, a MUP TEID of 0, a MUP prefix longer than its address,
+>   a flow `fragment` number with a reserved bit, a link-local next hop to a multihop neighbour
+> - ⚠️ A labelled unicast or VPN route is withdrawn with the RFC 8277 Compatibility field in
+>   place of its labels
 > - ⚠️ AIGP is on by default towards iBGP peers and members of our confederation
 > - ⚠️ Several NOTIFICATIONs ExaBGP sends change code, subcode or Data field
 > - ⚠️ `teardown` takes a code as well as a subcode (one number means what it did)
@@ -186,6 +189,13 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Capabilities** | Software Version sent in the current draft format | 🟢 **LOW** - Both formats are accepted on receipt |
 | **BGP-LS** | Protocol-ID 4 is Direct and 5 Static; several TLV values decoded differently; a bad NLRI is skipped rather than resetting | 🟢 **LOW** - Programs keyed on `protocol-id` or those TLVs |
 | **Graceful Restart** | A peer which reconnects while established replaces its session after a valid OPEN, its routes kept stale | 🟢 **LOW** - No more refused reconnection |
+| **Labels** | A labelled unicast or VPN route is withdrawn with one Compatibility field (0x800000) in place of its labels (RFC 8277 2.4) | 🟢 **LOW** - The withdrawal a peer receives changes |
+| **MUP** | An ISD or Type 1 Session Transformed prefix longer than its address, or of the other family, is refused | 🟢 **LOW** - Configuration will not load |
+| **FlowSpec** | A `fragment` number setting a reserved bit is refused; flags joined with `+` are OR-ed, where `syn+syn` was sent as `rst` | 🟢 **LOW** - Use the flag names |
+| **Extended communities** | A 0x8208 redirect with an AS below 65536 reads `redirect:<asn>L:<n>`, and `redirect <asn>L:<n>` builds it | 🟢 **LOW** - Programs matching the redirect text |
+| **Next hop** | An IPv6 next hop for an IPv4 route is accepted for each family our OPEN offered (RFC 8950 4); an empty Extended Next Hop capability is no longer sent | 🟢 **LOW** - Fewer refused routes, one capability fewer in a capture |
+| **Sessions** | An OPEN with octets after its Optional Parameters is refused with 2/0; an UPDATE sent restarts the keepalive timer | 🟢 **LOW** - Fewer KEEPALIVEs while UPDATEs flow |
+| **Received routes** | Confederation segments from an EBGP neighbour are malformed without a confederation; a malformed NEXT_HOP is ignored when the routes are all in MP_REACH_NLRI; one error line per malformed UPDATE | 🟢 **LOW** - Look for `update.malformed` in the log |
 
 ### New Major Features
 
@@ -483,6 +493,11 @@ will show up in a packet capture or a diff of your monitoring.
 | A labelled-unicast label stack is bounded by the NLRI length, not by a sentinel value | RFC 8277 2.4: the Compatibility field MUST be ignored | A legal RFC 8277 withdraw used to get a NOTIFICATION and reset the session. If you saw unexplained resets on a labelled or VPN session, this is a likely cause |
 | An attribute with a reserved flag bit set keeps its route | RFC 4271 4.3 | Routes which used to vanish from a peer that set a reserved bit now arrive |
 | The Graceful Restart Restart State bit is set on the first OPEN a process sends, not on every reconnection | RFC 4724 4.2 allows it only after a restart | A reconnection no longer tells the peer ExaBGP restarted. The `restart` command and a reload which changed the neighbour still set it |
+| A labelled unicast or VPN route (SAFI 4, 128) is withdrawn with one Compatibility field of 0x800000 in place of its labels, whatever the Multiple Labels Capability says | RFC 8277 2.4 | 5.x withdrew a route with the labels it was announced with, which a receiver reads as part of the prefix once there is more than one label |
+| Sending an UPDATE restarts the keepalive timer | RFC 4271 8.2.2 | A KEEPALIVE only goes out after an interval in which nothing else was sent, where 5.x sent one every interval |
+| The Extended Next Hop Encoding capability is not sent when it has no family to list | RFC 8950 4 | 4.2 and 5.0 sent it empty with `nexthop` enabled and no entry for an IPv4 family |
+| Flags joined with `+` in a flow `fragment` or `tcp-flags` are OR-ed | A flag named twice is that flag | 5.x added them: `syn+syn` was sent as `rst`, `is-fragment+is-fragment` as `first-fragment` |
+| Routes which differ only by `path-information` are one route to a peer which did not negotiate ADD-PATH for the family | RFC 4271 9.2 | The first is sent, another replaces it when it is withdrawn, and the prefix is withdrawn with the last |
 
 #### Migration Action
 
@@ -604,9 +619,12 @@ neighbour listening on the same address and port, so whichever neighbour was con
 decided the minimum for all of them, and a connection reaching the global listener was not
 checked at all. `incoming-ttl` is now checked on each accepted connection once it is matched to
 its neighbour, against that neighbour's own value (RFC 5082 3). On Linux the TTL of the
-connection's SYN is read back from the kernel and a connection below the minimum is closed;
-elsewhere only the segments after the handshake are checked. A neighbour no longer needs a
-listening address of its own to get its own minimum.
+connection's SYN is read back from the kernel and a connection below the minimum is closed.
+FreeBSD keeps no SYN, so there the listening socket carries the minimum when every neighbour
+which can connect to it asks for the same one, which checks the handshake; when they differ,
+or one asks for none, it carries none, ExaBGP warns `listener.ttl.minimum.unset`, and only the
+segments after the handshake are checked. A neighbour no longer needs a listening address of
+its own to get its own minimum.
 
 #### Migration Action
 
@@ -890,6 +908,11 @@ neighbor 192.0.2.1 {
 The number, 2 to 255, is sent in the capability for every labelled family of the neighbour.
 The capability is off by default.
 
+A withdrawal carries no label stack at all: RFC 8277 2.4 puts one Compatibility field of
+0x800000 in place of the labels, whether or not the Multiple Labels Capability was sent, and
+6.0.0 withdraws a labelled unicast or VPN route that way. 5.x withdrew it with the labels it
+was announced with.
+
 ---
 
 ### FlowSpec: No Next Hop, and Rules Which Cannot Match
@@ -988,16 +1011,24 @@ configuration loads, so `exabgp configuration validate` finds them all.
 | You wrote | 5.x | 6.0.0 | What to write |
 |-----------|-----|-------|---------------|
 | A second `destination` or a second `source` in one flow route | Sent with the component twice | Refused, in the configuration and from the API, 5.0 commands included: RFC 8955 4.2 allows each component type once. A received one is treated as withdrawn | One flow route per destination or source prefix |
-| A `next-hop` which is an address of the peer the route is sent to | Sent | Refused (RFC 4271 5.1.3). From the API, that peer is skipped with a warning and the other selected peers still get the route; the command fails only when no selected peer can take it | The address of the router the peer should forward to, often `self` |
+| A `next-hop` which is an address of the peer the route is sent to | Sent | Refused (RFC 4271 5.1.3). From the API, that peer is skipped with a warning and the other selected peers still get the route; the command fails only when no selected peer can take it. A peer of a passive range is checked when it connects: a route of the range whose next hop is its address is not sent to it, with a warning | The address of the router the peer should forward to, often `self` |
 | `attribute [ 0x0e ... ]`, `0x0f`, `0x11` or `0x12` (MP_REACH_NLRI, MP_UNREACH_NLRI, AS4_PATH, AS4_AGGREGATOR) | Sent next to the one ExaBGP builds, so twice, or AS4_PATH between four octet speakers where RFC 6793 4.1 forbids it | Refused | Delete it, ExaBGP builds these from the route |
 | `aigp 18446744073709551615` | Sent | Refused: RFC 7311 3.2 has a receiver discard the maximum, and ExaBGP now discards it on receipt | A value up to 18446744073709551614 |
 | An `l2info` extended community with a control flag other than C (2) or S (1) | Sent with the extra bits | Refused (RFC 4761 3.2.4, the other bits must be zero) | A control value from 0 to 3 |
 | A MUP Type 1 Session Transformed route with TEID 0, or a Type 2 with a TEID of 0 and a non-zero length | Sent | Refused: the MUP draft makes TEID 0 malformed | A non-zero TEID |
+| A `mup-isd` or `mup-t1st` prefix longer than its address, `mup-isd 10.0.1.0/255`, or of the other family | Sent | Refused (draft-mpmz-bess-mup-safi-05 3.1.1 and 3.1.3) | A prefix of the route's family, up to /32 for IPv4 and /128 for IPv6 |
+| A flow `fragment` given as a number which sets a bit the family does not define, `fragment 255` | Sent with the reserved bits set, and `fragment 256` as two octets | Refused (RFC 8955 4.2.2.12, RFC 8956 3.6) | The flag names, or a number made of 1, 2, 4 and 8 (no 1 for IPv6) |
+| A link-local `next-hop` on a neighbour with `outgoing-ttl` above 1 | Sent | Refused, in the configuration and from the API (draft-ietf-idr-linklocal-capability 4) | A global next hop |
+| An `sr-policy` with a second `preference`, `binding-sid`, `priority`, `policy-name` or `candidate-path-name`, a `binding-sid mpls` label from 0 to 15, or `endpoint-behavior` lengths totalling more than 128 | SR Policy is new in 6.0.0 | Refused (RFC 9830 2.4, 2.4.2 and 2.4.4.2.4) | One of each, a label from 16, lengths within 128 bits |
 
-The refusal of a second destination names both prefixes:
+The refusal of a second destination names both prefixes, and the others say what is wrong:
 
 ```
 destination-ipv4 10.1.0.0/24 cannot be added to destination-ipv4 10.0.0.0/24, a flow route matches one destination and one source prefix at most, the type is present once
+prefix length 255 is past the 32 bits of an ipv4 address
+fragment 255 sets a reserved bit, the fragment bits are 0x0f (dont-fragment is-fragment first-fragment last-fragment)
+route 2001:db8:100::/48: next-hop fe80::1 is link-local and can not reach the multihop peer 2001:db8::1
+Preference sub-TLV may appear only once
 ```
 
 #### Migration Action
@@ -1060,12 +1091,16 @@ These change what an API program reads, for UPDATEs from a peer you have not tou
 |--------|-----|-------|
 | Extended community types which share a class with an unrelated one (Source AS, BGP Data Collection, L2VPN Identifier, Route Aggregation) | Read as a traffic mark, redirect or rate, and a value that reading could not decode withdrew the route | Decoded by their whole type, ignoring only the transitive bit: shown as hex, the route kept |
 | Redirect to an IPv4 address (0x8108) | Not decoded | Decoded; `redirect:<ipv4>:<n>` and `redirect:<large asn>:<n>` build the 0x8108 and 0x8208 forms |
+| Redirect in the four octet AS form (0x8208) with an AS below 65536 | `redirect:<asn>:<n>`, which reads back as 0x8008 | `redirect:<asn>L:<n>` (RFC 8955 7.4), which reads back as itself; the flow `redirect <asn>L:<n>` action builds it |
 | BGP-LS Protocol-ID 4 and 5 | 227 used for Static | 4 is Direct and 5 Static (RFC 9552); 227 is kept for freertr |
 | A malformed NLRI inside a correctly framed BGP-LS NLRI | Session reset | That NLRI skipped, in MP_REACH_NLRI and MP_UNREACH_NLRI |
 | BGP-LS SRv6 Capabilities O flag, Link Protection Type flags, one octet IGP metric, three octet labels, OSPF Adj-SID SID, empty SR-Algorithm | Read from the wrong bit or length | The O flag 0 or 1 from the right bit, the protection flags in their RFC order, the metric without its top two bits, labels as 20 bits, the SID by its length, and `[]` where `[0]` was invented |
 | MUP route types and architectures the draft does not define | Passed to the API | Ignored |
 | A malformed MUP route, SRv6 Service TLV, PMSI Tunnel of an undefined type or identifier size, more labels than we announced, an AIGP at its maximum | Session reset, or accepted | The route withdrawn or skipped, or the attribute discarded, as the RFC asks |
-| A 12 octet VPLS NLRI (BGP-AD, RFC 6074) | Session reset | Skipped |
+| A 12 octet VPLS NLRI (BGP-AD, RFC 6074) | Session reset | Skipped. Any other VPLS NLRI shorter than 17 octets resets the session with 3/10 (RFC 7606 5.3) |
+| A malformed NEXT_HOP in an UPDATE whose routes are all in MP_REACH_NLRI | The routes withdrawn | The NEXT_HOP ignored, the routes kept: they carry their own next hop (RFC 4760 3) |
+| AS_CONFED_SEQUENCE or AS_CONFED_SET segments from an EBGP neighbour, no confederation configured | Accepted | The routes treated as withdrawn (RFC 5065 5). Internal neighbours unchanged |
+| An UPDATE with a malformed attribute, or whose routes are withdrawn for a missing mandatory attribute or a rejected AS_PATH | Logged at debug level, or not at all | One error line, `update.malformed`, with the reason, the NLRI and the UPDATE in hex (RFC 7606 6) |
 | An MCAST-VPN route whose Originating Router's IP is neither 4 nor 16 octets | Session reset, or accepted | Refused (RFC 6515) |
 | An attribute with the Partial bit set | An ORIGIN with it set was treated as withdrawn | The Partial bit is ignored on receipt (RFC 7606 3(c)) |
 
@@ -1084,6 +1119,8 @@ extended community no longer sees the look-alike types as actions.
 | The AS of a peer which sent the four octet AS capability | The capability only when the OPEN's My Autonomous System field is AS_TRANS | Always the capability (RFC 6793 4.1). A peer whose two fields disagree is checked against `peer-as` by the capability |
 | A BGP Prefix-SID without a Label-Index TLV on a labelled unicast route | Kept | Discarded, the route kept (RFC 8669). Other families unchanged |
 | An OPERATIONAL message too short for its own header | 5/0 | 1/2 Bad Message Length, from the header check |
+| An OPEN with octets after its Optional Parameters | The extra octets ignored | Refused with 2/0 OPEN Message Error (RFC 4271 4.1) |
+| An IPv4 route with an IPv6 next hop | Accepted when both OPENs listed the family in the Extended Next Hop capability, refused with a NOTIFICATION otherwise | Accepted when our OPEN listed it, whatever the peer's (RFC 8950 4). What we send still needs both |
 | An API route, EOR or route-refresh for a family no selected peer carries | `done`, and nothing sent | `error`, with the family named. A selector which takes in one peer carrying the family still gets `done` |
 | A route sent to an external peer whose AS_PATH does not start with our AS, `as-path [ ]` included | Sent, nothing said | Still sent as given, with a warning in the log (RFC 4271 5.1.2) |
 
@@ -1249,7 +1286,7 @@ without it, as before.
 
 ### Prefix Limit per Family
 
-`prefix-limit N` after a family caps how many routes the peer may hold with us in that family:
+`prefix-limit N` after a family caps how many prefixes the peer may hold with us in that family:
 
 ```
 family {
@@ -1260,6 +1297,12 @@ family {
 The route which takes it past the limit closes the session with Cease / Maximum Number of Prefixes
 Reached (RFC 4486), carrying the family and the limit. The limit is local, so a reload changes it
 without dropping the session.
+
+The count is of address prefixes (RFC 4486 4): with ADD-PATH the paths of one prefix count once,
+until the last of them is withdrawn. The withdrawn routes of an UPDATE are processed before its
+NLRI (RFC 4271 9), so a peer at its limit which replaces one prefix by another in one UPDATE is
+not cut off. With `flow-validation`, a flow route held back counts once it becomes feasible, and
+the session ends with 6/1 past the limit then; one which is no longer feasible stops counting.
 
 ### Confederations
 
@@ -1290,7 +1333,9 @@ other members, and confederation segments never reach a peer outside. See
 describes. A flow route without the longest matching unicast route from the same neighbour
 and the same originator is held back from the API and the adj-rib-in, and handed to the API
 when a unicast route makes it valid. `relaxed` also accepts a flow route with no destination.
-It is off by default.
+It is off by default. A flow route sent again which is not feasible replaces the one received
+before it (RFC 4271 9): the older one is withdrawn, the API is told, and the new one is held
+until it is feasible.
 
 ```ini
 neighbor 192.0.2.1 {

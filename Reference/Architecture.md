@@ -562,7 +562,7 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 
 **Timer Management:**
 - **Hold Timer:** Countdown from hold-time, reset on UPDATE/KEEPALIVE
-- **Keepalive Timer:** Trigger KEEPALIVE every (hold-time / 3), jittered by a factor between 0.75 and 1
+- **Keepalive Timer:** Trigger KEEPALIVE every (hold-time / 3), jittered by a factor between 0.75 and 1, restarted by every KEEPALIVE or UPDATE sent (RFC 4271 8.2.2)
 
 ---
 

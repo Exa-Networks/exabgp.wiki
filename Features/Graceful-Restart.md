@@ -218,6 +218,10 @@ than acting on the TCP connection alone is a deliberate deviation from RFC 4724 
 If the peer restarts again before it has sent its End-of-RIB, the routes still marked stale
 from the previous restart are deleted rather than kept for another round.
 
+A family the new session did not negotiate has its stale routes removed as soon as that
+session is established (RFC 4724 4.2). ExaBGP ignores an End-of-RIB for a family which was
+not negotiated, so earlier 6.0.0 snapshots kept those routes, stale.
+
 **Configuration:**
 ```ini
 neighbor 192.168.1.1 {

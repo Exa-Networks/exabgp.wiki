@@ -156,7 +156,9 @@ protection. It works now on Linux and FreeBSD, and warns on macOS where the sock
 does not exist. The minimum is checked on each accepted connection against the neighbour it
 belongs to, and on the global listener too, where it used to be set on the listening socket
 shared by every neighbour on that address and port, so the last neighbour configured decided
-for all of them (RFC 5082 3).
+for all of them (RFC 5082 3). FreeBSD keeps no SYN to check, so there the listening socket
+carries the minimum only when every neighbour on it asks for the same one, and none, with the
+warning `listener.ttl.minimum.unset`, when they differ.
 
 **Who is affected**: anyone using `incoming-ttl`. A peer further away than your configured
 minimum allows will now fail to establish where it used to work, and a neighbour sharing a
@@ -485,6 +487,15 @@ to each route, and `tunnel-encapsulation accept;` to an EBGP neighbour sending S
 - an `l2info` extended community with a control flag other than C or S (RFC 4761 3.2.4)
 - a MUP Type 1 Session Transformed route with TEID 0, and a Type 2 with a TEID of 0 and a
   non-zero length
+- a MUP ISD or Type 1 Session Transformed prefix longer than its address, or of the other family
+  (draft-mpmz-bess-mup-safi-05 3.1.1 and 3.1.3)
+- a flow `fragment` given as a number which sets a reserved bit (RFC 8955 4.2.2.12, RFC 8956
+  3.6), such as `fragment 255`
+- a link-local next hop for a neighbour with `outgoing-ttl` above 1, in the configuration and
+  from the API (draft-ietf-idr-linklocal-capability 4)
+- an `sr-policy` with a second `preference`, `binding-sid`, `priority`, `policy-name` or
+  `candidate-path-name`, a `binding-sid mpls` label from 0 to 15, or `endpoint-behavior`
+  lengths totalling more than 128 bits (RFC 9830 2.4); SR Policy itself is new in 6.0.0
 
 **Who is affected**: a configuration holding one of them will not load; an API helper gets an
 error for the flow route and a warning for the peer whose address is the next hop.
@@ -518,7 +529,12 @@ decoded. BGP-LS Protocol-ID 4 is Direct and 5 Static (RFC 9552), 227 is kept for
 the SRv6 Capabilities O flag, Link Protection Type flags, one octet IGP metric, three octet
 labels, OSPF Adj-SID SID and an empty SR-Algorithm show different values. A malformed BGP-LS
 NLRI, MUP route or 12 octet VPLS NLRI is skipped instead of resetting the session, and MUP
-route types the draft does not define are ignored.
+route types the draft does not define are ignored; any other VPLS NLRI shorter than 17 octets
+resets the session with 3/10. A 0x8208 redirect whose AS is below 65536 reads
+`redirect:<asn>L:<n>`, where 5.x printed the two octet AS form. A malformed NEXT_HOP is ignored
+when the routes are all in MP_REACH_NLRI, confederation segments from an EBGP neighbour are
+malformed without a confederation too (RFC 5065 5), and each malformed UPDATE is logged once as
+an error, `update.malformed`, with its NLRI and its bytes (RFC 7606 6).
 
 **Who is affected**: programs reading BGP-LS, MUP or extended communities from the JSON API.
 
@@ -535,7 +551,13 @@ non-transitive IPv6 address specific extended communities removed towards EBGP, 
 connection retry timers jittered by a factor between 0.75 and 1, a Cease sent by `teardown`
 and `disable` under Graceful Restart, and ROUTE-REFRESH, OPERATIONAL and a manual End-of-RIB
 only to a peer which negotiated them. A warning is logged when a route sent to an external
-peer has an AS_PATH which does not start with our AS; what is sent is unchanged.
+peer has an AS_PATH which does not start with our AS; what is sent is unchanged. A labelled
+unicast or VPN route is withdrawn with one Compatibility field of 0x800000 in place of its
+labels (RFC 8277 2.4), an UPDATE sent restarts the keepalive timer (RFC 4271 8.2.2), an
+Extended Next Hop capability with no family is not sent, flow flags joined with `+` are OR-ed
+(`syn+syn` was sent as `rst`), and routes differing only by `path-information` are one route to
+a peer without ADD-PATH. An OPEN with octets after its Optional Parameters is refused with 2/0,
+and an IPv4 route with an IPv6 next hop is accepted for each family our OPEN offered (RFC 8950 4).
 
 **Who is affected**: anyone comparing captures, or relying on a route refresh sent to a peer
 which never advertised it.
@@ -840,6 +862,9 @@ JSON encoder output format changed between 3.x and 4.x.
 | **5.x→6.0.0** | AIGP on by default for iBGP and confederation members | Protocol | 🟢 Low | ✅ Yes (`aigp disable;`) |
 | **5.x→6.0.0** | `incoming-ttl` checked per neighbour on the accepted connection | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | Extended community look-alikes as hex, BGP-LS Protocol-ID 4/5 and TLV values | API Output | 🟢 Low | ❌ No (parser updates) |
+| **5.x→6.0.0** | MUP prefix past its address, flow `fragment` reserved bits, link-local next hop to a multihop neighbour refused | Config | 🟢 Low | ❌ No (correct the line) |
+| **5.x→6.0.0** | Labelled withdrawals carry the 0x800000 Compatibility field, keepalive restarted by UPDATEs, no empty Extended Next Hop capability | Protocol | 🟢 Low | ❌ No (RFC conformance) |
+| **5.x→6.0.0** | 0x8208 redirect below AS 65536 printed `redirect:<asn>L:<n>`, one `update.malformed` error per malformed UPDATE | API Output | 🟢 Low | ❌ No (parser updates) |
 | **4.x→5.0.0** | Python 3.8+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
 | **4.x→5.0.0** | AS-PATH JSON format | API Output | 🔴 High | ❌ No (parser updates) |
 | **4.x→5.0.0** | BGP-LS field names | API Output | 🔴 High | ❌ No (parser updates) |
@@ -882,7 +907,7 @@ JSON encoder output format changed between 3.x and 4.x.
 
 **Important**:
 - 4.x configs work on 5.0.0+ with minor updates: `not-a-fragment` → `!is-fragment`
-- 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed, have anything but `prefix-limit N` after a family, or hold a route 6.0.0 refuses (an SR Policy without NO_ADVERTISE or a Route Target, a second flow destination, a next hop which is the peer's address, see item 24). `exabgp configuration validate` lists them
+- 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed, have anything but `prefix-limit N` after a family, or hold a route 6.0.0 refuses (an SR Policy without NO_ADVERTISE or a Route Target, a second flow destination, a next hop which is the peer's address, a MUP prefix longer than its address, a flow `fragment` with a reserved bit, see item 24). `exabgp configuration validate` lists them
 - Use `exabgp migrate conf` to automatically convert configurations
 
 ---

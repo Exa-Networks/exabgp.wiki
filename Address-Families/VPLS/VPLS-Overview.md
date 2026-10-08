@@ -140,7 +140,9 @@ ExaBGP provides **RFC 4761 BGP-based VPLS autodiscovery** implementation:
 - **RFC 4761**: Virtual Private LAN Service (VPLS) Using BGP for Auto-Discovery and Signaling - Fully Implemented
 - **RFC 6074**: BGP-based auto-discovery (BGP-AD) - not implemented. Its 12 octet NLRI shares
   the VPLS family, and the RFC has the NLRI length tell the two apart: ExaBGP skips a BGP-AD NLRI
-  and reads the ones after it, where it used to reset the session to a peer which sent one
+  and reads the ones after it, where it used to reset the session to a peer which sent one. Any
+  other VPLS NLRI shorter than the 17 octets of RFC 4761 is malformed and resets the session with
+  3/10 Invalid Network Field (RFC 7606 5.3)
 - **RFC 4762**: Virtual Private LAN Service (VPLS) Using LDP Signaling (BGP autodiscovery portion)
 - **RFC 4360**: BGP Extended Communities Attribute - Fully Implemented
 - **RFC 4664**: Framework for Layer 2 Virtual Private Networks (L2VPNs) - Context

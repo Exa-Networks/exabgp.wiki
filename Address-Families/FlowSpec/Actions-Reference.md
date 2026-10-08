@@ -43,7 +43,7 @@ A program writes the whole command on one line, since ExaBGP reads one command p
 | `discard` | traffic-rate (0x8006) with a rate of 0 | Drop packets |
 | `rate-limit <n>` | traffic-rate (0x8006), bytes per second | Limit bandwidth |
 | `rate-limit <n> packets` | traffic-rate-packets (0x800C) | Limit packets per second |
-| `redirect` | redirect (0x8008, or 0x8208 for a four octet AS) | Redirect to VRF |
+| `redirect` | redirect (0x8008, or 0x8208 for a four octet AS or `<asn>L:<n>`) | Redirect to VRF |
 | `mark` | traffic-marking (0x8009) | Remark DSCP |
 | `action sample\|terminal\|sample-terminal` | traffic-action (0x8007) | Sample the traffic, stop at this rule, or both |
 | `accept` | none | No action: the traffic is accepted |
@@ -387,8 +387,11 @@ number is 16 bits. An IPv4 address with a number, `redirect 192.168.1.1:100`, is
 `then` block. The IPv4 address route target of RFC 8955 section 7.4 (type 0x8108) is written as an
 extended community instead, `extended-community [ redirect:192.168.1.1:100 ]`, and an AS above
 65535 gives the four octet AS form (type 0x8208), whether written `redirect 4200000000:100` or
-`extended-community [ redirect:4200000000:100 ]`. ExaBGP decodes all three types and shows them
-in the `redirect:<global>:<number>` text the configuration reads back.
+`extended-community [ redirect:4200000000:100 ]`. A trailing `L` asks for that form with a
+smaller AS: `redirect 65001L:100` sends 0x8208 where `redirect 65001:100` sends 0x8008. ExaBGP
+decodes all three types and shows them in the `redirect:<global>:<number>` text the
+configuration reads back, a 0x8208 with an AS below 65536 as `redirect:65001L:100` (RFC 8955
+7.4). Before 6.0.0 it was shown without the `L`, and read back as 0x8008.
 
 ### Redirect to an IP Address
 
