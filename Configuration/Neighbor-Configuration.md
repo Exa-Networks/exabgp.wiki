@@ -344,7 +344,10 @@ hold-time 180;
 
 **Valid range:** 0 (disabled, not recommended) or 3-65535
 
-**Keepalive interval:** Automatically set to `hold-time / 3`
+**Keepalive interval:** Automatically set to `hold-time / 3`, then jittered: each interval
+is multiplied by a random factor between 0.75 and 1, as RFC 4271 section 10 suggests, and
+never falls below one second. The delay before retrying a connection is jittered the same
+way.
 
 **Examples:**
 
@@ -582,6 +585,8 @@ confederation. Any other peer is outside it.
 | AS_PATH of a route without one | empty | `confed-sequence [ local-as ]` | `[ identifier ]` |
 | LOCAL_PREF | sent | sent | not sent |
 | Confederation segments of a configured as-path | kept | kept | removed |
+| An OTC attribute naming a Member-AS | kept | kept | sent with the `identifier` (RFC 9234 5) |
+| AIGP, when `aigp` is left unset | sent and accepted | sent and accepted | neither (RFC 7311 3.3) |
 
 As outside a confederation, a configured `as-path` is sent as written and nothing is
 prepended to it. A route for another member should start with our Member-AS:
@@ -878,9 +883,15 @@ neighbor 192.168.1.1 {
 - Both apply whichever side opened the session. Before 6.0.0 a session ExaBGP opened never
   installed `incoming-ttl`, and a session the peer opened never applied `outgoing-ttl`
 
-**Known limitation:** the listening socket is shared per address and port, so where
-several neighbours arrive on the same one with different `incoming-ttl` values, whichever
-was set last applies to all of them.
+**Where the check is made:** the minimum is applied to each accepted connection once it is
+matched to its neighbour, and never to the listening socket, which every neighbour on one
+address and port shares. Neighbours behind the same listener can therefore have different
+`incoming-ttl` values, and connections reaching the global listener are checked too. On
+Linux the TTL of the connection's SYN is read back from the kernel, and a connection below
+the minimum is closed and logged as `connection.ttl.dropped`; on other systems only the
+segments after the handshake are checked. Until 6.0.0 the minimum was set on the listening
+socket, so the last neighbour configured decided for all of them, and a session reaching
+the global listener was not checked at all.
 
 ---
 
@@ -972,7 +983,7 @@ hold-time 180;  # Default: 180 seconds
 ```
 
 - Determines when session is considered dead
-- Keepalive interval = hold-time / 3
+- Keepalive interval = hold-time / 3, jittered down by up to a quarter (RFC 4271 10)
 - Negotiated to minimum of both peers
 
 ---
@@ -981,7 +992,9 @@ hold-time 180;  # Default: 180 seconds
 
 **ExaBGP automatically manages keepalives** based on hold-time.
 
-You cannot manually configure keepalive interval - it's always `hold-time / 3`.
+You cannot manually configure keepalive interval: it is always `hold-time / 3`, multiplied
+for each keepalive by a random factor between 0.75 and 1 (RFC 4271 section 10), and never
+under one second. The table gives the base interval:
 
 **Examples:**
 
@@ -1013,6 +1026,11 @@ capability {
 - Peer can request full route table without session reset
 - Useful for policy changes
 
+ExaBGP only sends a ROUTE-REFRESH to a peer which advertised the capability, and only for
+the families negotiated with it; a refresh asked from the API for a family no selected peer
+can take is answered `error`. A ROUTE-REFRESH, BoRR or EoRR received for a family we did not
+negotiate is ignored. See [Route Refresh](Route-Refresh).
+
 ---
 
 ### Graceful Restart
@@ -1037,6 +1055,13 @@ capability {
 **Benefits:**
 - Reduces routing churn during planned maintenance
 - Preserves forwarding during control plane restart
+
+When a peer which advertised Graceful Restart connects again while its session is still
+established, the new connection replaces the session once it has sent an OPEN the session
+would accept: the old session is closed without a NOTIFICATION and the peer's routes are
+kept as stale (RFC 4724 4.2). ExaBGP sends its own OPEN first on that connection. A
+connection which sends no valid OPEN changes nothing. `teardown` and `disable` send their
+Cease even when Graceful Restart is negotiated. See [Graceful Restart](Graceful-Restart).
 
 ---
 

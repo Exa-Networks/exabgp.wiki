@@ -258,6 +258,12 @@ request_refresh()
 
 The programs on this page read ExaBGP's answer after each command with this `send()` function, as [Reading the answers](Writing-API-Programs#reading-the-answers) explains.
 
+ExaBGP sends a ROUTE-REFRESH only to a peer which advertised the capability, and only for a
+family negotiated with that peer (RFC 2918 section 4). When no selected peer can take the
+request, the command is answered `error`. The same applies to OPERATIONAL messages and to
+an End-of-RIB sent by hand: each goes only to the peers which negotiated it, for their
+negotiated families.
+
 **Syntax**:
 ```
 announce route-refresh <afi> <safi>
@@ -401,8 +407,11 @@ was taken as a refresh request, and ExaBGP answered it by re-sending all its rou
 
 **Receiving, from a peer refreshing its routes:**
 - A **BoRR** marks the peer's routes of that family stale in the adj-rib-in
-- The **EoRR** removes the routes still stale, those the peer did not send again, and logs
-  how many were removed. They are not reported to API processes as withdrawals
+- The **EoRR** removes the routes still stale, those the peer did not send again, logs
+  how many were removed, and reports each one to the API processes as a withdrawal
+- Routes marked by a BoRR and routes kept stale for a Graceful Restart are tracked apart, so
+  an EoRR does not remove routes waiting for an End-of-RIB, and an End-of-RIB does not
+  remove routes waiting for an EoRR
 - An **EoRR with no BoRR** before it is ignored and logged
 - If the peer advertised **Graceful Restart**, a BoRR received before its End-of-RIB for that
   family is ignored and logged
@@ -416,8 +425,13 @@ was taken as a refresh request, and ExaBGP answered it by re-sending all its rou
   configuration
 - When ExaBGP advertised Graceful Restart, it does not send a BoRR for a family before its
   own End-of-RIB for that family; that refresh goes out without the markers
+- Without an adj-rib-out there is nothing to replay, so no BoRR or EoRR is sent and a
+  `rib.resend.skipped` warning is logged: a BoRR followed at once by an EoRR would have the
+  peer purge every route it holds from us
 
 **Malformed or unknown messages:**
+- A ROUTE-REFRESH, BoRR or EoRR received for a family we did not negotiate with that peer
+  is ignored
 - A ROUTE-REFRESH with a subtype other than 0, 1 or 2 is ignored and logged (RFC 7313
   section 5). Before 6.0.0 it was answered with NOTIFICATION code 7 subcode 2, which closed
   the session

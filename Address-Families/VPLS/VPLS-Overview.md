@@ -138,6 +138,9 @@ ExaBGP provides **RFC 4761 BGP-based VPLS autodiscovery** implementation:
 ### RFC Support
 
 - **RFC 4761**: Virtual Private LAN Service (VPLS) Using BGP for Auto-Discovery and Signaling - Fully Implemented
+- **RFC 6074**: BGP-based auto-discovery (BGP-AD) - not implemented. Its 12 octet NLRI shares
+  the VPLS family, and the RFC has the NLRI length tell the two apart: ExaBGP skips a BGP-AD NLRI
+  and reads the ones after it, where it used to reset the session to a peer which sent one
 - **RFC 4762**: Virtual Private LAN Service (VPLS) Using LDP Signaling (BGP autodiscovery portion)
 - **RFC 4360**: BGP Extended Communities Attribute - Fully Implemented
 - **RFC 4664**: Framework for Layer 2 Virtual Private Networks (L2VPNs) - Context
@@ -355,6 +358,11 @@ neighbor 192.0.2.1 {
 - `19`: Ethernet (most common)
 - `10`: Frame Relay
 - `11`: ATM
+
+**Control flags (l2info)**: RFC 4761 section 3.2.4 defines two, C (`2`, a control word is
+required) and S (`1`, sequenced delivery), so the control field is `0`, `1`, `2` or `3`. The
+other six bits must be zero: ExaBGP refuses an `l2info` setting any of them, and on a received
+route reports C and S only.
 
 ---
 

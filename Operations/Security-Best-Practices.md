@@ -178,6 +178,12 @@ block protected the IPv6 session and not the IPv4 one.
 GTSM is load bearing for you, grep for that warning, and do not count a macOS host as
 protected.
 
+In 6.0.0 the minimum is also checked per neighbour, on each accepted connection, instead of
+on the listening socket every neighbour on one address and port shares. Neighbours behind
+one listener can therefore have different minimums, and a session reaching the global
+listener is checked too, where before 6.0.0 it was not. On Linux the TTL of the SYN is
+checked as well; on other systems the check starts with the segments after the handshake.
+
 ### Bounding What a Peer Can Make You Store
 
 ExaBGP 6.0 can limit the number of prefixes a peer sends for each family with `prefix-limit`: once a peer sends more, ExaBGP ends the session with a Cease NOTIFICATION (maximum number of prefixes reached, RFC 4486). 5.x has no such limit, so there the limit lives in whether ExaBGP keeps the received routes at all, and in what your program does with them.

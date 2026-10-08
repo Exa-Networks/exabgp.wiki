@@ -119,6 +119,8 @@ match {
 - Protect entire subnets
 - Protect anycast IPs
 
+A rule holds one destination prefix: RFC 8955 section 4.2 allows each component type once. A second `destination` is refused, in the configuration and on the API (the 5.0 commands included), with a message naming both prefixes, where 5.x sent the component twice. A received flow route repeating a component is treated as withdrawn. To cover two prefixes, announce two rules.
+
 **Example - Protect web server:**
 
 ```python
@@ -158,6 +160,8 @@ match {
     source 10.0.0.0/8;
 }
 ```
+
+A rule holds one source prefix, for the same reason as the destination: a second `source` is refused, and two networks need two rules.
 
 **Use cases:**
 - Block known attackers
@@ -747,11 +751,11 @@ announce flow route { match { fragment [ is-fragment ]; } then { discard; } }
 |-----------|---------|--------|
 | `port <operator><value>` | Source OR destination port (RFC 8955 type 4) | IPv4 and IPv6 |
 | `next-header <operator><value>` | IPv6 next header, in place of `protocol` (RFC 8956 type 3) | IPv6 only |
-| `traffic-class <operator><value>` | IPv6 traffic class, in place of `dscp` (RFC 8956) | IPv6 only |
+| `traffic-class <operator><value>` | The DSCP of an IPv6 packet, 0 to 63, in place of `dscp` (RFC 8956 type 11, read as six bits on receipt as RFC 8955 defines it) | IPv6 only |
 | `flow-label <operator><value>` | IPv6 flow label (RFC 8956 type 13) | IPv6 only |
 | `source-ipv4`, `destination-ipv4`, `source-ipv6`, `destination-ipv6` | Other spellings of `source` and `destination` | |
 
-A rule matches one address family, set by its `source` or `destination` prefix: `protocol` is refused in a rule with an IPv6 prefix, which takes `next-header`.
+A rule matches one address family, set by its `source` or `destination` prefix. `protocol` and `next-header` are the same type 3, so either is accepted in a rule with an IPv6 prefix, and `next-header` is the IPv6 name for it.
 
 ```python
 # IPv6: TCP to 2001:db8::/32

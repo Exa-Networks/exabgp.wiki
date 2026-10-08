@@ -32,6 +32,12 @@ BGP attributes are classified into four categories based on RFC 4271:
 | **Optional Transitive** | Propagated to neighbors | Optional | AGGREGATOR, COMMUNITY |
 | **Optional Non-Transitive** | Not propagated | Optional | MED, ORIGINATOR_ID |
 
+ExaBGP sends the path attributes of an UPDATE in ascending type order, MP_REACH_NLRI and
+MP_UNREACH_NLRI first and then the others by type code, AS4_PATH, AS4_AGGREGATOR and OTC
+included, and never puts the same attribute in one UPDATE twice. On receipt, the Partial
+bit of the flags is ignored for every attribute (RFC 4271 4.3, RFC 7606 3(c)), where
+an ORIGIN with the bit set used to make the route a withdrawal.
+
 ### Attribute Format
 
 **In configuration files:**
@@ -180,6 +186,11 @@ Segments follow each other: `[ ]` is an AS_SEQUENCE, `( )` an AS_SET, and
 written. AS_SET and AS_CONFED_SET are deprecated by RFC 9774: since 6.0.0 ExaBGP treats a
 received route carrying either as withdrawn, unless the neighbor has `as-set accept;`.
 
+RFC 4271 5.1.2 has a speaker put its own AS first in the AS_PATH it sends to an external
+peer. ExaBGP sends the path it is given, so when a route sent to an external peer has an
+AS_PATH which does not start with our AS, `as-path [ ]` included, it logs a
+`route.as_path.not_ours` warning and sends the route unchanged.
+
 **Text API:**
 
 ```python
@@ -251,6 +262,12 @@ For IPv6, next-hop is carried in MP_REACH_NLRI (not NEXT_HOP attribute):
 announce route 2001:db8::/64 next-hop 2001:db8::1
 announce route 2001:db8:1::/64 next-hop 2001:db8::1
 ```
+
+A next hop which is an address of the peer the route is sent to is refused, as RFC 4271
+5.1.3 forbids sending it: the configuration does not load. A route announced from the API
+with such a next hop is not sent to that peer, a `route.skipped` warning is logged, and the
+other selected peers still get it; the command fails only when no selected peer can take
+the route.
 
 **See also**: [RFC 4271 Section 5.1.3](https://tools.ietf.org/html/rfc4271#section-5.1.3)
 
@@ -780,7 +797,17 @@ static {
 }
 ```
 
-ExaBGP 6.0 sends AIGP only to a neighbor whose `capability` block has `aigp true;`.
+Whether AIGP is sent and accepted is decided per session (RFC 7311 3.3). Left unset, it is
+on for iBGP sessions and towards members of our confederation, and off for every other
+neighbour; `aigp true;` or `aigp false;` in the neighbour's `capability` block decides
+instead, in both directions. Before this change an iBGP neighbour left at the default was
+sent AIGP and then discarded it on receipt, and `aigp false;` did not stop it being sent.
+An AIGP received on a session where it is disabled is discarded, and the first one is
+logged as `attribute.aigp.ignored`.
+
+The value 18446744073709551615 (all ones) is refused in the configuration and on the API:
+RFC 7311 3.2 has a receiver treat it as malformed, and ExaBGP discards an AIGP received
+with that value.
 
 **Text API:**
 
@@ -836,6 +863,11 @@ static {
 ```python
 announce route 10.0.0.0/24 next-hop 192.0.2.1 attribute [ 0x99 0xc0 0x01020304 ]
 ```
+
+Codes 14, 15, 17 and 18 (MP_REACH_NLRI, MP_UNREACH_NLRI, AS4_PATH and AS4_AGGREGATOR) are
+refused, in the configuration and on the API. ExaBGP builds those attributes itself, so a
+raw copy was sent a second time, or sent between two four octet AS speakers where RFC 6793
+4.1 forbids it.
 
 **See also**: [Configuration Example](https://github.com/Exa-Networks/exabgp/blob/main/etc/exabgp/conf-generic-attribute.conf)
 

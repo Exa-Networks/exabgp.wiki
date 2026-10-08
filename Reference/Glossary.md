@@ -401,7 +401,7 @@ Routing protocols used within an autonomous system. Examples: OSPF, IS-IS, RIP, 
 ## K
 
 ### KEEPALIVE
-BGP message sent periodically to maintain session. Sent every (hold-time / 3) seconds.
+BGP message sent periodically to maintain session. Sent every (hold-time / 3) seconds, jittered down by up to a quarter (RFC 4271 section 10).
 
 **See also:** [Hold Time](#hold-time)
 

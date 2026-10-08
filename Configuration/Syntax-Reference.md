@@ -67,7 +67,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
     inherit <template>|[ <template> ... ];  # the templates whose statements the neighbor takes
     family {  # the address families to negotiate
         ipv4 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|flow|flow-vpn|mup|sr-policy|rtc [prefix-limit <n>];  # an ipv4 family to negotiate, may be repeated
-        ipv6 unicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [prefix-limit <n>];  # an ipv6 family to negotiate, may be repeated
+        ipv6 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [prefix-limit <n>];  # an ipv6 family to negotiate, may be repeated
         l2vpn vpls|evpn [prefix-limit <n>];  # an l2vpn family to negotiate, may be repeated
         bgp-ls bgp-ls|bgp-ls-vpn [prefix-limit <n>];  # an bgp-ls family to negotiate, may be repeated
         all;  # every family exabgp knows, may be repeated
@@ -82,7 +82,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
         route-refresh enable|disable|require;  # Route Refresh, RFC 2918, and Enhanced Route Refresh, RFC 7313, both
         route-refresh-normal enable|disable|require;  # Route Refresh, RFC 2918, alone: what route-refresh says of it, overridden
         route-refresh-enhanced enable|disable|require;  # Enhanced Route Refresh, RFC 7313, alone: what route-refresh says of it, overridden
-        aigp true|false;  # accept and send the AIGP attribute, RFC 7311
+        aigp true|false;  # accept and send the AIGP attribute, RFC 7311; unset: on for iBGP and confederation members
         extended-message enable|disable|require;  # Extended Messages, RFC 8654: messages up to 65535 octets
         software-version enable|disable|require;  # Software Version, draft-ietf-idr-software-version
         link-local-nexthop enable|disable|require;  # Link-Local Next Hop, draft-ietf-idr-linklocal-capability
@@ -107,7 +107,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
     }
     add-path {  # the families ADD-PATH is negotiated for, with an optional PATHS-LIMIT
         ipv4 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|flow|flow-vpn|mup|sr-policy|rtc [limit <n>];  # an ipv4 family to negotiate ADD-PATH for, may be repeated
-        ipv6 unicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [limit <n>];  # an ipv6 family to negotiate ADD-PATH for, may be repeated
+        ipv6 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [limit <n>];  # an ipv6 family to negotiate ADD-PATH for, may be repeated
         l2vpn vpls|evpn [limit <n>];  # an l2vpn family to negotiate ADD-PATH for, may be repeated
         bgp-ls bgp-ls|bgp-ls-vpn [limit <n>];  # an bgp-ls family to negotiate ADD-PATH for, may be repeated
         all;  # no family, ADD-PATH is negotiated for none, may be repeated
@@ -158,7 +158,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
             label <label>|[ <label> ... ];  # the MPLS label stack, may be repeated
             bgp-prefix-sid [ <label-index> ] | [ <label-index>, [ ( <base>,<range> ) ... ] ];  # may be repeated
             bgp-prefix-sid-srv6 ( l3-service|l2-service <ipv6> [<behavior> [ [ <LBL>, <LNL>, <FL>, <AL>, <len>, <offset> ] ]] );  # may be repeated
-            attribute [ 0x<code> 0x<flag> 0x<data> ];  # any attribute, as its wire bytes, may be repeated
+            attribute [ 0x<code> 0x<flag> 0x<data> ];  # any attribute, as its wire bytes, but 14, 15, 17 and 18, which exabgp makes, may be repeated
             origin igp|egp|incomplete;  # may be repeated
             otc <asn>|self|<role>;  # RFC 9234 Only-to-Customer, may be repeated
             med <0-4294967295>;  # may be repeated
@@ -268,7 +268,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
             endpoint <0-65535>;  # the VE ID of the site, may be repeated
             offset <0-65535>;  # the VE block offset, may be repeated
             size <0-65535>;  # the VE block size, may be repeated
-            base <0-65535>;  # the label base, may be repeated
+            base <0-1048575>;  # the label base, may be repeated
             attribute [ 0x<code> 0x<flag> 0x<data> ];  # may be repeated
             origin igp|egp|incomplete;  # may be repeated
             med <0-4294967295>;  # may be repeated

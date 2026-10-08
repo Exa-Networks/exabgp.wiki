@@ -37,7 +37,10 @@ Mobile User Plane (MUP) extends SRv6 to support 5G mobile networks by providing 
 ### RFCs and Standards
 
 - **RFC 8986**: SRv6 Network Programming
-- **RFC 9514**: Border Gateway Protocol - Link State (BGP-LS) Extensions for Segment Routing BGP Egress Peer Engineering
+- **RFC 9514**: Border Gateway Protocol - Link State (BGP-LS) Extensions for Segment Routing over IPv6 (SRv6)
+- **RFC 9252**: BGP Overlay Services Based on Segment Routing over IPv6 (SRv6), the SRv6 services of the BGP Prefix-SID
+- **RFC 9830**: Advertising Segment Routing Policies in BGP
+- **draft-mpmz-bess-mup-safi-05**: the BGP MUP SAFI, the encoding ExaBGP follows for MUP routes
 - **draft-ietf-dmm-srv6-mobile-uplane**: SRv6 for Mobile User Plane (work in progress)
 
 ### ExaBGP Support
@@ -197,13 +200,21 @@ neighbor 2001:db8::1 {
     announce {
         ipv6 {
             # Color 100 towards 2001:db8::1, through two SRv6 SIDs
-            sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2 preference 100 segment-list weight 1 segment type-b srv6 2001:db8:100::1 segment type-b srv6 2001:db8:200::1;
+            sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2 preference 100 segment-list weight 1 segment type-b srv6 2001:db8:100::1 segment type-b srv6 2001:db8:200::1 community [ no-advertise ];
         }
     }
 }
 ```
 
 The `sr-policy` line also takes `priority`, `enlp`, `binding-sid mpls <label>`, `srv6-binding-sid <ipv6>`, `policy-name` and `candidate-path-name`; `etc/exabgp/conf-sr-policy*.conf` in the source show every form. SR Policy is not available in ExaBGP 5.0.
+
+RFC 9830 section 4.2.1 has a receiver treat an SR Policy update as withdrawn unless it carries the NO_ADVERTISE community or a Route Target in IPv4-address format, and a Tunnel Encapsulation attribute with at least one sub-TLV. ExaBGP refuses such a route in the configuration and on the API, so every `sr-policy` line needs `community [ no-advertise ]`, `extended-community [ target:<ipv4>:<number> ]`, or both, and a `preference`, binding SID or segment list to put in the attribute. Without them the configuration does not load:
+
+```
+an SR Policy update with neither the NO_ADVERTISE community nor a Route Target in IPv4-address format (RFC 9830 4.2.1): an sr-policy route needs at least one sub-TLV, and community [ no-advertise ] or extended-community [ target:<ipv4>:<number> ]
+```
+
+The next hop of either family may be 4, 16 or 32 octets (RFC 9830 2.1): an `ipv6 sr-policy` route with an IPv4 next hop is sent with a 4 octet one.
 
 ### MUP-Enabled Configuration
 
@@ -230,6 +241,10 @@ neighbor 2001:db8:5000::1 {
 
 `etc/exabgp/conf-srv6-mup.conf` in the source shows the four MUP route types for both address families.
 
+MUP routes are encoded as draft-mpmz-bess-mup-safi-05 describes. A Type 1 Session Transformed route (`mup-t1st`) is always sent with its Source Address Length octet, 0 when the route has no source; the earlier -02 form without that octet is still accepted on receipt. The draft makes a TEID of 0 malformed, so a `mup-t1st` with `teid 0`, and a `mup-t2st` whose TEID is 0 with a non-zero length, are refused (`teid 0/0` is accepted).
+
+On receipt, a route type or architecture type the draft does not define is ignored and not passed to the API. A malformed MUP route is skipped, or withdrawn when its key could still be read, and the session stays up; a Direct Segment Discovery route of the wrong size is one of those.
+
 ### SRv6 Services on VPN Routes
 
 ```ini
@@ -244,19 +259,21 @@ neighbor 2001:db8:5000::1 {
     }
 ```
 
+On receipt, a malformed SRv6 Service TLV makes the route a withdrawal (RFC 9252 section 7), a second SRv6 Service TLV of the same kind is ignored, and a SID Structure sub-sub-TLV of the wrong size no longer discards the whole Prefix-SID attribute.
+
 ## API Integration
 
 A program announces the same routes with one command per line. In ExaBGP 6.0 each command takes a `peer *` selector, see [How a program talks to ExaBGP](Writing-API-Programs#how-a-program-talks-to-exabgp).
 
 ```
-announce ipv6 sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2 preference 100 segment-list weight 1 segment type-b srv6 2001:db8:100::1 segment type-b srv6 2001:db8:200::1
+announce ipv6 sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2 preference 100 segment-list weight 1 segment type-b srv6 2001:db8:100::1 segment type-b srv6 2001:db8:200::1 community [ no-advertise ]
 withdraw ipv6 sr-policy distinguisher 0 color 100 endpoint 2001:db8::1 next-hop 2001:db8::2
 announce ipv4 mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001:db8::1 extended-community [ target:10:10 ] bgp-prefix-sid-srv6 ( l3-service 2001:db8:1:1:: 0x48 [64,24,16,0,0,0] )
 withdraw ipv4 mup mup-isd 10.0.1.0/24 rd 100:100 next-hop 2001:db8::1
 announce route 10.1.0.0/24 rd 4:100 next-hop 2001:db8::1 extended-community [ target:4:100 ] label 3 bgp-prefix-sid-srv6 ( l3-service 2001:db8:1:: )
 ```
 
-ExaBGP reads text commands only: writing a JSON object to it is not a command, and is answered with `error`.
+ExaBGP reads text commands only: writing a JSON object to it is not a command, and is answered with `error`. An `sr-policy` command without `community [ no-advertise ]` or an IPv4-address route target is answered with `error` too, as the configuration refuses it.
 
 ### Python Example: SR Policy Injection
 
@@ -284,7 +301,7 @@ def announce_sr_policy(color, endpoint, next_hop, segment_list):
     segments = ' '.join(f'segment type-b srv6 {sid}' for sid in segment_list)
     return send(f"announce ipv6 sr-policy distinguisher 0 color {color} "
                 f"endpoint {endpoint} next-hop {next_hop} preference 100 "
-                f"segment-list weight 1 {segments}")
+                f"segment-list weight 1 {segments} community [ no-advertise ]")
 
 announce_sr_policy(
     color=100,
@@ -300,7 +317,7 @@ for line in sys.stdin:
 
 ### Receiving SR Policy Routes (JSON)
 
-An SR Policy route received from a peer, as the JSON encoder writes the `message` part:
+An SR Policy route received from a peer, as the JSON encoder writes the `message` part. A received SR Policy update without NO_ADVERTISE or an IPv4-address route target, or without a Tunnel Encapsulation attribute, is treated as withdrawn. From an EBGP neighbour the default `tunnel-encapsulation auto;` removes the Tunnel Encapsulation attribute on receipt (RFC 9012 section 11), which leaves every SR Policy route without one: set `tunnel-encapsulation accept;` on a neighbour which sends SR Policy over EBGP.
 
 ```json
 {
@@ -308,6 +325,7 @@ An SR Policy route received from a peer, as the JSON encoder writes the `message
     "attribute": {
       "origin": "igp",
       "local-preference": 100,
+      "community": [ [ 65535, 65282 ] ],
       "tunnel-encap": {
         "sr-policy": {
           "preference": 100,
@@ -448,7 +466,7 @@ show route protocol bgp table inet6.3
 ### Reference
 - [RFC Support](RFC-Information)
 - RFC 8986 - SRv6 Network Programming
-- RFC 9514 - BGP-LS Extensions for SR BGP EPE
+- RFC 9514 - BGP-LS Extensions for SRv6
 - [Attribute Reference](Attribute-Reference)
 
 ---

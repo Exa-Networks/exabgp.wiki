@@ -821,7 +821,7 @@ hold-time 240;   # 4 minutes
 
 **Default:** 180 seconds
 
-**Keepalive:** Automatically set to 1/3 of hold-time
+**Keepalive:** Automatically set to 1/3 of hold-time, jittered by a random factor between 0.75 and 1
 
 ---
 

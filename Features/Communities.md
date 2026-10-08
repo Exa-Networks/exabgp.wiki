@@ -269,7 +269,7 @@ then {
 }
 ```
 
-`redirect:65001:100` is also accepted as an `extended-community`. See [FlowSpec Actions](Actions-Reference).
+`redirect:65001:100` is also accepted as an `extended-community`, as are `redirect:<ipv4>:<n>` (type 0x8108) and `redirect:<asn>:<n>` with an AS above 65535 (type 0x8208). See [FlowSpec Actions](Actions-Reference).
 
 #### Encapsulation
 
@@ -286,7 +286,7 @@ ExaBGP has no name for this extended community in the configuration or the API, 
 
 **Purpose**: MAC address mobility in EVPN
 
-ExaBGP prints it as `mac-mobility:<sequence>` in the EVPN routes it receives. It has no name for it in the configuration or the API, and ExaBGP cannot announce EVPN routes (see [EVPN Overview](EVPN-Overview)).
+ExaBGP prints it as `mac-mobility:<sequence>` in the EVPN routes it receives, followed by `:sticky` when the low-order bit of its flags octet, the sticky/static flag of RFC 7432 section 7.7, is set. Only that bit is read, so another flag bit set beside it no longer hides it. It has no name for it in the configuration or the API, and ExaBGP cannot announce EVPN routes (see [EVPN Overview](EVPN-Overview)).
 
 ### Configuration Example
 

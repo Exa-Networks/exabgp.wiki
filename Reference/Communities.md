@@ -452,7 +452,7 @@ Result: Attack traffic dropped at edge
 FlowSpec rule with Extended Communities:
   - Traffic Rate: 0x8006 (rate-limit, discard)
   - Traffic Action: 0x8007 (sample, terminal)
-  - Redirect: 0x8008 (redirect to a VRF)
+  - Redirect: 0x8008, 0x8108 or 0x8208 (redirect to a VRF)
 
 ExaBGP sends FlowSpec UPDATE with Extended Communities
 Router applies traffic filtering based on Extended Communities

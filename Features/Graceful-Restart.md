@@ -205,6 +205,19 @@ When the peer restarts (ExaBGP 6.0):
 
 ExaBGP 5.x does not keep the peer's routes as stale: they are cleared when the session comes back.
 
+A restarting peer often connects again before ExaBGP has noticed the old session is gone.
+When a peer which advertised Graceful Restart opens a new connection while its session is
+still established, ExaBGP holds that connection and sends its own OPEN first, so a peer
+waiting for it carries on. Once the new connection has sent an OPEN the session would
+accept, the old session is closed without a NOTIFICATION and the peer's routes are kept as
+stale, as RFC 4724 section 4.2 describes; until then nothing changes, so a connection which
+never sends a valid OPEN cannot reset the session. Earlier, such a connection was refused
+with a NOTIFICATION (6/7, Connection Collision Resolution). Waiting for the OPEN rather
+than acting on the TCP connection alone is a deliberate deviation from RFC 4724 section 5.
+
+If the peer restarts again before it has sent its End-of-RIB, the routes still marked stale
+from the previous restart are deleted rather than kept for another round.
+
 **Configuration:**
 ```ini
 neighbor 192.168.1.1 {
@@ -526,7 +539,9 @@ IDLE
 
 **ExaBGP Behavior:**
 - Sends END-OF-RIB after re-announcing all routes post-restart
-- Recognizes END-OF-RIB from peers to complete GR process
+- Recognizes END-OF-RIB from peers to complete GR process, from the message as it arrived
+  (with or without the Partial bit set on its attribute), so an
+  UPDATE left empty because its content was discarded does not end the restart early
 - Removes stale routes after END-OF-RIB received
 
 ---
@@ -647,7 +662,12 @@ The capabilities each side sent are logged at DEBUG level, in the `open.sent` an
    - ExaBGP's restart does NOT guarantee external process continuity
    - Design external processes for independent graceful restart
 
-3. **Restart Time Window**
+3. **Closing a Session on Purpose**
+   - `teardown` and `disable` send their Cease NOTIFICATION even when Graceful Restart is
+     negotiated, so the peer withdraws our routes instead of keeping them as stale. They
+     used to close the session without one, and the peer kept our routes
+
+4. **Restart Time Window**
    - ExaBGP must re-establish session within configured restart-time
    - If exceeded, peer removes all routes → traffic loss
    - Plan for worst-case restart duration

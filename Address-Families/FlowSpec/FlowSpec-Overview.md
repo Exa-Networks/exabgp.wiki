@@ -355,7 +355,10 @@ match {
 
 ### Multiple Match Conditions (AND Logic)
 
-All conditions must match:
+All conditions must match. Each condition appears once in a rule (RFC 8955 section 4.2), so a
+rule has at most one `destination` and one `source` prefix: a second one is refused, in the
+configuration and on the API, and two networks are covered by two rules. Several values of one
+condition go in a list, `destination-port [ =80 =443 ];`.
 
 ```python
 match {

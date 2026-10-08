@@ -229,7 +229,7 @@ hold-time 90;
 
 **Notes:**
 - Hold time negotiated with peer (lower value wins)
-- Keepalive interval = hold-time / 3
+- Keepalive interval = hold-time / 3, each interval multiplied by a random factor between 0.75 and 1 (RFC 4271 section 10)
 
 ---
 
@@ -277,6 +277,10 @@ incoming-ttl 255;
   `ttl-security.inbound.unavailable` and brings the session up without the inbound check.
   Before 6.0.0 the IPv4 check was not installed on **any** platform and nothing was
   logged, so read your logs after upgrading
+- Checked on each accepted connection against the neighbour it belongs to, never on the
+  shared listening socket, so neighbours on one listener can use different values and the
+  global listener is covered. On Linux the TTL of the SYN is checked too; elsewhere only
+  the segments after the handshake are
 
 ---
 

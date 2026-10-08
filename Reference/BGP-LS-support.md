@@ -56,6 +56,7 @@ The new BGP-LS documentation includes:
 
 BGP-LS is defined in:
 - **RFC 7752**: North-Bound Distribution of Link-State and Traffic Engineering (TE) Information Using BGP
+- **RFC 9552**: its revision, which obsoletes RFC 7752 and which ExaBGP follows for the Protocol-IDs and for skipping a malformed NLRI
 
 See also:
 - [RFC Support](RFC-Information) - All implemented RFCs

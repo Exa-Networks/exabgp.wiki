@@ -437,7 +437,9 @@ A MAC/IP Advertisement (Route Type 2) received from a peer, as the JSON encoder 
 
 **ExaBGP Role**:
 - Reports the withdrawal and the new announcement to the program
-- Decodes the MAC Mobility extended community, so the program sees the sequence number
+- Decodes the MAC Mobility extended community, so the program sees the sequence number, and
+  `:sticky` after it when the sticky/static flag (the low-order bit of the flags octet, RFC 7432
+  section 7.7) is set
 
 ### 4. Monitoring an EVPN Fabric
 

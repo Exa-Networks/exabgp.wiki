@@ -498,7 +498,7 @@ For non-IPv4 unicast, routes are carried in MP_REACH_NLRI and MP_UNREACH_NLRI at
 
 **Purpose:** Session maintenance
 
-**Frequency:** Sent every (hold-time / 3) seconds
+**Frequency:** Sent every (hold-time / 3) seconds, jittered by a random factor between 0.75 and 1 (RFC 4271 section 10)
 
 **Format:** Empty message (header only)
 
@@ -562,7 +562,7 @@ Local Capabilities ∩ Peer Capabilities = Negotiated Capabilities
 
 **Timer Management:**
 - **Hold Timer:** Countdown from hold-time, reset on UPDATE/KEEPALIVE
-- **Keepalive Timer:** Trigger KEEPALIVE every (hold-time / 3)
+- **Keepalive Timer:** Trigger KEEPALIVE every (hold-time / 3), jittered by a factor between 0.75 and 1
 
 ---
 

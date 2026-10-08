@@ -199,6 +199,9 @@ BGP checks:
 - **TCP connection fails** → Idle state
 - **HoldTimer expires** → Send NOTIFICATION, return to Idle
 - **Administrative shutdown** → Send NOTIFICATION, return to Idle
+- **OPEN received** → answered with NOTIFICATION 5/3, Finite State Machine Error in the
+  Established state (RFC 6608), return to Idle. 5/1 and 5/2, the errors for an unexpected
+  message in OpenSent and OpenConfirm, carry the type of the message as their data
 
 ---
 
@@ -251,7 +254,8 @@ Idle → Connect → Active → Connect → Active → ...
 
 **Behavior:**
 - Oscillates between Connect and Active states
-- ConnectRetryTimer governs retry interval
+- ConnectRetryTimer governs retry interval, jittered by a random factor between 0.75 and
+  1 (RFC 4271 section 10), as is the keepalive interval
 - Eventually gives up or succeeds
 
 ---
@@ -298,7 +302,15 @@ Idle → ... → Established → Idle
 **ExaBGP-Specific Behavior:**
 - **API Control**: Your program can trigger Start events
 - **Graceful Restart**: RFC 4724 extends FSM with restart state
-- **Connection Collision Detection**: RFC 4271 Section 6.8
+- **Connection Collision Detection**: RFC 4271 Section 6.8. When the peer connects while
+  our own connection is in OpenSent, ExaBGP sends its OPEN on the new connection and decides
+  once the peer's OPEN has been read: the connection opened by the speaker with the higher
+  BGP Identifier is kept, and when both identifiers are equal, which only an external peer
+  may have, the one opened by the speaker with the larger AS number (RFC 6286 2.3). The
+  other is closed with Cease 6/7. A new connection used to replace ours every time
+- **Graceful Restart reconnection**: a peer which advertised Graceful Restart and connects
+  again while established replaces the session once its new OPEN is found valid; see
+  [Graceful Restart](Graceful-Restart)
 - **API Notifications**: ExaBGP sends FSM state changes to your program
 
 **State Change Notifications:** with `fsm;` in the neighbor's `api` block, a process using
@@ -387,7 +399,8 @@ env exabgp.log.level=DEBUG exabgp /etc/exabgp/exabgp.conf
 
 **Common Errors:**
 - **AS mismatch**: `peer-as 65001` in config doesn't match peer's AS
-- **Router-ID conflict**: Duplicate router-id (not unique)
+- **Router-ID conflict**: Duplicate router-id within one AS. Two speakers in different ASes
+  may share a BGP Identifier (RFC 6286)
 - **Capability mismatch**: Peer doesn't support required capability
 
 ---

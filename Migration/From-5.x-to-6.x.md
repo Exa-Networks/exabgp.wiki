@@ -12,7 +12,15 @@
 >   snapshots had, removed. A configuration using either **will not load**
 > - ⚠️ BGP-LS JSON API field changes (ip-reachability-tlv, sr-adj, remote-te-router-id)
 > - ⚠️ Several changes to the bytes ExaBGP puts on the wire, against an unchanged peer
-> - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time
+> - ⚠️ `incoming-ttl` (GTSM) enforces the IPv4 inbound check for the first time, and is checked
+>   against each neighbour's own minimum rather than the last one configured on a shared listener
+> - ❌ An SR Policy route must carry the NO_ADVERTISE community or a Route Target in IPv4-address
+>   format, and its Tunnel Encapsulation, or the configuration **will not load**; receiving one
+>   over EBGP needs `tunnel-encapsulation accept;`
+> - ❌ More routes are refused by the configuration: a second flow destination or source, a next
+>   hop which is the peer's address, raw `attribute [ ]` codes 14, 15, 17 and 18, the AIGP maximum,
+>   l2info control flags other than C and S, a MUP TEID of 0
+> - ⚠️ AIGP is on by default towards iBGP peers and members of our confederation
 > - ⚠️ Several NOTIFICATIONs ExaBGP sends change code, subcode or Data field
 > - ⚠️ `teardown` takes a code as well as a subcode (one number means what it did)
 > - ⚠️ The routes an API process using the 6.0 commands announced are withdrawn when it exits
@@ -59,6 +67,11 @@
   - [Labelled Routes Carry One Label Unless the Peer Takes More](#labelled-routes-carry-one-label-unless-the-peer-takes-more)
   - [FlowSpec: No Next Hop, and Rules Which Cannot Match](#flowspec-no-next-hop-and-rules-which-cannot-match)
   - [Routes Passed from One Neighbour to Another](#routes-passed-from-one-neighbour-to-another)
+  - [SR Policy Routes Need a Route Target or NO_ADVERTISE](#sr-policy-routes-need-a-route-target-or-no_advertise)
+  - [More Routes the Configuration Refuses](#more-routes-the-configuration-refuses)
+  - [AIGP Is On by Default for iBGP](#aigp-is-on-by-default-for-ibgp)
+  - [A Peer Connecting Again, and Connection Collisions](#a-peer-connecting-again-and-connection-collisions)
+  - [What the API Is Given for Received Routes](#what-the-api-is-given-for-received-routes)
   - [Smaller Changes to What Is Accepted](#smaller-changes-to-what-is-accepted)
   - [What 5.x Accepted and Did Not Do](#what-5x-accepted-and-did-not-do)
 - [New Features in 6.0.0](#new-features-in-600)
@@ -97,7 +110,7 @@
 
 **Timeline**: ExaBGP 6.0.0 becomes the new development branch. ExaBGP 5.0 remains the stable release.
 
-**Changes**: Python 3.12+, two configuration options removed, stricter checks on routes from EBGP neighbours, JSON API changes (OPEN capabilities, NOTIFICATION data, BGP-LS), new CLI features
+**Changes**: Python 3.12+, two configuration options removed, routes the RFCs forbid refused by the configuration (SR Policy without its markers, a repeated flow component, a next hop which is the peer's address), stricter checks on routes from EBGP neighbours, JSON API changes (OPEN capabilities, NOTIFICATION data, BGP-LS), new CLI features
 
 ---
 
@@ -161,6 +174,18 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Labels** | A route configured with several labels is sent with the first only, unless both ends sent the Multiple Labels Capability | 🟡 **MEDIUM** - Add `capability { multiple-labels N; }` where the peer supports RFC 8277 |
 | **FlowSpec** | A flow route is sent with a next hop length of 0; one matching an ICMP type or code with a port is not announced | 🟢 **LOW** - Look for the warning in the log |
 | **Configuration and API** | Lines and commands 5.x ignored or got wrong now do what they say or are refused; `multi-session` opens one session per family | 🟡 **MEDIUM** - Validate the configuration, check the answers your helper gets |
+| **SR Policy** | A route without NO_ADVERTISE or an IPv4-address Route Target, or without its Tunnel Encapsulation, is refused, and treated as withdrawn on receipt (RFC 9830 4.2.1) | 🔴 **HIGH** - Configuration will not load; add `community [ no-advertise ]` or `extended-community [ target:<ipv4>:<n> ]` |
+| **SR Policy over EBGP** | The default `tunnel-encapsulation auto` drops the attribute an SR Policy route needs | 🟡 **MEDIUM** - `tunnel-encapsulation accept;` on that neighbour |
+| **FlowSpec** | A second `destination` or `source` in one flow route is refused (RFC 8955 4.2) | 🟡 **MEDIUM** - Configuration will not load, API announce returns an error |
+| **Next hop** | A route whose next hop is an address of the peer it is sent to is refused (RFC 4271 5.1.3) | 🟡 **MEDIUM** - Configuration will not load; the API skips that peer |
+| **Raw attributes** | `attribute [ ]` refuses codes 14, 15, 17 and 18 | 🟢 **LOW** - ExaBGP builds those attributes itself |
+| **AIGP** | `aigp 18446744073709551615` refused; AIGP on by default for iBGP and confederation members | 🟡 **MEDIUM** - iBGP peers now receive and send AIGP; `aigp disable;` to stop it |
+| **Extended communities** | l2info with a control flag other than C or S refused; look-alike types shown as hex | 🟢 **LOW** - Use flags 0 to 3 |
+| **MUP** | TEID 0 refused; Type 1 Session Transformed routes sent with the Source Address Length octet | 🟢 **LOW** - The -05 encoding is sent, the -02 one still accepted |
+| **Security** | `incoming-ttl` checked per neighbour on the accepted connection, and on the global listener | 🟡 **MEDIUM** - A neighbour sharing a listener now gets its own minimum |
+| **Capabilities** | Software Version sent in the current draft format | 🟢 **LOW** - Both formats are accepted on receipt |
+| **BGP-LS** | Protocol-ID 4 is Direct and 5 Static; several TLV values decoded differently; a bad NLRI is skipped rather than resetting | 🟢 **LOW** - Programs keyed on `protocol-id` or those TLVs |
+| **Graceful Restart** | A peer which reconnects while established replaces its session after a valid OPEN, its routes kept stale | 🟢 **LOW** - No more refused reconnection |
 
 ### New Major Features
 
@@ -440,7 +465,17 @@ will show up in a packet capture or a diff of your monitoring.
 
 | Change | Why | What you might notice |
 |--------|-----|-----------------------|
-| MP_REACH_NLRI is the first path attribute | RFC 7606 5.1 requires it; ExaBGP emitted ORIGIN and AS_PATH first | Attribute order in a capture |
+| Path attributes go out in ascending type order, MP_REACH_NLRI and MP_UNREACH_NLRI first | RFC 7606 5.1 wants MP_REACH_NLRI first, RFC 4271 5 the others in ascending order (AS4_PATH, AS4_AGGREGATOR and OTC included); ExaBGP emitted ORIGIN and AS_PATH first | Attribute order in a capture |
+| No attribute is sent twice | RFC 4271 5 | A raw `attribute [ ]` copy of one ExaBGP builds is refused, see [More Routes the Configuration Refuses](#more-routes-the-configuration-refuses) |
+| The keepalive interval and the connection retry delay are jittered, by a factor between 0.75 and 1 | RFC 4271 10 | KEEPALIVEs and reconnection attempts come a little earlier than the configured interval |
+| The Software Version capability is sent in the current draft format, the version string with no length octet of its own | draft-abraitis-bgp-version-capability | The capability's bytes in a capture. Both formats are accepted from a peer, and an empty or undecodable value is ignored rather than refusing the session |
+| A MUP Type 1 Session Transformed route carries its Source Address Length octet, 0 when it has no source | draft-mpmz-bess-mup-safi-05 | The NLRI bytes. The -02 form without it is still accepted |
+| An SR Policy route with an IPv4 next hop under AFI 2 is sent with a 4 octet next hop | RFC 9830 2.1 | The next hop length in a capture. Either AFI accepts a 4, 16 or 32 octet next hop |
+| An OTC naming a member AS of our confederation is sent as the confederation identifier to peers outside it | RFC 9234 5 | The OTC value an external peer receives |
+| Non-transitive IPv6 address specific extended communities (attribute 25) are removed towards external peers | As non-transitive extended communities already were | Those communities no longer reach an EBGP peer |
+| AIGP is sent to iBGP peers and confederation members unless `aigp disable;` | RFC 7311 3.3 | See [AIGP Is On by Default for iBGP](#aigp-is-on-by-default-for-ibgp) |
+| `teardown` and `disable` send their Cease when Graceful Restart is negotiated | RFC 4486 4 | The peer receives a NOTIFICATION, where the session used to close silently and the peer kept our routes as stale |
+| ROUTE-REFRESH, OPERATIONAL and a manual End-of-RIB are only sent to a peer which negotiated them, for its negotiated families | RFC 2918 4, RFC 4760 8, the operational draft | The API answers `error` when no selected peer can take one |
 | An announce and a withdrawal of the same family no longer share one UPDATE | RFC 7606 5.1 forbids it | One more UPDATE where both used to travel together. Withdrawals go first, so ordering is preserved, and batching is unchanged |
 | The OPEN carries one Capabilities parameter, not one per capability | RFC 5492 4 | Parameter count in a capture. Same capabilities, same order |
 | NOTIFICATION subcodes corrected | RFC 4271 6.1 and 6.2 | Different code/subcode pairs in your logs and alerts: 1/3 for an unrecognised message type (5.0.13 already sends it, earlier 5.0 releases sent 1/0), 2/4 for an unrecognised OPEN parameter, and a Bad Message Length now carries the length rather than a sentence |
@@ -468,7 +503,7 @@ matching on code, subcode or text, will see the difference.
 | No OPEN received in time | 1/1 Connection Not Synchronised, a Message Header Error | 4/0 Hold Timer Expired (RFC 4271 section 8) |
 | API process cannot be told the session is up | 6/0, reserved by IANA | 6/8 Out of Resources |
 | ROUTE-REFRESH with a subtype other than 0, 1 or 2 | 7/2, from an expired draft, closing the session | Ignored and logged (RFC 7313 section 5) |
-| BoRR or EoRR received | Taken for a refresh request: every route we send was replayed | A BoRR marks the peer's routes for that family stale in the adj-rib-in, the EoRR removes those not sent again (RFC 7313 section 4) |
+| BoRR or EoRR received | Taken for a refresh request: every route we send was replayed | A BoRR marks the peer's routes for that family stale in the adj-rib-in, the EoRR removes those not sent again and withdraws them to the API (RFC 7313 section 4). Routes kept for a Graceful Restart are tracked apart, so neither end marker removes the other's |
 | Shutdown Communication received, 129 to 255 octets | Reported invalid | Read (RFC 9003) |
 | Shutdown Communication sent with a non-ASCII character | Could raise instead of being sent | UTF-8, cut to 128 octets on a character boundary |
 
@@ -485,7 +520,10 @@ The names of codes and subcodes in the log and on the API follow the IANA regist
 Around Graceful Restart, a BoRR from the peer before its End-of-RIB is ignored, and ExaBGP no
 longer sends a BoRR before its own End-of-RIB. `rib flush out` only brackets the refresh with
 BoRR and EoRR when the peer advertised Enhanced Route Refresh; it used to go by ExaBGP's own
-configuration.
+configuration. A ROUTE-REFRESH, BoRR, EoRR or End-of-RIB received for a family we did not
+negotiate is ignored, and ExaBGP only sends a ROUTE-REFRESH, an OPERATIONAL message or a manual
+End-of-RIB to a peer which negotiated it, for the families negotiated with that peer. The API
+answers `error` when no selected peer can take one.
 
 #### Migration Action
 
@@ -561,6 +599,15 @@ Two related fixes change behaviour for the same configuration:
   sending TTL to the `incoming-ttl` minimum instead, which accepted sockets inherited. For
   the usual `incoming-ttl 255` that is the same value, so a working GTSM pair does not change.
 
+The minimum is also no longer set on the listening socket. That socket is shared by every
+neighbour listening on the same address and port, so whichever neighbour was configured last
+decided the minimum for all of them, and a connection reaching the global listener was not
+checked at all. `incoming-ttl` is now checked on each accepted connection once it is matched to
+its neighbour, against that neighbour's own value (RFC 5082 3). On Linux the TTL of the
+connection's SYN is read back from the kernel and a connection below the minimum is closed;
+elsewhere only the segments after the handshake are checked. A neighbour no longer needs a
+listening address of its own to get its own minimum.
+
 #### Migration Action
 
 ```bash
@@ -572,6 +619,10 @@ If it fires, that host has no IPv4 GTSM and never did. Decide whether you need a
 filter in front of it. If it does not fire, GTSM is now enforcing for the first time, so
 confirm the peer really does send with a TTL at or above your minimum: a peer further away
 than you thought will now fail to establish where it used to work.
+
+If several neighbours share a listening address with different `incoming-ttl` values, each one
+is now held to its own value where they all used to get the last one configured, so check the
+neighbours whose minimum went up.
 
 ---
 
@@ -587,7 +638,7 @@ prefixes must be of the same family. 5.x did not check, and changed the rule rat
 | `announce ipv4 flow source 10.0.0.0/24 destination 2001:db8::/32 discard` | An IPv6 prefix inside an IPv4 flow NLRI | Refused |
 | `announce ipv4 flow destination 2001:db8::/32 discard` | An IPv6 prefix inside an IPv4 flow NLRI | Refused |
 | `destination 10.1.0.0/24; flow-label 2013;` | Type 13 in an IPv4 NLRI, which the peer treats as malformed | Refused |
-| `destination 2001:db8::/32; dscp 46;` | Traffic class 46, not DSCP 46 (IPv6 type 11 is 8 bits) | Refused, use `traffic-class` |
+| `destination 2001:db8::/32; dscp 46;` | Type 11 with the value 46, under the IPv4 keyword | Refused, use `traffic-class`, the IPv6 name of type 11, read as the six bit DSCP (RFC 8956 3) |
 | `destination 2001:db8::/32; fragment dont-fragment;` | A Don't Fragment bit IPv6 does not have | Refused |
 | `destination 2001:db8::/32; protocol tcp;` | Type 3, the same as `next-header` | Still accepted |
 
@@ -879,6 +930,153 @@ None, unless you relied on ExaBGP passing on a route its communities told it to 
 
 ---
 
+### SR Policy Routes Need a Route Target or NO_ADVERTISE
+
+RFC 9830 4.2.1 has a receiver treat an SR Policy update as withdrawn unless it carries the
+NO_ADVERTISE community or a Route Target in IPv4-address format, and a Tunnel Encapsulation
+attribute with at least one sub-TLV. 5.x sent SR Policy routes with neither marker, and the
+`sr-policy` statement ignored any `community` or `extended-community` written on it, so a peer
+following the RFC dropped every SR Policy route it received from ExaBGP. 6.0.0 reads both, and
+refuses an `sr-policy` route which has neither:
+
+```
+an SR Policy update with neither the NO_ADVERTISE community nor a Route Target in IPv4-address format (RFC 9830 4.2.1): an sr-policy route needs at least one sub-TLV, and community [ no-advertise ] or extended-community [ target:<ipv4>:<number> ]
+```
+
+A received SR Policy update missing either is treated as withdrawn, and the API sees a
+withdrawal.
+
+Over EBGP there is a second step. The default `tunnel-encapsulation auto` removes the Tunnel
+Encapsulation attribute from an EBGP neighbour's UPDATEs (RFC 9012 11, see
+[Attributes an EBGP Neighbour May Not Send](#attributes-an-ebgp-neighbour-may-not-send)), and an
+SR Policy route without it is treated as withdrawn, so SR Policy received from an external peer
+only reaches the API with `tunnel-encapsulation accept;` on that neighbour.
+
+#### Migration Action
+
+Add the Route Target the headend imports, or `community [ no-advertise ]`, to each `sr-policy`
+route:
+
+```
+neighbor 192.0.2.1 {
+    router-id 192.0.2.2;
+    local-address 192.0.2.2;
+    local-as 65001;
+    peer-as 65000;
+    tunnel-encapsulation accept;
+    family {
+        ipv4 sr-policy;
+    }
+    announce {
+        ipv4 {
+            sr-policy distinguisher 0 color 100 endpoint 10.1.1.1 next-hop 192.0.2.2 preference 100 binding-sid mpls 24000 segment-list weight 1 segment type-a mpls 16001 extended-community [ target:192.0.2.2:100 ];
+        }
+    }
+}
+```
+
+`tunnel-encapsulation accept;` is only needed to receive SR Policy from an EBGP neighbour.
+
+---
+
+### More Routes the Configuration Refuses
+
+Each of these was accepted by 5.x and put on the wire something a peer following the RFC
+discards, or something ExaBGP already builds itself. They are now refused when the
+configuration loads, so `exabgp configuration validate` finds them all.
+
+| You wrote | 5.x | 6.0.0 | What to write |
+|-----------|-----|-------|---------------|
+| A second `destination` or a second `source` in one flow route | Sent with the component twice | Refused, in the configuration and from the API, 5.0 commands included: RFC 8955 4.2 allows each component type once. A received one is treated as withdrawn | One flow route per destination or source prefix |
+| A `next-hop` which is an address of the peer the route is sent to | Sent | Refused (RFC 4271 5.1.3). From the API, that peer is skipped with a warning and the other selected peers still get the route; the command fails only when no selected peer can take it | The address of the router the peer should forward to, often `self` |
+| `attribute [ 0x0e ... ]`, `0x0f`, `0x11` or `0x12` (MP_REACH_NLRI, MP_UNREACH_NLRI, AS4_PATH, AS4_AGGREGATOR) | Sent next to the one ExaBGP builds, so twice, or AS4_PATH between four octet speakers where RFC 6793 4.1 forbids it | Refused | Delete it, ExaBGP builds these from the route |
+| `aigp 18446744073709551615` | Sent | Refused: RFC 7311 3.2 has a receiver discard the maximum, and ExaBGP now discards it on receipt | A value up to 18446744073709551614 |
+| An `l2info` extended community with a control flag other than C (2) or S (1) | Sent with the extra bits | Refused (RFC 4761 3.2.4, the other bits must be zero) | A control value from 0 to 3 |
+| A MUP Type 1 Session Transformed route with TEID 0, or a Type 2 with a TEID of 0 and a non-zero length | Sent | Refused: the MUP draft makes TEID 0 malformed | A non-zero TEID |
+
+The refusal of a second destination names both prefixes:
+
+```
+destination-ipv4 10.1.0.0/24 cannot be added to destination-ipv4 10.0.0.0/24, a flow route matches one destination and one source prefix at most, the type is present once
+```
+
+#### Migration Action
+
+```bash
+exabgp configuration validate /etc/exabgp/exabgp.conf
+```
+
+An API helper announcing flow routes or routes to several peers reads the answer to each
+command: a second destination now gets `error`, and a next hop which is one peer's address gets
+a warning for that peer.
+
+---
+
+### AIGP Is On by Default for iBGP
+
+RFC 7311 3.3 enables AIGP by default between iBGP peers and between members of a
+confederation. 5.x sent the attribute there but discarded it on receipt. With `aigp` left unset
+in the `capability` block, 6.0.0 sends and accepts AIGP towards iBGP peers and members of our
+confederation, and still not towards external peers. `aigp disable;` now stops it being sent as
+well as received, and an AIGP received on a session where it is disabled is logged. An unset
+`aigp` is no longer printed as `aigp disable`.
+
+#### Migration Action
+
+An API program on an iBGP session may now see `aigp` on received routes. If you do not want
+AIGP exchanged with an iBGP peer, set `aigp disable;` in its `capability` block.
+
+---
+
+### A Peer Connecting Again, and Connection Collisions
+
+A peer which advertised Graceful Restart and connects again while its session is established
+replaces that session, as RFC 4724 4.2 describes, once the new connection has sent an OPEN the
+session would accept. The old session is closed without a NOTIFICATION and the peer's routes
+are kept as stale until its End-of-RIB. Before 6.0.0 the new connection was refused. A
+connection which never sends a valid OPEN changes nothing, so a stray SYN from the peer's address
+can not reset the session. ExaBGP sends its own OPEN first on such a connection, and on one held
+in a collision, so a peer waiting for it does not stall. When the peer restarts again before
+its End-of-RIB, the routes still stale from the previous restart are deleted rather than kept.
+
+A connection collision in OpenSent is decided once the OPEN of the new connection is read, by
+comparing BGP Identifiers and then AS numbers when the identifiers are equal (RFC 4271 6.8,
+RFC 6286 2.3). Before 6.0.0 every new connection replaced ours.
+
+End-of-RIB is recognised from the message as the peer sent it, the Partial bit included, so an
+UPDATE left empty after ExaBGP discarded its content no longer ends a Graceful Restart early.
+
+#### Migration Action
+
+None. A peer which used to see its reconnection refused now gets its session back.
+
+---
+
+### What the API Is Given for Received Routes
+
+These change what an API program reads, for UPDATEs from a peer you have not touched.
+
+| Change | 5.x | 6.0.0 |
+|--------|-----|-------|
+| Extended community types which share a class with an unrelated one (Source AS, BGP Data Collection, L2VPN Identifier, Route Aggregation) | Read as a traffic mark, redirect or rate, and a value that reading could not decode withdrew the route | Decoded by their whole type, ignoring only the transitive bit: shown as hex, the route kept |
+| Redirect to an IPv4 address (0x8108) | Not decoded | Decoded; `redirect:<ipv4>:<n>` and `redirect:<large asn>:<n>` build the 0x8108 and 0x8208 forms |
+| BGP-LS Protocol-ID 4 and 5 | 227 used for Static | 4 is Direct and 5 Static (RFC 9552); 227 is kept for freertr |
+| A malformed NLRI inside a correctly framed BGP-LS NLRI | Session reset | That NLRI skipped, in MP_REACH_NLRI and MP_UNREACH_NLRI |
+| BGP-LS SRv6 Capabilities O flag, Link Protection Type flags, one octet IGP metric, three octet labels, OSPF Adj-SID SID, empty SR-Algorithm | Read from the wrong bit or length | The O flag 0 or 1 from the right bit, the protection flags in their RFC order, the metric without its top two bits, labels as 20 bits, the SID by its length, and `[]` where `[0]` was invented |
+| MUP route types and architectures the draft does not define | Passed to the API | Ignored |
+| A malformed MUP route, SRv6 Service TLV, PMSI Tunnel of an undefined type or identifier size, more labels than we announced, an AIGP at its maximum | Session reset, or accepted | The route withdrawn or skipped, or the attribute discarded, as the RFC asks |
+| A 12 octet VPLS NLRI (BGP-AD, RFC 6074) | Session reset | Skipped |
+| An MCAST-VPN route whose Originating Router's IP is neither 4 nor 16 octets | Session reset, or accepted | Refused (RFC 6515) |
+| An attribute with the Partial bit set | An ORIGIN with it set was treated as withdrawn | The Partial bit is ignored on receipt (RFC 7606 3(c)) |
+
+#### Migration Action
+
+A program which keys on BGP-LS `protocol-id` 227 for static routes, or on one of the BGP-LS
+values above, needs updating. A program which matched the traffic actions of a received
+extended community no longer sees the look-alike types as actions.
+
+---
+
 ### Smaller Changes to What Is Accepted
 
 | Change | 5.x | 6.0.0 |
@@ -887,6 +1085,7 @@ None, unless you relied on ExaBGP passing on a route its communities told it to 
 | A BGP Prefix-SID without a Label-Index TLV on a labelled unicast route | Kept | Discarded, the route kept (RFC 8669). Other families unchanged |
 | An OPERATIONAL message too short for its own header | 5/0 | 1/2 Bad Message Length, from the header check |
 | An API route, EOR or route-refresh for a family no selected peer carries | `done`, and nothing sent | `error`, with the family named. A selector which takes in one peer carrying the family still gets `done` |
+| A route sent to an external peer whose AS_PATH does not start with our AS, `as-path [ ]` included | Sent, nothing said | Still sent as given, with a warning in the log (RFC 4271 5.1.2) |
 
 No action is needed for any of these unless a peer was relying on the old behaviour. A helper
 which announced to every peer whatever their families now gets `error` for a family none of
@@ -1105,6 +1304,10 @@ When the TCP session of a neighbour which advertised Graceful Restart is lost, i
 in the adj-rib-in, marked stale (RFC 4724 4.2), where 5.x cleared them when the session came
 back. They are withdrawn, with a withdrawal to the API, at its End-of-RIB, when its new OPEN
 drops the family or its Forwarding State bit, or once its Restart Time has passed.
+
+A peer which reconnects while its session is still established replaces it once the new
+connection has sent a valid OPEN, and its routes are kept stale the same way, see
+[A Peer Connecting Again, and Connection Collisions](#a-peer-connecting-again-and-connection-collisions).
 
 ### An OPEN Refused for Its Capabilities Is Sent without Them
 

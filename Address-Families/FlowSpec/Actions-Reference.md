@@ -383,8 +383,12 @@ redirect [2001:db8::1]:100
 ```
 
 The IPv6 form is carried in the IPv6 extended community attribute (25) as type 0x000d, and the
-number is 16 bits. An IPv4 address with a number, `redirect 192.168.1.1:100`, is refused: use
-the ASN form.
+number is 16 bits. An IPv4 address with a number, `redirect 192.168.1.1:100`, is refused in the
+`then` block. The IPv4 address route target of RFC 8955 section 7.4 (type 0x8108) is written as an
+extended community instead, `extended-community [ redirect:192.168.1.1:100 ]`, and an AS above
+65535 gives the four octet AS form (type 0x8208), whether written `redirect 4200000000:100` or
+`extended-community [ redirect:4200000000:100 ]`. ExaBGP decodes all three types and shows them
+in the `redirect:<global>:<number>` text the configuration reads back.
 
 ### Redirect to an IP Address
 
@@ -712,7 +716,7 @@ Value: the sample and terminal bits
 ### Redirect
 
 ```
-Type: 0x8008 (redirect)
+Type: 0x8008 (redirect, two octet AS), 0x8108 (IPv4 address), 0x8208 (four octet AS)
 Value: <route-target>
 ```
 

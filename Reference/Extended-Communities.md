@@ -21,6 +21,7 @@ BGP Extended Communities are 64-bit values that provide structured, typed commun
 - [EVPN Extended Communities](#evpn-extended-communities)
 - [Transitive vs Non-Transitive](#transitive-vs-non-transitive)
 - [IPv6 Extended Communities](#ipv6-extended-communities)
+- [Layer 2 Info Extended Community](#layer-2-info-extended-community)
 - [See Also](#see-also)
 - [References](#references)
 
@@ -106,6 +107,20 @@ Type Field (8 bits):
 | 0x08 | 0 | Transitive Flow Specification | FlowSpec redirect to IP next-hop (draft-simpson) |
 | 0x40 | 1 | Non-Transitive Two-Octet AS Specific | Link Bandwidth |
 | 0x80 | 0 | Transitive Experimental Use | **FlowSpec actions (ExaBGP!)** |
+| 0x81 | 0 | Generic Transitive Experimental Use, part 2 | FlowSpec redirect, IPv4 address form |
+| 0x82 | 0 | Generic Transitive Experimental Use, part 3 | FlowSpec redirect, four octet AS form |
+
+### How ExaBGP Recognises a Type
+
+ExaBGP picks the decoder for a community from its whole type and sub-type. Below 0x80 the
+IANA registries pair each transitive type with the non-transitive one differing only by the T
+bit, and some implementations set T on a Route Target or Route Origin, so the T bit is ignored
+there. From 0x80 the type is matched exactly, because 0x80 starts the FlowSpec family in its
+own right. Before 6.0.0 only the low four bits of the type were compared, so a
+community of an unrelated type which shared them (Source AS, BGP Data Collection, L2VPN
+Identifier, Route Aggregation) was read as a traffic mark, a redirect or a rate, and one whose
+value that decoder could not read withdrew the route (RFC 7606 7.14). Those communities are now
+shown in hexadecimal and the route is kept.
 
 ### Sub-Type Field
 
@@ -120,8 +135,11 @@ Type Field (8 bits):
 | 0x06 | 0x00-0x08 | EVPN (MAC Mobility, ESI Label, etc.) | RFC 7432 |
 | 0x80 | 0x06 | Traffic Rate (Flow) | RFC 5575 |
 | 0x80 | 0x07 | Traffic Action (Flow) | RFC 5575 |
-| 0x80 | 0x08 | Redirect (Flow) | RFC 5575 |
+| 0x80 | 0x08 | Redirect (Flow), two octet AS | RFC 5575 |
+| 0x81 | 0x08 | Redirect (Flow), IPv4 address | RFC 8955 |
+| 0x82 | 0x08 | Redirect (Flow), four octet AS | RFC 8955 |
 | 0x80 | 0x09 | Traffic Marking (Flow) | RFC 5575 |
+| 0x80 | 0x0A | Layer2 Info (VPLS) | RFC 4761 |
 
 ---
 
@@ -294,7 +312,7 @@ BW:       Bandwidth in bytes/sec (32 bits, IEEE floating point)
 |----------|------|---------|----------------|
 | 0x06 | Traffic Rate | Rate-limit matching traffic | ✅ Yes |
 | 0x07 | Traffic Action | Sample, terminate | ✅ Yes |
-| 0x08 | Redirect | Redirect to VRF | ✅ Yes |
+| 0x08 | Redirect | Redirect to VRF (also types 0x81 and 0x82) | ✅ Yes |
 | 0x09 | Traffic Marking | DSCP remarking | ✅ Yes |
 
 ### Traffic Rate (Sub-Type 0x06)
@@ -348,17 +366,45 @@ then {
 **Purpose**: Redirect traffic to VRF
 
 **Format (Route Target):**
-```
-Same as Route Target Extended Community
-Type:     0x80
-Sub-Type: 0x08
-RT:       AS:Value (Route Target)
-```
+
+The value is laid out like the three Route Target types, with the type's high bit set:
+
+| Type/Sub-Type | Global administrator | Local administrator | ExaBGP text |
+|---------------|----------------------|---------------------|-------------|
+| 0x8008 | two octet AS | 32 bits | `redirect:65001:100` |
+| 0x8108 | IPv4 address | 16 bits | `redirect:192.0.2.1:100` |
+| 0x8208 | four octet AS | 16 bits | `redirect:4200000000:100` |
+
+ExaBGP decodes all three and prints them in that text, which the configuration reads back.
+Before 6.0.0 the 0x8108 form was not decoded.
 
 **ExaBGP Usage:**
 ```
-# Redirect to VRF with RT 65001:100
-redirect 65001:100
+# Redirect to VRF with RT 65001:100 (0x8008); an AS above 65535 gives 0x8208
+then {
+    redirect 65001:100;
+}
+
+# any of the three as an extended community, the IPv4 form included
+then {
+    extended-community [ redirect:192.0.2.1:100 ];
+}
+```
+
+---
+
+## Layer 2 Info Extended Community
+
+**RFC 4761 section 3.2.4**: type 0x80, sub-type 0x0A, carried with VPLS routes. It holds the
+encapsulation type, the control flags, the MTU and a reserved field, written
+`l2info:<encapsulation>:<control>:<mtu>:<reserved>`.
+
+The control flags define two bits, C (2, a control word is required) and S (1, sequenced
+delivery), and the other six must be zero. ExaBGP refuses an `l2info` whose control value sets
+any other bit, and on receipt reports C and S only, ignoring the rest as the RFC asks.
+
+```
+extended-community [ l2info:19:2:1500:0 ];   # Ethernet, control word, MTU 1500
 ```
 
 ---
@@ -385,9 +431,13 @@ redirect 65001:100
 ```
 Type:     0x06
 Sub-Type: 0x00 (MAC Mobility)
-Flags:    Static MAC (0x01)
+Flags:    Sticky/static MAC is the low-order bit (0x01)
 Sequence: Move sequence number (32 bits)
 ```
+
+RFC 7432 section 7.7 defines only the low-order bit of the flags octet. ExaBGP reads the sticky
+flag from that bit alone, where it used to require the whole octet to be 1, so a community with
+another flag bit set as well was not shown as sticky.
 
 ---
 
@@ -416,6 +466,11 @@ Sequence: Move sequence number (32 bits)
 - **Should NOT** be propagated across AS boundaries
 - Typically stripped on eBGP export
 - Used for local policies
+
+ExaBGP removes them from a route it received and passes on to an external peer (RFC 4360
+section 6), in attribute 16 and in the IPv6 Address Specific attribute 25 alike.
+A non-transitive community set on a route from the configuration or the API is sent as written,
+since the operator meant it for that peer.
 
 **Examples:**
 - Link Bandwidth (0x40/0x04)
@@ -469,6 +524,8 @@ Extended Community (attribute type 25):**
 - **[RFC 4360](https://tools.ietf.org/html/rfc4360)** - BGP Extended Communities Attribute (2006)
 - **[RFC 5668](https://tools.ietf.org/html/rfc5668)** - 4-Octet AS Specific BGP Extended Community (2009)
 - **[RFC 5575](https://tools.ietf.org/html/rfc5575)** - Dissemination of Flow Specification Rules (FlowSpec)
+- **[RFC 8955](https://tools.ietf.org/html/rfc8955)** - Dissemination of Flow Specification Rules, which obsoletes RFC 5575
+- **[RFC 4761](https://tools.ietf.org/html/rfc4761)** - VPLS Using BGP for Auto-Discovery and Signaling (Layer2 Info)
 - **[RFC 5701](https://tools.ietf.org/html/rfc5701)** - IPv6 Address Specific BGP Extended Community (2009)
 - **[RFC 7153](https://tools.ietf.org/html/rfc7153)** - IANA Registries for BGP Extended Communities (2014)
 - **[RFC 7432](https://tools.ietf.org/html/rfc7432)** - BGP MPLS-Based Ethernet VPN (EVPN)

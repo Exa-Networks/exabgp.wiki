@@ -156,6 +156,8 @@ ExaBGP provides **receive-only BGP-LS support** per RFC 7752:
 
 - **RFC 7752**: North-Bound Distribution of Link-State and TE Information Using BGP (fully implemented for receive)
 - **RFC 9514**: BGP-LS Extensions for SRv6 (fully implemented for receive)
+- **RFC 9552**: the revision of BGP-LS which obsoletes RFC 7752, followed for the Protocol-IDs, the TLV order and the handling of a malformed NLRI
+- **RFC 9085**: BGP-LS Extensions for Segment Routing (SR-MPLS)
 - **Related**: RFC 2328 (OSPF), RFC 5120 (IS-IS MT), RFC 5305 (IS-IS TE), RFC 7794 (IS-IS Prefix Attributes)
 
 ---
@@ -348,8 +350,18 @@ Identifies the source IGP protocol:
 | 2 | IS-IS Level 2 |
 | 3 | OSPFv2 |
 | 4 | Direct |
-| 5 | Static |
+| 5 | Static configuration |
 | 6 | OSPFv3 |
+| 7 | BGP |
+| 8 | RSVP-TE |
+| 9 | Segment Routing |
+| 227 | freertr (not assigned by IANA) |
+
+ExaBGP used to name 227 Static. RFC 9552 gives Direct 4 and Static configuration 5, as the table shows, and 227 is kept for freertr. The JSON carries the number as `protocol-id`, and a Protocol-ID missing from this table is decoded like any other.
+
+### Malformed NLRI
+
+RFC 9552 frames each BGP-LS NLRI with its own type and length, so an error inside one NLRI does not stop ExaBGP reading the next. Since 6.0.0 such an NLRI is skipped and the rest of the UPDATE is processed, in MP_REACH_NLRI and in MP_UNREACH_NLRI; the session used to be reset. The order of the TLVs inside an NLRI is checked for every NLRI type (ascending type, then length, then value, as section 5.1 requires), and an NLRI out of order is one of those skipped. An NLRI whose framing itself is broken still ends the session, as nothing after it can be found.
 
 ### Node Descriptors
 
@@ -392,6 +404,20 @@ Uniquely identify a link between routers:
 **Prefix SID**: Segment ID for a node's loopback prefix.
 
 **SRv6 SID**: IPv6 Segment Routing SID information (RFC 9514).
+
+### Values Which Changed in 6.0.0
+
+Several TLVs used to be decoded wrongly, so a program reading them sees different values after the upgrade:
+
+| TLV | Before | 6.0.0 |
+|-----|-----|-------|
+| SRv6 Capabilities, O flag | 0 or 64, from the wrong bit | 0 or 1, from bit 1 of the flags (0x4000) |
+| Link Protection Type | each flag named from the mirror of its bit | the bit RFC 5307 gives each one |
+| IGP metric of one octet (IS-IS small metric) | all eight bits | the six low bits, the top two ignored |
+| Three octet SR labels | 24 bits | the 20 bits of the label |
+| Adj-SID and LAN Adj-SID of OSPF | the flags read with the IS-IS layout, so an OSPF label went to `undecoded-sids` | the SID read by its size: three octets a label, four an index |
+| SR-Algorithm, empty | `[0]`, a value the peer did not send | `[]` |
+| Prefix Attribute Flags longer than one octet | the whole BGP-LS attribute discarded | the flags of the first octet, the rest as `undecoded-flags` in hex |
 
 ---
 

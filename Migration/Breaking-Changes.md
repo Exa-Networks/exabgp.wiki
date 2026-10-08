@@ -139,8 +139,8 @@ will not start.
 #### 4. Wire Format and NOTIFICATION Subcodes (MEDIUM)
 
 Behavioural rather than a syntax change, but it alters the bytes an unchanged peer receives.
-MP_REACH_NLRI is now the first path attribute, an announce and a withdrawal of the same
-family no longer share an UPDATE, the OPEN carries one Capabilities parameter instead of one
+Path attributes go out in ascending type order with MP_REACH_NLRI and MP_UNREACH_NLRI first,
+an announce and a withdrawal of the same family no longer share an UPDATE, the OPEN carries one Capabilities parameter instead of one
 per capability, and four NOTIFICATION subcodes were corrected.
 
 **Who is affected**: anyone whose monitoring alerts on NOTIFICATION code and subcode pairs.
@@ -153,10 +153,14 @@ per capability, and four NOTIFICATION subcodes were corrected.
 `incoming-ttl` did not install the IPv4 inbound TTL check on any platform before 6.0.0, and
 said nothing about it, so an operator who configured GTSM got a session, no warning and no
 protection. It works now on Linux and FreeBSD, and warns on macOS where the socket option
-does not exist.
+does not exist. The minimum is checked on each accepted connection against the neighbour it
+belongs to, and on the global listener too, where it used to be set on the listening socket
+shared by every neighbour on that address and port, so the last neighbour configured decided
+for all of them (RFC 5082 3).
 
 **Who is affected**: anyone using `incoming-ttl`. A peer further away than your configured
-minimum allows will now fail to establish where it used to work.
+minimum allows will now fail to establish where it used to work, and a neighbour sharing a
+listener with others is held to its own minimum.
 
 **Migration required**: verify the minimum is reachable. See
 [ttl-security Now Actually Runs on IPv4](From-5.x-to-6.x#ttl-security-now-actually-runs-on-ipv4).
@@ -186,7 +190,7 @@ destination-ipv6 2001:db8::/32/0 cannot be combined with source-ipv4 10.0.0.0/24
 
 The same applies to the components which mean something different, or nothing, in the other
 family: `flow-label` in an IPv4 rule (a type IPv4 does not have), `dscp` in an IPv6 rule (IPv6
-type 11 is the 8 bit traffic class), `traffic-class` in an IPv4 rule, and
+writes type 11 as `traffic-class`), `traffic-class` in an IPv4 rule, and
 `fragment dont-fragment` in an IPv6 rule (IPv6 has no Don't Fragment bit). `protocol` and
 `next-header` are the same type 3 in both families and are still accepted in either.
 
@@ -444,6 +448,115 @@ own (RFC 7911). Routes from the configuration or the API are unchanged.
 
 **Migration required**: none. See
 [Routes Passed from One Neighbour to Another](From-5.x-to-6.x#routes-passed-from-one-neighbour-to-another).
+
+#### 23. SR Policy Routes Need a Route Target or NO_ADVERTISE (HIGH)
+
+**ExaBGP 5.x**: an `sr-policy` route was sent without the NO_ADVERTISE community or a Route
+Target, and the statement ignored a `community` or `extended-community` written on it, so a
+receiver following RFC 9830 4.2.1 treated every one as withdrawn.
+
+**ExaBGP 6.0.0**: the `sr-policy` statement takes `community [ ... ]` and
+`extended-community [ ... ]`, and a route without the NO_ADVERTISE community or a Route Target in
+IPv4-address format, or without a Tunnel Encapsulation, is refused. A received SR Policy update
+missing either is treated as withdrawn. Over EBGP, the default `tunnel-encapsulation auto`
+drops the Tunnel Encapsulation attribute on receipt (RFC 9012 11).
+
+**Who is affected**: anyone announcing SR Policy, and anyone receiving it from an EBGP neighbour.
+
+**Migration required**: add `community [ no-advertise ]` or `extended-community [ target:<ipv4>:<n> ]`
+to each route, and `tunnel-encapsulation accept;` to an EBGP neighbour sending SR Policy. See
+[SR Policy Routes Need a Route Target or NO_ADVERTISE](From-5.x-to-6.x#sr-policy-routes-need-a-route-target-or-no_advertise).
+
+#### 24. More Routes the Configuration Refuses (MEDIUM)
+
+**ExaBGP 5.x**: accepted and sent each of these.
+
+**ExaBGP 6.0.0**: refuses them when the configuration loads:
+
+- a flow route with a second `destination` or `source` prefix, in the configuration and from the
+  API, 5.0 commands included (RFC 8955 4.2); a received one is treated as withdrawn
+- a route whose next hop is an address of the peer it is sent to (RFC 4271 5.1.3); from the API
+  that peer is skipped with a warning, and the command fails only when no selected peer can
+  take the route
+- `attribute [ ]` with code 14, 15, 17 or 18 (MP_REACH_NLRI, MP_UNREACH_NLRI, AS4_PATH,
+  AS4_AGGREGATOR), which ExaBGP builds itself, so a raw copy was sent twice or between four
+  octet speakers where RFC 6793 4.1 forbids it
+- `aigp 18446744073709551615`, the value RFC 7311 3.2 has a receiver discard
+- an `l2info` extended community with a control flag other than C or S (RFC 4761 3.2.4)
+- a MUP Type 1 Session Transformed route with TEID 0, and a Type 2 with a TEID of 0 and a
+  non-zero length
+
+**Who is affected**: a configuration holding one of them will not load; an API helper gets an
+error for the flow route and a warning for the peer whose address is the next hop.
+
+**Migration required**: run `exabgp configuration validate` and correct each line it reports. See
+[More Routes the Configuration Refuses](From-5.x-to-6.x#more-routes-the-configuration-refuses).
+
+#### 25. AIGP Is On by Default for iBGP (LOW)
+
+**ExaBGP 5.x**: AIGP was sent to iBGP peers but discarded on receipt, and `aigp false` did not
+stop it being sent.
+
+**ExaBGP 6.0.0**: with `aigp` unset, AIGP is sent and accepted towards iBGP peers and members of
+our confederation (RFC 7311 3.3). `aigp disable;` stops it both ways, and an AIGP received on a
+disabled session is logged. An AIGP at its maximum value is discarded on receipt.
+
+**Who is affected**: API programs on iBGP sessions, which may now see `aigp` on received routes.
+
+**Migration required**: `aigp disable;` in the `capability` block to keep it off. See
+[AIGP Is On by Default for iBGP](From-5.x-to-6.x#aigp-is-on-by-default-for-ibgp).
+
+#### 26. What the API Is Given for Received Routes (LOW)
+
+**ExaBGP 5.x**: extended community types sharing a class with an unrelated one were read as a
+traffic action, BGP-LS used Protocol-ID 227 for Static, and several BGP-LS TLVs were read from
+the wrong bit or length. Several malformed inputs reset the session.
+
+**ExaBGP 6.0.0**: extended communities are decoded by their whole type, so Source AS, BGP Data
+Collection, L2VPN Identifier and Route Aggregation show as hex; redirect 0x8108 and 0x8208 are
+decoded. BGP-LS Protocol-ID 4 is Direct and 5 Static (RFC 9552), 227 is kept for freertr, and
+the SRv6 Capabilities O flag, Link Protection Type flags, one octet IGP metric, three octet
+labels, OSPF Adj-SID SID and an empty SR-Algorithm show different values. A malformed BGP-LS
+NLRI, MUP route or 12 octet VPLS NLRI is skipped instead of resetting the session, and MUP
+route types the draft does not define are ignored.
+
+**Who is affected**: programs reading BGP-LS, MUP or extended communities from the JSON API.
+
+**Migration required**: check what the program keys on. See
+[What the API Is Given for Received Routes](From-5.x-to-6.x#what-the-api-is-given-for-received-routes).
+
+#### 27. Wire Changes from the RFC Audit (LOW)
+
+**ExaBGP 6.0.0** also changes what an unchanged configuration sends: the Software Version
+capability in the current draft format (both formats accepted), a MUP Type 1 Session
+Transformed route with its Source Address Length octet, an SR Policy IPv4 next hop under AFI 2
+in 4 octets, an OTC naming a member AS sent as the confederation identifier outside it,
+non-transitive IPv6 address specific extended communities removed towards EBGP, keepalive and
+connection retry timers jittered by a factor between 0.75 and 1, a Cease sent by `teardown`
+and `disable` under Graceful Restart, and ROUTE-REFRESH, OPERATIONAL and a manual End-of-RIB
+only to a peer which negotiated them. A warning is logged when a route sent to an external
+peer has an AS_PATH which does not start with our AS; what is sent is unchanged.
+
+**Who is affected**: anyone comparing captures, or relying on a route refresh sent to a peer
+which never advertised it.
+
+**Migration required**: none. See
+[What Changes on the Wire](From-5.x-to-6.x#what-changes-on-the-wire).
+
+#### 28. A Peer Reconnecting under Graceful Restart Replaces Its Session (LOW)
+
+**ExaBGP 5.x**: a new connection from a peer whose session was established was refused, and in
+OpenSent every new connection replaced ours.
+
+**ExaBGP 6.0.0**: a peer which advertised Graceful Restart replaces its established session once
+the new connection has sent a valid OPEN, the old one closed without a NOTIFICATION and its
+routes kept stale (RFC 4724 4.2). A collision in OpenSent is decided by BGP Identifier, then AS
+number (RFC 4271 6.8, RFC 6286 2.3).
+
+**Who is affected**: nobody needs to change anything.
+
+**Migration required**: none. See
+[A Peer Connecting Again, and Connection Collisions](From-5.x-to-6.x#a-peer-connecting-again-and-connection-collisions).
 
 ### New Features (Non-Breaking)
 
@@ -713,7 +826,7 @@ JSON encoder output format changed between 3.x and 4.x.
 | **5.x→6.0.0** | BGP-LS `sr-adj` → `sr-adjs` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | BGP-LS `remote-te-router-id` → `remote-router-ids` | API Output | 🔴 High | ❌ No (parser updates) |
 | **5.x→6.0.0** | `role { otc disable; }` and `otc none` removed | Config | 🔴 Critical | ❌ No (RFC 9234 forbids the option) |
-| **5.x→6.0.0** | MP_REACH first, announce/withdraw split, one Capabilities parameter | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
+| **5.x→6.0.0** | Attributes in ascending order with MP_REACH first, announce/withdraw split, one Capabilities parameter | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | Four NOTIFICATION subcodes corrected | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
 | **5.x→6.0.0** | `incoming-ttl` enforces the IPv4 inbound check | Protocol | 🟡 Medium | ⚠️ Yes (remove `incoming-ttl`) |
 | **5.x→6.0.0** | NOTIFICATION codes and Data fields, RFC 7313 BoRR/EoRR | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
@@ -722,6 +835,11 @@ JSON encoder output format changed between 3.x and 4.x.
 | **5.x→6.0.0** | Routes of an API 6 process which exits are withdrawn | API | 🟢 Low | ✅ Yes (`on-exit keep;`) |
 | **5.x→6.0.0** | Received AS_SET / AS_CONFED_SET treated as withdrawn | Protocol | 🟡 Medium | ✅ Yes (`as-set accept;`) |
 | **5.x→6.0.0** | AS path text brackets swapped back to the configuration's | API Output | 🟢 Low | ❌ No (parser updates) |
+| **5.x→6.0.0** | SR Policy needs NO_ADVERTISE or an IPv4-address Route Target, and its Tunnel Encapsulation | Config | 🔴 High | ✅ Yes (add the community or Route Target) |
+| **5.x→6.0.0** | Second flow destination or source, next hop equal to the peer, raw attributes 14/15/17/18, AIGP maximum, l2info MBZ flags, MUP TEID 0 refused | Config | 🟡 Medium | ❌ No (correct the line) |
+| **5.x→6.0.0** | AIGP on by default for iBGP and confederation members | Protocol | 🟢 Low | ✅ Yes (`aigp disable;`) |
+| **5.x→6.0.0** | `incoming-ttl` checked per neighbour on the accepted connection | Protocol | 🟡 Medium | ❌ No (RFC conformance) |
+| **5.x→6.0.0** | Extended community look-alikes as hex, BGP-LS Protocol-ID 4/5 and TLV values | API Output | 🟢 Low | ❌ No (parser updates) |
 | **4.x→5.0.0** | Python 3.8+ required | Runtime | 🔴 Critical | ❌ No (upgrade Python) |
 | **4.x→5.0.0** | AS-PATH JSON format | API Output | 🔴 High | ❌ No (parser updates) |
 | **4.x→5.0.0** | BGP-LS field names | API Output | 🔴 High | ❌ No (parser updates) |
@@ -759,12 +877,12 @@ JSON encoder output format changed between 3.x and 4.x.
 |-------------------|--------------|--------------|----------------|----------------|
 | ExaBGP 3.x        | ✅ Yes        | ❌ No         | ❌ No           | ❌ No           |
 | ExaBGP 4.x        | ❌ No         | ✅ Yes        | ⚠️ Mostly       | ⚠️ Mostly       |
-| ExaBGP 5.x        | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ⚠️ Unless it uses `otc` or has extra words after a family |
+| ExaBGP 5.x        | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ⚠️ Unless it holds a line 6.0.0 refuses |
 | ExaBGP 6.0.0      | ❌ No         | ⚠️ Mostly     | ✅ Yes          | ✅ Yes          |
 
 **Important**:
 - 4.x configs work on 5.0.0+ with minor updates: `not-a-fragment` → `!is-fragment`
-- 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed, or have anything but `prefix-limit N` after a family. Delete those
+- 5.x configs work on 6.0.0 unless they use `role { otc disable; }` or a per-route `otc none`, which were removed, have anything but `prefix-limit N` after a family, or hold a route 6.0.0 refuses (an SR Policy without NO_ADVERTISE or a Route Target, a second flow destination, a next hop which is the peer's address, see item 24). `exabgp configuration validate` lists them
 - Use `exabgp migrate conf` to automatically convert configurations
 
 ---
@@ -778,10 +896,11 @@ JSON encoder output format changed between 3.x and 4.x.
 1. **Verify Python version** (must be 3.12+)
 2. **Remove `otc disable` and `otc none`** (`grep -rn otc /etc/exabgp/`), or ExaBGP will not start
 3. **Run migration tool** (`exabgp migrate conf -f 5 -t main`)
-4. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
-5. **Test under load**
-6. **Test thoroughly** in staging environment
-7. **Deploy to production** with rollback plan
+4. **Validate the result** (`exabgp configuration validate`), and add NO_ADVERTISE or a Route Target to SR Policy routes
+5. **Update BGP-LS JSON parsers** (if using BGP-LS with JSON)
+6. **Test under load**
+7. **Test thoroughly** in staging environment
+8. **Deploy to production** with rollback plan
 
 **Estimated effort**:
 - Text API only: 30 minutes (test your API programs)

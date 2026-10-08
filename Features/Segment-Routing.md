@@ -161,7 +161,9 @@ ExaBGP provides **BGP-LS extensions for Segment Routing**:
 
 **RFC Compliance**:
 - RFC 9514: BGP-LS Extensions for SRv6
-- RFC 7752: North-Bound Distribution of Link-State and TE Information
+- RFC 9085: BGP-LS Extensions for Segment Routing (SR-MPLS)
+- RFC 7752: North-Bound Distribution of Link-State and TE Information, and RFC 9552 which obsoletes it
+- RFC 9830: SR Policy routes; each one ExaBGP sends needs the NO_ADVERTISE community or an IPv4-address route target, see [SR Policy Neighbor](Address-Families-SRv6-and-MUP#sr-policy-neighbor-60)
 
 ---
 

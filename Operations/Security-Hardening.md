@@ -267,6 +267,14 @@ neighbor 192.168.1.1 {
 > your threat model, verify it on the host rather than in the configuration file: send
 > yourself a packet with a low TTL, or check the warning is absent from the log.
 
+The minimum is checked on each accepted connection against the neighbour it belongs to,
+never on the listening socket, so neighbours sharing a listener can use different values
+and connections reaching the global listener are checked as well. On Linux the TTL of the
+SYN is read back and a connection below the minimum is closed (`connection.ttl.dropped` in
+the log); elsewhere only the segments after the handshake are checked. Before 6.0.0 the
+value was set on the shared listening socket, so the last neighbour configured decided for
+every neighbour behind it.
+
 **Router configuration (Cisco):**
 
 ```cisco
