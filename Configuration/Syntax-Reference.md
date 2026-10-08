@@ -43,7 +43,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
     host-name <host-name>;  # sent in the hostname capability
     domain-name <domain-name>;  # sent in the hostname capability
     hold-time 0|<3-65535>;  # seconds, 0 disables the hold timer
-    rate-limit <number>;  # UPDATE messages per second
+    rate-limit <number>|disable;  # UPDATE messages per second, 0 or disable for no limit
     passive true|false;  # wait for the peer to connect
     listen <1-65535>;  # the port to listen on
     connect <1-65535>;  # the port to connect to
@@ -64,13 +64,13 @@ neighbor <ip>[/<mask>] {  # a BGP peer
     adj-rib-in true|false;  # keep the routes received
     manual-eor true|false;  # send the End-of-RIB markers only when the API asks for them
     shutdown true|false;  # start with the session administratively down
-    inherit <template>|[ <template> ... ];  # the templates whose statements the neighbor takes
+    inherit <template>|[ <template> ... ];  # the templates whose statements the neighbor takes, may be repeated
     family {  # the address families to negotiate
         ipv4 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|flow|flow-vpn|mup|sr-policy|rtc [prefix-limit <n>];  # an ipv4 family to negotiate, may be repeated
         ipv6 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [prefix-limit <n>];  # an ipv6 family to negotiate, may be repeated
         l2vpn vpls|evpn [prefix-limit <n>];  # an l2vpn family to negotiate, may be repeated
         bgp-ls bgp-ls|bgp-ls-vpn [prefix-limit <n>];  # an bgp-ls family to negotiate, may be repeated
-        all;  # every family exabgp knows, may be repeated
+        all;  # every family exabgp knows
     }
     capability {  # the capabilities to negotiate
         nexthop enable|disable|require;  # Extended Next Hop Encoding, RFC 8950
@@ -110,7 +110,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
         ipv6 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [limit <n>];  # an ipv6 family to negotiate ADD-PATH for, may be repeated
         l2vpn vpls|evpn [limit <n>];  # an l2vpn family to negotiate ADD-PATH for, may be repeated
         bgp-ls bgp-ls|bgp-ls-vpn [limit <n>];  # an bgp-ls family to negotiate ADD-PATH for, may be repeated
-        all;  # no family, ADD-PATH is negotiated for none, may be repeated
+        all;  # no family, ADD-PATH is negotiated for none
     }
     nexthop {  # the families whose next-hop may be of the other address family (RFC 8950)
         ipv4 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn ipv6;  # an ipv4 family whose next-hop may be of the other address family, may be repeated
@@ -151,31 +151,31 @@ neighbor <ip>[/<mask>] {  # a BGP peer
         attributes <attribute> <value> ... nlri <prefix> ...;  # the same attributes for several prefixes, may be repeated
         attribute <attribute> <value> ... nlri <prefix> ...;  # the same attributes for several prefixes, as attributes, may be repeated
         route <prefix> {  # a route, its values one per statement
-            next-hop <ip>|self;  # the next-hop, or self for the local address, may be repeated
-            path-information <number>|<ipv4>;  # the ADD-PATH path identifier, may be repeated
-            rd <asn>:<n>|<ipv4>:<n>;  # the route distinguisher, making it a VPN route, may be repeated
-            route-distinguisher <asn>:<n>|<ipv4>:<n>;  # may be repeated
-            label <label>|[ <label> ... ];  # the MPLS label stack, may be repeated
-            bgp-prefix-sid [ <label-index> ] | [ <label-index>, [ ( <base>,<range> ) ... ] ];  # may be repeated
-            bgp-prefix-sid-srv6 ( l3-service|l2-service <ipv6> [<behavior> [ [ <LBL>, <LNL>, <FL>, <AL>, <len>, <offset> ] ]] );  # may be repeated
-            attribute [ 0x<code> 0x<flag> 0x<data> ];  # any attribute, as its wire bytes, but 14, 15, 17 and 18, which exabgp makes, may be repeated
-            origin igp|egp|incomplete;  # may be repeated
-            otc <asn>|self|<role>;  # RFC 9234 Only-to-Customer, may be repeated
-            med <0-4294967295>;  # may be repeated
-            as-path <asn>|[ <asn> ... ] ( <asn> ... ) confed-sequence [ ... ] confed-set [ ... ];  # may be repeated
-            local-preference <0-4294967295>;  # may be repeated
-            atomic-aggregate;  # may be repeated
-            aggregator ( <asn>:<router-id> );  # may be repeated
-            originator-id <ipv4>;  # may be repeated
-            cluster-list <ipv4>|[ <ipv4> ... ];  # may be repeated
+            next-hop <ip>|self;  # the next-hop, or self for the local address
+            path-information <number>|<ipv4>;  # the ADD-PATH path identifier
+            rd <asn>:<n>|<ipv4>:<n>;  # the route distinguisher, making it a VPN route
+            route-distinguisher <asn>:<n>|<ipv4>:<n>;
+            label <label>|[ <label> ... ];  # the MPLS label stack
+            bgp-prefix-sid [ <label-index> ] | [ <label-index>, [ ( <base>,<range> ) ... ] ];
+            bgp-prefix-sid-srv6 ( l3-service|l2-service <ipv6> [<behavior> [ [ <LBL>, <LNL>, <FL>, <AL>, <len>, <offset> ] ]] );
+            attribute [ 0x<code> 0x<flag> 0x<data> ];  # any attribute, as its wire bytes, but 14, 15, 17 and 18, which exabgp makes
+            origin igp|egp|incomplete;
+            otc <asn>|self|<role>;  # RFC 9234 Only-to-Customer
+            med <0-4294967295>;
+            as-path <asn>|[ <asn> ... ] ( <asn> ... ) confed-sequence [ ... ] confed-set [ ... ];
+            local-preference <0-4294967295>;
+            atomic-aggregate;
+            aggregator ( <asn>:<router-id> );
+            originator-id <ipv4>;
+            cluster-list <ipv4>|[ <ipv4> ... ];
             community <asn>:<value>|[ <asn>:<value> ... ];  # may be repeated
             large-community <asn>:<value>:<value>|[ <asn>:<value>:<value> ... ];  # may be repeated
             extended-community <type>:<value>|[ <type>:<value> ... ];  # may be repeated
-            aigp <number>|0x<hex>;  # may be repeated
-            name <name>;  # a name for the route, kept by exabgp, may be repeated
-            split /<length>;  # announce the prefix as its more specifics of this length, may be repeated
-            watchdog <name>;  # the watchdog which announces and withdraws the route, may be repeated
-            withdraw;  # start with the route withdrawn, may be repeated
+            aigp <number>|0x<hex>;
+            name <name>;  # a name for the route, kept by exabgp
+            split /<length>;  # announce the prefix as its more specifics of this length
+            watchdog <name>;  # the watchdog which announces and withdraws the route
+            withdraw;  # start with the route withdrawn
         }
         rtc ...;  # a route target membership route, RFC 4684, may be repeated
         sr-policy distinguisher <n> color <n> endpoint <ip> next-hop <ip> [<sub-tlv> ...];  # an SR policy route, may be repeated
@@ -214,12 +214,12 @@ neighbor <ip>[/<mask>] {  # a BGP peer
         route <match> <value> ... <action> <value> ...;  # may be repeated
         route [<name>] {  # a flow route, what it matches and what it does
             match {  # what the route matches
-                source <ip>/<mask>[/<offset>];  # the source prefix, RFC 8955 type 2, may be repeated
-                source-ipv4 <ip>/<mask>[/<offset>];  # the source prefix, as source, may be repeated
-                source-ipv6 <ip>/<mask>[/<offset>];  # the source prefix, as source, may be repeated
-                destination <ip>/<mask>[/<offset>];  # the destination prefix, RFC 8955 type 1, may be repeated
-                destination-ipv4 <ip>/<mask>[/<offset>];  # the destination prefix, as destination, may be repeated
-                destination-ipv6 <ip>/<mask>[/<offset>];  # the destination prefix, as destination, may be repeated
+                source <ip>/<mask>[/<offset>];  # the source prefix, RFC 8955 type 2
+                source-ipv4 <ip>/<mask>[/<offset>];  # the source prefix, as source
+                source-ipv6 <ip>/<mask>[/<offset>];  # the source prefix, as source
+                destination <ip>/<mask>[/<offset>];  # the destination prefix, RFC 8955 type 1
+                destination-ipv4 <ip>/<mask>[/<offset>];  # the destination prefix, as destination
+                destination-ipv6 <ip>/<mask>[/<offset>];  # the destination prefix, as destination
                 protocol <op><value>[&...] | [ ... ];  # the IP protocol, RFC 8955 type 3, may be repeated
                 next-header <op><value>[&...] | [ ... ];  # the IPv6 next header, RFC 8956 type 3, may be repeated
                 port <op><value>[&...] | [ ... ];  # the source or destination port, RFC 8955 type 4, may be repeated
@@ -235,16 +235,16 @@ neighbor <ip>[/<mask>] {  # a BGP peer
                 flow-label <op><value>[&...] | [ ... ];  # the IPv6 flow label, RFC 8956 type 13, may be repeated
             }
             then {  # what is done with what matches
-                accept;  # no action: the traffic is accepted, may be repeated
-                discard;  # drop the traffic, a traffic-rate of 0, may be repeated
+                accept;  # no action: the traffic is accepted
+                discard;  # drop the traffic, a traffic-rate of 0
                 rate-limit <number> [bytes|packets];  # traffic-rate, RFC 8955 7.3: bytes or packets per second, may be repeated
                 redirect <asn>:<nn>|<ip>|[<ipv6>]:<nn>;  # redirect to the VRF of a route target, or to an address, may be repeated
                 redirect-to-nexthop [<ip>];  # redirect to the next-hop of the route, or to the address given, may be repeated
-                redirect-to-nexthop-ietf <ip>;  # redirect to an address, the IETF community, may be repeated
-                redirect-to-nexthop-simpson;  # redirect to the next-hop of the UPDATE, the older form, may be repeated
-                copy <ip>;  # copy the traffic to an address, the IETF community, may be repeated
-                copy-simpson <ip>;  # copy the traffic to an address, the older form, may be repeated
-                redirect-simpson <ip>;  # redirect to an address, the older form, may be repeated
+                redirect-to-nexthop-ietf <ip>;  # redirect to an address, the IETF community
+                redirect-to-nexthop-simpson;  # redirect to the next-hop of the UPDATE, the older form
+                copy <ip>;  # copy the traffic to an address, the IETF community
+                copy-simpson <ip>;  # copy the traffic to an address, the older form
+                redirect-simpson <ip>;  # redirect to an address, the older form
                 mark <0-63>;  # traffic-marking, RFC 8955 7.5: the DSCP to set, may be repeated
                 action sample|terminal|sample-terminal;  # traffic-action, RFC 8955 7.6: sample the traffic, stop at this rule, or both, may be repeated
                 community <asn>:<value>|[ <asn>:<value> ... ];  # may be repeated
@@ -252,38 +252,38 @@ neighbor <ip>[/<mask>] {  # a BGP peer
                 extended-community <type>:<value>|[ <type>:<value> ... ];  # may be repeated
             }
             scope {  # where the route applies
-                interface-set <transitive>:<direction>:<asn>:<group>;  # the interfaces the rule applies to, draft-ietf-idr-flowspec-interfaceset, may be repeated
+                interface-set <transitive>:<direction>:<asn>:<group>;  # the interfaces the rule applies to, draft-ietf-idr-flowspec-interfaceset
             }
-            rd <asn>:<n>|<ipv4>:<n>;  # may be repeated
-            route-distinguisher <asn>:<n>|<ipv4>:<n>;  # may be repeated
-            path-information <number>|<ipv4>;  # may be repeated
-            next-hop <ip>|self;  # the next-hop of the flow route, or self, may be repeated
+            rd <asn>:<n>|<ipv4>:<n>;
+            route-distinguisher <asn>:<n>|<ipv4>:<n>;
+            path-information <number>|<ipv4>;
+            next-hop <ip>|self;  # the next-hop of the flow route, or self
         }
     }
     l2vpn {  # VPLS routes
         vpls endpoint <n> base <n> offset <n> size <n> rd <rd> next-hop <ip> [...];  # a VPLS route, on one line, may be repeated
         vpls [<name>] {  # a VPLS route, its values one per statement
-            next-hop <ip>|self;  # the next-hop, or self for the IPv4 local address, may be repeated
-            rd <asn>:<n>|<ipv4>:<n>;  # may be repeated
-            endpoint <0-65535>;  # the VE ID of the site, may be repeated
-            offset <0-65535>;  # the VE block offset, may be repeated
-            size <0-65535>;  # the VE block size, may be repeated
-            base <0-1048575>;  # the label base, may be repeated
-            attribute [ 0x<code> 0x<flag> 0x<data> ];  # may be repeated
-            origin igp|egp|incomplete;  # may be repeated
-            med <0-4294967295>;  # may be repeated
-            as-path <asn>|[ <asn> ... ] ( <asn> ... ) confed-sequence [ ... ] confed-set [ ... ];  # may be repeated
-            local-preference <0-4294967295>;  # may be repeated
-            atomic-aggregate;  # may be repeated
-            aggregator ( <asn>:<router-id> );  # may be repeated
-            originator-id <ipv4>;  # may be repeated
-            cluster-list <ipv4>|[ <ipv4> ... ];  # may be repeated
+            next-hop <ip>|self;  # the next-hop, or self for the IPv4 local address
+            rd <asn>:<n>|<ipv4>:<n>;
+            endpoint <0-65535>;  # the VE ID of the site
+            offset <0-65535>;  # the VE block offset
+            size <0-65535>;  # the VE block size
+            base <0-1048575>;  # the label base
+            attribute [ 0x<code> 0x<flag> 0x<data> ];
+            origin igp|egp|incomplete;
+            med <0-4294967295>;
+            as-path <asn>|[ <asn> ... ] ( <asn> ... ) confed-sequence [ ... ] confed-set [ ... ];
+            local-preference <0-4294967295>;
+            atomic-aggregate;
+            aggregator ( <asn>:<router-id> );
+            originator-id <ipv4>;
+            cluster-list <ipv4>|[ <ipv4> ... ];
             community <asn>:<value>|[ <asn>:<value> ... ];  # may be repeated
             extended-community <type>:<value>|[ <type>:<value> ... ];  # may be repeated
-            name <name>;  # may be repeated
-            split /<length>;  # may be repeated
-            watchdog <name>;  # may be repeated
-            withdraw;  # may be repeated
+            name <name>;
+            split /<length>;
+            watchdog <name>;
+            withdraw;
         }
         next-hop;
         rd;
@@ -291,21 +291,21 @@ neighbor <ip>[/<mask>] {  # a BGP peer
         offset;
         size;
         base;
-        attribute [ 0x<code> 0x<flag> 0x<data> ];  # may be repeated
-        origin igp|egp|incomplete;  # may be repeated
-        med <0-4294967295>;  # may be repeated
-        as-path <asn>|[ <asn> ... ] ( <asn> ... ) confed-sequence [ ... ] confed-set [ ... ];  # may be repeated
-        local-preference <0-4294967295>;  # may be repeated
-        atomic-aggregate;  # may be repeated
-        aggregator ( <asn>:<router-id> );  # may be repeated
-        originator-id <ipv4>;  # may be repeated
-        cluster-list <ipv4>|[ <ipv4> ... ];  # may be repeated
+        attribute [ 0x<code> 0x<flag> 0x<data> ];
+        origin igp|egp|incomplete;
+        med <0-4294967295>;
+        as-path <asn>|[ <asn> ... ] ( <asn> ... ) confed-sequence [ ... ] confed-set [ ... ];
+        local-preference <0-4294967295>;
+        atomic-aggregate;
+        aggregator ( <asn>:<router-id> );
+        originator-id <ipv4>;
+        cluster-list <ipv4>|[ <ipv4> ... ];
         community <asn>:<value>|[ <asn>:<value> ... ];  # may be repeated
         extended-community <type>:<value>|[ <type>:<value> ... ];  # may be repeated
-        name <name>;  # may be repeated
-        split /<length>;  # may be repeated
-        watchdog <name>;  # may be repeated
-        withdraw;  # may be repeated
+        name <name>;
+        split /<length>;
+        watchdog <name>;
+        withdraw;
     }
     operational {  # the operational messages sent to the peer
         asm afi <afi> safi <safi> advisory <advisory>;  # Advisory State Message, may be repeated
