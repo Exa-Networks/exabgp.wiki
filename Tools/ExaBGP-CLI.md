@@ -161,7 +161,22 @@ exabgp decode -c /etc/exabgp/exabgp.conf -f "ipv4 unicast" <hex>
 
 # Read the message from stdin
 echo "<hex>" | exabgp decode
+
+# Print the API command which sends the same UPDATE, instead of the JSON (6.0.0+)
+exabgp decode --command <hex>
 ```
+
+With `--command`, decode prints the API command which announces or withdraws what the UPDATE
+carries, written as the API reads it, so a captured UPDATE can be given back to ExaBGP by a
+helper process. `exabgp encode "route 10.0.0.0/24 next-hop 192.0.2.1 med 200 community 65000:1" | exabgp decode --command`
+prints `announce route 10.0.0.0/24 next-hop 192.0.2.1 med 200 community 65000:1`. The
+attributes every UPDATE carries when a route gives none (ORIGIN IGP, the AS_PATH of an
+originated route, LOCAL_PREF 100 to an internal peer) are left out, because the command sends
+them anyway. Routes of one UPDATE which differ only by their prefix are printed as one
+`announce attributes ... nlri ...`, and other routes as a `group`; ExaBGP packs several routes
+in one UPDATE only for IPv4 unicast and MCAST-VPN, so for the other families a group sends the
+same routes in more than one UPDATE. When no command can say what a route holds, decode prints
+the JSON instead, after a comment giving the reason.
 
 ### Performance Options
 
