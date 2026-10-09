@@ -580,10 +580,85 @@ number (RFC 4271 6.8, RFC 6286 2.3).
 **Migration required**: none. See
 [A Peer Connecting Again, and Connection Collisions](From-5.x-to-6.x#a-peer-connecting-again-and-connection-collisions).
 
+#### 29. Templates Give Defaults: The Neighbor's Values Win (HIGH)
+
+**ExaBGP 5.x**: a value set both in a template and in the neighbor inheriting it was the
+template's, the neighbor's discarded without a word: `hold-time 30;` in a neighbor whose
+template said `hold-time 60;` gave 60. With several templates the last one listed won, a
+template written below the neighbor was ignored, and so was an `inherit` inside a template.
+
+**ExaBGP 6.0.0**: a template gives its neighbors their defaults. What the neighbor says itself
+wins, then each template in the order it is listed, a template's own values winning over those
+of the templates it inherits. A template is found wherever it is written, and inheriting one
+which does not exist logs a warning. Lists still add up: the routes, the families and the API
+processes of the neighbor and of its templates are all kept.
+
+**Who is affected**: a configuration which sets the same value in a template and in a neighbor
+using it. Its sessions now use the neighbor's value, the one written next to the neighbor.
+
+**Migration required**: look for values given in both places, and keep the one you meant. See
+[Templates Give Defaults](From-5.x-to-6.x#templates-give-defaults).
+
+#### 30. Configuration Mistakes 5.x Accepted Are Refused (MEDIUM)
+
+**ExaBGP 5.x**: accepted these, losing or misreading what was written.
+
+**ExaBGP 6.0.0**: refuses them when the configuration loads, each with the line and the reason:
+
+- a `}` which closes no section (5.x stopped reading the file there) and a section left open
+  at the end of the file
+- a process without a name or with a character other than a letter, a digit, `.`, `-` or `_`,
+  and a word after the name of a section (`neighbor 127.0.0.1 extra {`)
+- an api naming a process which is not defined, or a `processes-match` matching none
+- `family { ipv4 unicast; all; }`: `all` with another family
+- a prefix whose mask is no number, `10.0.0.0/x` (5.x took the host route 10.0.0.0/32)
+- a prefix of the other family in `announce { ipv4 { ... } }` or `ipv6`, or in one `attributes
+  ... nlri` line (5.x sent `10.0.0.0/24` as the IPv6 prefix a00::/24)
+- a word `bgp-prefix-sid` does not expect, and a word after the sub-TLVs of an `sr-policy`
+- a flow condition ending on `&`, `port 80&`
+- an rd on an `announce ipv4 flow` line, which belongs on `flow-vpn`
+- an attribute given in the `l2vpn` section outside a `vpls` route (5.x added it to the last
+  route read, a static one included)
+- a route given two `next-hop`, as any attribute given twice; an API command keeps the first
+  and logs the other
+- two different prefix limits for one family in two `family` blocks
+- a quote in the middle of a word, `ab"cd"` (5.x read `abcd`)
+- an operational message with a word it does not name (5.x dropped it)
+
+**Who is affected**: a configuration holding one of them will not load.
+
+**Migration required**: run `exabgp configuration validate` and correct each line it reports. See
+[Configuration Mistakes Which Are Now Refused](From-5.x-to-6.x#configuration-mistakes-which-are-now-refused).
+
+#### 31. Configuration Lines 6.0 Reads Differently (LOW)
+
+**ExaBGP 6.0.0** reads these as they are written, where 5.x did something else:
+
+- a boolean keyword given alone is true: `adj-rib-in;`, `adj-rib-out;`, `manual-eor;`,
+  `shutdown;`, `software-version;` and `md5-base64;` were false in 5.x
+- `add-path { all; }` negotiates ADD-PATH for every family, where 5.x negotiated it for none
+- `"it's"` is a word: inside quotes the other quote character is an ordinary character
+- the prefix limits of two `family` blocks add up, where the last block's replaced the others
+- an operational message reads its values by name, in any order, `router-id` included, and two
+  `operational` blocks add up; a counter above 32 bits is refused
+- an API advisory is all the text after `advisory`, without its quotes: 5.x sent `"hello` for
+  `advisory "hello world"`
+- `route-distinguisher` on a one-line flow route is its rd (5.x refused the route)
+- two IPv6 flow actions, `copy` or `redirect-to-nexthop-ietf`, are both sent (5.x dropped one)
+- an `md5-ip` is kept with `local-address auto`
+- a flow route takes its family from what it matches, not from the route written before it
+- a file ending on a continuation line (`\`) reads its last line once (5.x read it twice)
+
+**Who is affected**: a configuration using one of these and relying on what 5.x did.
+
+**Migration required**: none for most; check `add-path { all; }` and any boolean written alone.
+
 ### New Features (Non-Breaking)
 
 While not breaking changes, 6.0.0 adds major features:
 
+- ✅ **No `;` at the End of a Line** - the end of a line ends a statement, and `hold-time 30 }`
+  is `hold-time 30;` then `}`. A `;` is still accepted, and separates two statements on one line
 - ✅ **RT-Constraint** - `family { ipv4 rtc; }` and `announce ipv4 rtc origin-as ... route-target ...`,
   RFC 4684 route target membership. See [RT Constraint](RT-Constraint)
 - ✅ **Disable/Enable a Neighbour** - `neighbor <ip> disable [<text>]` and `enable`, and

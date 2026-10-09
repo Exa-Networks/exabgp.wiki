@@ -7,8 +7,10 @@
 This page is what `exabgp configuration syntax` prints, so it cannot say a keyword exists
 which the parser refuses, or miss one it reads. After `#` is what the keyword is for, its
 default and whether it is mandatory. `a|b` is one of them, `[...]` is optional, `<...>` is a
-value you give. For examples and explanations see [Configuration Syntax](Configuration-Syntax)
-and [Directives A-Z](Directives-Reference).
+value you give. The `;` ending each statement may be left out at the end of a line (6.0): the
+line end ends the statement, and a `;` still separates two statements written on one line. For
+examples and explanations see [Configuration Syntax](Configuration-Syntax) and
+[Directives A-Z](Directives-Reference).
 
 The same grammar prints one section, the help of one statement, and a machine-readable model
 of the configuration:
@@ -66,7 +68,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
     adj-rib-in true|false;  # keep the routes received
     manual-eor true|false;  # send the End-of-RIB markers only when the API asks for them
     shutdown true|false;  # start with the session administratively down
-    inherit <template>|[ <template> ... ];  # the templates whose statements the neighbor takes, may be repeated
+    inherit <template>|[ <template> ... ];  # the templates giving the neighbor its defaults: what the neighbor says itself wins, may be repeated
     family {  # the address families to negotiate
         ipv4 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|flow|flow-vpn|mup|sr-policy|rtc [prefix-limit <n>];  # an ipv4 family to negotiate, may be repeated
         ipv6 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [prefix-limit <n>];  # an ipv6 family to negotiate, may be repeated
@@ -101,7 +103,6 @@ neighbor <ip>[/<mask>] {  # a BGP peer
         local provider|rs|rs-client|customer|peer;  # our role on the session
         strict enable|disable;  # refuse a peer which does not send its role
         add-meta enable|disable;  # give the roles to the API programs with the routes
-        otc;
     }
     confederation {  # RFC 5065 BGP confederation
         identifier <asn>;  # the AS Confederation Identifier, the AS the world outside sees
@@ -112,7 +113,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
         ipv6 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn|mcast-vpn|mup|sr-policy|flow|flow-vpn [limit <n>];  # an ipv6 family to negotiate ADD-PATH for, may be repeated
         l2vpn vpls|evpn [limit <n>];  # an l2vpn family to negotiate ADD-PATH for, may be repeated
         bgp-ls bgp-ls|bgp-ls-vpn [limit <n>];  # an bgp-ls family to negotiate ADD-PATH for, may be repeated
-        all;  # no family, ADD-PATH is negotiated for none
+        all;  # every family the neighbor negotiates
     }
     nexthop {  # the families whose next-hop may be of the other address family (RFC 8950)
         ipv4 unicast|multicast|nlri-mpls|labeled-unicast|mpls-vpn ipv6;  # an ipv4 family whose next-hop may be of the other address family, may be repeated
@@ -194,7 +195,6 @@ neighbor <ip>[/<mask>] {  # a BGP peer
             mup mup-isd|mup-dsd|mup-t1st|mup-t2st ...;  # a Mobile User Plane route, draft-mpmz-bess-mup-safi, may be repeated
             mcast-vpn source-ad|source-join|shared-join ...;  # a multicast VPN route, RFC 6514, may be repeated
             sr-policy distinguisher <n> color <n> endpoint <ip> next-hop <ip> [<sub-tlv> ...];  # an SR policy route, RFC 9830, may be repeated
-            labeled-unicast;
         }
         ipv6 {  # the ipv6 routes, by subsequent address family
             unicast <prefix> next-hop <ip>|self [<attribute> <value> ...];  # a ipv6 unicast route, may be repeated
@@ -206,7 +206,6 @@ neighbor <ip>[/<mask>] {  # a BGP peer
             mup mup-isd|mup-dsd|mup-t1st|mup-t2st ...;  # a Mobile User Plane route, draft-mpmz-bess-mup-safi, may be repeated
             mcast-vpn source-ad|source-join|shared-join ...;  # a multicast VPN route, RFC 6514, may be repeated
             sr-policy distinguisher <n> color <n> endpoint <ip> next-hop <ip> [<sub-tlv> ...];  # an SR policy route, RFC 9830, may be repeated
-            labeled-unicast;
         }
         l2vpn {  # the l2vpn routes
             vpls endpoint <n> base <n> offset <n> size <n> rd <rd> next-hop <ip> [...];  # a VPLS route, RFC 4761, may be repeated
@@ -287,27 +286,6 @@ neighbor <ip>[/<mask>] {  # a BGP peer
             watchdog <name>;
             withdraw;
         }
-        next-hop;
-        rd;
-        endpoint;
-        offset;
-        size;
-        base;
-        attribute [ 0x<code> 0x<flag> 0x<data> ];
-        origin igp|egp|incomplete;
-        med <0-4294967295>;
-        as-path <asn>|[ <asn> ... ] ( <asn> ... ) confed-sequence [ ... ] confed-set [ ... ];
-        local-preference <0-4294967295>;
-        atomic-aggregate;
-        aggregator ( <asn>:<router-id> );
-        originator-id <ipv4>;
-        cluster-list <ipv4>|[ <ipv4> ... ];
-        community <asn>:<value>|[ <asn>:<value> ... ];  # may be repeated
-        extended-community <type>:<value>|[ <type>:<value> ... ];  # may be repeated
-        name <name>;
-        split /<length>;
-        watchdog <name>;
-        withdraw;
     }
     operational {  # the operational messages sent to the peer
         asm afi <afi> safi <safi> advisory <advisory>;  # Advisory State Message, may be repeated
@@ -325,7 +303,7 @@ neighbor <ip>[/<mask>] {  # a BGP peer
 ## template
 
 ```text
-template {  # statements shared by neighbors
-    neighbor <name> {  # a template, the statements of a neighbor which inherits i ... }  # as neighbor
+template {  # defaults shared by neighbors, which their own statements change
+    neighbor <name> {  # a template, the defaults of a neighbor which inherits i ... }  # as neighbor
 }
 ```

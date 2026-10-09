@@ -77,7 +77,11 @@
   - [What the API Is Given for Received Routes](#what-the-api-is-given-for-received-routes)
   - [Smaller Changes to What Is Accepted](#smaller-changes-to-what-is-accepted)
   - [What 5.x Accepted and Did Not Do](#what-5x-accepted-and-did-not-do)
+  - [Templates Give Defaults](#templates-give-defaults)
+  - [Configuration Mistakes Which Are Now Refused](#configuration-mistakes-which-are-now-refused)
+  - [Configuration Lines Read Differently](#configuration-lines-read-differently)
 - [New Features in 6.0.0](#new-features-in-600)
+  - [No `;` Needed at the End of a Line](#no--needed-at-the-end-of-a-line)
   - [BGP Role and Only to Customer](#bgp-role-and-only-to-customer)
   - [RT-Constraint](#rt-constraint)
   - [Disabling a Neighbour](#disabling-a-neighbour)
@@ -196,9 +200,13 @@ because RFC 9234 forbids it, and it is not coming back.
 | **Next hop** | An IPv6 next hop for an IPv4 route is accepted for each family our OPEN offered (RFC 8950 4); an empty Extended Next Hop capability is no longer sent | 🟢 **LOW** - Fewer refused routes, one capability fewer in a capture |
 | **Sessions** | An OPEN with octets after its Optional Parameters is refused with 2/0; an UPDATE sent restarts the keepalive timer | 🟢 **LOW** - Fewer KEEPALIVEs while UPDATEs flow |
 | **Received routes** | Confederation segments from an EBGP neighbour are malformed without a confederation; a malformed NEXT_HOP is ignored when the routes are all in MP_REACH_NLRI; one error line per malformed UPDATE | 🟢 **LOW** - Look for `update.malformed` in the log |
+| **Templates** | A value set both in a template and in the neighbor inheriting it is the neighbor's; templates are found wherever they are written | 🔴 **HIGH** - Sessions use the neighbor's value where 5.x used the template's |
+| **Configuration** | Mistakes 5.x accepted and lost or misread are refused: a stray `}`, a missing one, `10.0.0.0/x`, a prefix of the other family, an api naming no defined process, two `next-hop` | 🟡 **MEDIUM** - Configuration will not load; `exabgp configuration validate` lists them |
+| **Configuration** | Lines read differently: a boolean given alone is true, `add-path { all; }` is every family, two `family` blocks add their limits | 🟢 **LOW** - Check `add-path { all; }` and booleans written alone |
 
 ### New Major Features
 
+- ✅ **No `;` at the End of a Line** - the end of a line ends a statement
 - ✅ **asyncio Event Loop** - the reactor runs on Python's asyncio
 - ✅ **Shell Completion** - Bash, Zsh, Fish support
 - ✅ **Enhanced CLI** - Tab completion, JSON pretty-printing, inline help
@@ -1168,7 +1176,121 @@ ignored may now get an error, and a helper which ignores the answer just misses 
 
 ---
 
+### Templates Give Defaults
+
+A template gives the neighbors inheriting it their defaults, and what a neighbor says itself
+wins. ExaBGP 5.x did the opposite: when a template and a neighbor inheriting it both set a
+value, the template's was used and the neighbor's discarded without a word.
+
+```
+template {
+    neighbor edge {
+        hold-time 60;
+    }
+}
+
+neighbor 192.0.2.1 {
+    inherit edge;
+    hold-time 30;   # 5.x: 60, the template's; 6.0.0: 30
+    ...
+}
+```
+
+With several templates, what is set first wins: the neighbor, then each template in the order
+`inherit` lists them, a template's own values before those of the templates it inherits. 5.x
+let the last template listed win, and ignored an `inherit` inside a template. A template is now
+found wherever it is written, where 5.x ignored one written below the neighbor, and inheriting a
+template which does not exist logs a warning:
+
+```
+inherit edge-typo: no template has this name, nothing is inherited
+```
+
+Lists add up as before: the routes, families and API processes of a neighbor and its templates
+are all kept, the neighbor's first.
+
+#### Migration Action
+
+Look for a value set both in a template and in a neighbor using it. A configuration written for
+5.x which relied on the template winning, by accident or not, now uses the neighbor's value.
+
+---
+
+### Configuration Mistakes Which Are Now Refused
+
+Each of these loaded with 5.x and lost or misread what was written. They are refused when the
+configuration loads, with the line, the column and the reason, so `exabgp configuration
+validate` finds them all.
+
+| You wrote | 5.x | 6.0.0 | What to write |
+|-----------|-----|-------|---------------|
+| A `}` which closes no section | The rest of the file was not read | Refused | Remove it |
+| A section not closed at the end of the file | Closed as if the file said so | Refused | Add the `}` |
+| `process {`, `process a b {`, `process p$ {` | A process called `{`, `a`, or `p$` | Refused | A name of letters, digits, `.`, `-` and `_` |
+| `neighbor 127.0.0.1 extra {`, `capability x {` | The extra word ignored | Refused | Remove the word |
+| `api { processes [ undefined ]; }`, or a `processes-match` matching no process | The neighbor loaded and told no program anything | Refused, and a reload refused for it keeps what was running | Define the process, or correct the name |
+| `family { ipv4 unicast; all; }` | Every family | Refused | `all` alone, or the families |
+| `route 10.0.0.0/x` | The host route 10.0.0.0/32 | Refused | A mask which is a number |
+| A prefix of the other family in `announce { ipv4 { ... } }` or `ipv6`, or mixed in `attributes ... nlri` | A route of the block's family no one could show; in `nlri`, `10.0.0.0/24` sent as a00::/24 | Refused | Each prefix in its own family |
+| A word `bgp-prefix-sid` does not expect | Skipped | Refused | `[ <index> ]` or `[ <index>, [ ( <base>,<size> ) ... ] ]` |
+| A word after the sub-TLVs of an `sr-policy` | Dropped, a `med 5` included | Refused | Only sub-TLVs, `community` and `extended-community` |
+| `port 80&` | `port 80` | Refused (it was in brackets only) | `port 80` |
+| An rd on an `announce ipv4 flow` line | A flow route carrying an rd, which no statement printed back | Refused | `announce ipv4 flow-vpn` |
+| `origin egp;` in the `l2vpn` section, outside a `vpls` route | Added to the last route read, a static one included | Refused | The attribute inside the `vpls` route |
+| A route with two `next-hop` | The first kept, the second dropped | Refused, as any attribute given twice; an API command keeps the first and logs the other | One `next-hop` |
+| Two `family` blocks giving one family two prefix limits | The last block's limits replaced the others | Refused | One limit |
+| `ab"cd"` | `abcd` | Refused | `"abcd"` |
+| An operational message with a word it does not name | The word dropped | Refused; an advisory of several words is quoted | The values the message takes |
+
+#### Migration Action
+
+```bash
+exabgp configuration validate /etc/exabgp/exabgp.conf
+```
+
+---
+
+### Configuration Lines Read Differently
+
+These still load, and do what they say where 5.x did something else:
+
+| You wrote | 5.x | 6.0.0 |
+|-----------|-----|-------|
+| `adj-rib-in;`, `adj-rib-out;`, `manual-eor;`, `shutdown;`, `software-version;`, `md5-base64;` | False | True: a boolean given alone is true, as `passive;` and `respawn;` always were |
+| `add-path { all; }` | ADD-PATH for no family | ADD-PATH for every family the neighbor negotiates |
+| `description "it's";` | The quote never closed | `it's`: inside quotes the other quote character is a character |
+| Two `family` blocks with prefix limits | The last block's limits only | Both blocks' limits |
+| `rpcq afi ipv4 safi unicast router-id 1.2.3.4 sequence 5;` | Refused | The message, its values read by name in any order |
+| Two `operational` blocks | The second replaced the first | Both blocks' messages |
+| `advisory "hello world"` from the API | `"hello`, its first word with the quote | `hello world` |
+| `route-distinguisher` on a one-line flow route | The route refused | The rd, as in a route block |
+| Two IPv6 flow actions, `copy` and `redirect-to-nexthop-ietf` | One dropped, or the route refused | Both sent |
+| `md5-ip` with `local-address auto` | Dropped | Kept |
+| An IPv6 flow route after an IPv4 static route | A flow-label refused for the static route's family | The flow route's own family |
+| A file ending on a continuation line (`\`) | The last line read twice | Read once |
+
+#### Migration Action
+
+Check any `add-path { all; }` and any boolean written alone: both now do the opposite of 5.x.
+
+---
+
 ## New Features in 6.0.0
+
+### No `;` Needed at the End of a Line
+
+The end of a line ends a statement, as a `;` does, and the words before a `}` are a statement:
+
+```
+neighbor 192.0.2.1 {
+    router-id 10.0.0.1
+    local-as 65001
+    peer-as 65002
+    hold-time 30 }
+```
+
+A `;` is still accepted, and separates two statements written on one line. 5.x refused a line
+without its `;`, and ignored the words before a `}`, so `hold-time 30 }` set nothing.
 
 ### BGP Role and Only to Customer
 

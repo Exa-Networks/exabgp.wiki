@@ -271,21 +271,24 @@ neighbor 192.168.1.1 {
 **What happens:**
 1. Neighbor inherits all directives from template
 2. Neighbor adds its own directives
-3. Final configuration combines both, and where both set the same value, the template's is kept
+3. Final configuration combines both, and where both set the same value, the neighbor's is kept
+   (6.0; 5.x kept the template's)
 
 ---
 
 ### Values Set in Both Places
 
-When the template and the neighbor both set the same value, the template's value is kept and
-the neighbor's is discarded, in ExaBGP 5.x and 6.0 alike. A value which has to differ between
-neighbors is left out of the template and set in each neighbor:
+A template gives its neighbors their defaults, and what a neighbor says itself wins. When the
+template and the neighbor both set the same value, ExaBGP 6.0 uses the neighbor's. ExaBGP 5.x
+did the opposite: it kept the template's value and discarded the neighbor's without a word, so
+with 5.x a value which has to differ between neighbors is left out of the template.
 
 ```ini
 template {
     neighbor default-peer {
         router-id 10.0.0.1;
         local-as 65001;
+        hold-time 180;
 
         family {
             ipv4 unicast;
@@ -297,7 +300,6 @@ neighbor 192.168.1.1 {
     inherit default-peer;
     local-address 192.168.1.2;
     peer-as 65000;
-    hold-time 180;
 }
 
 neighbor 192.168.2.1 {
@@ -308,11 +310,12 @@ neighbor 192.168.2.1 {
 }
 ```
 
-**Result:**
-- `192.168.1.1` uses `hold-time 180`
-- `192.168.2.1` uses `hold-time 90`
+**Result with ExaBGP 6.0:**
+- `192.168.1.1` uses `hold-time 180`, from the template
+- `192.168.2.1` uses `hold-time 90`, its own
 
-Had the template set `hold-time 180`, both neighbors would use 180, whatever they say.
+With ExaBGP 5.x both neighbors use 180, whatever they say: the `hold-time 180` has to move from
+the template into each neighbor which keeps it.
 
 ---
 
@@ -537,15 +540,19 @@ neighbor 192.168.10.1 {
 
 ## Inheritance Rules
 
-### Rule 1: Template Must Be Defined First
+### Rule 1: A Template Is Found Wherever It Is Written
 
-A template which is not defined, or is only defined further down the file, is ignored
-without an error: the neighbor is configured as if it did not inherit anything.
+ExaBGP 6.0 reads the templates before the neighbors, so a neighbor can inherit a template
+written further down the file. Inheriting a template which does not exist logs a warning,
+`inherit my-template: no template has this name, nothing is inherited`, and the neighbor is
+configured as if it did not inherit it.
 
-**Wrong:**
+ExaBGP 5.x ignored both without a word: with 5.x a template has to be written above the
+neighbors which use it.
+
 ```ini
 neighbor 192.168.1.1 {
-    inherit my-template;  # ignored: template not defined yet
+    inherit my-template;  # 6.0: found below; 5.x: ignored
     # ...
 }
 
@@ -553,20 +560,6 @@ template {
     neighbor my-template {
         # ...
     }
-}
-```
-
-**Correct:**
-```ini
-template {
-    neighbor my-template {
-        # ...
-    }
-}
-
-neighbor 192.168.1.1 {
-    inherit my-template;  # OK: template defined above
-    # ...
 }
 ```
 
@@ -580,17 +573,19 @@ A neighbor can inherit more than one template, with several `inherit` lines or a
 neighbor 192.168.1.1 {
     inherit template1;
     inherit template2;
-    # or: inherit [ template1 template2 ];
+    # or: inherit [ template1 template2 ];  (or [ template1, template2 ])
     # ...
 }
 ```
 
-The templates are applied in order, so when both set the same value, the last one wins.
-A template cannot itself inherit another template: an `inherit` inside a template is ignored.
+In ExaBGP 6.0 what is set first wins: the neighbor's own values, then each template in the order
+it is listed, so when two templates set the same value the first one listed wins. A template can
+inherit another, and its own values win over those it inherits. ExaBGP 5.x applied the templates
+in order, the last one winning, and ignored an `inherit` inside a template.
 
 ---
 
-### Rule 3: Template Values Take Precedence
+### Rule 3: The Neighbor's Values Take Precedence
 
 ```ini
 template {
@@ -602,13 +597,15 @@ template {
 
 neighbor 192.168.1.1 {
     inherit my-template;
-    hold-time 90;           # Replaced by the template
-    md5-password "custom";  # Replaced by the template
-    # Final: hold-time=180, md5-password="default"
+    hold-time 90;           # kept
+    md5-password "custom";  # kept
+    # Final with 6.0: hold-time=90, md5-password="custom"
 }
 ```
 
-A value which differs between neighbors belongs in the neighbors, not in the template.
+ExaBGP 5.x gave the template precedence: the neighbor above ended with `hold-time 180` and
+`md5-password "default"`, its own values discarded. A configuration written for 5.x which sets a
+value both in a template and in a neighbor inheriting it now uses the neighbor's.
 
 ---
 
@@ -1459,20 +1456,18 @@ neighbor 192.168.3.1 { inherit legacy-peer; /* ... */ }
 
 ### Problem: Template Not Found
 
-**Symptom:** The neighbor is configured without the template's settings, and no error is
-reported.
+**Symptom:** The neighbor is configured without the template's settings. ExaBGP 6.0 logs
+`inherit my-template: no template has this name, nothing is inherited`; 5.x reported nothing.
 
-**Cause:** Template not defined before use, or its name is misspelt. Either way the `inherit`
-is ignored.
+**Cause:** The name is misspelt, or with 5.x the template is written below the neighbor, where
+5.x does not find it (6.0 does).
 
-**Fix:**
+**Fix:** Correct the name. For 5.x, write the template above the neighbors which use it:
 ```ini
-# Define template BEFORE use
 template {
     neighbor my-template { /* ... */ }
 }
 
-# Then use it
 neighbor 192.168.1.1 {
     inherit my-template;
     # ...
@@ -1499,8 +1494,9 @@ neighbor 192.168.1.1 {
 
 **Question:** Why is `hold-time` 180, not 90?
 
-**Answer:** A value set by the template replaces the neighbor's own. Remove `hold-time` from the
-template and set it in each neighbor which needs it.
+**Answer:** With ExaBGP 5.x a value set by the template replaces the neighbor's own: remove
+`hold-time` from the template and set it in each neighbor which needs it. ExaBGP 6.0 uses the
+neighbor's 90, as a template only gives defaults.
 
 ---
 
