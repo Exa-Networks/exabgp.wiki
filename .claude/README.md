@@ -21,7 +21,7 @@ This directory contains comprehensive research and knowledge gathered from exter
     ├── health-checks-implementation.md # Health check patterns and code
     ├── high-availability-patterns.md   # HA architecture and examples
     ├── vincent-bernat-articles.md      # Vincent Bernat's ExaBGP articles
-    ├── facebook-katran.md              # Facebook/Meta Katran L4LB (hyperscale)
+    ├── facebook-katran.md              # Facebook/Meta Katran L4LB
     ├── user-stories-presentations.md   # 47+ user stories, blogs, presentations
     └── bgp-implementations-comparison.md # 26+ BGP implementations compared
 ```
@@ -129,25 +129,23 @@ This directory contains comprehensive research and knowledge gathered from exter
 
 **Use this for**: Production deployment patterns, multi-tier architectures, integration examples, expert-validated approaches.
 
-### 8. [resources/facebook-katran.md](resources/facebook-katran.md) ⭐ **HYPERSCALE VALIDATION**
+### 8. [resources/facebook-katran.md](resources/facebook-katran.md) ⭐ **PRODUCTION REFERENCE**
 
 **Facebook/Meta's Katran L4 Load Balancer using ExaBGP:**
-- ExaBGP at hyperscale (billions of users)
+- ExaBGP announces the L4LB VIPs, deployed in Facebook's points of presence
 - Why Facebook chose ExaBGP: "lightweight, flexible design"
 - ExaBGP + ECMP + DSR architecture
-- Production-tested for years
 - Open source reference implementation
 - Health check integration patterns
 - Stateless horizontal scaling
-- Mission-critical deployment
 
-**Use this for**: Proving ExaBGP works at scale, L4 load balancing use case, ECMP patterns, reference architecture, "who uses ExaBGP" section.
+**Use this for**: A documented production deployment, L4 load balancing use case, ECMP patterns, reference architecture, "who uses ExaBGP" section.
 
 ### 9. [resources/user-stories-presentations.md](resources/user-stories-presentations.md) ⭐ **47+ SOURCES**
 
 **Comprehensive catalog of ExaBGP users, blogs, and presentations:**
 - 47+ documented sources (2010-2025)
-- Production deployments (Facebook, Charter, ISPs)
+- Production deployments (Facebook/Meta and others) and prototypes (Charter, Microsoft, RIPE NCC)
 - Technical blogs (Vincent Bernat, ThePacketGeek, Das Blinken Lichten, etc.)
 - Conference presentations (LINX, NANOG, RIPE, FRnOG)
 - DNS anycast implementations

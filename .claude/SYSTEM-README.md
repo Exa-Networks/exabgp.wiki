@@ -170,7 +170,7 @@ Keep emoji usage **minimal, functional, and consistent**. Technical documentatio
 - **Does NOT manipulate RIB/FIB** - pure BGP protocol implementation
 - External processes handle route installation via API
 - 55+ RFCs implemented (protocol level)
-- Proven at hyperscale (Facebook/Meta Katran)
+- Documented production use (Facebook/Meta Katran, 2018)
 
 ### FlowSpec Rate-Limit (Critical!)
 - **RFC 5575**: Specifies **bytes per second**

@@ -16,14 +16,14 @@ This document catalogs real-world ExaBGP deployments, technical blog posts, conf
 
 **URL**: https://engineering.fb.com/2018/05/22/open-sourcing-katran-a-scalable-network-load-balancer/
 **Date**: May 2018
-**Scale**: Billions of users globally
+**Scale**: not given for ExaBGP (Katran is deployed in Facebook's points of presence)
 
 **Key Points**:
 - Selected ExaBGP for its "lightweight, flexible design"
 - Uses ExaBGP to announce VIPs to network switches
 - ECMP + DSR architecture
 - Open source: https://github.com/facebookincubator/katran
-- Mission-critical production deployment
+- Production deployment
 
 **Quote**: "This component simply announces the virtual IP addresses that the L4LB is responsible for to the world by peering with the network element (typically a switch) in front of the L4LB."
 
@@ -51,18 +51,19 @@ This document catalogs real-world ExaBGP deployments, technical blog posts, conf
 
 ---
 
-### 3. **Charter Networks - FlowSpec DDoS Mitigation**
+### 3. **Charter Communications - eBGP FlowSpec peering for DDoS mitigation**
 
-**Source**: Multiple references in search results
-**Technology**: auto-flowspec docker
+**URL**: https://pc.nanog.org/static/published/meetings/NANOG75/1887/20190219_Compton_Ebgp_Flowspec_Peering_v1.pdf
+**Archived**: https://web.archive.org/web/20220119092556/https://pc.nanog.org/static/published/meetings/NANOG75/1887/20190219_Compton_Ebgp_Flowspec_Peering_v1.pdf
+**Date**: February 2019 (NANOG 75)
 
 **Key Points**:
-- Created auto-flowspec docker for self-contained FlowSpec controller
-- Part of DOS Peering Collective (with AT&T)
-- Production FlowSpec deployment at ISP scale
-- Open for operators to join collective
+- Proof of concept for inter-ISP FlowSpec: a DDoS peer sends rules to rate-limit or block attack traffic towards its own /32 victim IPs
+- An ExaBGP peering session from ISP1 to ISP2 carries the rules; ISP1's ExaBGP server listens for FlowSpec rules and sends them as JSON to a Python script for validation
+- Withdrawals also arrive through ExaBGP and are passed to the script
+- The deck calls it an ongoing POC, starting with rate-limiting
 
-**Status**: ISP-scale FlowSpec deployment
+**Status**: Prototype/PoC (2019)
 
 ---
 
@@ -70,21 +71,18 @@ This document catalogs real-world ExaBGP deployments, technical blog posts, conf
 
 **Source**: ExaBGP GitHub README
 
-**Companies/Organizations**:
-- AMS-IX (Amsterdam Internet Exchange)
-- Alcatel Lucent
-- BBC (British Broadcasting Corporation)
-- Blablacar
-- Cisco Systems
-- Cloudflare
-- DailyMotion
-- Microsoft
-- OpenDNS
-- Oracle
-- PowerDNS
-- RIPE NCC
+**Companies/Organizations** (with the source checked, see the wiki page Community/Production-Users.md for status and year):
+- AMS-IX (Amsterdam Internet Exchange): testing tool
+- BBC (British Broadcasting Corporation): production
+- Blablacar: production
+- Cisco Systems: bundled in StarOS
+- DailyMotion: production
+- Microsoft: prototype/PoC
+- Oracle Dyn: production
+- PowerDNS: production (customer deployments)
+- RIPE NCC: prototype
 
-**Note**: Some have documented use cases, others mentioned as users
+**Removed**: Cloudflare, OpenDNS and Alcatel-Lucent. Their sources do not show them running ExaBGP.
 
 ---
 
@@ -498,10 +496,10 @@ This document catalogs real-world ExaBGP deployments, technical blog posts, conf
 
 **Key Points**:
 - DDoS mitigation using BGP FlowSpec
-- Alcatel-Lucent deployment
-- NANOG presentation
+- Lists "ExaBGP Injector" under BGP tools for FlowSpec
+- Does not say Alcatel-Lucent runs ExaBGP
 
-**Status**: Tier 1 vendor presentation
+**Status**: Vendor presentation that mentions ExaBGP
 
 ---
 
@@ -796,13 +794,16 @@ git clone + python3 zipapp
 
 ### By Category
 
-**Production Deployments**: 8
+**Production Deployments** (status from the wiki page Community/Production-Users.md):
 - Facebook Katran ⭐⭐⭐⭐⭐
 - Facebook DHCPLB
-- Charter Networks
-- RIPE NCC
-- FastNetMon users (Tier 1/2 ISPs)
-- Companies (AMS-IX, BBC, Cloudflare, etc.)
+- Dailymotion, BlaBlaCar, Oracle Dyn, BBC, PowerDNS
+
+**Prototypes and testing**:
+- Charter Communications (PoC, 2019)
+- RIPE NCC (prototype, 2014)
+- Microsoft (PoC, 2013)
+- AMS-IX (testing tool, 2012)
 
 **Technical Blogs**: 15+
 - Vincent Bernat (2 articles) ⭐⭐⭐⭐⭐
@@ -832,7 +833,7 @@ git clone + python3 zipapp
 - FastNetMon ⭐⭐⭐⭐
 - Anurag Bhatia
 - dscsti.ro series
-- Charter Networks
+- Charter Communications (PoC)
 
 **Kubernetes/Cloud**: 4+
 - Andrew Sy Kim
@@ -848,10 +849,7 @@ git clone + python3 zipapp
 
 ### By Scale
 
-**Hyperscale**: Facebook/Meta (billions of users)
-**ISP Scale**: Charter Networks, FastNetMon users (Tier 1/2)
-**Enterprise**: Multiple companies listed
-**Small/Lab**: Personal blogs, educational
+Only quote figures a source gives. See the wiki page Community/Production-Users.md.
 
 ### By Date
 
@@ -864,7 +862,7 @@ git clone + python3 zipapp
 
 ### Geographic Distribution
 
-- **North America**: Facebook, Charter, multiple bloggers
+- **North America**: Facebook, Charter (PoC), multiple bloggers
 - **Europe**: Vincent Bernat (France), TKRZ (Germany), RIPE NCC (Netherlands)
 - **Global**: Conference presentations worldwide (NANOG, RIPE, LINX, FRnOG)
 
@@ -946,7 +944,7 @@ git clone + python3 zipapp
 1. **Solves Real Problems**: Every source describes solving actual production problems
 2. **Simple API**: STDIN/STDOUT praised universally
 3. **Flexibility**: Works with any language, any tool
-4. **Production-Tested**: Facebook proof = hyperscale validation
+4. **Production-Tested**: Facebook Katran and DHCP, among others
 5. **Active Community**: 15+ years of blog posts, tutorials, presentations
 6. **Open Source**: Free, auditable, extensible
 
@@ -969,7 +967,7 @@ git clone + python3 zipapp
 
 ### Must-Reference Sources (Tier 1)
 
-1. ⭐⭐⭐⭐⭐ **Facebook Katran** - Hyperscale proof
+1. ⭐⭐⭐⭐⭐ **Facebook Katran** - Production reference
 2. ⭐⭐⭐⭐⭐ **Vincent Bernat HA** - Most cited tutorial
 3. ⭐⭐⭐⭐ **FastNetMon** - Industry-standard DDoS
 4. ⭐⭐⭐⭐ **ThePacketGeek** - Beginner tutorials
@@ -996,7 +994,7 @@ git clone + python3 zipapp
 
 **47+ documented sources** demonstrate:
 
-✅ **Production Readiness**: Facebook (billions of users), ISPs, enterprises
+✅ **Production Use**: Facebook/Meta, Dailymotion, BlaBlaCar, Oracle Dyn, BBC, PowerDNS
 ✅ **Community Support**: 15+ years of tutorials, presentations, blog posts
 ✅ **Diverse Use Cases**: DDoS, HA, anycast, K8s, testing, automation
 ✅ **Active Development**: Recent 2024 articles show continued relevance
@@ -1004,22 +1002,22 @@ git clone + python3 zipapp
 ✅ **Educational Resources**: Comprehensive tutorials from beginner to advanced
 ✅ **Tool Ecosystem**: Integrations with FastNetMon, ExaCheck, Prometheus, Docker
 
-**ExaBGP is proven technology with a strong community and real-world validation at every scale from home labs to hyperscale datacenters.**
+**ExaBGP has documented production use and a long-running community. Claims about who uses it must cite a source that says so.**
 
 ---
 
 **For Documentation Writers**:
 
 This list provides:
-- **Proof of scale**: Facebook Katran
+- **Production reference**: Facebook Katran
 - **Expert validation**: Vincent Bernat, Ivan Pepelnjak
 - **Tutorial resources**: ThePacketGeek, Das Blinken Lichten
-- **Production patterns**: FastNetMon, Charter Networks
+- **FlowSpec patterns**: FastNetMon, Charter Communications (PoC)
 - **Code examples**: Multiple GitHub repos
 - **Use case diversity**: From DNS anycast to ML-powered DDoS mitigation
 
 Use these sources to:
-1. Prove ExaBGP works at any scale
+1. Show documented production use (only what the source says)
 2. Reference real-world implementations
 3. Link to tutorials for learning
 4. Cite expert opinions

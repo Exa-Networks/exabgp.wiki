@@ -1261,5 +1261,5 @@ Use this document to:
 4. Demonstrate ecosystem awareness
 5. Link to community resources
 
-**ExaBGP's Unique Value**: Pioneered open source FlowSpec (first implementation) + simplest automation API + proven at hyperscale (Facebook).
+**ExaBGP's Unique Value**: Pioneered open source FlowSpec (first implementation) + simplest automation API + documented production use (Facebook/Meta Katran).
 

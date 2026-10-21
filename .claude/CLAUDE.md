@@ -54,7 +54,7 @@ Creating comprehensive ExaBGP documentation covering all user levels (beginner t
 6. `.claude/resources/health-checks-implementation.md` - Health check patterns
 7. `.claude/resources/high-availability-patterns.md` - HA architectures
 8. `.claude/resources/vincent-bernat-articles.md` - Expert articles (8 articles)
-9. `.claude/resources/facebook-katran.md` - Hyperscale validation
+9. `.claude/resources/facebook-katran.md` - Production reference (Katran)
 10. `.claude/resources/user-stories-presentations.md` - 47+ user stories/blogs/presentations
 11. `.claude/resources/bgp-implementations-comparison.md` - 26+ BGP implementations
 
@@ -69,7 +69,7 @@ Creating comprehensive ExaBGP documentation covering all user levels (beginner t
 
 **Key Findings**:
 - ExaBGP pioneered open-source FlowSpec (first implementation, now also in GoBGP, FRR, BIRD)
-- Facebook/Meta uses ExaBGP at hyperscale (Katran L4LB)
+- Facebook/Meta used ExaBGP to announce Katran L4LB VIPs (2018)
 - 47+ production deployments, blogs, and presentations documented
 - Multi-tier load balancing patterns (ExaBGP + ECMP + IPVS + HAProxy)
 - Health check integration patterns from production systems
@@ -194,7 +194,7 @@ Key file: `wiki/Reference/Examples-Index.md` - Comprehensive index of 98 config 
 4. **ExaBGP pioneered open-source FlowSpec** (first implementation)
 5. **55+ RFCs implemented (protocol level)**
 6. **98 configuration examples available**
-7. **Proven at hyperscale** (Facebook/Meta Katran)
+7. **Documented production use** (Facebook/Meta Katran); never add scale figures a source does not give
 
 ## Progress Tracking
 

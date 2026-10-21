@@ -993,7 +993,7 @@ volumes:
 - [Official Docker Images](#official-docker-images) - the images on the GitHub Container Registry
 - [Docker Documentation](https://docs.docker.com/)
 - [Docker Compose Documentation](https://docs.docker.com/compose/)
-- [Facebook Katran](https://github.com/facebookincubator/katran) - ExaBGP at hyperscale
+- [Facebook Katran](https://github.com/facebookincubator/katran) - L4 load balancer whose VIPs Facebook announced with ExaBGP
 
 ---
 

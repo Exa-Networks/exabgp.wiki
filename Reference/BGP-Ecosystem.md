@@ -861,7 +861,7 @@ Different implementations have different performance characteristics:
 - Automation and programmability
 - Pioneered open source FlowSpec (first implementation, now also in GoBGP/FRR/BIRD)
 - Simple automation API (STDIN/STDOUT, any language)
-- Proven at hyperscale (Facebook/Meta Katran)
+- Used by Facebook/Meta to announce the VIPs of its Katran load balancer (2018)
 - Pure BGP protocol focus (no RIB/FIB)
 
 **GoBGP**:

@@ -96,6 +96,16 @@ Most sources are several years old. An entry tells you what an organisation did 
 
 - Custom PowerDNS configurations delivered to paying customers integrate exabgp among other tools. The listed features include BGP/OSPF/VRRP failover.
 
+### Charter Communications: eBGP FlowSpec peering for DDoS mitigation
+**Status**: Prototype/PoC
+**Source year**: 2019
+**Source**: [eBGP Flowspec Peering for DDoS Mitigation](https://pc.nanog.org/static/published/meetings/NANOG75/1887/20190219_Compton_Ebgp_Flowspec_Peering_v1.pdf) (NANOG 75, Charter Communications) ([archived copy](https://web.archive.org/web/20220119092556/https://pc.nanog.org/static/published/meetings/NANOG75/1887/20190219_Compton_Ebgp_Flowspec_Peering_v1.pdf))
+
+- A proof of concept for FlowSpec between ISPs: a DDoS peer sends rules to rate-limit or block attack traffic towards its own victim IPs.
+- The rules travel over an ExaBGP peering session. The receiving ISP's ExaBGP server listens for FlowSpec rules and sends them as JSON to a Python script, which validates them before they are accepted.
+- Withdrawals also arrive through ExaBGP and are passed to the script.
+- The deck describes it as an ongoing POC, starting with rate-limiting.
+
 ### Microsoft: Brain-Slug, a BGP-only SDN for large-scale data centres
 **Status**: Prototype/PoC
 **Source year**: 2013
@@ -166,7 +176,7 @@ BlaBlaCar's post is the one that says the announcement was tied to a health chec
 
 ### Pattern 2: FlowSpec DDoS mitigation
 
-**Seen at**: Oracle Dyn
+**Seen at**: Oracle Dyn, Charter Communications (PoC, between ISPs)
 
 ```
 ┌──────────────┐
@@ -241,7 +251,7 @@ ExaBGP is also used where a scriptable BGP speaker is needed to test equipment o
 ### By status
 
 - **Production**: Meta/Facebook (Katran, DHCP), Dailymotion, BlaBlaCar (load balancers), Oracle Dyn, BBC, PowerDNS (customer deployments)
-- **Prototype/PoC**: Microsoft (Brain-Slug), RIPE NCC (RIS route collector)
+- **Prototype/PoC**: Charter Communications (FlowSpec peering), Microsoft (Brain-Slug), RIPE NCC (RIS route collector)
 - **Testing tool**: AMS-IX
 - **Bundled in product**: Cisco (StarOS)
 
@@ -254,14 +264,14 @@ The other sources give no figures.
 
 ### By geography (where the organisation is based)
 
-- **North America**: Meta/Facebook, Microsoft, Oracle Dyn, Cisco
+- **North America**: Meta/Facebook, Microsoft, Oracle Dyn, Cisco, Charter Communications
 - **Europe**: BBC (UK), AMS-IX (NL), RIPE NCC (NL), Dailymotion (FR), BlaBlaCar (FR), PowerDNS (NL)
 
 ### By use case
 
 - **Load balancing**: Meta/Facebook (Katran, dhcplb), BlaBlaCar
 - **Anycast services**: Meta/Facebook (DHCP), Oracle Dyn
-- **DDoS mitigation (FlowSpec)**: Oracle Dyn
+- **DDoS mitigation (FlowSpec)**: Oracle Dyn, Charter Communications (PoC)
 - **Data-centre and Kubernetes networking**: Dailymotion, BlaBlaCar
 - **Content distribution**: BBC
 - **DNS products**: PowerDNS

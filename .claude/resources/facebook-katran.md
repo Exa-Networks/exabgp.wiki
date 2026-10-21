@@ -1,13 +1,13 @@
-# Facebook/Meta Katran: ExaBGP at Hyperscale
+# Facebook/Meta Katran: ExaBGP for VIP announcement
 
 > **Source**: https://engineering.fb.com/2018/05/22/open-sourcing-katran-a-scalable-network-load-balancer/
 > **Company**: Facebook/Meta (now open-source)
 > **Date**: May 2018
-> **Scale**: Serving billions of users globally
+> **Deployment**: Facebook's points of presence (the post gives no figures for ExaBGP)
 
 ## Overview
 
-**Katran** is Meta's scalable network load balancer (L4LB) that uses **ExaBGP** for BGP-based service announcement. This represents one of the largest-scale production deployments of ExaBGP in the world.
+**Katran** is Meta's scalable network load balancer (L4LB) that uses **ExaBGP** for BGP-based service announcement. The post says Katran is deployed on backend servers in Facebook's points of presence.
 
 ## Why ExaBGP?
 
@@ -212,10 +212,8 @@ def config_watcher():
 ## Scale and Performance
 
 ### Production Scale
-- **Deployment**: Global Facebook/Meta infrastructure
-- **Traffic**: Billions of requests per second aggregate
-- **VIPs**: Thousands of virtual IPs announced
-- **L4LBs**: Hundreds or thousands of Katran instances
+- **Deployment**: backend servers in Facebook's points of presence
+- The post gives no figures for traffic, VIPs or number of instances
 
 ### ExaBGP Performance
 - Lightweight: Minimal CPU/memory overhead
@@ -271,11 +269,10 @@ Add more L4LB instances → ExaBGP announces from new instances → ECMP distrib
 ## Lessons for ExaBGP Documentation
 
 ### 1. Production Validation
-Katran proves ExaBGP works at **massive scale**:
-- Billions of users
-- Global deployment
-- Mission-critical infrastructure
-- Years of production use
+What the post says:
+- Both generations of the L4LB used ExaBGP to announce their VIPs
+- Katran is deployed in Facebook's points of presence
+- The post gives no figures for ExaBGP itself
 
 ### 2. Use Case: Large-Scale L4 Load Balancing
 This is a **major use case** to document:
@@ -408,16 +405,14 @@ Control Plane (Config + Health Checks) → ExaBGP (Announcements) → Network (E
 
 ## Summary
 
-**Katran proves ExaBGP's value at hyperscale**:
-- ✅ Billions of users served
-- ✅ Mission-critical production deployment
+**What the Katran post shows**:
+- ✅ Production use: VIP announcement for the L4LB in Facebook's points of presence
 - ✅ Selected specifically for "lightweight, flexible design"
-- ✅ Years of reliable operation
 - ✅ Open source for community validation
 
 **Key Pattern**: ExaBGP + ECMP + DSR for stateless, horizontally-scalable L4 load balancing
 
-**Documentation Impact**: This is a **major reference implementation** that validates ExaBGP's production readiness at the highest scale.
+**Documentation Impact**: This is a **major reference implementation** of ExaBGP announcing load-balancer VIPs. Do not add scale figures the source does not give.
 
 ---
 
