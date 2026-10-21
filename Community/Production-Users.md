@@ -2,103 +2,146 @@
 
 **Who is using ExaBGP?**
 
-ExaBGP is deployed in production environments ranging from small networks to hyperscale infrastructure. This page highlights documented production use cases and organizations that have publicly discussed their ExaBGP deployments.
+This page lists organisations that have said in public how they use, or used, ExaBGP. Every entry links to its source and says only what that source says.
+
+Each entry carries:
+
+- **Status**: what the source shows
+  - **Production**: the source says it ran in production
+  - **Prototype/PoC**: a prototype or proof of concept
+  - **Testing tool**: used to test other equipment, not to route traffic
+  - **Bundled in product**: shipped as a component of a product
+  - **Unverified**: the source is dead or unreachable
+- **Source year**: when the source was published, so you can judge how old the evidence is
+
+Most sources are several years old. An entry tells you what an organisation did at the time, not what it runs today.
 
 ---
 
 ## Table of Contents
 
 - [Documented Use Cases](#documented-use-cases)
-- [Organizations Using ExaBGP](#organizations-using-exabgp)
-- [Production Deployment Patterns](#production-deployment-patterns)
-- [Industry Adoption](#industry-adoption)
+- [Other Mentions](#other-mentions)
+- [Deployment Patterns](#deployment-patterns)
+- [Summary](#summary)
 - [Add Your Organization](#add-your-organization)
 
 ---
 
 ## Documented Use Cases
 
-### Facebook/Meta - DHCP Load Balancing (DHCPLB)
-**URL**: https://code.fb.com/data-infrastructure/dhcplb-server/
-**Scale**: Hyperscale (billions of requests)
+### Meta/Facebook: Katran L4 load balancer
+**Status**: Production
+**Source year**: 2018
+**Source**: [Open-sourcing Katran, a scalable network load balancer](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)
 
-**Use Case**: DHCP load balancing using ExaBGP for BGP-based anycast announcement
-- Anycast DHCP servers announced via ExaBGP
-- Health check integration for automatic failover
-- Geographic load distribution
+- Both generations of Facebook's L4 load balancer, first based on IPVS and then Katran on XDP/eBPF, used ExaBGP to announce the VIPs each instance is responsible for.
+- The switch in front of the load balancers spreads traffic across the instances using ECMP.
+- Katran is deployed in Facebook's points of presence.
 
-**Impact**: Demonstrates ExaBGP at hyperscale (Meta/Facebook infrastructure)
+### Meta/Facebook: DHCP infrastructure
+**Status**: Production
+**Source year**: 2016 and 2019
+**Sources**:
+- [dhcplb: an open source load balancer](https://engineering.fb.com/2016/09/13/data-infrastructure/dhcplb-an-open-source-load-balancer/) (2016)
+- [dhcplb-server](https://engineering.fb.com/2019/05/28/data-infrastructure/dhcplb-server/) (2019)
 
-### Facebook/Meta - Katran L4 Load Balancer
-**URL**: https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/
-**Scale**: Hyperscale
+- DHCP is used internally to provision data-centre servers: bare-metal OS installation and out-of-band management IPs.
+- Each Kea DHCP server advertised a global anycast IP using ExaBGP.
+- Anycast with ECMP left the traffic unbalanced, which is why dhcplb was built.
+- dhcplb advertises its VIP by talking to ExaBGP from a background goroutine.
 
-**Use Case**: Layer 4 load balancer with ExaBGP-based service announcement
-- XDP/eBPF-based packet processing
-- ExaBGP for BGP route advertisement
-- Production deployment across Meta's infrastructure
+### Dailymotion: on-premises Kubernetes networking
+**Status**: Production
+**Source year**: 2019
+**Source**: [How we built our hybrid Kubernetes platform](https://medium.com/dailymotion/how-we-built-our-hybrid-kubernetes-platform-d121ea9cb0bc)
 
-**Impact**: Validates ExaBGP for mission-critical infrastructure at hyperscale
+- The network is fully routed: every server announces its own IP with ExaBGP.
+- ExaBGP, not Calico, announces the Calico pod subnets to the network.
+- Nginx ingress controllers on dedicated servers use ExaBGP to announce public or private IPs.
+- The infrastructure is over 2,500 servers across 6 data centres.
 
-### Dailymotion - Hybrid Kubernetes Platform
-**URL**: https://medium.com/dailymotion/how-we-built-our-hybrid-kubernetes-platform-d121ea9cb0bc
-**GitHub**: https://github.com/pyke369/exabgp-helpers
+### BlaBlaCar: load balancers on containers
+**Status**: Production for the load balancers; ExaZK was still in testing
+**Source year**: about 2016
+**Source**: [BGP routing to containers](http://previous.blablatech.com/blog/bgp-routing-to-containers) ([archived copy](https://web.archive.org/web/20250423133646/http://previous.blablatech.com/blog/bgp-routing-to-containers))
 
-**Use Case**: Kubernetes service announcement with ExaBGP
-- Anycast service IPs for Kubernetes workloads
-- Health-check based route advertisement
-- Multi-datacenter deployment
+- The load balancers ran nginx, varnish and ExaBGP with the healthcheck plugin, announcing VIPs with different MEDs.
+- After the move to rkt containers on CoreOS, a load-balancer pod in each rack ran ExaBGP to announce the VIPs.
+- MED was lost across ASNs, so they wrote ExaZK, an ExaBGP plugin that uses ZooKeeper. It was still being tested when the post was written.
 
-**Impact**: Production Kubernetes + BGP integration
+### Oracle Dyn: anycast and FlowSpec DDoS response
+**Status**: Production
+**Source year**: 2017
+**Source**: [How Oracle Dyn leveraged open standards and chatbots to better respond to attacks](https://web.archive.org/web/20171216174758/https://dyn.com/blog/how-oracle-dyn-leveraged-open-standards-and-chatbots-to-better-respond-to-attacks/) (archived copy; the original URL now redirects to the Oracle Blogs home page)
 
-### Blablacar - BGP Routing to Containers
-**URL**: http://previous.blablatech.com/blog/bgp-routing-to-containers
+- Oracle Dyn used ExaBGP to announce anycast routes from multiple servers and locations.
+- They built Flux, a REST API written in Python that drives ExaBGP to send FlowSpec rules to their routers, either to discard or to rate-limit traffic.
+- Their NOC calls Flux from chat bots, so stopping or rate-limiting attack traffic takes seconds instead of logging into routers.
+- At the time, Oracle Dyn operated 20 data centres on 5 continents.
 
-**Use Case**: Direct container routing using ExaBGP
-- Per-container IP announcement
-- Dynamic route advertisement
-- Container-level traffic engineering
+### BBC: BIDI content distribution
+**Status**: Production
+**Source year**: 2016
+**Source**: [BIDI: The BBC Internet Distribution Infrastructure explained](https://web.archive.org/web/20160927132620/http://www.bbc.co.uk/blogs/internet/entries/8c6c2414-df7a-4ad7-bd2e-dbe481da3633) (archived copy; the original URL now shows a BBC error page)
+
+- BIDI is the BBC's own network of HTTP caches serving content to end users, built on OpenResty.
+- The post says "We also use ExaBGP for network related tasks", and gives no further detail.
+- BIDI was then in use on selected iPlayer platforms.
+
+### PowerDNS: customer deployments
+**Status**: Production (customer deployments)
+**Source year**: 2016
+**Source**: [An important update on new PowerDNS products](https://blog.powerdns.com/2016/02/23/an-important-update-on-new-powerdns-products)
+
+- Custom PowerDNS configurations delivered to paying customers integrate exabgp among other tools. The listed features include BGP/OSPF/VRRP failover.
+
+### Microsoft: Brain-Slug, a BGP-only SDN for large-scale data centres
+**Status**: Prototype/PoC
+**Source year**: 2013
+**Source**: [Brain-Slug: a BGP-Only SDN for Large-Scale Data-Centers](https://www.nanog.org/sites/default/files/wed.general.brainslug.lapukhov.20.pdf) (NANOG, Microsoft Global Foundation Services) ([archived copy](https://web.archive.org/web/20160406215901/https://www.nanog.org/sites/default/files/wed.general.brainslug.lapukhov.20.pdf))
+
+- The proof of concept for the SDN controller's BGP speaker and listener used open-source ExaBGP.
+- The slides say they were implementing a simple C# version to replace it.
+
+### RIPE NCC: next-generation RIS route collector
+**Status**: Prototype
+**Source year**: 2014
+**Source**: [Building the next generation RIS route collectors](https://labs.ripe.net/author/wouter_miltenburg/building-the-next-generation-ris-route-collectors/)
+
+- A prototype built on ExaBGP, feeding RabbitMQ, written by an intern as a bachelor's thesis.
+- The article says it needs thorough testing before it can go into production.
+
+### AMS-IX: route-server testing
+**Status**: Testing tool
+**Source year**: 2012
+**Source**: [Follow-up AMS-IX route-server test, Euro-IX, RIPE 64](https://ripe64.ripe.net/presentations/49-Follow_Up_AMS-IX_route-server_test_Euro-IX_20th_RIPE64.pdf)
+
+- A slide from the Euro-IX route-server test-bed working group recommends ExaBGP as a tool to test route servers.
+- This is testing, not production routing.
 
 ---
 
-## Organizations Using ExaBGP
+## Other Mentions
 
-The following organizations have spoken about, presented on, or are known to use/have used ExaBGP in production:
+### Cisco Systems: StarOS
+**Status**: Bundled in product
+**Source year**: not stated in the document (archived copy from 2024)
+**Source**: [Open Source Used In StarOS 21.24](https://web.archive.org/web/20240302123825/https://www.cisco.com/c/dam/en_us/about/doing_business/open_source/docs/StarOS-2124-1688266049.pdf) (archived copy; the original URL now returns 404)
 
-### Internet Exchanges & Network Operators
-
-- **[AMS-IX](https://ripe64.ripe.net/presentations/49-Follow_Up_AMS-IX_route-server_test_Euro-IX_20th_RIPE64.pdf)** - Amsterdam Internet Exchange (route server testing)
-- **[RIPE NCC](https://labs.ripe.net/author/wouter_miltenburg/building-the-next-generation-ris-route-collectors/)** - Next-generation RIS route collectors
-
-### Technology Companies
-
-- **[Cloudflare](https://www.slideshare.net/TomPaseka/flowspec-apf-2013)** - FlowSpec-based DDoS mitigation (APF 2013 presentation)
-- **[Microsoft](https://www.nanog.org/sites/default/files/wed.general.brainslug.lapukhov.20.pdf)** - Brainslug: Reliable Flooding Mechanism (NANOG presentation)
-- **[Dailymotion](https://github.com/pyke369/exabgp-helpers)** - Kubernetes service announcement
-- **[Facebook/Meta](https://code.facebook.com/posts/1734.0.826831603/dhcplb-an-open-source-load-balancer/)** - DHCPLB and Katran load balancers
-- **[Cisco Systems](https://www.cisco.com/c/dam/en/us/td/docs/wireless/asr_5000/21-24/OpenSource/StarOS-2124-1623227047.pdf)** - StarOS platform (open source components)
-- **[Blablacar](http://previous.blablatech.com/blog/bgp-routing-to-containers)** - Container routing
-
-### Service Providers & CDN
-
-- **[BBC](https://www.bbc.co.uk/blogs/internet/entries/8c6c2414-df7a-4ad7-bd2e-dbe481da3633)** - Broadcasting infrastructure
-- **[OpenDNS](https://blog.opendns.com/2013/01/10/high-availability-with-anycast-routing/)** - High availability with anycast routing
-- **[Oracle Dyn](https://dyn.com/blog/how-oracle-dyn-leveraged-open-standards-and-chatbots-to-better-respond-to-attacks/)** - DDoS response automation
-- **[PowerDNS](https://blog.powerdns.com/2016/02/23/an-important-update-on-new-powerdns-products/)** - DNS infrastructure
-
-### Telecommunications & Networking
-
-- **[Alcatel-Lucent](https://www.nanog.org/sites/default/files/wed.general.trafficdiversion.serodio.10.pdf)** - Traffic diversion (NANOG presentation)
+- The list of open-source components shipped in StarOS 21.24 includes exabgp 3.4.17.
+- The document does not say what StarOS uses it for.
 
 ---
 
-## Production Deployment Patterns
+## Deployment Patterns
 
-### Pattern 1: Anycast Service Announcement
+These patterns are drawn only from the entries above.
 
-**Common at**: Facebook, Dailymotion, OpenDNS, BBC
+### Pattern 1: Announcing service IPs (anycast and VIPs)
 
-**Architecture**:
+**Seen at**: Meta/Facebook (Katran, DHCP), Dailymotion (ingress IPs), BlaBlaCar (load-balancer VIPs), Oracle Dyn (anycast routes)
+
 ```
 ┌─────────────┐
 │ Service(s)  │
@@ -110,115 +153,120 @@ The following organizations have spoken about, presented on, or are known to use
   ┌─────────┐      BGP      ┌─────────┐
   │ ExaBGP  │────────────────│ Router  │
   └─────────┘   Announce    └─────────┘
-                10.0.0.1/32
+                service IP
                 when healthy
 ```
 
-**Use Cases**:
-- Load balancer VIPs
-- DNS resolvers
-- API endpoints
-- DHCP servers
+**Examples from the sources**:
+- Load-balancer VIPs (Katran, BlaBlaCar)
+- DHCP servers (Meta/Facebook)
+- Ingress controller IPs (Dailymotion)
 
-### Pattern 2: FlowSpec DDoS Mitigation
+BlaBlaCar's post is the one that says the announcement was tied to a health check, using the ExaBGP healthcheck plugin.
 
-**Common at**: Cloudflare, Oracle Dyn
+### Pattern 2: FlowSpec DDoS mitigation
 
-**Architecture**:
+**Seen at**: Oracle Dyn
+
 ```
 ┌──────────────┐
-│ DDoS         │
-│ Detection    │
+│ Operator or  │
+│ chat bot     │
 └──────┬───────┘
-       │ Attack detected
+       │ REST API (Flux)
        v
   ┌─────────┐   FlowSpec   ┌─────────┐
   │ ExaBGP  │──────────────│ Router  │
   └─────────┘   Rules      └─────────┘
                             │
                             v
-                        Drop/Rate-limit
-                        attack traffic
+                        Discard or
+                        rate-limit
 ```
 
-**Use Cases**:
-- Automated DDoS mitigation
-- Traffic filtering
-- Rate limiting
+### Pattern 3: Routed servers and containers
 
-### Pattern 3: Container/Kubernetes Routing
+**Seen at**: Dailymotion, BlaBlaCar
 
-**Common at**: Dailymotion, Blablacar
-
-**Architecture**:
 ```
-┌─────────────────────┐
-│ Kubernetes          │
-│ ┌─────┐  ┌─────┐   │
-│ │ Pod │  │ Pod │   │
-│ └─────┘  └─────┘   │
-│   10.1.1.1  10.1.1.2│
-└──────────┬──────────┘
-           │
-      ┌────────────┐
-      │  ExaBGP    │
-      │  Watcher   │
-      └─────┬──────┘
-            │ Announce /32
-            v
-       ┌─────────┐
-       │ Router  │
-       └─────────┘
+┌──────────────────────────┐
+│ Server                   │
+│ ┌──────┐  ┌──────┐       │
+│ │ Pod  │  │ Pod  │       │
+│ └──────┘  └──────┘       │
+│   pod subnet 10.1.1.0/24 │
+└────────────┬─────────────┘
+             │
+        ┌──────────┐
+        │  ExaBGP  │
+        └────┬─────┘
+             │ Announce server IP
+             │ and pod subnet
+             v
+        ┌─────────┐
+        │ Router  │
+        └─────────┘
 ```
 
-**Use Cases**:
-- Direct pod routing
-- Service mesh integration
-- Multi-datacenter Kubernetes
+**Examples from the sources**:
+- Every server announcing its own IP, and ExaBGP announcing the Calico pod subnets (Dailymotion)
+- A load-balancer pod per rack announcing VIPs (BlaBlaCar)
 
-### Pattern 4: ECMP Load Balancing
+### Pattern 4: ECMP across instances
 
-**Common at**: Facebook (Katran), Microsoft
+**Seen at**: Meta/Facebook (Katran)
 
-**Architecture**:
 ```
-Multiple ExaBGP instances announce same prefix:
+Several instances announce the same VIP:
 
 ExaBGP-1 ──┐
-ExaBGP-2 ──┼─> Announce 10.0.0.1/32 ─> Router (ECMP)
+ExaBGP-2 ──┼─> Announce VIP ─> Switch (ECMP)
 ExaBGP-3 ──┘
 
-Router spreads traffic across all paths
+The switch spreads traffic across the instances
 ```
 
-**Use Cases**:
-- Layer 4 load balancing
-- Geographic distribution
-- Capacity scaling
+Meta's DHCP posts are a counter-example: anycast with ECMP left DHCP traffic unbalanced, which is why they built dhcplb.
+
+### Pattern 5: Testing and research
+
+**Seen at**: AMS-IX (route-server testing), RIPE NCC (route-collector prototype), Microsoft (SDN proof of concept)
+
+ExaBGP is also used where a scriptable BGP speaker is needed to test equipment or try out a design before building something dedicated.
 
 ---
 
-## Industry Adoption
+## Summary
 
-### By Scale
+### By status
 
-- **Hyperscale**: Facebook/Meta, Microsoft, Cloudflare
-- **Large Enterprise**: BBC, Cisco, Oracle
-- **Service Providers**: AMS-IX, RIPE NCC, PowerDNS, OpenDNS
-- **Startups/Scale-ups**: Dailymotion, Blablacar
+- **Production**: Meta/Facebook (Katran, DHCP), Dailymotion, BlaBlaCar (load balancers), Oracle Dyn, BBC, PowerDNS (customer deployments)
+- **Prototype/PoC**: Microsoft (Brain-Slug), RIPE NCC (RIS route collector)
+- **Testing tool**: AMS-IX
+- **Bundled in product**: Cisco (StarOS)
 
-### By Geography
+### By scale (only where the source gives a figure)
 
-- **North America**: Facebook, Microsoft, Oracle, Cloudflare, OpenDNS
-- **Europe**: BBC (UK), AMS-IX (NL), RIPE NCC (NL), Dailymotion (FR), Blablacar (FR), PowerDNS (NL)
+- **Dailymotion**: over 2,500 servers across 6 data centres (2019)
+- **Oracle Dyn**: 20 data centres on 5 continents (2017)
 
-### By Use Case
+The other sources give no figures.
 
-- **DDoS Mitigation**: Cloudflare, Oracle Dyn → FlowSpec
-- **Load Balancing**: Facebook (DHCPLB, Katran), Microsoft
-- **Anycast Services**: OpenDNS, BBC, PowerDNS
-- **Network Automation**: Dailymotion, Blablacar, AMS-IX
-- **BGP Monitoring**: RIPE NCC
+### By geography (where the organisation is based)
+
+- **North America**: Meta/Facebook, Microsoft, Oracle Dyn, Cisco
+- **Europe**: BBC (UK), AMS-IX (NL), RIPE NCC (NL), Dailymotion (FR), BlaBlaCar (FR), PowerDNS (NL)
+
+### By use case
+
+- **Load balancing**: Meta/Facebook (Katran, dhcplb), BlaBlaCar
+- **Anycast services**: Meta/Facebook (DHCP), Oracle Dyn
+- **DDoS mitigation (FlowSpec)**: Oracle Dyn
+- **Data-centre and Kubernetes networking**: Dailymotion, BlaBlaCar
+- **Content distribution**: BBC
+- **DNS products**: PowerDNS
+- **Testing**: AMS-IX
+- **Research and prototypes**: Microsoft (SDN), RIPE NCC (route collection)
 
 ---
 
@@ -238,6 +286,8 @@ Help the community by sharing your use case!
    - Brief use case description (1-2 sentences)
    - Scale (optional: # of routes, traffic volume, etc.)
 
+We only list what the linked documentation says, so please make sure it describes your use of ExaBGP.
+
 ### What to Share (Optional)
 
 - Architecture diagrams
@@ -248,25 +298,8 @@ Help the community by sharing your use case!
 
 **Benefits**:
 - Help others learn from your experience
-- Validate ExaBGP for similar use cases
-- Build credibility for ExaBGP adoption
+- Show others what ExaBGP can be used for
 - Contribute to the community
-
----
-
-## Therefore...
-
-### You Should Use ExaBGP Too! 🚀
-
-With proven deployments at:
-- ✅ **Hyperscale** (Facebook/Meta infrastructure)
-- ✅ **Mission-critical services** (DNS, DHCP, load balancing)
-- ✅ **Security operations** (DDoS mitigation, FlowSpec)
-- ✅ **Modern infrastructure** (Kubernetes, containers)
-
-ExaBGP is **battle-tested** and **production-ready** for networks of all sizes.
-
-> 📊 **[Bandwagon Effect](https://en.wikipedia.org/wiki/Bandwagon_effect)**: Join the community of network operators who have successfully deployed ExaBGP!
 
 ---
 
@@ -278,4 +311,3 @@ ExaBGP is **battle-tested** and **production-ready** for networks of all sizes.
 - [Integration: Kubernetes](Kubernetes) - K8s deployment guide
 
 ---
-
