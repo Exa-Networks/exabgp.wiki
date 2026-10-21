@@ -302,14 +302,13 @@ print("peer * announce route 100.10.0.0/24 next-hop 192.0.2.2 med 200")
 
 ## Production Deployments
 
-ExaBGP is battle-tested at scale:
+Organisations that have described their use of ExaBGP in public include:
 
-- **Facebook/Meta**: Katran L4 load balancer (billions of users)
-- **Cloudflare**: DDoS mitigation and anycast
-- **Charter Communications**: ISP routing automation
-- **PowerDNS**: Anycast DNS high availability
+- **Facebook/Meta**: announcing the VIPs of the Katran L4 load balancer (2018), and the anycast IP of its DHCP servers (2016)
+- **Dailymotion**: a fully routed on-premises Kubernetes network (2019)
+- **Oracle Dyn**: anycast routes, and FlowSpec rules for DDoS response (2017)
 
-See [Users](Production-Users) for more production stories.
+See [Production Users](Production-Users) for every entry, its source, and what the source says.
 
 ---
 
